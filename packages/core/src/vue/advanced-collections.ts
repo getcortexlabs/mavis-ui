@@ -25,7 +25,8 @@ import {
 import { createMotionSurface, type MotionGradient } from '../experimental.js'
 import { componentMotion } from '../motion.js'
 import { resolveSpace } from '../theme/resolve.js'
-import type { CivilDate } from '../date.js'
+import { dateLocales, type CivilDate } from '../date.js'
+import { parseColor, colorHex } from '../creative-controls.js'
 import {
   treeSelectProps,
   masonryProps,
@@ -382,6 +383,20 @@ export function createHeatmap(ui: AdvancedUI, platform: 'web' | 'native') {
       const uid = useId(),
         host = ref<AdvancedFocus>(),
         showData = ref(false)
+      const { theme } = useMavisTheme()
+      const palette = computed(() => {
+        if (props.colors) return props.colors
+        const low = parseColor(theme.value.colors.elevated) ?? parseColor('#F0EBF3')!
+        const high = parseColor(theme.value.colors.primary) ?? parseColor('#B83670')!
+        return [0, 0.18, 0.42, 0.7, 1].map((weight) =>
+          colorHex({
+            r: low.r + (high.r - low.r) * weight,
+            g: low.g + (high.g - low.g) * weight,
+            b: low.b + (high.b - low.b) * weight,
+            a: 1,
+          }),
+        )
+      })
       const geometry = computed(() =>
         heatmapCalendar(props.start, props.end, props.values, props.weekStartsOn),
       )
@@ -413,7 +428,20 @@ export function createHeatmap(ui: AdvancedUI, platform: 'web' | 'native') {
         if (!Number.isFinite(props.cellSize) || props.cellSize < 28 || props.cellSize > 80)
           throw new RangeError('Heatmap cellSize must be 28–80.')
         const g = geometry.value,
-          step = props.cellSize + 4
+          step = props.cellSize + 4,
+          axisWidth = 36,
+          axisHeight = 26,
+          inset = 3,
+          radius = Math.min(6, props.cellSize / 5),
+          words = dateLocales[props.locale],
+          colors = palette.value
+        // A month owns the column containing its first day. Skip a short initial
+        // fragment when its label would collide with the next month's label.
+        const months = g.cells
+          .filter((cell, index) => index === 0 || cell.date.endsWith('-01'))
+          .filter(
+            (cell, index, all) => !all[index + 1] || all[index + 1]!.column - cell.column >= 2,
+          )
         return h(
           ui.Host,
           mergeProps(attrs, {
@@ -426,92 +454,153 @@ export function createHeatmap(ui: AdvancedUI, platform: 'web' | 'native') {
             h(ui.Column, { gap: 'md' }, () => [
               h(ui.Text, { text: props.label, variant: 'heading' }),
               h(ui.Scroll, {}, () =>
-                h(ui.Canvas, { width: g.columns * step, height: 7 * step }, () =>
-                  g.cells.map((cell, index) =>
-                    h(
-                      ui.Cell,
-                      {
-                        key: cell.date,
-                        x: cell.column * step,
-                        y: cell.row * step,
-                        width: props.cellSize,
-                        height: props.cellSize,
-                      },
-                      () =>
-                        h(
-                          Paint,
-                          {
-                            color: heatmapColor(cell.value, g.max, props.colors),
-                            animated: props.animated,
-                          },
-                          () =>
-                            h(ui.Button, {
-                              id: `${uid}-${cell.date}`,
-                              text: cell.missing ? '·' : props.modelValue === cell.date ? '✓' : ' ',
-                              accessibilityLabel: title(cell),
-                              variant: 'ghost',
-                              size: 'sm',
-                              height: props.cellSize,
-                              width: props.cellSize,
-                              disabled: props.disabled || cell.disabled,
-                              ...(platform === 'native'
-                                ? {
-                                    accessibilityState:
-                                      props.modelValue === cell.date ? 'selected' : '',
-                                  }
-                                : {}),
-                              ...web(platform, {
-                                'aria-pressed': props.modelValue === cell.date,
-                                onKeydown: (e: { key: string; preventDefault(): void }) =>
-                                  key(e, index),
-                                style: {
-                                  padding: 0,
-                                  color: (() => {
-                                    const color = heatmapColor(cell.value, g.max, props.colors)
-                                    if (color === 'transparent') return undefined
-                                    const rgb = [1, 3, 5]
-                                      .map((i) => parseInt(color.slice(i, i + 2), 16) / 255)
-                                      .map((v) =>
-                                        v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
-                                      )
-                                    return 0.2126 * rgb[0]! + 0.7152 * rgb[1]! + 0.0722 * rgb[2]! >
-                                      0.179
-                                      ? '#000000'
-                                      : '#FFFFFF'
-                                  })(),
-                                  border:
-                                    props.modelValue === cell.date
-                                      ? '2px solid currentColor'
-                                      : undefined,
-                                },
-                              }),
-                              onClick: () => choose(cell.date),
-                            }),
-                        ),
+                h(
+                  ui.Canvas,
+                  {
+                    width: axisWidth + g.columns * step + inset * 2,
+                    height: axisHeight + 7 * step + inset * 2,
+                  },
+                  () => [
+                    ...months.map((cell) =>
+                      h(
+                        ui.Cell,
+                        {
+                          key: `month-${cell.date}`,
+                          x: axisWidth + cell.column * step + inset,
+                          y: 0,
+                          width: Math.max(step, Math.min(3, g.columns - cell.column) * step),
+                          height: axisHeight,
+                        },
+                        () =>
+                          h(ui.Text, {
+                            text: words.months[Number(cell.date.slice(5, 7)) - 1]!.slice(0, 3),
+                            variant: 'caption',
+                            tone: 'muted',
+                          }),
+                      ),
                     ),
-                  ),
+                    ...Array.from({ length: 7 }, (_, row) =>
+                      h(
+                        ui.Cell,
+                        {
+                          key: `weekday-${row}`,
+                          x: 0,
+                          y: axisHeight + row * step + inset,
+                          width: axisWidth - 6,
+                          height: props.cellSize,
+                        },
+                        () =>
+                          h(ui.Column, { height: '100%', justify: 'center' }, () =>
+                            h(ui.Text, {
+                              text: words.weekdays[(props.weekStartsOn + row) % 7]!.slice(0, 3),
+                              variant: 'caption',
+                              tone: 'muted',
+                            }),
+                          ),
+                      ),
+                    ),
+                    ...g.cells.map((cell, index) => {
+                      const selected = props.modelValue === cell.date,
+                        color = heatmapColor(cell.value, g.max, colors),
+                        rgb = parseColor(color),
+                        channels = rgb
+                          ? [rgb.r, rgb.g, rgb.b].map((v) => {
+                              const c = v / 255
+                              return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+                            })
+                          : null,
+                        ink = channels
+                          ? 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]! >
+                            0.179
+                            ? '#000000'
+                            : '#FFFFFF'
+                          : theme.value.colors.text
+                      return h(
+                        ui.Cell,
+                        {
+                          key: cell.date,
+                          x: axisWidth + cell.column * step + inset,
+                          y: axisHeight + cell.row * step + inset,
+                          width: props.cellSize,
+                          height: props.cellSize,
+                        },
+                        () =>
+                          h(
+                            Paint,
+                            {
+                              color,
+                              radius,
+                              animated: props.animated,
+                            },
+                            () =>
+                              h(ui.Button, {
+                                id: `${uid}-${cell.date}`,
+                                text: selected ? '✓' : cell.missing ? '·' : ' ',
+                                accessibilityLabel: title(cell),
+                                variant: 'ghost',
+                                size: 'sm',
+                                height: props.cellSize,
+                                width: props.cellSize,
+                                disabled: props.disabled || cell.disabled,
+                                style: {
+                                  minWidth: 0,
+                                  minHeight: 0,
+                                  padding: 0,
+                                  borderRadius: radius,
+                                  borderWidth: selected ? 2 : cell.missing ? 1 : 0,
+                                  borderColor: selected ? ink : theme.value.colors.border,
+                                  color: ink,
+                                  ...web(platform, {
+                                    borderRadius: `${radius}px`,
+                                    border: selected
+                                      ? `2px solid ${ink}`
+                                      : cell.missing
+                                        ? `1px dashed ${theme.value.colors.border}`
+                                        : '0',
+                                  }),
+                                },
+                                ...(platform === 'native'
+                                  ? {
+                                      accessibilityState: selected ? 'selected' : '',
+                                    }
+                                  : {}),
+                                ...web(platform, {
+                                  'aria-pressed': selected,
+                                  title: title(cell),
+                                  onKeydown: (e: { key: string; preventDefault(): void }) =>
+                                    key(e, index),
+                                }),
+                                onClick: () => choose(cell.date),
+                              }),
+                          ),
+                      )
+                    }),
+                  ],
                 ),
               ),
-              h(ui.Row, { gap: 'xs', align: 'center' }, () => [
-                h(ui.Text, { text: props.lessLabel, variant: 'caption' }),
-                ...props.colors.map((color) =>
-                  h(ui.Box, {
-                    key: color,
-                    width: 16,
-                    height: 16,
-                    radius: 'sm',
-                    backgroundColor: color,
-                    accessibilityHidden: true,
-                  }),
-                ),
-                h(ui.Text, { text: props.moreLabel, variant: 'caption' }),
+              h(ui.Row, { gap: 'sm', align: 'center', justify: 'between', wrap: true }, () => [
+                h(ui.Row, { gap: 'xs', align: 'center' }, () => [
+                  h(ui.Text, { text: props.lessLabel, variant: 'caption', tone: 'muted' }),
+                  ...colors.map((color, index) =>
+                    h(ui.Box, {
+                      key: index,
+                      width: 12,
+                      height: 12,
+                      radius: 3,
+                      backgroundColor: color,
+                      accessibilityHidden: true,
+                    }),
+                  ),
+                  h(ui.Text, { text: props.moreLabel, variant: 'caption', tone: 'muted' }),
+                ]),
+                h(ui.Button, {
+                  text: props.dataLabel,
+                  variant: 'ghost',
+                  size: 'sm',
+                  ...web(platform, { 'aria-expanded': showData.value }),
+                  onClick: () => (showData.value = !showData.value),
+                }),
               ]),
-              h(ui.Button, {
-                text: props.dataLabel,
-                variant: 'ghost',
-                ...web(platform, { 'aria-expanded': showData.value }),
-                onClick: () => (showData.value = !showData.value),
-              }),
               showData.value
                 ? h(ui.Column, { gap: 'xs' }, () =>
                     g.cells.map((cell) =>

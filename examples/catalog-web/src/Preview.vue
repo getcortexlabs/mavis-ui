@@ -39,7 +39,11 @@ watch(
     padding="lg"
     gap="md"
     data-testid="component-preview"
-    :style="advanced ? { width: '100%', maxWidth: '1200px', marginInline: 'auto' } : undefined"
+    :style="
+      advanced
+        ? { width: '100%', maxWidth: id === 'heatmap' ? '680px' : '1200px', marginInline: 'auto' }
+        : undefined
+    "
   >
     <component v-if="item" :is="item.demo" :lang="lang" />
   </m-column>

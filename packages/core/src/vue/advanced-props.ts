@@ -6,7 +6,7 @@ import type {
   MavisNotification,
 } from '../advanced-collections.js'
 import type { ImageCrop, CropExportOptions } from '../image-crop.js'
-import type { CivilDate } from '../date.js'
+import type { CivilDate, DateLocale } from '../date.js'
 import type { SchedulerEvent, SchedulerDisambiguation } from '../scheduler.js'
 import { spacingProp } from './props.js'
 const label = { type: String, required: true as const },
@@ -44,12 +44,10 @@ export const heatmapProps = {
   end: { type: String as PropType<CivilDate>, required: true as const },
   values: { type: Array as PropType<readonly HeatmapValue[]>, required: true as const },
   modelValue: { type: String as PropType<CivilDate | null>, default: null },
-  colors: {
-    type: Array as PropType<readonly string[]>,
-    default: () => ['#E6E4EB', '#C6ABCD', '#9B6AA9', '#704080', '#4C245C'],
-  },
-  cellSize: { type: Number, default: 40 },
+  colors: Array as PropType<readonly string[]>,
+  cellSize: { type: Number, default: 28 },
   weekStartsOn: { type: Number as PropType<0 | 1>, default: 1 },
+  locale: { type: String as PropType<DateLocale>, default: 'en-US' },
   animated,
   disabled: Boolean,
   missingLabel: { type: String, default: 'No data' },

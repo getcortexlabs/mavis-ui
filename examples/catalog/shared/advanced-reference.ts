@@ -94,9 +94,15 @@ export const advancedReferences: Record<string, ComponentReference> = {
       {
         name: 'colors / cellSize / weekStartsOn',
         type: 'string[] / number / 0|1',
-        defaultValue: '5 colors / 40 / 1',
+        defaultValue: 'theme / 28 / 1',
         description:
-          '2–8 cores HEX de seis dígitos, células de 28–80px/DIP, domingo ou segunda primeiro.',
+          'Escala do tema ou 2–8 cores HEX de seis dígitos; células de 28–80px/DIP; domingo ou segunda primeiro.',
+      },
+      {
+        name: 'locale',
+        type: 'en-US | pt-BR',
+        defaultValue: 'en-US',
+        description: 'Idioma dos meses e dias da semana. weekStartsOn controla o primeiro dia.',
       },
       {
         name: 'animated / disabled / formatValue',
@@ -112,7 +118,7 @@ export const advancedReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'As datas formam colunas semanais. Cada dia é um controle nomeado com seu valor exato; Ver dados expõe uma alternativa textual linear. As setas navegam por dia/semana, Home/End ao primeiro/último dia. A paleta inclui zero na primeira cor; valores ausentes ou null ficam sem preenchimento. Jolt interpola a cor enquanto os valores acessíveis são atualizados imediatamente. Movimento reduzido assenta imediatamente. Períodos longos rolam horizontalmente dentro do componente. `update:modelValue` → `CivilDate`.',
+      'As datas formam colunas semanais, com meses e dias da semana identificados. A escala padrão acompanha as cores elevated e primary do tema; colors permite uma paleta explícita. Cada dia é um controle nomeado com seu valor exato; Ver dados expõe uma alternativa textual linear. As setas navegam por dia/semana, Home/End ao primeiro/último dia. A primeira cor é reservada para zero; valores positivos usam as demais cores; valores ausentes ou null ficam sem preenchimento. Jolt interpola a cor enquanto os valores acessíveis são atualizados imediatamente. Movimento reduzido assenta imediatamente. Períodos longos rolam horizontalmente dentro do componente. `update:modelValue` → `CivilDate`.',
   },
   'image-cropper': {
     usage:
@@ -324,8 +330,15 @@ export const advancedEnglishReferences: Record<string, ComponentReference> = {
       {
         name: 'colors / cellSize / weekStartsOn',
         type: 'string[] / number / 0|1',
-        defaultValue: '5 colors / 40 / 1',
-        description: '2–8 six-digit HEX colors, 28–80px/DIP cells, Sunday or Monday first.',
+        defaultValue: 'theme / 28 / 1',
+        description:
+          'Theme scale or 2–8 six-digit HEX colors; 28–80px/DIP cells; Sunday or Monday first.',
+      },
+      {
+        name: 'locale',
+        type: 'en-US | pt-BR',
+        defaultValue: 'en-US',
+        description: 'Language of month and weekday labels. weekStartsOn controls the first day.',
       },
       {
         name: 'animated / disabled / formatValue',
@@ -341,7 +354,7 @@ export const advancedEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Dates are laid out in week columns. Each day is a named control with its exact value; View data exposes a linear text alternative. Arrow keys move by day/week, Home/End to the first/last day. The palette includes zero at its lowest stop; absent or null values remain unpainted. Jolt interpolates the cell paint while accessible values update immediately. Reduced motion settles immediately. Long periods scroll horizontally inside the component. `update:modelValue` → `CivilDate`.',
+      'Dates are laid out in week columns with month and weekday labels. The default scale follows the theme’s elevated and primary colors; colors supplies an explicit palette. Each day is a named control with its exact value; View data exposes a linear text alternative. Arrow keys move by day/week, Home/End to the first/last day. The first color is reserved for zero; positive values use the remaining stops; absent or null values remain unpainted. Jolt interpolates the cell paint while accessible values update immediately. Reduced motion settles immediately. Long periods scroll horizontally inside the component. `update:modelValue` → `CivilDate`.',
   },
   'image-cropper': {
     usage:
