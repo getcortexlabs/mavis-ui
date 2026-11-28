@@ -25,7 +25,7 @@ function set(next: number) {
 <template>
   <MColumn id="page" gap="lg">
     <MColumn :height="520">
-      <MBox id="cell" :width="128" :height="298" background-color="#FFF4D6">
+      <MBox id="cell" :width="170" :height="298" background-color="#FFF4D6">
         <MColumn>
           <MHeatmap
             v-model="picked"
