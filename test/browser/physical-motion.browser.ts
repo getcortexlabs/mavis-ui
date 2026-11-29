@@ -57,8 +57,11 @@ test.describe('gravity', () => {
     const falling = await ballY(page)
     expect(falling).toBeGreaterThan(5)
     expect(await shadow()).toBeGreaterThan(0.45)
-    await page.locator('#field-pause').click()
-    await page.locator('#field-redirect').click()
+    // Resume and redirect in one task, so a slow runner cannot let the ball fall between them.
+    await page.evaluate(() => {
+      document.getElementById('field-pause')!.click()
+      document.getElementById('field-redirect')!.click()
+    })
     const after = await ballY(page)
     expect(Math.abs(after - falling)).toBeLessThan(40)
     await page.waitForTimeout(32)

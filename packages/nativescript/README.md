@@ -1,13 +1,13 @@
 # Mavis UI for NativeScript
 
-NativeScript components and themes for Mavis UI `0.1.0-rc.16`, starting with Vue. Experimental prerelease for testing in real apps; the API can change between prerelease versions. Licensed under MIT.
+NativeScript components and themes for Mavis UI `0.1.0-rc.17`, starting with Vue. Experimental prerelease for testing in real apps; the API can change between prerelease versions. Licensed under MIT.
 
 In an existing NativeScript-Vue application:
 
 Alpha.9 includes `createMavisServices` from `@getcortexlabs/mavis/vue/services` for local component imports and the adaptive `MGrid`. See the [modular installation guide](https://mavis-ui.getcortexlabs.com/guide/modular).
 
 ```sh
-npm install @getcortexlabs/mavis@0.1.0-rc.16 @rafaelaugusto/jolt@0.1.0-rc.18
+npm install @getcortexlabs/mavis@0.1.0-rc.17 @rafaelaugusto/jolt@0.1.0-rc.18.2
 ```
 
 ```ts
@@ -30,7 +30,7 @@ The plugin registers the layout, typography, form, selection, feedback and overl
 - `platforms/android/java/`: the native flex measurement adapter, compiled by NativeScript.
 - `src/vue/`: Vue components, reactive theme context, and optional global registration.
 
-The root entry exports themes and their types. The `/vue` entry exports components, `createMavis`, and `useMavisTheme`. `createMavis({ theme, darkTheme })` follows the device appearance and `setAppearance` overrides it. NativeScript Core 9.1.4+, Jolt 0.1.0-rc.18+, and NativeScript-Vue 3.1.3+ are the source development baseline. The consuming Vue app installs all three; Vue is optional on the package metadata so importing theme values does not require a Vue renderer.
+The root entry exports themes and their types. The `/vue` entry exports components, `createMavis`, and `useMavisTheme`. `createMavis({ theme, darkTheme })` follows the device appearance and `setAppearance` overrides it. NativeScript Core 9.1.4+, Jolt 0.1.0-rc.18.2+, and NativeScript-Vue 3.1.3+ are the source development baseline. The consuming Vue app installs all three; Vue is optional on the package metadata so importing theme values does not require a Vue renderer.
 
 Package-consumer validation target: NativeScript Core 9.1.4, NativeScript-Vue 3.1.3, Jolt 0.1.0-rc.18.2, Android runtime 9.1.1 and iOS runtime 9.1.0. See [Getting started](https://mavis-ui.getcortexlabs.com/guide/foundation) for setup.
 
