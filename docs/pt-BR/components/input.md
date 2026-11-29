@@ -37,6 +37,7 @@ Registre os componentes pelo [guia de instalação da alpha](../guide/foundation
 | --- | --- | --- | --- |
 | `modelValue / v-model` | string | `''` | Texto completo, sem trim nem conversão numérica. |
 | `label` | string | obrigatório | Rótulo visível e nome do editor. |
+| `floatingLabel` | boolean | `false` | O rótulo fica dentro do campo vazio e sobe para a borda ao receber foco ou quando há texto. O placeholder só aparece com o rótulo no alto. |
 | `placeholder` | string | `''` | Dica dentro do editor vazio. |
 | `helperText` | string | `''` | Ajuda abaixo do editor. |
 | `error` | string | `''` | Uma mensagem não vazia substitui a ajuda e marca o campo como inválido. |
@@ -135,6 +136,16 @@ O modelo continua string, incluindo espaços, valores incompletos e zeros à esq
 `maxLength` limita edições do usuário sem cortar um valor fornecido externamente. A contagem usa unidades UTF-16; um emoji pode ocupar mais de uma unidade. Tipos HTML de uma linha podem remover quebras ou espaços conforme as regras do navegador; normalização entre plataformas pertence à aplicação.
 
 Campos multilinha crescem com o conteúdo acima do mínimo aproximado de `rows`. Foram pensados para mensagens curtas e bios, não para um editor de documentos virtualizado. Use formulários dentro de [Screen com `scroll`](./screen) para manter o editor focado acima do teclado. No Android, o editor permanece no app em paisagem em vez de solicitar o editor IME em tela cheia; o host ainda precisa de `adjustResize`. Teclados flutuantes e campos maiores que o viewport exigem verificações separadas em aparelhos.
+
+## Movimento
+
+O foco desenha um contorno que cresce a partir de dentro da borda, e a ajuda ou o erro chegam abaixo do campo em vez de surgir de uma vez. Quando um `error` aparece e ninguém está editando o campo, ele balança uma vez; um campo com foco nunca se move, então a digitação e o cursor ficam onde estão, enquanto a mensagem e a borda continuam avisando o problema. O valor, o nome acessível e o `aria-invalid` mudam na hora; o movimento é só decoração.
+
+Com `floatingLabel`, o rótulo fica onde o texto vai aparecer e sobe para a borda quando o campo recebe foco ou tem conteúdo, diminuindo até o tamanho de legenda. Ele continua sendo o nome acessível do editor, deixa os toques passarem para o editor e acompanha a direção de escrita na Web. O HTML renderizado no servidor já o mostra no lugar certo antes dos scripts. Com movimento reduzido, cada mudança se assenta na hora.
+
+```vue
+<m-input v-model="city" label="Cidade" floatingLabel placeholder="Onde você mora?" />
+```
 
 ## Exemplo completo
 

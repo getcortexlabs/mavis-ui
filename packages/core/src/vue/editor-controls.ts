@@ -3,6 +3,8 @@ import type { InputHandle } from '../input.js'
 import { avatarSizes, type AvatarMember } from '../avatar.js'
 import { avatarProps } from './props.js'
 import { useMavisTheme } from './theme.js'
+import { useComponentMoment } from './component-motion.js'
+import { useItemState } from './item-motion.js'
 
 const editorProps = {
   id: String,
@@ -39,6 +41,7 @@ export function createEditorControls(
     Chip: Component
     Button: Component
     Avatar: Component
+    Box: Component
   },
   platform: 'web' | 'native',
 ) {
@@ -260,11 +263,98 @@ export function createEditorControls(
       }
     },
   })
+  const AvatarCell = defineComponent({
+    name: 'MAvatarGroupCell',
+    props: {
+      size: { type: Number, required: true as const },
+      offset: { type: Number, required: true as const },
+      fan: { type: Number, required: true as const },
+      extra: { type: Number, default: 0 },
+    },
+    setup(props, { slots }) {
+      const { theme } = useMavisTheme()
+      const spread = useItemState(() => ({ x: props.fan }))
+      const count = useComponentMoment(
+        () => props.extra,
+        (value, previous) => (previous !== undefined && value !== previous ? 'bump' : false),
+      )
+      return () => {
+        const { size } = props
+        const colors = theme.value.colors
+        const ring = web
+          ? {
+              position: 'absolute',
+              left: props.offset + 'px',
+              top: 0,
+              boxShadow: '0 0 0 2px ' + colors.surface,
+            }
+          : { borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.surface }
+        return h(
+          ui.Box,
+          {
+            width: size,
+            height: size,
+            radius: 'full',
+            motionSurface: spread,
+            ...(web
+              ? { style: ring }
+              : { left: props.offset, top: 0, clipToBounds: true, style: ring }),
+          },
+          () =>
+            props.extra
+              ? h(
+                  ui.Box,
+                  {
+                    width: web ? size : size - 4,
+                    height: web ? size : size - 4,
+                    radius: 'full',
+                    backgroundColor: colors.primary,
+                    motionSurface: count.surface,
+                    ...(web
+                      ? {
+                          style: {
+                            placeItems: 'center',
+                            fontSize: Math.round(size * 0.32) + 'px',
+                            fontWeight: '600',
+                            color: colors.onPrimary,
+                          },
+                        }
+                      : {}),
+                  },
+                  () =>
+                    web
+                      ? '+' + props.extra
+                      : h('Label', {
+                          text: '+' + props.extra,
+                          textAlignment: 'center',
+                          verticalTextAlignment: 'middle',
+                          style: {
+                            fontSize: Math.round(size * 0.32),
+                            fontWeight: '600',
+                            color: colors.onPrimary,
+                          },
+                        }),
+                )
+              : slots.default?.(),
+        )
+      }
+    },
+  })
   const MAvatarGroup = defineComponent({
     name: 'MAvatarGroup',
     props: avatarGroupProps,
     setup(props) {
-      const { theme } = useMavisTheme()
+      const fanned = ref(false)
+      const pointer = web
+        ? {
+            onPointerenter: (event: PointerEvent) => {
+              if (event.pointerType !== 'touch') fanned.value = true
+            },
+            onPointerleave: () => {
+              fanned.value = false
+            },
+          }
+        : {}
       return () => {
         if (!Number.isInteger(props.maxVisible) || props.maxVisible < 1)
           throw new RangeError('maxVisible must be a positive integer.')
@@ -280,69 +370,23 @@ export function createEditorControls(
         const stride = Math.ceil(size * 0.82)
         const count = visible.length + Number(extra > 0)
         const width = count ? size + (count - 1) * stride : 0
-        const colors = theme.value.colors
-        const cell = (index: number) =>
-          web
-            ? {
-                position: 'absolute',
-                left: index * stride + 'px',
-                top: 0,
-                width: size + 'px',
-                height: size + 'px',
-                borderRadius: '50%',
-                boxShadow: '0 0 0 2px ' + colors.surface,
-              }
-            : {
-                width: size,
-                height: size,
-                borderRadius: size / 2,
-                borderWidth: 2,
-                borderColor: colors.surface,
-                backgroundColor: colors.surface,
-                clipToBounds: true,
-              }
+        // A hovered stack opens its overlap from the middle, so it never grows on one side.
+        const gap = Math.max(4, Math.min(10, (size - stride) * 0.7))
+        const fan = (index: number) => (fanned.value ? (index - (count - 1) / 2) * gap : 0)
         const cells = visible.map((person, i) =>
-          h(
-            web ? 'span' : 'GridLayout',
-            {
-              key: 'member:' + person.id,
-              ...(!web ? { left: i * stride, top: 0 } : {}),
-              style: cell(i),
-            },
-            [h(ui.Avatar, { name: person.name, src: person.src, size: props.size })],
+          h(AvatarCell, { key: 'member:' + person.id, size, offset: i * stride, fan: fan(i) }, () =>
+            h(ui.Avatar, { name: person.name, src: person.src, size: props.size }),
           ),
         )
         if (extra)
           cells.push(
-            h(
-              web ? 'span' : 'Label',
-              {
-                key: 'overflow',
-                ...(web
-                  ? {}
-                  : {
-                      left: visible.length * stride,
-                      top: 0,
-                      text: '+' + extra,
-                      textAlignment: 'center',
-                      verticalTextAlignment: 'middle',
-                    }),
-                style: {
-                  ...cell(visible.length),
-                  ...(web
-                    ? {
-                        display: 'grid',
-                        placeItems: 'center',
-                        fontSize: Math.round(size * 0.32) + 'px',
-                      }
-                    : { fontSize: Math.round(size * 0.32) }),
-                  fontWeight: '600',
-                  color: colors.onPrimary,
-                  backgroundColor: colors.primary,
-                },
-              },
-              web ? '+' + extra : undefined,
-            ),
+            h(AvatarCell, {
+              key: 'overflow',
+              size,
+              offset: visible.length * stride,
+              fan: fan(visible.length),
+              extra,
+            }),
           )
         return h(
           web ? 'span' : 'AbsoluteLayout',
@@ -351,6 +395,7 @@ export function createEditorControls(
             ...(web
               ? {
                   class: 'm-avatar-group',
+                  ...pointer,
                   style: {
                     position: 'relative',
                     display: 'inline-block',

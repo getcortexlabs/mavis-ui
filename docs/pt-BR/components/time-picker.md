@@ -30,4 +30,6 @@ O campo mostra h:mm AM/PM em en-US e HH:mm em pt-BR, salvo hourCycle explícito.
 
 Um horário isolado não é um instante: este componente não aplica fuso nem horário de verão. Combine data civil, horário e fuso explícito no domínio antes de produzir um instante; depois use o helper existente `formatDateTime` para exibi-lo. `formatTime`, `parseTime` e `validateTime` formatam e validam o horário de modo determinístico nos renderizadores e no SSR. Limites min/max que atravessam a meia-noite são rejeitados.
 
+Dentro da folha, um mostrador grande exibe o horário provisório. Hora, minutos e período rolam para cima ao avançar e para baixo ao voltar, sempre pelo caminho mais curto do relógio. O mostrador é decorativo e fica oculto para tecnologias assistivas; os controles rotulados e as rodas nativas continuam sendo a forma exata de escolher. Um horário recusado, seja porque o erro aparece ou porque o pai o rejeita, sacode o campo uma vez.
+
 <<< @/../examples/catalog/shared/demos/TimePickerDemo.vue

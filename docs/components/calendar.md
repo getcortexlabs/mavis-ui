@@ -20,8 +20,15 @@ Included in Mavis 0.1.0-alpha.11 for Vue + Vite, Nuxt and NativeScript iOS/Andro
 | `mode` | `single or range` | `single` | Single date or inclusive range. |
 | `min / max / unavailableDates` | `CivilDate / CivilDate / readonly CivilDate[]` | `— / — / []` | Bounds and unavailable dates. |
 | `initialMonth / locale / firstDayOfWeek` | `string / en-US or pt-BR / number` | `2000-01 / en-US / locale` | Deterministic empty month; no implicit clock access. |
+| `today` | `CivilDate or null` | `null` | The app's current date, marked with a small dot and `aria-current="date"`. |
 | `disabled / readonly` | `boolean` | `false` | Prevents selection; readonly permits month browsing. |
 
 Inline calendar using the same civil-date arithmetic as the date pickers. Dates are not timestamps and no timezone is applied. The first click sets start; the second completes the range and may precede start. A range spanning an unavailable date emits invalid and preserves the first endpoint. Clicking after a complete range starts a new one. Mounting never steals focus. Web provides one Tab stop, arrows, Home/End and PageUp/PageDown; native uses buttons and horizontal scrolling for large text. Use footer for a legend or actions.
+
+## Motion
+
+The calendar moves with Jolt. Changing month slides the grid in from the side you are heading to, mirrored in right-to-left layouts, while the month title rolls up or down. The chosen day pops, and completing a range fills the band from the date you picked first toward the new one. Once a start is set, hovering or moving focus across days previews the band on the Web. A refused range shakes the calendar once.
+
+Mavis never reads the device clock, so pass `today` yourself when you want it marked. Values, focus and announcements change immediately; motion is decoration and follows the reduced motion preference.
 
 <<< @/../examples/catalog/shared/demos/CalendarDemo.vue

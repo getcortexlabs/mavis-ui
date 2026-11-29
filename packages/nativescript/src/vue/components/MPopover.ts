@@ -18,7 +18,8 @@ import { isAndroid, type EventData, type View } from '@nativescript/core'
 import {
   placePopover,
   resolveSpace,
-  componentMotion,
+  overlayMotion,
+  overlayOriginFraction,
   type PopoverCloseReason,
 } from '@getcortexlabs/mavis-core'
 import { popoverProps, useCachedActivity, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
@@ -53,20 +54,13 @@ export const MPopover = defineComponent({
         presentation.accessibilityHidden = !open
         setModal(presentation, open)
       }
+      const recipe = overlayMotion(theme.value)
       if (open) {
         presented.value = true
-        if (presentation)
-          playback = animate(
-            presentation,
-            { opacity: 1, y: 0 },
-            componentMotion(theme.value, 'overlay'),
-          )
+        if (presentation) playback = animate(presentation, { opacity: 1, scale: 1 }, recipe.enter)
       } else if (presentation?.isLoaded && active.value) {
-        playback = animate(
-          presentation,
-          { opacity: 0, y: 3 },
-          { duration: theme.value.motion.exitDuration },
-        )
+        // Shrink back toward the trigger the panel grew out of.
+        playback = animate(presentation, recipe.to, recipe.leave)
         void playback.finished.then(() => {
           if (token === revision) presented.value = false
         })
@@ -186,6 +180,12 @@ export const MPopover = defineComponent({
             height,
           }
           if (JSON.stringify(next) !== JSON.stringify(position.value)) position.value = next
+          const origin = overlayOriginFraction(
+            { ...location, ...target.getActualSize() },
+            { x: next.x, y: next.y, width, height: Math.min(measured.height || height, height) },
+          )
+          surface.originX = origin.x
+          surface.originY = origin.y
         }
         reposition = place
         onBeforeUnmount(() => {
@@ -235,10 +235,11 @@ export const MPopover = defineComponent({
                         presented.value = false
                         return
                       }
+                      const recipe = overlayMotion(theme.value)
                       playback = animate(
                         view,
-                        { opacity: [0, 1], y: [6, 0] },
-                        componentMotion(theme.value, 'overlay'),
+                        { opacity: [0, 1], scale: [recipe.from.scale, 1] },
+                        recipe.enter,
                       )
                       setModal(view, true)
                       void nextTick(() => {

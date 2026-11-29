@@ -36,3 +36,7 @@ The editor accepts `.` from decimal keyboards in both locales; `pt-BR` also acce
 
 
 `update:modelValue` emits valid numbers or `null`; `update:draft` follows the text. `validityChange` distinguishes `valid`, `empty`, `incomplete`, `invalid` and `range`. Use it to block submission while a draft is invalid: the numeric model still holds the last valid value. `name` names the Web form field. Public `focus()`/`blur()` forward to the editor; focus/blur events carry no platform objects.
+
+## Motion
+
+Each step bumps the button that took it, whether it came from a tap or, on the Web, from an arrow key in the editor. An arrow key at `min` or `max` shakes the button whose way is closed, so the limit is felt without moving the editor you are typing in. The number in the editor never animates: it is an editable value and changes at once. Reduced motion keeps the bump and the shake still.

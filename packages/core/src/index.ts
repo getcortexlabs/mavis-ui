@@ -42,6 +42,8 @@ export { iconGlyph, iconFontFamily, iconSizes, resolveIconSize, checkIconOnly } 
 export type { IconName, IconSize } from './icon.js'
 export { iconGesture, buttonIconPose } from './button-motion.js'
 export type { ButtonIconPose, ButtonIconState } from './button-motion.js'
+export { floatingLabelPose, floatingLabelOffset, focusRingPose } from './input-motion.js'
+export type { FloatingLabelGeometry, FloatingLabelPose } from './input-motion.js'
 export type { InputHandle, InputActionHandle, InputAction } from './input.js'
 export { checkSheetName, sheetCloseReasons } from './sheet.js'
 export type { SheetCloseReason, SheetName, SheetReturnFocus } from './sheet.js'
@@ -124,6 +126,7 @@ export { gridColumns } from './grid.js'
 
 export * from './time.js'
 export * from './popover.js'
+export * from './overlay-motion.js'
 export * from './collections.js'
 
 export { defineNavigationTransition } from './navigation-transition.js'

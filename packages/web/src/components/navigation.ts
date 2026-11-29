@@ -6,6 +6,7 @@ import { MText } from './MText.js'
 import { MBadge } from './MBadge.js'
 import { MIcon } from './MIcon.js'
 import { MSeparator } from './MSeparator.js'
+import { MenuItemMotion } from './MenuItemMotion.js'
 
 export const { MAppBar, MTabBar } = createNavigationControls(
   {
@@ -20,7 +21,16 @@ export const { MAppBar, MTabBar } = createNavigationControls(
   'web',
 )
 export const MMenu = createMenu(
-  { Popover: MPopover, Column: MColumn, Text: MText, Button: MButton, Separator: MSeparator },
+  {
+    Popover: MPopover,
+    Column: MColumn,
+    Text: MText,
+    Button: MButton,
+    Separator: MSeparator,
+    Item: MenuItemMotion,
+    reduced: () =>
+      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
+  },
   (input) => {
     const event = input as KeyboardEvent
     const root = event.currentTarget as HTMLElement

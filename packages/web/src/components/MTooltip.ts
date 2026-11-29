@@ -16,8 +16,10 @@ import {
   useId,
   watch,
 } from 'vue'
-import { placePopover } from '@getcortexlabs/mavis-core'
-import { useComponentTransition } from '../component-motion.js'
+import { placePopover, tooltipLean } from '@getcortexlabs/mavis-core'
+import { pivot, useOverlayTransition } from '../overlay-motion.js'
+import { useMotionContext } from '../motion-context.js'
+import type { WebRuntime } from '@rafaelaugusto/jolt/web'
 import { tooltipProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { MButton } from './MButton.js'
 import { MBox } from './layout.js'
@@ -45,7 +47,44 @@ export const MTooltip = defineComponent({
     let frame = 0,
       revision = 0
     let active = false
-    const transition = useComponentTransition(3)
+    const transition = useOverlayTransition({ grows: () => true, offset: 3 })
+    const lean = ref<HTMLElement>()
+    const context = useMotionContext()
+    let leaning:
+      | {
+          target: HTMLElement
+          lease: ReturnType<typeof context.acquire>
+          geometry: ReturnType<WebRuntime['observeGeometry']>
+          playback?: ReturnType<WebRuntime['animate']>
+        }
+      | undefined
+    // Claimed only while shown: a hidden tooltip has no box for Jolt to own.
+    function startLean() {
+      const target = lean.value
+      if (leaning || !target?.isConnected) return
+      const lease = context.acquire(target.ownerDocument)
+      lease.runtime.set(target, { x: 0 })
+      leaning = { target, lease, geometry: lease.runtime.observeGeometry(target) }
+    }
+    function stopLean() {
+      const current = leaning
+      leaning = undefined
+      if (!current) return
+      current.playback?.stop()
+      current.lease.runtime.release(current.target)
+      current.geometry.dispose()
+      current.lease.release()
+    }
+    function leanTo(x: number) {
+      if (!leaning) return
+      // Reduced motion keeps the help still instead of jumping toward the pointer.
+      if (leaning.lease.runtime.reducedMotion()) x = 0
+      leaning.playback = leaning.lease.runtime.animate(
+        leaning.target,
+        { x },
+        { type: 'spring', duration: 320, bounce: 0 },
+      )
+    }
     function clearTimer() {
       if (timer) clearTimeout(timer)
       timer = undefined
@@ -66,9 +105,10 @@ export const MTooltip = defineComponent({
         return
       }
       const viewport = window.visualViewport
+      const size = { width: popup.offsetWidth, height: popup.offsetHeight }
       position.value = placePopover(
         rect,
-        popup.getBoundingClientRect(),
+        size,
         {
           x: viewport?.offsetLeft ?? 0,
           y: viewport?.offsetTop ?? 0,
@@ -78,7 +118,9 @@ export const MTooltip = defineComponent({
         props.placement,
         getComputedStyle(anchor).direction === 'rtl',
       )
+      pivot(popup, rect, new DOMRect(position.value.x, position.value.y, size.width, size.height))
       ready.value = true
+      startLean()
     }
     const schedule = () => {
       if (open.value && !frame) frame = requestAnimationFrame(place)
@@ -166,12 +208,14 @@ export const MTooltip = defineComponent({
       active = false
       close()
       detach()
+      stopLean()
       hovered = focused = pinned = false
     })
     onBeforeUnmount(() => {
       active = false
       clearTimer()
       detach()
+      stopLean()
     })
     return () => {
       if (!props.text.trim() || !props.triggerLabel.trim())
@@ -206,22 +250,24 @@ export const MTooltip = defineComponent({
           },
         },
         [
-          h(
-            MBox,
-            {
-              padding: 'sm',
-              radius: 'md',
-              backgroundColor: theme.value.colors.text,
-              style: {
-                color: theme.value.colors.background,
-                fontSize: '13px',
-                lineHeight: 1.5,
-                boxShadow: '0 6px 20px #0002',
-                overflowWrap: 'anywhere',
+          h('span', { ref: lean, class: 'm-tooltip-lean' }, [
+            h(
+              MBox,
+              {
+                padding: 'sm',
+                radius: 'md',
+                backgroundColor: theme.value.colors.text,
+                style: {
+                  color: theme.value.colors.background,
+                  fontSize: '13px',
+                  lineHeight: 1.5,
+                  boxShadow: '0 6px 20px #0002',
+                  overflowWrap: 'anywhere',
+                },
               },
-            },
-            () => props.text,
-          ),
+              () => props.text,
+            ),
+          ]),
         ],
       )
       return h(
@@ -244,9 +290,16 @@ export const MTooltip = defineComponent({
               suppressed = false
               show(props.delay)
             },
+            onPointermove: (event: PointerEvent) => {
+              if (event.pointerType === 'touch') return
+              const bounds = trigger.value?.$el?.getBoundingClientRect()
+              if (bounds)
+                leanTo(tooltipLean(event.clientX - bounds.left - bounds.width / 2, bounds.width))
+            },
             onPointerleave: () => {
               hovered = false
               if (!focused) suppressed = false
+              leanTo(0)
               leave()
             },
             onFocus: () => {
@@ -277,7 +330,14 @@ export const MTooltip = defineComponent({
                 { to: host.value },
                 h(
                   Transition,
-                  { ...transition, persisted: true },
+                  {
+                    ...transition,
+                    persisted: true,
+                    onAfterLeave: (element: Element) => {
+                      transition.onAfterLeave(element)
+                      stopLean()
+                    },
+                  },
                   {
                     default: () => withDirectives(content, [[vShow, open.value]]),
                   },

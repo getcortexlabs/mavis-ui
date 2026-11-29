@@ -228,6 +228,8 @@ export const inputContract = {
   width: dimensionProperty,
   modelValue: text({ kind: 'string', default: '' }),
   label: text({ kind: 'string', required: true }),
+  /** The label rests inside the empty field and rises into its border on focus or once filled. */
+  floatingLabel: flag,
   placeholder: text({ kind: 'string', default: '' }),
   helperText: text({ kind: 'string', default: '' }),
   error: text({ kind: 'string', default: '' }),

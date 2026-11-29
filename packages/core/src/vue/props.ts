@@ -316,7 +316,7 @@ export const segmentedEmits = radioGroupEmits
 export const dialogProps = {
   id: viewProps.id,
   open: Boolean,
-  /** Opt-in Web drag presentation. Native retains its existing in-page modal owner. */
+  /** Opt-in drag down from the title to dismiss: Jolt's modal on Web, the in-page panel natively. */
   interactive: Boolean,
   title: { type: String, required: true as const },
   description: { type: String, default: '' },

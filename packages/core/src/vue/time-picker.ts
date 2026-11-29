@@ -13,6 +13,7 @@ import {
   formatTime,
   localTime,
   parseTime,
+  timeMinutes,
   timeOptions,
   validateTime,
   type LocalTime,
@@ -21,6 +22,12 @@ import {
 import type { InputActionHandle, InputHandle } from '../input.js'
 import { timePickerProps } from './navigation-props.js'
 import { useButtonAction } from './button-content.js'
+import { useComponentMoment } from './component-motion.js'
+import { useRollingMotion } from './date-calendar.js'
+
+/** Forward when the shorter way around the dial goes up: 23 to 0 rolls forward. */
+const ahead = (size: number) => (value: number, previous: number) =>
+  (value - previous + size) % size < size / 2
 
 export function createTimePicker(
   ui: {
@@ -31,6 +38,8 @@ export function createTimePicker(
     Text: Component
     Sheet: Component
     Picker: Component
+    /** Optional private wrapper that shakes the field once when its time is refused. */
+    Box?: Component
     beforeOpen?: () => void
   },
   platform: 'web' | 'native',
@@ -59,6 +68,29 @@ export function createTimePicker(
       let alive = true
       let revision = 0
       let requested: LocalTime | null | undefined
+      const refusals = ref(0)
+      const refusal = useComponentMoment(() => refusals.value, 'shake', { haptic: 'light' })
+      const issue = computed(
+        () =>
+          !['valid', 'empty'].includes(validation.value.status) &&
+          (validation.value.status !== 'incomplete' || touched.value),
+      )
+      watch(
+        () => issue.value || Boolean(props.error),
+        (now, before) => {
+          if (now && !before) refusals.value++
+        },
+      )
+      const clock = computed(() => {
+        const minutes = timeMinutes(picked.value)
+        return { hour: Math.floor(minutes / 60), minute: minutes % 60 }
+      })
+      const hourRoll = useRollingMotion(() => clock.value.hour, ahead(24))
+      const minuteRoll = useRollingMotion(() => clock.value.minute, ahead(60))
+      const periodRoll = useRollingMotion(
+        () => clock.value.hour >= 12,
+        (pm) => pm,
+      )
       onBeforeUnmount(() => {
         alive = false
       })
@@ -92,7 +124,10 @@ export function createTimePicker(
         emit('update:modelValue', value)
         void nextTick(() => {
           if (!alive || current !== revision) return
-          if (props.modelValue !== value) setDraft(formatTime(props.modelValue, props))
+          if (props.modelValue !== value) {
+            refusals.value++
+            setDraft(formatTime(props.modelValue, props))
+          }
           requested = undefined
         })
       }
@@ -130,40 +165,76 @@ export function createTimePicker(
       return () => {
         const options = timeOptions(props)
         if (!props.label.trim()) throw new TypeError('TimePicker requires a label.')
-        const issue =
-          !['valid', 'empty'].includes(validation.value.status) &&
-          (validation.value.status !== 'incomplete' || touched.value)
         const selected = validateTime(picked.value, props)
-        return h(ui.Column, { width: props.width, grow: props.grow, shrink: props.shrink }, () => [
-          h(
-            ui.Input,
-            mergeProps(attrs, {
-              ref: editor,
-              id: props.id,
-              label: props.label,
-              modelValue: draft.value,
-              placeholder: props.placeholder ?? (options.cycle === 'h23' ? 'HH:mm' : 'h:mm AM/PM'),
-              disabled: props.disabled,
-              readonly: props.readonly,
-              required: props.required,
-              helperText: props.helperText,
-              error: props.error || (issue ? props.invalidLabel : ''),
-              autocapitalize: 'none',
-              autocorrect: false,
-              trailingAction: {
-                icon: 'clock',
-                label: props.chooseLabel,
-                disabled: props.disabled || props.readonly,
-              },
-              'onUpdate:modelValue': edit,
-              onAction: choose,
-              onFocus: () => emit('focus'),
-              onBlur: () => {
-                touched.value = true
-                emit('blur')
-              },
+        const { hour, minute } = clock.value
+        const twelve = options.cycle === 'h12'
+        const digits = platform === 'web' ? { style: { fontVariantNumeric: 'tabular-nums' } } : {}
+        const readout = h(
+          ui.Row,
+          {
+            justify: 'center',
+            align: 'center',
+            gap: 'xs',
+            padding: 'sm',
+            accessibilityHidden: true,
+          },
+          () => [
+            h(ui.Text, {
+              ...digits,
+              variant: 'title',
+              weight: '700',
+              text: twelve ? String(hour % 12 || 12) : String(hour).padStart(2, '0'),
+              motionSurface: hourRoll,
             }),
-          ),
+            h(ui.Text, { variant: 'title', weight: '700', tone: 'muted', text: ':' }),
+            h(ui.Text, {
+              ...digits,
+              variant: 'title',
+              weight: '700',
+              text: String(minute).padStart(2, '0'),
+              motionSurface: minuteRoll,
+            }),
+            twelve
+              ? h(ui.Text, {
+                  variant: 'heading',
+                  tone: 'primary',
+                  text: hour >= 12 ? 'PM' : 'AM',
+                  motionSurface: periodRoll,
+                })
+              : null,
+          ],
+        )
+        const field = h(
+          ui.Input,
+          mergeProps(attrs, {
+            ref: editor,
+            id: props.id,
+            label: props.label,
+            modelValue: draft.value,
+            placeholder: props.placeholder ?? (options.cycle === 'h23' ? 'HH:mm' : 'h:mm AM/PM'),
+            disabled: props.disabled,
+            readonly: props.readonly,
+            required: props.required,
+            helperText: props.helperText,
+            error: props.error || (issue.value ? props.invalidLabel : ''),
+            autocapitalize: 'none',
+            autocorrect: false,
+            trailingAction: {
+              icon: 'clock',
+              label: props.chooseLabel,
+              disabled: props.disabled || props.readonly,
+            },
+            'onUpdate:modelValue': edit,
+            onAction: choose,
+            onFocus: () => emit('focus'),
+            onBlur: () => {
+              touched.value = true
+              emit('blur')
+            },
+          }),
+        )
+        return h(ui.Column, { width: props.width, grow: props.grow, shrink: props.shrink }, () => [
+          ui.Box ? h(ui.Box, { motionSurface: refusal.surface }, () => field) : field,
           platform === 'web' && props.name
             ? h('input', {
                 type: 'hidden',
@@ -183,6 +254,7 @@ export function createTimePicker(
               },
             },
             () => [
+              readout,
               h(ui.Picker, {
                 ...props,
                 modelValue: picked.value,

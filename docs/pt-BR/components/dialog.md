@@ -60,19 +60,26 @@ async function confirm() {
 | `loading` | `boolean` | `false` | Bloqueia ações, fundo, Escape e voltar. |
 | `loadingLabel` | `string` | `Working…` | Rótulo da confirmação enquanto processa; não vazio. |
 | `dismissible` | `boolean` | `true` | Permite fundo, Escape e voltar. Cancelar continua disponível. |
+| `interactive` | `boolean` | `false` | Arrastar o título para baixo pede o fechamento, com motivo `swipe`. Na Web o diálogo fica com o modal interativo do Jolt; no NativeScript o painel da página é arrastado. |
 | `id` | `string` | — | Identificador da superfície modal. |
 
 ## Eventos e ciclo de vida
 
 - `confirm()` solicita a ação e mantém o diálogo aberto.
 - `update:open(false)` solicita fechamento; o pai pode aceitar ou rejeitar.
-- `close(reason)` identifica `cancel`, `backdrop`, `escape`, `back`, `program` ou `navigation`. É emitido ao solicitar/iniciar o fechamento, antes de a animação terminar. Uma recusa do pai ainda emite o motivo, sem deixar o diálogo inerte.
+- `close(reason)` identifica `cancel`, `backdrop`, `escape`, `back`, `program`, `navigation` ou, com `interactive`, `swipe`. É emitido ao solicitar/iniciar o fechamento, antes de a animação terminar. Uma recusa do pai ainda emite o motivo, sem deixar o diálogo inerte.
 
 `DialogCloseReason` é exportado pelo core. Alterar `open` para `false` fecha mesmo durante `loading` e emite `program`. No nativo, unload por navegação libera a camada e solicita `navigation`, inclusive em páginas retidas; unload por segundo plano preserva o estado para o retorno. Na Web, desmontar a rota remove o diálogo e libera foco/rolagem; não emite um evento de navegação.
 
 O fundo bloqueia a tela. Na Web, o botão de cancelar recebe foco inicial; Tab fica entre as ações e fechar devolve foco ao acionador ainda montado. Durante processamento, o foco fica no painel. Android trata voltar e teclado Tab/Escape; iOS isola o conteúdo modal para tecnologia assistiva. Isso não representa auditoria completa com leitores de tela ou hardware físico.
 
-Textos longos rolam dentro do painel e as ações permanecem em área separada. No nativo, abrir dispensa o teclado; a superfície respeita os insets e acompanha a rotação. A entrada usa Jolt; na Web usa CSS. Ambos seguem movimento reduzido. Toast aguarda enquanto o modal está apresentado.
+Textos longos rolam dentro do painel e as ações permanecem em área separada. No nativo, abrir dispensa o teclado; a superfície respeita os insets e acompanha a rotação. Toast aguarda enquanto o modal está apresentado.
+
+## Movimento
+
+Na Web o diálogo nasce do botão que o abriu, com a mola do tema, e volta encolhendo na direção dele ao fechar, inclusive no Safari, que não dá foco ao botão clicado. Quando nada foi tocado nem focado, como numa abertura por timer, ele sobe e aparece como antes. O NativeScript não sabe quem abriu, então o painel sobe e assenta com a mesma mola enquanto o fundo esmaece. Um tema sem escala de toque só esmaece. Com movimento reduzido fica o esmaecimento, sem deslocamento.
+
+Com `interactive`, arrastar o título para baixo o bastante, ou com um gesto rápido, pede o fechamento. Um pedido recusado ou bloqueado devolve o painel com uma mola; `loading` e `dismissible=false` desligam o gesto. Cancelar e Escape continuam sendo as saídas acessíveis.
 
 Use um modal por vez. Não abra Dialog dentro de Sheet ou Select. Slots livres, formulários, empilhamento, serviço global e helpers de promises ficam fora deste primeiro contrato. Para conteúdo personalizado, use Sheet.
 

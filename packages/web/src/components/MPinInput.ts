@@ -8,8 +8,10 @@ import {
 } from '@getcortexlabs/mavis-core/vue'
 import { fontFamily, resolveRadius } from '@getcortexlabs/mavis-core'
 import { useMotionSurface } from '../use-motion-surface.js'
+import { useElementMoment } from '../component-motion.js'
+import { MBox } from './layout.js'
 
-const PinCell = createPinCell(MText)
+const PinCell = createPinCell(MText, MBox)
 export const MPinInput = defineComponent({
   name: 'MPinInput',
   inheritAttrs: false,
@@ -19,6 +21,13 @@ export const MPinInput = defineComponent({
     const { theme } = useMavisTheme()
     const state = usePinInput(props, emit),
       input = ref<HTMLInputElement>()
+    const cells = ref<HTMLElement>()
+    // The cells are decorative and the editor lies over them, so the row may refuse the code.
+    useElementMoment(
+      cells,
+      () => props.error,
+      (error, previous) => (error && !previous ? 'shake' : false),
+    )
     const id = `m-pin-${useId()}`
     const feedback = useMotionSurface(() => state.feedback)
     let composing = false
@@ -80,12 +89,18 @@ export const MPinInput = defineComponent({
             'div',
             {
               class: 'm-pin-field',
-              style: { position: 'relative', maxWidth: `${props.length * 56}px` },
+              style: {
+                position: 'relative',
+                maxWidth: `${props.length * 56}px`,
+                opacity: props.disabled ? 0.5 : 1,
+              },
             },
             [
               h(
                 'div',
                 {
+                  ref: cells,
+                  class: 'm-pin-cells',
                   'aria-hidden': 'true',
                   style: {
                     display: 'grid',
@@ -94,31 +109,31 @@ export const MPinInput = defineComponent({
                   },
                 },
                 Array.from({ length: props.length }, (_, i) =>
-                  h(
-                    PinCell,
-                    {
-                      class: 'm-pin-cell',
-                      digit: state.value.value[i] ?? '',
-                      active: state.focused.value && state.position.value === i,
-                      'data-active':
-                        state.focused.value && state.position.value === i ? '' : undefined,
-                      style: {
-                        height: '52px',
-                        display: 'grid',
-                        placeItems: 'center',
-                        boxSizing: 'border-box',
-                        fontSize: '24px',
-                        fontVariantNumeric: 'tabular-nums',
-                        fontWeight: 600,
-                        border: `2px solid ${props.error ? colors.danger : state.focused.value && state.position.value === i ? colors.primary : colors.border}`,
-                        borderRadius: `${resolveRadius(theme.value, 'md')}px`,
-                        background: colors.surface,
-                        color: colors.text,
-                        opacity: props.disabled ? 0.5 : 1,
-                      },
+                  h(PinCell, {
+                    class: 'm-pin-cell',
+                    digit: state.value.value[i] ?? '',
+                    index: i,
+                    complete: state.value.value.length === props.length,
+                    active: state.focused.value && state.position.value === i,
+                    'data-active':
+                      state.focused.value && state.position.value === i ? '' : undefined,
+                    style: {
+                      height: '52px',
+                      placeItems: 'center',
+                      boxSizing: 'border-box',
+                      border: `2px solid ${props.error ? colors.danger : state.focused.value && state.position.value === i ? colors.primary : colors.border}`,
+                      borderRadius: `${resolveRadius(theme.value, 'md')}px`,
+                      background: colors.surface,
                     },
-                    state.value.value[i] ?? '',
-                  ),
+                    digitStyle: {
+                      margin: 0,
+                      fontSize: '24px',
+                      lineHeight: 1,
+                      fontVariantNumeric: 'tabular-nums',
+                      fontWeight: 600,
+                      color: colors.text,
+                    },
+                  }),
                 ),
               ),
               h('input', {

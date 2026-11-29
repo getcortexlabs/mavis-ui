@@ -81,6 +81,7 @@ export {
   createArrival,
   useEmptyStateMotion,
 } from './feedback-motion.js'
+export { useItemState, useChipMark, useAvatarPhoto } from './item-motion.js'
 
 export { useDialogState } from './dialog.js'
 export { dialogProps, dialogEmits } from './props.js'

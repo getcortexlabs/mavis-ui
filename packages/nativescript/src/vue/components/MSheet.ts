@@ -1,4 +1,4 @@
-import { onKeyboard } from '@rafaelaugusto/jolt'
+import { animate, onKeyboard, reducedMotion } from '@rafaelaugusto/jolt'
 import { computed } from 'nativescript-vue'
 import {
   keyboardViewportOwner,
@@ -29,8 +29,20 @@ import {
   useMavisTheme,
   type MavisThemeContext,
 } from '@getcortexlabs/mavis-core/vue'
-import { checkSheetName, type SheetName, type SheetCloseReason } from '@getcortexlabs/mavis-core'
-import { isAndroid, Utils, type EventData, type ScrollView, type View } from '@nativescript/core'
+import {
+  checkSheetName,
+  sheetHandleMotion,
+  type SheetName,
+  type SheetCloseReason,
+} from '@getcortexlabs/mavis-core'
+import {
+  isAndroid,
+  Utils,
+  type EventData,
+  type ScrollView,
+  type TouchGestureEventData,
+  type View,
+} from '@nativescript/core'
 import { MRow, MColumn, MBox } from './layout.js'
 import { MText } from './MText.js'
 import { MButton } from './MButton.js'
@@ -115,6 +127,16 @@ const SheetLayer = defineComponent({
     let keyboardHeight = 0
     let keyboardDuration = 0
     let revealTimer: ReturnType<typeof setTimeout> | undefined
+    let bar: View | undefined
+    let grip: ReturnType<typeof animate> | undefined
+    let held = false
+    function hold(next: boolean) {
+      if (held === next || !bar?.isLoaded || (next && reducedMotion())) return
+      held = next
+      const { keyframes, transition } = sheetHandleMotion(theme.value, next)
+      grip?.stop()
+      grip = animate(bar, keyframes, transition)
+    }
 
     function updateInsets() {
       const host = nativeViewOf(panel.value)?.parent as View | undefined
@@ -336,9 +358,22 @@ const SheetLayer = defineComponent({
                   accessibilityLabel: name,
                   row: 0,
                   height: compactEditor.value ? 0 : 24,
+                  onTouch: (event: TouchGestureEventData) => {
+                    if (event.action === 'down') hold(bridge.state.dismissible)
+                    else if (event.action === 'up' || event.action === 'cancel') hold(false)
+                  },
                 },
                 [
                   h('MavisBox', {
+                    onLoaded: (event: EventData) => {
+                      bar = event.object as View
+                    },
+                    onUnloaded: () => {
+                      grip?.stop()
+                      grip = undefined
+                      held = false
+                      bar = undefined
+                    },
                     width: 36,
                     height: 5,
                     borderRadius: 3,

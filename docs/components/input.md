@@ -37,6 +37,7 @@ Register the components through the [alpha installation guide](../guide/foundati
 | --- | --- | --- | --- |
 | `modelValue / v-model` | string | `''` | Full text, without trimming or numeric conversion. |
 | `label` | string | required | Visible label and editor name. |
+| `floatingLabel` | boolean | `false` | The label rests inside the empty field and rises into its border on focus or once there is text. The placeholder shows only while the label is raised. |
 | `placeholder` | string | `''` | Hint inside an empty editor. |
 | `helperText` | string | `''` | Help below the editor. |
 | `error` | string | `''` | Nonempty messages replace help and mark the field invalid. |
@@ -135,6 +136,16 @@ The model remains a string, including spaces, incomplete values and leading zero
 `maxLength` constrains user edits without truncating an externally supplied value. It counts UTF-16 code units, so an emoji may use more than one unit. Browser single-line input types can sanitize newlines or whitespace according to HTML rules; cross-platform text normalization belongs to the application.
 
 Multiline fields grow with their content above the approximate `rows` minimum. They are intended for short messages and bios, not a virtualized document editor. Put forms inside a [Screen with `scroll`](./screen) so the focused editor can stay above the keyboard. Android keeps the editor inside the app in landscape instead of requesting a full-screen IME editor; the host still needs `adjustResize`. Floating keyboards and very long fields taller than the viewport require separate device checks.
+
+## Motion
+
+Focus draws a ring that grows in from just inside the border, and help or error text arrives under the field instead of popping in. When an `error` appears while the field is not being edited, the field shakes once; a field that holds focus never moves, so typing and the caret stay put while the message and border still report the problem. The value, the accessible name and `aria-invalid` change at once; motion is decoration only.
+
+With `floatingLabel`, the label sits where the text will go and rises into the border when the field is focused or filled, shrinking to the caption size. It stays the editor's accessible name, ignores pointer input so taps reach the editor, and follows the editor's writing direction on the Web. Server-rendered HTML already places it correctly before scripts run. Reduced motion settles each change at once.
+
+```vue
+<m-input v-model="city" label="City" floatingLabel placeholder="Where do you live?" />
+```
 
 ## Full example
 

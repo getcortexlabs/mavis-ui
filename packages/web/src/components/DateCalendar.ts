@@ -1,27 +1,40 @@
-import { useComponentPaint } from '../component-motion.js'
 import { useMotionSurface } from '../use-motion-surface.js'
-import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+  defineComponent,
+  h,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+  type PropType,
+} from 'vue'
 import { calendarDayLabel, fontFamily, type CivilDate } from '@getcortexlabs/mavis-core'
 import {
   dateCalendarProps,
   dateCalendarEmits,
+  useCalendarDayMotion,
   useDateCalendar,
   useMavisTheme,
   useCalendarMotion,
+  type CalendarDayTone,
 } from '@getcortexlabs/mavis-core/vue'
 import { MButton } from './MButton.js'
 import { MRow, MColumn } from './layout.js'
 
 const CalendarDay = defineComponent({
   inheritAttrs: false,
-  props: { painted: Boolean },
+  props: {
+    tone: { type: String as PropType<CalendarDayTone>, default: 'none' },
+    delay: { type: Number, default: 0 },
+    today: Boolean,
+  },
   setup(props, { attrs, slots }) {
-    const background = ref<HTMLElement>()
     const { theme } = useMavisTheme()
-    useComponentPaint(background, () => ({
-      opacity: props.painted ? 1 : 0,
-      scale: props.painted ? 1 : 0.8,
-    }))
+    const surface = useCalendarDayMotion(() => ({ tone: props.tone, delay: props.delay }))
+    const fill = useMotionSurface(() => surface)
+    // Jolt owns the fill once attached; the server snapshot paints its first state from CSS.
+    const initial = props.tone === 'none' ? undefined : 'painted'
     return () =>
       h(
         'button',
@@ -31,20 +44,30 @@ const CalendarDay = defineComponent({
         },
         [
           h('span', {
-            ref: background,
+            ...fill,
+            class: 'm-date-day-fill',
+            'data-initial': initial,
             'aria-hidden': 'true',
-            style: {
-              position: 'absolute',
-              inset: 0,
-              borderRadius: 'inherit',
-              backgroundColor: theme.value.colors.primarySoft,
-              pointerEvents: 'none',
-              // After attachment Jolt owns this channel. Keep its current paint through Vue
-              // updates; the post-render motion watcher changes the selected state.
-              opacity: background.value?.style.opacity || (props.painted ? '1' : '0'),
-            },
+            style: { backgroundColor: theme.value.colors.primarySoft },
           }),
           h('span', { style: { position: 'relative' } }, slots.default?.()),
+          props.today
+            ? h('span', {
+                class: 'm-date-today',
+                'aria-hidden': 'true',
+                style: {
+                  position: 'absolute',
+                  left: '50%',
+                  bottom: '5px',
+                  width: '5px',
+                  height: '5px',
+                  marginLeft: '-2.5px',
+                  borderRadius: '50%',
+                  backgroundColor: theme.value.colors.primary,
+                  pointerEvents: 'none',
+                },
+              })
+            : null,
         ],
       )
   },
@@ -80,8 +103,18 @@ export const DateCalendar = defineComponent({
         if (root.value?.querySelector('table')?.contains(document.activeElement)) focusDay()
       },
     )
-    const presentation = useCalendarMotion(() => props.activeDate)
-    const motion = useMotionSurface(() => presentation)
+    const presentation = useCalendarMotion(
+      () => props.activeDate,
+      () => !!root.value && getComputedStyle(root.value).direction === 'rtl',
+    )
+    const motion = useMotionSurface(() => presentation.grid)
+    const heading = useMotionSurface(() => presentation.title)
+    const hovered = ref<CivilDate | null>(null)
+    const inGrid = ref(false)
+    const preview = () =>
+      props.disabled || props.readonly
+        ? null
+        : (hovered.value ?? (inGrid.value ? props.activeDate : null))
     return () => {
       const { colors, typography, radius } = theme.value
       const cells = calendar.cells.value
@@ -108,6 +141,7 @@ export const DateCalendar = defineComponent({
                   h(
                     'h3',
                     {
+                      ...heading,
                       'aria-live': 'polite',
                       style: {
                         margin: 0,
@@ -150,6 +184,17 @@ export const DateCalendar = defineComponent({
                       minWidth: 'max(308px, 17.5em)',
                       fontFamily: fontFamily(typography.body.fontFamily, 'web'),
                       fontSize: `${typography.body.fontSize}px`,
+                    },
+                    onPointerleave: () => {
+                      hovered.value = null
+                    },
+                    onFocusin: () => {
+                      inGrid.value = true
+                    },
+                    onFocusout: (event: FocusEvent) => {
+                      const next = event.relatedTarget as Node | null
+                      if (!next || !(event.currentTarget as HTMLElement).contains(next))
+                        inGrid.value = false
                     },
                     onKeydown: (event: KeyboardEvent) => {
                       if (
@@ -204,6 +249,8 @@ export const DateCalendar = defineComponent({
                             const available =
                               !props.disabled && !props.readonly && calendar.available(date)
                             const active = date === props.activeDate
+                            const tone = calendar.tone(date, preview())
+                            const today = date === calendar.today.value
                             return h(
                               'td',
                               { key: date, 'aria-selected': selected, style: { padding: '2px' } },
@@ -211,7 +258,9 @@ export const DateCalendar = defineComponent({
                                 h(
                                   CalendarDay,
                                   {
-                                    painted: selected || calendar.inRange(date),
+                                    tone,
+                                    delay: tone === 'band' ? calendar.delay(date) : 0,
+                                    today,
                                     ref: (element: unknown) => {
                                       if (element)
                                         days.set(
@@ -226,6 +275,18 @@ export const DateCalendar = defineComponent({
                                     class: 'm-date-day',
                                     'aria-label': calendarDayLabel(date, props.locale),
                                     'aria-disabled': !available || undefined,
+                                    'aria-current': today ? 'date' : undefined,
+                                    'data-tone': tone,
+                                    'data-edge':
+                                      props.rangeStart &&
+                                      props.rangeEnd &&
+                                      props.rangeStart !== props.rangeEnd
+                                        ? date === props.rangeStart
+                                          ? 'start'
+                                          : date === props.rangeEnd
+                                            ? 'end'
+                                            : undefined
+                                        : undefined,
                                     'data-date': date,
                                     'data-selected': selected,
                                     style: {
@@ -236,10 +297,6 @@ export const DateCalendar = defineComponent({
                                       padding: '8px 2px',
                                       border: `2px solid ${selected ? colors.primary : 'transparent'}`,
                                       borderRadius: `${radius.sm}px`,
-                                      backgroundColor:
-                                        selected || calendar.inRange(date)
-                                          ? colors.primarySoft
-                                          : 'transparent',
                                       color: available ? colors.text : colors.muted,
                                       opacity: available ? 1 : 0.55,
                                       font: 'inherit',
@@ -247,6 +304,9 @@ export const DateCalendar = defineComponent({
                                       cursor: available ? 'pointer' : 'default',
                                       outlineColor: colors.primary,
                                       outlineOffset: '-2px',
+                                    },
+                                    onPointerenter: () => {
+                                      hovered.value = available ? date : null
                                     },
                                     onFocus: () => {
                                       if (props.activeDate !== date) emit('update:activeDate', date)

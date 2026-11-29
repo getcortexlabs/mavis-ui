@@ -77,6 +77,8 @@ The panel uses a fixed top-left transform origin. Content height, window resize 
 
 Spatial playback follows live reduced motion; the backdrop's CSS transition is also removed under that preference. The browser can still force-close a non-dismissible dialog after repeated Escape presses; the bound state follows.
 
+The handle's bar stretches sideways while it is held and springs back when released, on Web and NativeScript, so the grab is visible before the panel moves. It stays still on a non-dismissible sheet and under reduced motion. The bar is decoration: the handle's name, keyboard actions and gesture are unchanged.
+
 ## Limits
 
 - Snap points other than the content height and the full height are not exposed yet.

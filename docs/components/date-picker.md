@@ -55,6 +55,7 @@ The default parsing grammar is exact ISO order. `02/03/2026`, whitespace, short 
 | `locale` | `'en-US' \| 'pt-BR'` | `'en-US'` | Explicit built-in Gregorian labels and validation text. |
 | `firstDayOfWeek` | integer `0`–`6` | locale default (`0`) | Sunday is `0`, Monday is `1`. |
 | `initialMonth` | `YYYY-MM` string | `'2000-01'` | Deterministic empty-calendar snapshot; never inferred from device time. |
+| `today` | `CivilDate \| null` | `null` | The app's current date, marked in the calendar. Mavis never reads the clock. |
 | `disabled / readonly` | boolean | `false` | Block editing, clear and calendar; close an open calendar. |
 | `clearable` | boolean | `true` | Show the explicit clear action. |
 | `calendarLabel / clearLabel / closeLabel` | string | localized | Action names. The calendar name includes the field label. |
@@ -70,6 +71,8 @@ A new min/max or unavailable list never clamps the model, clears a draft or choo
 The calendar opens at a valid draft, otherwise `min`, otherwise `initialMonth`, clamped to min/max. On the Web, focus starts on that day. Arrow keys move by a day or week; Home/End reach the current week's edges; Page Up/Down move a month; Shift + Page Up/Down move a year. Month/year movement keeps the day when possible and clamps at month ends and bounds. Left/Right follow RTL. Navigation never commits. Enter/Space or pointer activation selects an available day. Unavailable days remain reachable for inspection, with `aria-disabled`, and cannot commit. The month header announces changes; full weekday names accompany abbreviations. Tab stays inside the Sheet; Escape, backdrop and close cancel, restoring the opener.
 
 NativeScript uses a text keyboard that can enter digits and hyphens, plus themed native calendar buttons. Opening dismisses text editing; closing restores the calendar opener without deliberately reopening the text keyboard. Native hardware navigation follows native button focus. The native grid can scroll horizontally so seven columns retain their touch targets and grow with large text. Its parent Sheet scrolls vertically. Web calendars also permit horizontal scrolling on narrow screens. The calendar does not use the system's wheel or date picker: this choice preserves theme, blocked-day behavior and exact civil-date semantics across both renderers. Native accessibility labels include the full date and selected value; this is not a claim of identical screen-reader behavior on every device.
+
+The calendar shares [Calendar's motion](./calendar#motion): months slide, the chosen day pops and `today` gets a small marker. When a date is refused, either because its error appears or because the parent rejects a valid proposal, the field shakes once. The text, the error and focus stay exactly as they are.
 
 Declare native pickers inside `MScreen`, which owns the Sheet layer. The [Sheet hosting and transformed-ancestor boundaries](./sheet) apply. Unloading/unmounting closes the picker. Range entry uses [Date Range Picker](./date-range-picker).
 

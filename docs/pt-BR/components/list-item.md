@@ -43,7 +43,7 @@ Disponível na `0.1.0-alpha.4`.
 
 `leading` recebe avatar ou ícone; `trailing`, uma informação compacta ou controle. Não há slot padrão: título e descrição usam props. Uma linha interativa sem `trailing` mostra `chevron-right`. A presença do slot substitui a seta.
 
-**Linha interativa:** uma única ação, com foco, Enter/Espaço na Web e feedback de pressão Jolt no nativo. Não aninhe botões, links ou campos nos slots. O nome acessível padrão combina título e descrição; forneça `accessibilityLabel` quando um Badge ou outro elemento lateral acrescentar significado. Os filhos são ocultados como alvos assistivos separados no nativo.
+**Linha interativa:** uma única ação, com foco, Enter/Espaço na Web e feedback de pressão Jolt no nativo. O chevron padrão se inclina para onde a linha leva: na Web quando o ponteiro está sobre a linha ou ela tem foco de teclado, e mais um pouco durante o toque; no nativo enquanto o dedo segura a linha. Ele volta ao lugar quando o gesto termina; com movimento reduzido, muda de posição sem deslocamento. Um slot `trailing` substitui o chevron e o seu movimento. Não aninhe botões, links ou campos nos slots. O nome acessível padrão combina título e descrição; forneça `accessibilityLabel` quando um Badge ou outro elemento lateral acrescentar significado. Os filhos são ocultados como alvos assistivos separados no nativo.
 
 **Linha informativa:** não recebe foco nem emite `click`. Seus filhos mantêm seus próprios textos e semântica. Pode conter um botão independente no `trailing`; `disabled` não desabilita esse controle. Não há agrupamento acessível automático de toda a linha.
 

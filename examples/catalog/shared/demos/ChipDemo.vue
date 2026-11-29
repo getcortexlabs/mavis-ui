@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useCatalogLocale } from '../locale'
 import { computed, ref } from 'vue'
-import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { useMavisListMotion, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 
 const { t, locale } = useCatalogLocale(() => props.lang)
 
@@ -13,6 +13,20 @@ const design = ref(true)
 const code = ref(false)
 const count = computed(() => Number(design.value) + Number(code.value))
 const tags = ref(['Vue', 'NativeScript', 'Web'])
+// Removal stays with the app: the list region lets the chip leave while its neighbours close in.
+const toolbox = useMavisListMotion({
+  size: false,
+  enter: true,
+  exit: { opacity: 0, scale: 0.8 },
+})
+const remove = (tag: string) =>
+  toolbox.update(() => {
+    tags.value = tags.value.filter((value) => value !== tag)
+  })
+const restore = () =>
+  toolbox.update(() => {
+    tags.value = ['Vue', 'NativeScript', 'Web']
+  })
 </script>
 <template>
   <m-column gap="lg">
@@ -50,20 +64,20 @@ const tags = ref(['Vue', 'NativeScript', 'Web'])
       <m-text variant="overline" tone="muted">{{
         t(pt ? 'SUA CAIXA DE FERRAMENTAS' : 'YOUR TOOLBOX')
       }}</m-text>
-      <m-row gap="sm" wrap>
+      <m-row gap="sm" wrap :motionRegion="toolbox.region">
         <m-chip
           v-for="tag in tags"
           :key="tag"
           :label="t(tag)"
           removable
           :removeLabel="pt ? `Remover ${tag}` : `Remove ${tag}`"
-          @remove="tags = tags.filter((value) => value !== tag)"
+          @remove="remove(tag)"
         />
       </m-row>
       <m-text v-if="!tags.length" tone="muted">{{
         t(pt ? 'Espaço para novas ideias.' : 'Room for new ideas.')
       }}</m-text>
-      <m-button variant="ghost" size="sm" @click="tags = ['Vue', 'NativeScript', 'Web']">{{
+      <m-button variant="ghost" size="sm" @click="restore">{{
         t(pt ? 'Restaurar tags' : 'Restore tags')
       }}</m-button>
     </m-card>

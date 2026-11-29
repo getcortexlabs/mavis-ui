@@ -22,7 +22,8 @@ export const ArrivingContent = defineComponent({
   setup(props, { slots }) {
     const element = ref<HTMLElement>()
     useConnectedMotion(element, useMotionContext(), (runtime, target) => {
-      if (!props.arrival) return () => {}
+      // Reduced motion settles spatial channels at once but still fades; an arrival is decoration.
+      if (!props.arrival || runtime.reducedMotion()) return () => {}
       const playback = runtime.animate(target, props.arrival.keyframes as Keyframes, {
         ...props.arrival.transition,
         ...(props.delay ? { delay: props.delay } : {}),

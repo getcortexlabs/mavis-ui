@@ -91,6 +91,10 @@ Localize `clearLabel`, `closeLabel`, `loadingText`, `emptyText`, `searchErrorTex
 
 This first version is single selection, one result page, at most 100 rendered choices. It does not implement infinite scrolling, pagination controls, virtualization, tags, arbitrary free text, multiple selection or custom option templates. Ask the host service to rank/filter and respect `limit`; refine the query for larger datasets. If a service truncates results itself, it owns any additional total-count message.
 
+## Motion
+
+Results arrive one after another when the list opens or a new search brings different ones, while each row keeps its option role, the highlight and `aria-activedescendant` from the first frame. The committed option's check pops in with its row. On the Web, focus grows a ring around the editor, and when an `error` appears while focus is elsewhere the field shakes once; on NativeScript the embedded [Input](./input) brings the same ring and shake. The editor's text never animates. Reduced motion settles every change at once.
+
 ## Shared recipe
 
 The demo uses an application-owned in-memory service with cancellable timers. Its switches trigger one failure or deliberately deliver obsolete short-query responses after newer results. These controls are for demonstrating host behavior; no external API or credentials are included.

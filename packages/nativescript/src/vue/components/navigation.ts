@@ -6,6 +6,8 @@ import { MText } from './MText.js'
 import { MBadge } from './MBadge.js'
 import { MIcon } from './MIcon.js'
 import { MSeparator } from './MSeparator.js'
+import { MenuItemMotion } from './MenuItemMotion.js'
+import { reducedMotion } from '@rafaelaugusto/jolt'
 
 export const { MAppBar, MTabBar } = createNavigationControls(
   {
@@ -25,4 +27,6 @@ export const MMenu = createMenu({
   Text: MText,
   Button: MButton,
   Separator: MSeparator,
+  Item: MenuItemMotion,
+  reduced: () => reducedMotion(),
 })

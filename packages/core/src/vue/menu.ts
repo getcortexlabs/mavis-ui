@@ -1,7 +1,8 @@
-import { defineComponent, h, type Component } from '@vue/runtime-core'
+import { defineComponent, h, onBeforeUnmount, ref, watch, type Component } from '@vue/runtime-core'
 import { choiceKey, type ChoiceValue } from '../choice.js'
 import { validateMenu, type MenuAction } from '../collections.js'
 import type { PopoverCloseReason } from '../popover.js'
+import { menuChoiceHold } from '../overlay-motion.js'
 import { menuProps } from './navigation-props.js'
 import { MThemeProvider } from './theme-provider.js'
 import { useMavisTheme } from './theme.js'
@@ -13,6 +14,10 @@ export function createMenu(
     Text: Component
     Button: Component
     Separator: Component
+    /** Optional private wrapper that plays an action's arrival and its chosen moment. */
+    Item?: Component
+    /** The renderer's reduced-motion preference; without it a choice closes at once. */
+    reduced?: () => boolean
   },
   keyboard?: (event: unknown) => void,
 ) {
@@ -27,6 +32,24 @@ export function createMenu(
     },
     setup(props, { attrs, emit }) {
       const { theme } = useMavisTheme()
+      const chosen = ref<string>()
+      let timer: ReturnType<typeof setTimeout> | undefined
+      function settle() {
+        if (timer) clearTimeout(timer)
+        timer = undefined
+        chosen.value = undefined
+      }
+      function finish() {
+        emit('update:open', false)
+        emit('close', 'select')
+      }
+      watch(
+        () => props.open,
+        (open) => {
+          if (!open) settle()
+        },
+      )
+      onBeforeUnmount(settle)
       return () => {
         validateMenu(props.items)
         const { items: _items, ...presentation } = props
@@ -41,8 +64,10 @@ export function createMenu(
             onClose: (reason: PopoverCloseReason) => emit('close', reason),
           },
           () =>
-            h(ui.Column, { gap: 'xs', ...(keyboard ? { onKeydown: keyboard } : {}) }, () =>
-              props.items.map((item) => {
+            h(ui.Column, { gap: 'xs', ...(keyboard ? { onKeydown: keyboard } : {}) }, () => {
+              let order = 0
+              const above = props.placement.startsWith('top')
+              return props.items.map((item) => {
                 if ('type' in item)
                   return item.type === 'separator'
                     ? h(ui.Separator, { key: `decoration:${item.key}` })
@@ -72,12 +97,27 @@ export function createMenu(
                         }
                       : {}),
                     onClick: () => {
-                      if (!props.open || props.disabled || item.disabled) return
+                      if (!props.open || props.disabled || item.disabled || chosen.value) return
                       emit('select', item.value, item)
-                      emit('update:open', false)
-                      emit('close', 'select')
+                      const hold = ui.Item ? menuChoiceHold(theme.value, ui.reduced?.() ?? true) : 0
+                      if (!hold) return finish()
+                      chosen.value = choiceKey(item.value)
+                      timer = setTimeout(() => {
+                        timer = undefined
+                        chosen.value = undefined
+                        if (props.open && !props.disabled) finish()
+                      }, hold)
                     },
                   })
+                const index = order++
+                const content = ui.Item
+                  ? () =>
+                      h(
+                        ui.Item!,
+                        { index, above, chosen: chosen.value === choiceKey(item.value) },
+                        action,
+                      )
+                  : action
                 return h(
                   MThemeProvider,
                   {
@@ -89,10 +129,10 @@ export function createMenu(
                         }
                       : theme.value,
                   },
-                  action,
+                  content,
                 )
-              }),
-            ),
+              })
+            }),
         )
       }
     },

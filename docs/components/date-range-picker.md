@@ -37,7 +37,7 @@ All [Date Picker options and lifecycle rules](./date-picker#api) apply except `n
 
 `update:modelValue` emits a `DateRange`; `update:draft` emits `{ start: string, end: string }`. `validityChange` uses the same `DateValidation`, adding `partial`, `reversed` and `unavailable-range` reasons. Empty and partial ranges are valid but incomplete; an app can require both dates. `focus()` focuses the start editor and `blur()` dismisses either editor. The component also emits `focus` and `blur` from its text editors.
 
-Calendar shading displays an ordered draft interval; it does not imply that a host accepted a pending draft. Calendar selection changes the endpoint whose calendar was opened, runs the same range validation as typing, and closes that calendar. If selecting an end before the start, both drafts stay visible with an error and the prior accepted model is preserved.
+Calendar shading displays an ordered draft interval; it does not imply that a host accepted a pending draft. Calendar selection changes the endpoint whose calendar was opened, runs the same range validation as typing, and closes that calendar. If selecting an end before the start, both drafts stay visible with an error and the prior accepted model is preserved. While you choose the end on the Web, hovering or moving focus across days previews the band from the start. A refused endpoint shakes its own field once.
 
 This component stores civil dates, not nights, durations, appointments or instants. Any conversion to instants or business interpretation of inclusive endpoints belongs to the host application. The built-in Gregorian locales are `en-US` and `pt-BR`; default parsing remains `YYYY-MM-DD` for both.
 

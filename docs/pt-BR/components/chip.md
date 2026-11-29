@@ -58,7 +58,26 @@ Use Row com wrap para grupos. O texto pode quebrar dentro da largura disponível
 
 Na Web, seleção usa botão com `aria-pressed`; remoção é outro botão. Tab visita cada ação habilitada, Enter/Espaço ativam e o foco de teclado fica visível. No nativo, compõe Row, Text e Icon com papel de botão e estados selecionado/desabilitado; desabilitado tem precedência no estado único do NativeScript. A fala depende das configurações da plataforma.
 
-Press usa Jolt no nativo e CSS na Web, respeitando movimento reduzido. O feedback nativo é removido no unload e reinstalado no load. Não há animação de remoção da coleção.
+Press usa Jolt no nativo e CSS na Web, respeitando movimento reduzido. O feedback nativo é removido no unload e reinstalado no load.
+
+Ao selecionar um chip, o check entra com uma pequena mola. Ao desmarcar, ele encolhe e some antes de ficar oculto; um chip com ícone próprio traz esse ícone de volta com o mesmo salto. O espaço da marca fica sempre reservado, então uma fileira de filtros não se reorganiza quando uma escolha muda. A seleção nunca espera a animação: `aria-pressed` e o estado selecionado mudam na hora.
+
+A remoção continua com o pai. `remove` é emitido imediatamente e o chip não se segura na tela. Para que ele saia com calma, envolva a coleção numa região de lista e faça a mudança por ela; o chip que sai desaparece enquanto os vizinhos fecham o espaço:
+
+```ts
+const toolbox = useMavisListMotion({ size: false, enter: true, exit: { opacity: 0, scale: 0.8 } })
+const remove = (tag: string) =>
+  toolbox.update(() => {
+    tags.value = tags.value.filter((value) => value !== tag)
+  })
+```
+
+```vue
+<m-row gap="sm" wrap :motionRegion="toolbox.region">
+  <m-chip v-for="tag in tags" :key="tag" :label="tag" removable
+    :removeLabel="`Remover ${tag}`" @remove="remove(tag)" />
+</m-row>
+```
 
 A [Biblioteca](../showcase/library) usa chips nos assuntos e EmptyState para recuperar uma busca vazia.
 

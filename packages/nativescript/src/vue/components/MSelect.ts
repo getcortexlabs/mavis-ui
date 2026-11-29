@@ -14,6 +14,8 @@ import {
   selectProps,
   selectEmits,
   useMavisTheme,
+  useComponentState,
+  createArrival,
 } from '@getcortexlabs/mavis-core/vue'
 import { observeCheckbox } from '../../native/checkbox'
 import { MColumn, MBox } from './layout.js'
@@ -22,6 +24,8 @@ import { MButton } from './MButton.js'
 import { MIcon } from './MIcon.js'
 import { MSheet } from './MSheet.js'
 import { ChoiceControl } from './ChoiceControl.js'
+
+const Arrival = createArrival({ Box: MBox, Column: MColumn })
 
 export const MSelect = defineComponent({
   name: 'MSelect',
@@ -33,6 +37,7 @@ export const MSelect = defineComponent({
     const { theme } = useMavisTheme()
     const open = ref(false)
     const focused = ref(false)
+    const chevron = useComponentState(() => ({ rotate: open.value ? 180 : 0 }), 'feedback')
     let observer: ReturnType<typeof observeCheckbox> | undefined
     const options = computed(() => {
       validateChoices(props.options, props.modelValue)
@@ -125,17 +130,25 @@ export const MSelect = defineComponent({
                     },
                     onUnloaded: unload,
                   }),
-                  h(MIcon, {
-                    name: 'chevron-down',
-                    tone: props.error ? 'danger' : active ? 'primary' : 'muted',
-                    isUserInteractionEnabled: false,
-                    style: {
-                      horizontalAlignment: 'right',
-                      verticalAlignment: 'middle',
-                      marginRight: 16,
-                      opacity: props.disabled ? 0.45 : 1,
+                  h(
+                    MBox,
+                    {
+                      motionSurface: chevron,
+                      isUserInteractionEnabled: false,
+                      accessibilityHidden: true,
+                      style: {
+                        horizontalAlignment: 'right',
+                        verticalAlignment: 'middle',
+                        marginRight: 16,
+                      },
                     },
-                  }),
+                    () =>
+                      h(MIcon, {
+                        name: 'chevron-down',
+                        tone: props.error ? 'danger' : active ? 'primary' : 'muted',
+                        style: { opacity: props.disabled ? 0.45 : 1 },
+                      }),
+                  ),
                 ],
               },
             ),
@@ -160,19 +173,21 @@ export const MSelect = defineComponent({
               {
                 default: () =>
                   options.value.length
-                    ? options.value.map((option) =>
-                        h(ChoiceControl, {
-                          key: choiceKey(option.value),
-                          radio: true,
-                          // Mark feedback blocks drags from reaching the nested Android ScrollView.
-                          // Keep the native button gesture there; the field and Sheet still animate.
-                          pressFeedback: !isAndroid,
-                          label: option.label,
-                          helperText: option.helperText,
-                          modelValue: option.value === props.modelValue,
-                          disabled: props.disabled || option.disabled,
-                          onActivate: () => choose(option),
-                        }),
+                    ? options.value.map((option, index) =>
+                        // Options arrive one after another as the sheet opens.
+                        h(Arrival, { key: choiceKey(option.value), animated: true, index }, () =>
+                          h(ChoiceControl, {
+                            radio: true,
+                            // Mark feedback blocks drags from reaching the nested Android ScrollView.
+                            // Keep the native button gesture there; the field and Sheet still animate.
+                            pressFeedback: !isAndroid,
+                            label: option.label,
+                            helperText: option.helperText,
+                            modelValue: option.value === props.modelValue,
+                            disabled: props.disabled || option.disabled,
+                            onActivate: () => choose(option),
+                          }),
+                        ),
                       )
                     : h(MText, { text: props.emptyText, tone: 'muted' }),
               },

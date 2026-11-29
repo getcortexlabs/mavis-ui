@@ -115,7 +115,7 @@ export const references: Record<string, ComponentReference> = {
       prop('maxVisible', 'number', '4', 'Quantidade de avatares antes do contador.'),
     ],
     behavior:
-      'O contador mostra quantas pessoas ficaram fora da pilha. A foto usa o fallback de iniciais do Avatar.',
+      'O contador mostra quantas pessoas ficaram fora da pilha e dá um pulo quando esse número muda. A foto usa o fallback de iniciais do Avatar. Na Web, a pilha se abre um pouco a partir do meio sob o ponteiro.',
   },
   'search-bar': {
     usage: '<MSearchBar v-model="query" label="Search photos" showCancel @submit="search" />',
@@ -294,7 +294,7 @@ export const references: Record<string, ComponentReference> = {
     ],
     events: [],
     behavior:
-      'Na Web, abre por foco, hover ou clique, permite mover o cursor sobre a ajuda e fecha com Escape sem mover foco. O conteúdo não é interativo. No nativo, um acionador rotulado abre MPopover com retorno do sistema, sem exigir toque longo. O componente possui seu próprio acionador. Instruções essenciais devem continuar visíveis no formulário.',
+      'Na Web, abre por foco, hover ou clique, permite mover o cursor sobre a ajuda e fecha com Escape sem mover foco. O conteúdo não é interativo. No nativo, um acionador rotulado abre MPopover com retorno do sistema, sem exigir toque longo. O componente possui seu próprio acionador. Instruções essenciais devem continuar visíveis no formulário. A ajuda salta do acionador e, na Web, inclina-se alguns pixels na direção do ponteiro, sem nunca cobrir o acionador.',
   },
   timeline: {
     usage:
@@ -539,6 +539,13 @@ export const references: Record<string, ComponentReference> = {
         description: 'Mês vazio determinístico; sem leitura implícita do relógio.',
       },
       {
+        name: 'today',
+        type: 'CivilDate or null',
+        defaultValue: 'null',
+        description:
+          'Data atual informada pelo app; ganha um ponto discreto e aria-current="date".',
+      },
+      {
         name: 'disabled / readonly',
         type: 'boolean',
         defaultValue: 'false',
@@ -546,7 +553,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Calendário embutido, com a mesma aritmética civil dos date pickers. Não converte datas em timestamps nem aplica fuso. O primeiro clique define start; o segundo completa o intervalo e pode preceder start. Intervalos que atravessam dias indisponíveis emitem invalid e preservam o início. Um clique após um intervalo completo inicia outro. Não toma foco ao montar. Web oferece uma parada de Tab, setas, Home/End e PageUp/PageDown; nativo oferece botões e rolagem horizontal para fontes grandes. Use footer para legenda e ações.',
+      'Calendário embutido, com a mesma aritmética civil dos date pickers. Não converte datas em timestamps nem aplica fuso. O primeiro clique define start; o segundo completa o intervalo e pode preceder start. Intervalos que atravessam dias indisponíveis emitem invalid e preservam o início. Um clique após um intervalo completo inicia outro. Não toma foco ao montar. Web oferece uma parada de Tab, setas, Home/End e PageUp/PageDown; nativo oferece botões e rolagem horizontal para fontes grandes. Use footer para legenda e ações.\n\nCom Jolt, o mês desliza do lado para onde você navega (espelhado em RTL) e o título rola junto. O dia escolhido estoura, e ao completar um intervalo a faixa se preenche a partir da primeira data. Com só o início escolhido, passar o mouse ou mover o foco pelos dias mostra a prévia da faixa na Web. Um intervalo recusado sacode o calendário uma vez. Valores, foco e anúncios mudam na hora; o movimento é só decoração e respeita movimento reduzido.',
   },
   rating: {
     usage: '<MRating v-model="score" :step="0.5" label="How was your stay?" />',
@@ -664,7 +671,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Superfície ancorada para filtros e formulários pequenos. O componente cuida do acionador, posicionamento e retorno de foco. O slot padrão recebe close(). update:open solicita a mudança de visibilidade; close(reason) informa acionador, toque externo, Escape, voltar do Android, seleção ou programa. opened ocorre depois da apresentação. Na Web acompanha tamanho, rolagem, viewport e RTL; no nativo fecha ao rolar um ancestral. Escape/toque externo fecham; voltar do Android participa do adaptador de navegação instalado. No nativo exige um ancestral MScreen. O painel respeita a área segura; para fluxos longos use Sheet. Na Web é não modal, e Tab pode sair do painel; no nativo a camada delimita a navegação de acessibilidade. No SSR a apresentação aguarda montagem no cliente. Tema e injeções continuam sendo os da declaração.',
+      'Superfície ancorada para filtros e formulários pequenos. O componente cuida do acionador, posicionamento e retorno de foco. O slot padrão recebe close(). update:open solicita a mudança de visibilidade; close(reason) informa acionador, toque externo, Escape, voltar do Android, seleção ou programa. opened ocorre depois da apresentação. Na Web acompanha tamanho, rolagem, viewport e RTL; no nativo fecha ao rolar um ancestral. Escape/toque externo fecham; voltar do Android participa do adaptador de navegação instalado. No nativo exige um ancestral MScreen. O painel respeita a área segura; para fluxos longos use Sheet. Na Web é não modal, e Tab pode sair do painel; no nativo a camada delimita a navegação de acessibilidade. No SSR a apresentação aguarda montagem no cliente. Tema e injeções continuam sendo os da declaração. O painel nasce do acionador com a mola do tema e encolhe de volta para ele ao fechar.',
   },
   menu: {
     usage:
@@ -697,7 +704,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Menu de ações de um nível, composto sobre Popover. select(value, item) emite apenas para ação habilitada e solicita fechamento com motivo select. Números e strings mantêm identidades distintas. Na Web suporta Enter/Espaço, setas, Home/End, busca pela primeira letra e Escape com retorno de foco. Setas pulam ações desabilitadas. Grupos são títulos visuais; separadores não são ações. No nativo usa botões Mavis acessíveis em camada ancorada. Submenus, seleção checkbox/radio e execução assíncrona não fazem parte deste contrato; tarefas e confirmações pertencem à aplicação.',
+      'Menu de ações de um nível, composto sobre Popover. select(value, item) emite apenas para ação habilitada e solicita fechamento com motivo select. Números e strings mantêm identidades distintas. Na Web suporta Enter/Espaço, setas, Home/End, busca pela primeira letra e Escape com retorno de foco. Setas pulam ações desabilitadas. Grupos são títulos visuais; separadores não são ações. No nativo usa botões Mavis acessíveis em camada ancorada. Submenus, seleção checkbox/radio e execução assíncrona não fazem parte deste contrato; tarefas e confirmações pertencem à aplicação. As ações chegam em sequência pelo lado do acionador; a escolhida dá um salto e o menu espera um instante antes de fechar, enquanto select é emitido na hora.',
   },
   'app-bar': {
     usage: '<MAppBar title="Library" back><template #actions>…</template></MAppBar>',
@@ -818,7 +825,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'O campo mostra h:mm AM/PM em en-US e HH:mm em pt-BR, salvo hourCycle explícito. Texto incompleto permanece visível sem substituir o último modelo válido. validityChange informa empty, valid, incomplete, invalid, range ou step; use para bloquear envio enquanto o texto for inválido. update:draft, focus e blur são compartilhados; os métodos públicos são focus()/blur(). Alterações no seletor são provisórias até Aplicar; Cancelar preserva o modelo. Web usa controles rotulados de hora/minuto/período; iOS e Android usam TimePicker do sistema dentro de MSheet. Limites e intervalo são validados antes de confirmar; rodas nativas podem mostrar um valor que não pode ser confirmado. required desabilita Limpar; a validação de negócio pertence ao app. Traduza rótulos de ações, campos e erro.\n\nUm horário isolado não é um instante: este componente não aplica fuso nem horário de verão. Combine data civil, horário e fuso explícito no domínio antes de produzir um instante; depois use o helper existente formatDateTime para exibi-lo. formatTime, parseTime e validateTime formatam e validam o horário de modo determinístico nos renderizadores e no SSR. Limites min/max que atravessam a meia-noite são rejeitados.',
+      'O campo mostra h:mm AM/PM em en-US e HH:mm em pt-BR, salvo hourCycle explícito. Texto incompleto permanece visível sem substituir o último modelo válido. validityChange informa empty, valid, incomplete, invalid, range ou step; use para bloquear envio enquanto o texto for inválido. update:draft, focus e blur são compartilhados; os métodos públicos são focus()/blur(). Alterações no seletor são provisórias até Aplicar; Cancelar preserva o modelo. Web usa controles rotulados de hora/minuto/período; iOS e Android usam TimePicker do sistema dentro de MSheet. Limites e intervalo são validados antes de confirmar; rodas nativas podem mostrar um valor que não pode ser confirmado. required desabilita Limpar; a validação de negócio pertence ao app. Traduza rótulos de ações, campos e erro.\n\nUm horário isolado não é um instante: este componente não aplica fuso nem horário de verão. Combine data civil, horário e fuso explícito no domínio antes de produzir um instante; depois use o helper existente formatDateTime para exibi-lo. formatTime, parseTime e validateTime formatam e validam o horário de modo determinístico nos renderizadores e no SSR. Limites min/max que atravessam a meia-noite são rejeitados.\n\nNa folha, um mostrador grande exibe o horário provisório: hora, minutos e período rolam para cima ao avançar e para baixo ao voltar. É decorativo e fica fora da árvore de acessibilidade; os controles continuam exatos. Um horário recusado sacode o campo uma vez.',
   },
   'virtual-list': {
     usage:
@@ -925,7 +932,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Texto incompleto permanece no editor sem publicar um número inválido. Não aceita agrupamento, notação exponencial nem moeda. Usa números JavaScript; não é um tipo decimal financeiro. focus() e blur() são públicos.',
+      'Texto incompleto permanece no editor sem publicar um número inválido. Não aceita agrupamento, notação exponencial nem moeda. Usa números JavaScript; não é um tipo decimal financeiro. focus() e blur() são públicos. Cada passo dá um pulo no botão correspondente; uma seta no limite balança o botão bloqueado. O número no editor muda na hora, sem animação.',
     events: [
       {
         name: 'update:modelValue',
@@ -1140,6 +1147,7 @@ export const references: Record<string, ComponentReference> = {
         'Texto do calendário; dateFormat controla a edição.',
       ),
       prop('initialMonth', 'YYYY-MM', '2000-01', 'Mês inicial determinístico para SSR.'),
+      prop('today', 'CivilDate | null', 'null', 'Data atual do app, marcada no calendário.'),
       prop('disabled / readonly', 'boolean', 'false', 'Bloqueia alterações.'),
       prop('name', 'string', '—', 'Nome do editor na Web.'),
     ],
@@ -1161,7 +1169,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Teclado e calendário compartilham as regras. focus()/blur() públicos. Valores são datas civis, não instantes.',
+      'Teclado e calendário compartilham as regras. focus()/blur() públicos. Valores são datas civis, não instantes. Quando uma data é recusada (erro visível ou proposta rejeitada pelo pai), o campo sacode uma vez; o texto e o foco não mudam.',
   },
   'date-range-picker': {
     usage:
@@ -1188,6 +1196,7 @@ export const references: Record<string, ComponentReference> = {
         'Bloqueia também datas dentro do intervalo.',
       ),
       prop('locale', 'en-US | pt-BR', 'en-US', 'Idioma do calendário.'),
+      prop('today', 'CivilDate | null', 'null', 'Data atual do app, marcada no calendário.'),
       prop('startName / endName', 'string', '—', 'Nomes dos editores na Web.'),
     ],
     events: [
@@ -1204,7 +1213,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Rascunhos inválidos permanecem editáveis. O calendário mantém um único dono de foco. Datas sem fuso.',
+      'Rascunhos inválidos permanecem editáveis. O calendário mantém um único dono de foco. Datas sem fuso. Ao escolher o fim, a Web mostra a prévia da faixa sob o mouse ou o foco. Um extremo recusado sacode o próprio campo uma vez.',
   },
   combobox: {
     usage:
@@ -1243,7 +1252,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Resultados atrasados são ignorados; foco e IME permanecem no editor. Apenas uma seleção e uma página de resultados.',
+      'Resultados atrasados são ignorados; foco e IME permanecem no editor. Apenas uma seleção e uma página de resultados. Os resultados chegam um após o outro, o check da escolha surge com um salto e o foco faz crescer um contorno no campo.',
   },
   'file-picker': {
     usage: '<m-file-picker :selection="files" label="Anexos" chooseLabel="Escolher arquivos" />',
@@ -1358,7 +1367,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'O pai controla os resultados e a recuperação de uma página inválida após filtros. A receita cancela pedidos antigos e volta à primeira página.',
+      'O pai controla os resultados e a recuperação de uma página inválida após filtros. Uma barra decorativa viaja até cada página aceita e acompanha a página atual quando a janela anda. A receita cancela pedidos antigos e volta à primeira página.',
   },
 
   chip: {
@@ -1411,7 +1420,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Seleção e remoção são alvos irmãos. Use Row com wrap para coleções. Na Web, Tab alcança cada ação; Enter/Espaço a ativam. O app cuida da coleção e do foco após remover um item. Press usa Jolt no nativo e CSS na Web, respeitando movimento reduzido.',
+      'Seleção e remoção são alvos irmãos. Use Row com wrap para coleções. Na Web, Tab alcança cada ação; Enter/Espaço a ativam. O app cuida da coleção e do foco após remover um item. Press usa Jolt no nativo e CSS na Web, respeitando movimento reduzido. O check entra com um salto ao selecionar e encolhe antes de sumir; seu espaço fica reservado. Uma região de lista no pai deixa o chip removido sair com calma.',
   },
   'empty-state': {
     usage:
@@ -1559,7 +1568,7 @@ export const references: Record<string, ComponentReference> = {
       { name: 'click', payload: 'none', description: 'Linha interativa habilitada ativada.' },
     ],
     behavior:
-      'Slots leading e trailing para conteúdo compacto. Sem slot padrão. Linha interativa sem trailing mostra seta; não aninhe controles nesse modo. Linha informativa preserva seus filhos e aceita botão independente. Altura natural, superfície do tema, padding/radius md, sem borda. Sem coleção virtualizada, seleção ou navegação própria.',
+      'Slots leading e trailing para conteúdo compacto. Sem slot padrão. Linha interativa sem trailing mostra seta; não aninhe controles nesse modo. Linha informativa preserva seus filhos e aceita botão independente. Altura natural, superfície do tema, padding/radius md, sem borda. A seta padrão se inclina para o destino no hover, no foco de teclado e no toque. Sem coleção virtualizada, seleção ou navegação própria.',
   },
   separator: {
     usage: `<m-column>
@@ -1607,7 +1616,7 @@ export const references: Record<string, ComponentReference> = {
       prop('id', 'string', '—', 'Identificador opcional.'),
     ],
     behavior:
-      'Imagem com recorte central, iniciais durante carregamento/erro e ícone sem nome. Trocar src restaura o fallback e ignora resultados antigos. Sem upload, ação ou retry automático. Dimensão e marca visual fixas; forneça o nome ao lado para texto ampliável.',
+      'Imagem com recorte central, iniciais durante carregamento/erro e ícone sem nome. A foto decodificada surge com fade, saindo de um zoom leve. Trocar src restaura o fallback e ignora resultados antigos. Sem upload, ação ou retry automático. Dimensão e marca visual fixas; forneça o nome ao lado para texto ampliável.',
   },
   badge: {
     usage: `<m-row gap="sm" wrap>
@@ -1909,6 +1918,12 @@ function remove() {
         'true',
         'Permite fundo, Escape e voltar. Cancelar continua disponível.',
       ),
+      prop(
+        'interactive',
+        'boolean',
+        'false',
+        'Arrastar o título para baixo pede o fechamento com motivo swipe, na Web e no nativo.',
+      ),
       prop('id', 'string', 'omitido', 'Identificador da superfície modal.'),
     ],
     events: [
@@ -1926,11 +1941,11 @@ function remove() {
         name: 'close',
         payload: 'DialogCloseReason',
         description:
-          'cancel, backdrop, escape, back, program ou navigation; emitido antes da saída terminar.',
+          'cancel, backdrop, escape, back, program, navigation ou swipe; emitido antes da saída terminar.',
       },
     ],
     behavior:
-      'Declare dentro de MScreen no nativo. Uma decisão por vez, sem slots ou modais aninhados. A confirmação não fecha sozinha; loading permite processar e tentar novamente após erro. Web contém e devolve foco; Android trata voltar. Navegar libera a camada; segundo plano preserva o estado. Toast aguarda o modal. Texto longo rola dentro da superfície.',
+      'Declare dentro de MScreen no nativo. Uma decisão por vez, sem slots ou modais aninhados. A confirmação não fecha sozinha; loading permite processar e tentar novamente após erro. Web contém e devolve foco; Android trata voltar. Navegar libera a camada; segundo plano preserva o estado. Toast aguarda o modal. Texto longo rola dentro da superfície. Na Web o diálogo nasce do botão que o abriu e volta para ele ao fechar; sem acionador conhecido, e no nativo, o painel sobe e assenta com a mola do tema.',
   },
   toast: {
     usage: `<script setup lang="ts">
@@ -2064,7 +2079,7 @@ const saved = () => toast.show({
       },
     ],
     behavior:
-      'A seleção fecha a lista imediatamente; o pai mantém a decisão final. Para limpar, atribua null. Opções mudam ao vivo: remoção não escolhe um substituto, disabled não ativa. Web usa diálogo/listbox com setas, Home/End, letras, Enter/Espaço, Escape e retorno de foco. No nativo, declare dentro de MScreen e integre claimSystemBack com o router, como no Sheet. Lista local, sem busca ou virtualização.',
+      'A seleção fecha a lista imediatamente; o pai mantém a decisão final. Para limpar, atribua null. Opções mudam ao vivo: remoção não escolhe um substituto, disabled não ativa. Web usa diálogo/listbox com setas, Home/End, letras, Enter/Espaço, Escape e retorno de foco. No nativo, declare dentro de MScreen e integre claimSystemBack com o router, como no Sheet. Lista local, sem busca ou virtualização. A seta gira com mola ao abrir, as opções chegam uma após a outra e o check da escolhida surge com um salto.',
   },
   radio: {
     usage: `<MRadioGroup
@@ -2189,6 +2204,12 @@ const saved = () => toast.show({
         'Texto controlado pela aplicação, sem conversão numérica.',
       ),
       prop('label', 'string', 'obrigatório', 'Rótulo visível e nome acessível do editor.'),
+      prop(
+        'floatingLabel',
+        'boolean',
+        'false',
+        'O rótulo fica dentro do campo vazio e sobe para a borda com foco ou texto; o placeholder só aparece com ele no alto.',
+      ),
       prop('placeholder', 'string', "''", 'Dica dentro do campo vazio. Não substitui o label.'),
       prop('helperText', 'string', "''", 'Orientação exibida abaixo do campo.'),
       prop(
@@ -2302,7 +2323,7 @@ const saved = () => toast.show({
       },
     ],
     behavior:
-      'Uma ref expõe focus() e blur(), com InputHandle, InstanceType ou useTemplateRef. Na Web, atributos ARIA e eventos de edição chegam ao editor; class/style ficam no contêiner. Sem @submit no Input, Enter segue o formulário HTML. Com @submit, o handler assume a ação. O modelo controla o reset: trate @reset.prevent no formulário. Validação da aplicação e persistência pertencem ao app. Não formate o v-model a cada tecla: isso pode interromper composição e seleção. No nativo, readonly não abre o teclado; seleção/cópia dependem da plataforma. Use dentro de Screen com scroll para acompanhar o teclado.',
+      'Uma ref expõe focus() e blur(), com InputHandle, InstanceType ou useTemplateRef. Na Web, atributos ARIA e eventos de edição chegam ao editor; class/style ficam no contêiner. Sem @submit no Input, Enter segue o formulário HTML. Com @submit, o handler assume a ação. O modelo controla o reset: trate @reset.prevent no formulário. Validação da aplicação e persistência pertencem ao app. Não formate o v-model a cada tecla: isso pode interromper composição e seleção. No nativo, readonly não abre o teclado; seleção/cópia dependem da plataforma. Use dentro de Screen com scroll para acompanhar o teclado. O foco faz crescer um contorno, a ajuda e o erro chegam abaixo do campo, e um erro novo balança o campo uma vez quando ele não está sendo editado; o texto nunca anima.',
   },
   button: {
     usage: '<m-button\n  variant="primary"\n  @click="save"\n>\n  Salvar\n</m-button>',
@@ -2636,7 +2657,7 @@ const saved = () => toast.show({
       },
     ],
     behavior:
-      'No NativeScript a sheet é um painel na própria página, acima do conteúdo da Screen, movido pelo bottom sheet do Jolt: alça arrastável, snap na altura do conteúdo ou 100%, fundo escurecido, acompanhamento do teclado e voltar do Android. Na Web usa <dialog> modal com playback Jolt e arrasto pela alça: Escape, clique no fundo, foco contido e devolvido ao abrir e fechar. O conteúdo é montado ao abrir e removido depois de recolher. Exige uma MScreen como ancestral no nativo. O nome é validado mesmo fechado e nas atualizações; título tem precedência sobre accessibilityLabel. Para títulos assíncronos, forneça um nome alternativo ou use v-if.',
+      'No NativeScript a sheet é um painel na própria página, acima do conteúdo da Screen, movido pelo bottom sheet do Jolt: alça arrastável, snap na altura do conteúdo ou 100%, fundo escurecido, acompanhamento do teclado e voltar do Android. Na Web usa <dialog> modal com playback Jolt e arrasto pela alça: Escape, clique no fundo, foco contido e devolvido ao abrir e fechar. O conteúdo é montado ao abrir e removido depois de recolher. Exige uma MScreen como ancestral no nativo. O nome é validado mesmo fechado e nas atualizações; título tem precedência sobre accessibilityLabel. Para títulos assíncronos, forneça um nome alternativo ou use v-if. A barra da alça se estica enquanto é segurada e volta com uma mola ao soltar.',
   },
   reveal: {
     usage:

@@ -22,10 +22,12 @@ import {
   type DateRange,
 } from '../date.js'
 import { useMavisTheme } from './theme.js'
+import { useComponentMoment } from './component-motion.js'
 
 interface Primitives {
   Column: Component
   Row: Component
+  Box: Component
   Text: Component
   Button: Component
   Icon: Component
@@ -62,6 +64,8 @@ export function createDiscoveryControls(ui: Primitives, platform: 'web' | 'nativ
       )
       const active = ref<CivilDate>(initialCalendarDate(selected.value ?? range.value.start, props))
       const invalid = ref(false)
+      const refusals = ref(0)
+      const refusal = useComponentMoment(() => refusals.value, 'shake', { haptic: 'light' })
       watch(
         () => [props.modelValue, props.initialMonth],
         () => {
@@ -85,6 +89,7 @@ export function createDiscoveryControls(ui: Primitives, platform: 'web' | 'nativ
               : { start: range.value.start, end: date }
           if (!validateDateRangeDraft({ start: next.start, end: next.end }, props).valid) {
             invalid.value = true
+            refusals.value++
             emit('invalid')
           } else emit('update:modelValue', next)
         }
@@ -117,18 +122,21 @@ export function createDiscoveryControls(ui: Primitives, platform: 'web' | 'nativ
           ),
           () => [
             h(ui.Text, { as: 'h2', variant: 'heading', text: props.label }),
-            h(ui.Calendar, {
-              ...props,
-              autofocus: false,
-              activeDate: active.value,
-              selected: selected.value,
-              rangeStart: range.value.start,
-              rangeEnd: range.value.end,
-              'onUpdate:activeDate': (date: CivilDate) => {
-                active.value = date
-              },
-              onSelect: select,
-            }),
+            h(ui.Box, { motionSurface: refusal.surface }, () =>
+              h(ui.Calendar, {
+                ...props,
+                autofocus: false,
+                previewRange: props.mode === 'range',
+                activeDate: active.value,
+                selected: selected.value,
+                rangeStart: range.value.start,
+                rangeEnd: range.value.end,
+                'onUpdate:activeDate': (date: CivilDate) => {
+                  active.value = date
+                },
+                onSelect: select,
+              }),
+            ),
             invalid.value
               ? h(ui.Text, {
                   text: props.invalidRangeLabel,

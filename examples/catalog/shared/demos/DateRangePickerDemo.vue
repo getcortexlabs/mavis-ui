@@ -21,6 +21,7 @@ const range = ref<DateRange>({ start: '2026-11-12', end: '2026-11-14' })
       min="2026-11-01"
       max="2026-12-31"
       initialMonth="2026-11"
+      today="2026-11-06"
       :helperText="
         t(
           pt

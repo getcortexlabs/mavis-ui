@@ -37,6 +37,7 @@ import {
   dateRangePickerEmits,
 } from './date-props.js'
 import { useButtonAction } from './button-content.js'
+import { useComponentMoment } from './component-motion.js'
 
 type EntryProps = Omit<ExtractPropTypes<typeof dateRangePickerProps>, 'modelValue' | 'draft'> & {
   modelValue: CivilDate | null | DateRange
@@ -48,6 +49,8 @@ interface DatePrimitives {
   Button: Component
   Column: Component
   Row: Component
+  /** Optional private wrapper that shakes a field once when its date is refused. */
+  Box?: Component
   Sheet: Component
   Calendar: Component
   /** Internal adapter boundary: capture a focusable opener and dismiss the native keyboard. */
@@ -83,6 +86,11 @@ export function createDatePickers(primitives: DatePrimitives) {
     let alive = true
     let revision = 0
     let returnFocus = true
+    const refused = { start: ref(0), end: ref(0) }
+    const shakes = {
+      start: useComponentMoment(() => refused.start.value, 'shake', { haptic: 'light' }),
+      end: useComponentMoment(() => refused.end.value, 'shake', { haptic: 'light' }),
+    }
     const words = computed(() => {
       if (!Object.hasOwn(dateLocales, props.locale))
         throw new RangeError('Date locale must be en-US or pt-BR')
@@ -158,6 +166,29 @@ export function createDatePickers(primitives: DatePrimitives) {
         if (blocked) close(false)
       },
     )
+    const failing = computed(() => {
+      try {
+        const shown = (draft: string) => touched.value || draft.length >= 10
+        const startBad = shown(start.value) && !validate(start.value).valid
+        const endBad = range && shown(end.value) && !validate(end.value).valid
+        const rangeBad =
+          range && validate(start.value).valid && validate(end.value).valid && !validity.value.valid
+        const appBad = Boolean(props.error)
+        return {
+          start: startBad || (!range && appBad),
+          end: Boolean(endBad || rangeBad || (range && appBad)),
+        }
+      } catch {
+        return { start: false, end: false }
+      }
+    })
+    for (const which of ['start', 'end'] as const)
+      watch(
+        () => failing.value[which],
+        (now, before) => {
+          if (now && !before) refused[which].value++
+        },
+      )
     onBeforeUnmount(() => {
       alive = false
       revision++
@@ -171,9 +202,9 @@ export function createDatePickers(primitives: DatePrimitives) {
       if (props.disabled || props.readonly) return
       if (which === 'start') start.value = value
       else end.value = value
-      propose()
+      propose(which)
     }
-    function propose() {
+    function propose(which: 'start' | 'end' = 'start') {
       const current = ++revision
       const draft = { start: start.value, end: end.value }
       events.draft(range ? { ...draft } : draft.start)
@@ -185,18 +216,19 @@ export function createDatePickers(primitives: DatePrimitives) {
       if (!validity.value.valid) return
       const previous = snapshot()
       if (previous.start === draft.start && previous.end === draft.end) return
-      events.model(
-        range
-          ? {
-              start: parse(draft.start),
-              end: parse(draft.end),
-            }
-          : parse(draft.start),
-      )
+      const proposal = range
+        ? {
+            start: parse(draft.start),
+            end: parse(draft.end),
+          }
+        : parse(draft.start)
+      events.model(proposal)
       // A model proposal is controlled. Invalid/incomplete drafts remain local; a rejected
       // valid proposal returns to the parent's value without manufacturing another edit.
       void nextTick(() => {
-        if (alive && revision === current) restore()
+        if (!alive || revision !== current) return
+        if (JSON.stringify(props.modelValue) !== JSON.stringify(proposal)) refused[which].value++
+        restore()
       })
     }
     function show(which: 'start' | 'end') {
@@ -232,6 +264,7 @@ export function createDatePickers(primitives: DatePrimitives) {
           throw new RangeError(`${name} must not be blank`)
       }
       civilDate(`${props.initialMonth}-01`)
+      if (props.today) civilDate(props.today)
       if (
         props.firstDayOfWeek !== undefined &&
         (!Number.isInteger(props.firstDayOfWeek) ||
@@ -253,6 +286,10 @@ export function createDatePickers(primitives: DatePrimitives) {
       const endError = touched.value || end.value.length >= 10 ? message(endValidation) : ''
       const rangeError = startValidation.valid && endValidation.valid ? message(validity.value) : ''
       const field = (which: 'start' | 'end') =>
+        primitives.Box
+          ? h(primitives.Box, { motionSurface: shakes[which].surface }, () => input(which))
+          : input(which)
+      const input = (which: 'start' | 'end') =>
         h(Input, {
           ref: which === 'start' ? first : second,
           id: props.id ? `${props.id}${range ? `-${which}` : ''}` : undefined,
@@ -313,7 +350,7 @@ export function createDatePickers(primitives: DatePrimitives) {
                     start.value = ''
                     end.value = ''
                     touched.value = false
-                    propose()
+                    propose('start')
                   },
                 })
               : null,
@@ -338,6 +375,8 @@ export function createDatePickers(primitives: DatePrimitives) {
                     selected: parse(endpoint.value === 'end' ? end.value : start.value),
                     rangeStart: range ? parse(start.value) : null,
                     rangeEnd: range ? parse(end.value) : null,
+                    previewRange: range && endpoint.value === 'end',
+                    today: props.today,
                     min: props.min,
                     max: props.max,
                     unavailableDates: props.unavailableDates,

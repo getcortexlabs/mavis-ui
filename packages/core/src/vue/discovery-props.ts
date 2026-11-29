@@ -38,6 +38,7 @@ export const calendarProps = {
   unavailableDates: datePickerProps.unavailableDates,
   locale: datePickerProps.locale,
   firstDayOfWeek: datePickerProps.firstDayOfWeek,
+  today: datePickerProps.today,
   initialMonth: datePickerProps.initialMonth,
   disabled: Boolean,
   readonly: Boolean,

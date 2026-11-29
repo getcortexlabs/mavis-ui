@@ -6,10 +6,11 @@ import { MInput } from './MInput.js'
 import { MChip } from './MChip.js'
 import { MCheckbox } from './MCheckbox.js'
 import { MSheet } from './MSheet.js'
-import { MColumn, MRow } from './layout.js'
+import { MBox, MColumn, MRow } from './layout.js'
 
 export const { MNumberInput, MMultiSelect } = createConfiguratorControls(
   {
+    Box: MBox,
     Column: MColumn,
     Row: MRow,
     Text: MText,

@@ -1,4 +1,4 @@
-import { fontFamily } from '@getcortexlabs/mavis-core'
+import { fontFamily, momentMotion, momentStagger } from '@getcortexlabs/mavis-core'
 import {
   computed,
   defineComponent,
@@ -21,6 +21,8 @@ import { MColumn } from './layout.js'
 import { MText } from './MText.js'
 import { MIcon } from './MIcon.js'
 import { MSheet } from './MSheet.js'
+import { ArrivingContent } from './ArrivingContent.js'
+import { useComponentPaint } from '../component-motion.js'
 
 export const MSelect = defineComponent({
   name: 'MSelect',
@@ -35,6 +37,8 @@ export const MSelect = defineComponent({
     const trigger = ref<HTMLButtonElement>()
     const active = ref<string>()
     const list = ref<HTMLElement>()
+    const chevron = ref<HTMLElement>()
+    useComponentPaint(chevron, () => ({ rotate: open.value ? 180 : 0 }), 'feedback')
     const rows = new Map<string, HTMLElement>()
     let alive = true
     let search = ''
@@ -218,11 +222,9 @@ export const MSelect = defineComponent({
                   },
                   selected?.label ?? props.placeholder,
                 ),
-                h(MIcon, {
-                  name: 'chevron-down',
-                  tone: open.value ? 'primary' : 'muted',
-                  style: { flexShrink: 0 },
-                }),
+                h('span', { ref: chevron, class: 'm-select-chevron', 'aria-hidden': 'true' }, [
+                  h(MIcon, { name: 'chevron-down', tone: open.value ? 'primary' : 'muted' }),
+                ]),
               ],
             ),
             message
@@ -265,93 +267,109 @@ export const MSelect = defineComponent({
                         })
                       },
                     },
-                    options.value.map((option) => {
+                    options.value.map((option, index) => {
                       const key = choiceKey(option.value)
                       const checked = option.value === props.modelValue
+                      const delay = momentStagger(theme.value, index)
+                      // Options arrive one after another as the sheet opens; the chosen check
+                      // pops once its row has landed. Roles and focus stay on the rows inside.
                       return h(
-                        'div',
-                        {
-                          key,
-                          id: optionId(key),
-                          role: 'option',
-                          class: 'm-select-option',
-                          ref: (element: unknown) => {
-                            if (element) rows.set(key, element as HTMLElement)
-                            else rows.delete(key)
-                          },
-                          'aria-selected': checked,
-                          'aria-disabled': option.disabled || undefined,
-                          'aria-label': option.label,
-                          'aria-describedby': option.helperText
-                            ? `${optionId(key)}-help`
-                            : undefined,
-                          'data-active': active.value === key,
-                          style: {
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: '12px',
-                            alignItems: 'center',
-                            minHeight: '48px',
-                            boxSizing: 'border-box',
-                            borderRadius: `${radius.md}px`,
-                            padding: '12px 14px',
-                            color: colors.text,
-                            backgroundColor: checked ? colors.primarySoft : 'transparent',
-                            opacity: option.disabled ? 0.45 : 1,
-                          },
-                          // Keep focus on the listbox and let this option own activation.
-                          // The enclosing sheet must not capture and retarget its click.
-                          onPointerdown: (event: PointerEvent) => {
-                            if (event.button === 0) event.preventDefault()
-                          },
-                          onClick: () => choose(option),
-                        },
-                        [
+                        ArrivingContent,
+                        { key, arrival: momentMotion(theme.value, 'arrive'), delay },
+                        () =>
                           h(
-                            'span',
+                            'div',
                             {
-                              style: {
-                                flex: '1 1 min-content',
-                                minWidth: 0,
-                                overflowWrap: 'break-word',
-                                maxWidth: '100%',
+                              id: optionId(key),
+                              role: 'option',
+                              class: 'm-select-option',
+                              ref: (element: unknown) => {
+                                if (element) rows.set(key, element as HTMLElement)
+                                else rows.delete(key)
                               },
+                              'aria-selected': checked,
+                              'aria-disabled': option.disabled || undefined,
+                              'aria-label': option.label,
+                              'aria-describedby': option.helperText
+                                ? `${optionId(key)}-help`
+                                : undefined,
+                              'data-active': active.value === key,
+                              style: {
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                gap: '12px',
+                                alignItems: 'center',
+                                minHeight: '48px',
+                                boxSizing: 'border-box',
+                                borderRadius: `${radius.md}px`,
+                                padding: '12px 14px',
+                                color: colors.text,
+                                backgroundColor: checked ? colors.primarySoft : 'transparent',
+                                opacity: option.disabled ? 0.45 : 1,
+                              },
+                              // Keep focus on the listbox and let this option own activation.
+                              // The enclosing sheet must not capture and retarget its click.
+                              onPointerdown: (event: PointerEvent) => {
+                                if (event.button === 0) event.preventDefault()
+                              },
+                              onClick: () => choose(option),
                             },
                             [
                               h(
                                 'span',
                                 {
                                   style: {
-                                    display: 'block',
-                                    fontWeight: 600,
-                                    fontSize: `${typography.body.fontSize}px`,
-                                    lineHeight: 1.5,
+                                    flex: '1 1 min-content',
+                                    minWidth: 0,
+                                    overflowWrap: 'break-word',
+                                    maxWidth: '100%',
                                   },
                                 },
-                                option.label,
-                              ),
-                              option.helperText
-                                ? h(
+                                [
+                                  h(
                                     'span',
                                     {
-                                      id: `${optionId(key)}-help`,
                                       style: {
                                         display: 'block',
-                                        color: colors.muted,
-                                        fontSize: `${typography.caption.fontSize}px`,
+                                        fontWeight: 600,
+                                        fontSize: `${typography.body.fontSize}px`,
                                         lineHeight: 1.5,
-                                        marginTop: '4px',
                                       },
                                     },
-                                    option.helperText,
+                                    option.label,
+                                  ),
+                                  option.helperText
+                                    ? h(
+                                        'span',
+                                        {
+                                          id: `${optionId(key)}-help`,
+                                          style: {
+                                            display: 'block',
+                                            color: colors.muted,
+                                            fontSize: `${typography.caption.fontSize}px`,
+                                            lineHeight: 1.5,
+                                            marginTop: '4px',
+                                          },
+                                        },
+                                        option.helperText,
+                                      )
+                                    : null,
+                                ],
+                              ),
+                              checked
+                                ? h(
+                                    ArrivingContent,
+                                    {
+                                      arrival: momentMotion(theme.value, 'pop'),
+                                      delay:
+                                        delay + Math.round(theme.value.motion.enterDuration / 2),
+                                      style: { display: 'flex', flexShrink: 0 },
+                                    },
+                                    () => h(MIcon, { name: 'check', tone: 'primary' }),
                                   )
                                 : null,
                             ],
                           ),
-                          checked
-                            ? h(MIcon, { name: 'check', tone: 'primary', style: { flexShrink: 0 } })
-                            : null,
-                        ],
                       )
                     }),
                   ),

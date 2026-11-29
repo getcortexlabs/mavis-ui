@@ -1,4 +1,4 @@
-import { useComponentLayout } from './component-motion.js'
+import { useComponentLayout, useComponentMoment } from './component-motion.js'
 import {
   computed,
   onBeforeUnmount,
@@ -25,6 +25,7 @@ import { numberInputProps, multiSelectProps } from './configurator-props.js'
 import { useButtonAction } from './button-content.js'
 
 interface Primitives {
+  Box: Component
   Column: Component
   Row: Component
   Text: Component
@@ -52,6 +53,9 @@ export function createConfiguratorControls(ui: Primitives, platform: 'web' | 'na
     setup(props, { attrs, emit, expose }) {
       useButtonAction()
       const editor = ref<InputHandle>()
+      // Each step button sits in a decorative box: a bump confirms a step, a shake refuses one
+      // at a bound. The box keeps moving after the button itself becomes disabled.
+      const outcome = { [-1]: useComponentMoment(), [1]: useComponentMoment() } as const
       const local = ref(props.draft ?? formatNumber(props.modelValue, props.locale))
       const draft = computed(() => props.draft ?? local.value)
       const parsed = computed(() => parseNumberDraft(draft.value, props.locale, props))
@@ -103,6 +107,7 @@ export function createConfiguratorControls(ui: Primitives, platform: 'web' | 'na
         if (props.disabled || props.readonly) return
         const current = parsed.value.status === 'valid' ? parsed.value.value : props.modelValue
         const value = stepNumber(current, direction, props)
+        outcome[direction].play(Object.is(value, current) ? 'shake' : 'bump')
         setDraft(formatNumber(value, props.locale))
         publish(value)
         emit('validityChange', { status: 'valid', value })
@@ -174,28 +179,32 @@ export function createConfiguratorControls(ui: Primitives, platform: 'web' | 'na
                   : {}),
               }),
             ),
-            h(ui.Button, {
-              text: '−',
-              variant: 'secondary',
-              accessibilityLabel: `${props.decrementLabel}: ${props.label}`,
-              disabled:
-                blocked ||
-                (props.min !== undefined &&
-                  props.modelValue !== null &&
-                  props.modelValue <= props.min),
-              onClick: () => step(-1),
-            }),
-            h(ui.Button, {
-              text: '+',
-              variant: 'secondary',
-              accessibilityLabel: `${props.incrementLabel}: ${props.label}`,
-              disabled:
-                blocked ||
-                (props.max !== undefined &&
-                  props.modelValue !== null &&
-                  props.modelValue >= props.max),
-              onClick: () => step(1),
-            }),
+            h(ui.Box, { motionSurface: outcome[-1].surface }, () =>
+              h(ui.Button, {
+                text: '−',
+                variant: 'secondary',
+                accessibilityLabel: `${props.decrementLabel}: ${props.label}`,
+                disabled:
+                  blocked ||
+                  (props.min !== undefined &&
+                    props.modelValue !== null &&
+                    props.modelValue <= props.min),
+                onClick: () => step(-1),
+              }),
+            ),
+            h(ui.Box, { motionSurface: outcome[1].surface }, () =>
+              h(ui.Button, {
+                text: '+',
+                variant: 'secondary',
+                accessibilityLabel: `${props.incrementLabel}: ${props.label}`,
+                disabled:
+                  blocked ||
+                  (props.max !== undefined &&
+                    props.modelValue !== null &&
+                    props.modelValue >= props.max),
+                onClick: () => step(1),
+              }),
+            ),
           ],
         )
       }

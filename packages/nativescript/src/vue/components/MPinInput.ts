@@ -15,9 +15,11 @@ import {
 import { resolveRadius } from '@getcortexlabs/mavis-core'
 import { MavisTextField } from '../../native/text-field'
 import { MText } from './MText.js'
+import { MBox } from './layout.js'
+import { useViewMoment } from '../use-moment.js'
 
 registerElement('MavisPinField', () => MavisTextField)
-const PinCell = createPinCell(MText)
+const PinCell = createPinCell(MText, MBox)
 export const MPinInput = defineComponent({
   name: 'MPinInput',
   inheritAttrs: false,
@@ -27,6 +29,12 @@ export const MPinInput = defineComponent({
     const { theme } = useMavisTheme(),
       state = usePinInput(props, emit)
     const editor = ref<{ nativeView: TextField }>()
+    // The cells are decorative and the editor lies over them, so the row may refuse the code.
+    const refusal = useViewMoment(
+      () => props.error,
+      theme,
+      (error, previous) => (error && !previous ? 'shake' : false),
+    )
     function blur() {
       editor.value?.nativeView.dismissSoftInput()
       editor.value?.nativeView.android?.clearFocus()
@@ -53,10 +61,11 @@ export const MPinInput = defineComponent({
           accessibilityHidden: true,
           marginBottom: space.sm,
         }),
-        h('GridLayout', { height: 56 }, [
+        h('GridLayout', { height: 56, opacity: props.disabled ? 0.5 : 1 }, [
           h(
             'GridLayout',
             {
+              ...refusal.handlers,
               columns: Array(props.length).fill('*').join(','),
               accessibilityHidden: true,
               isUserInteractionEnabled: false,
@@ -65,13 +74,11 @@ export const MPinInput = defineComponent({
               h(PinCell, {
                 col: i,
                 digit: state.value.value[i] ?? '',
+                index: i,
+                complete: state.value.value.length === props.length,
                 active: state.focused.value && state.position.value === i,
-                textAlignment: 'center',
                 verticalAlignment: 'middle',
                 height: 52,
-                fontSize: 24,
-                fontWeight: '600',
-                paddingTop: 10,
                 marginRight: i < props.length - 1 ? space.xs : 0,
                 borderRadius: resolveRadius(theme.value, 'md'),
                 borderWidth: 2,
@@ -81,8 +88,15 @@ export const MPinInput = defineComponent({
                     ? colors.primary
                     : colors.border,
                 backgroundColor: colors.surface,
-                color: colors.text,
-                opacity: props.disabled ? 0.5 : 1,
+                digitStyle: {
+                  horizontalAlignment: 'center',
+                  verticalAlignment: 'middle',
+                  textAlignment: 'center',
+                  fontSize: 24,
+                  fontWeight: '600',
+                  lineHeight: 0,
+                  color: colors.text,
+                },
               }),
             ),
           ),

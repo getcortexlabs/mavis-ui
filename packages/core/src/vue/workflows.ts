@@ -2,6 +2,7 @@ import {
   useComponentLayout,
   useComponentContent,
   useComponentMoment,
+  useComponentSelection,
   useComponentState,
 } from './component-motion.js'
 import {
@@ -22,6 +23,8 @@ import { choiceKey, type ChoiceValue } from '../choice.js'
 import { pagination, validateSteps, type StepOption } from '../navigation.js'
 import { formErrorsProps, formGroupProps, stepsProps, paginationProps } from './workflow-props.js'
 import { useMavisTheme } from './theme.js'
+import { componentMotion } from '../motion.js'
+import type { MotionPlayback } from '../experimental.js'
 
 interface Primitives {
   Column: Component
@@ -318,14 +321,31 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
       }
     },
   })
+  const track = { width: 18, height: 3 }
   const MPagination = defineComponent({
     name: 'MPagination',
     inheritAttrs: false,
     props: paginationProps,
     emits: { 'update:modelValue': (_page: number) => true },
     setup(props, { attrs, emit }) {
+      const { theme } = useMavisTheme()
       const root = shallowRef<unknown>()
-      const layout = useComponentLayout(() => [props.modelValue, props.total, props.pageSize])
+      // A marker under the current page travels to the next one, across rows when they wrap.
+      const selection = useComponentSelection(() => props.modelValue)
+      let shifting: MotionPlayback | undefined
+      watch(
+        () => [props.modelValue, props.total, props.pageSize],
+        () => {
+          if (selection.region.available)
+            shifting = selection.region.animateLayout(() => {}, {
+              transition: componentMotion(theme.value, 'layout'),
+              size: false,
+              enter: true,
+            })
+        },
+        { deep: true, flush: 'pre' },
+      )
+      onScopeDispose(() => shifting?.stop())
       const id = `m-pagination-${useId()}`
       let restore = () => {}
       onBeforeUpdate(() => {
@@ -362,7 +382,7 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
               : null,
             state.count === 0 ? h(ui.Text, { tone: 'muted', text: props.emptyLabel }) : null,
             state.outOfRange ? h(ui.Text, { tone: 'danger', text: props.invalidPageLabel }) : null,
-            h(ui.Row, { gap: 'sm', wrap: true, motionRegion: layout }, () => [
+            h(ui.Row, { gap: 'sm', wrap: true, motionRegion: selection.region }, () => [
               h(ui.Button, {
                 variant: 'secondary',
                 text: props.previousLabel,
@@ -374,20 +394,48 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
               ...state.items.map((item) =>
                 item.kind === 'gap'
                   ? h(ui.Text, { key: item.key, text: '…', accessibilityHidden: true })
-                  : h(ui.Button, {
-                      key: item.page,
-                      text: String(item.page),
-                      accessibilityLabel: `${props.pageLabel} ${item.page}${platform === 'native' && item.page === props.modelValue ? `. ${props.currentLabel}` : ''}`,
-                      variant: item.page === props.modelValue ? 'primary' : 'ghost',
-                      id: `${id}-page-${item.page}`,
-                      disabled: props.disabled,
-                      loading: props.loading,
-                      loadingText: String(item.page),
-                      ...(platform === 'web'
-                        ? { 'aria-current': item.page === props.modelValue ? 'page' : undefined }
-                        : {}),
-                      onClick: () => request(item.page),
-                    }),
+                  : h(
+                      ui.Column,
+                      {
+                        key: item.page,
+                        gap: 3,
+                        align: 'center',
+                        // The marker hangs into the row gap: page actions keep their alignment.
+                        ...(platform === 'web'
+                          ? { style: { marginBottom: '-6px' } }
+                          : { marginBottom: -6 }),
+                      },
+                      () => {
+                        const current = item.page === props.modelValue
+                        return [
+                          h(ui.Button, {
+                            text: String(item.page),
+                            accessibilityLabel: `${props.pageLabel} ${item.page}${platform === 'native' && current ? `. ${props.currentLabel}` : ''}`,
+                            variant: current ? 'primary' : 'ghost',
+                            id: `${id}-page-${item.page}`,
+                            disabled: props.disabled,
+                            loading: props.loading,
+                            loadingText: String(item.page),
+                            ...(platform === 'web'
+                              ? { 'aria-current': current ? 'page' : undefined }
+                              : {}),
+                            onClick: () => request(item.page),
+                          }),
+                          h(ui.Box, { ...track, accessibilityHidden: true }, () =>
+                            current
+                              ? h(ui.Box, {
+                                  ...track,
+                                  radius: 'full',
+                                  backgroundColor: theme.value.colors.primary,
+                                  motionSurface: selection.marker,
+                                  accessibilityHidden: true,
+                                  ...(platform === 'web' ? { class: 'm-pagination-marker' } : {}),
+                                })
+                              : null,
+                          ),
+                        ]
+                      },
+                    ),
               ),
               h(ui.Button, {
                 variant: 'secondary',

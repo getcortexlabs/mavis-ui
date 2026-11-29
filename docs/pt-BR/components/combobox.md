@@ -95,6 +95,10 @@ Traduza `clearLabel`, `closeLabel`, `loadingText`, `emptyText`, `searchErrorText
 
 Escopo inicial: seleção única, uma página, no máximo 100 opções renderizadas. Sem paginação, scroll infinito, virtualização, tags, texto livre, multiseleção ou templates de opção. O serviço deve ordenar/filtrar e respeitar `limit`; refine a consulta para bases maiores. Se o serviço truncar os resultados, a mensagem de total pertence à aplicação.
 
+## Movimento
+
+Os resultados chegam um após o outro quando a lista abre ou quando uma nova busca traz outros, enquanto cada linha mantém o papel de opção, o destaque e o `aria-activedescendant` desde o primeiro quadro. O check da opção confirmada surge com um salto junto da linha. Na Web, o foco faz crescer um contorno em volta do editor e, quando um `error` aparece com o foco em outro lugar, o campo balança uma vez; no NativeScript o [Input](./input) embutido traz o mesmo contorno e o mesmo balanço. O texto do editor nunca anima. Com movimento reduzido, cada mudança se assenta na hora.
+
 ## Receita compartilhada
 
 A demo usa serviço em memória da aplicação e timers canceláveis. Os switches provocam uma falha ou entregam respostas antigas depois das novas. Não há API externa nem credenciais.

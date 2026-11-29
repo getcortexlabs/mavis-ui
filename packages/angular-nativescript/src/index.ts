@@ -236,6 +236,7 @@ export class MInput extends NativeComponentDirective {
   @Input() width!: MInputProps['width']
   @Input() modelValue!: MInputProps['modelValue']
   @Input({ required: true }) label!: MInputProps['label']
+  @Input() floatingLabel!: MInputProps['floatingLabel']
   @Input() placeholder!: MInputProps['placeholder']
   @Input() helperText!: MInputProps['helperText']
   @Input() error!: MInputProps['error']

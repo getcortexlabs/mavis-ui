@@ -233,6 +233,14 @@ test('combobox popup stays readable in both themes and narrow layouts', async ({
       await input.fill('a')
       await expect(page.getByRole('option').first()).toBeVisible()
       await expect(page.locator('.m-combobox-popup')).toHaveCSS('opacity', '1')
+      // Results arrive in turn; contrast is audited once they have landed.
+      await expect
+        .poll(() =>
+          page
+            .locator('.m-combobox-popup')
+            .evaluate((element) => element.getAnimations({ subtree: true }).length),
+        )
+        .toBe(0)
       const bounds = await page.locator('.m-combobox-popup').boundingBox()
       expect(bounds!.x).toBeGreaterThanOrEqual(0)
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width)

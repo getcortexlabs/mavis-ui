@@ -1,4 +1,4 @@
-import { useComponentLayout } from '@getcortexlabs/mavis-core/vue'
+import { useComponentLayout, createArrival } from '@getcortexlabs/mavis-core/vue'
 import {
   defineComponent,
   h,
@@ -17,11 +17,13 @@ import {
   useButtonAction,
 } from '@getcortexlabs/mavis-core/vue'
 import { comboboxComposing } from '../../native/combobox-editor'
-import { MColumn, MRow } from './layout.js'
+import { MBox, MColumn, MRow } from './layout.js'
 import { MInput } from './MInput.js'
 import { MButton } from './MButton.js'
 import { MText } from './MText.js'
 import { ChoiceControl } from './ChoiceControl.js'
+
+const Arrival = createArrival({ Box: MBox, Column: MColumn })
 
 const Combobox = defineComponent({
   name: 'MCombobox',
@@ -196,21 +198,25 @@ const Combobox = defineComponent({
                   { gap: 'xs', motionRegion: resultLayout },
                   {
                     default: () => [
-                      ...state.options.map((option) =>
-                        h(ChoiceControl, {
-                          key: choiceKey(option.value),
-                          radio: true,
-                          pressFeedback: !isAndroid,
-                          label: option.label,
-                          helperText: option.helperText,
-                          modelValue: option.value === props.modelValue,
-                          disabled: props.disabled || option.disabled,
-                          onActivate: () => {
-                            clearTimers()
-                            combo.choose(option)
-                            if (!combo.open.value) input.value?.blur()
-                          },
-                        }),
+                      // The layout moves each row; the result inside it arrives on its own view.
+                      ...state.options.map((option, index) =>
+                        h(MColumn, { key: choiceKey(option.value) }, () =>
+                          h(Arrival, { animated: true, index }, () =>
+                            h(ChoiceControl, {
+                              radio: true,
+                              pressFeedback: !isAndroid,
+                              label: option.label,
+                              helperText: option.helperText,
+                              modelValue: option.value === props.modelValue,
+                              disabled: props.disabled || option.disabled,
+                              onActivate: () => {
+                                clearTimers()
+                                combo.choose(option)
+                                if (!combo.open.value) input.value?.blur()
+                              },
+                            }),
+                          ),
+                        ),
                       ),
                       status
                         ? h(MText, {
