@@ -15,7 +15,7 @@ import { systemAppearance } from './appearance.js'
 
 export type MavisServiceOptions = Omit<ThemeContextOptions, 'source'> &
   MavisIconOptions & {
-    toast?: { closeLabel?: string }
+    toast?: { closeLabel?: string; countdown?: boolean }
     navigation?: MavisNavigation
   }
 

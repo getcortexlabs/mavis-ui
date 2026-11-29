@@ -1,4 +1,11 @@
-import { useButtonAction, themeKey, type MavisThemeContext } from '@getcortexlabs/mavis-core/vue'
+import {
+  useAppToastHost,
+  useButtonAction,
+  useComponentMoment,
+  useToastCountdown,
+  themeKey,
+  type MavisThemeContext,
+} from '@getcortexlabs/mavis-core/vue'
 import {
   provide,
   defineComponent,
@@ -11,10 +18,12 @@ import {
   type PropType,
 } from 'nativescript-vue'
 import { Application, isIOS, Utils, type EventData, type View } from '@nativescript/core'
+import { drag, type Drag } from '@rafaelaugusto/jolt'
 import { JoltTransition } from '@rafaelaugusto/jolt/vue'
 import { toastProps, useMavisTheme, useToastHost } from '@getcortexlabs/mavis-core/vue'
-import type { IconName, ToastTone } from '@getcortexlabs/mavis-core'
+import { toastMotion, toastSwipe, type IconName, type ToastTone } from '@getcortexlabs/mavis-core'
 import { useLayerHost } from '../layers.js'
+import { useMotionEnvironment } from '../use-motion-environment.js'
 import { announceToast, toastReaderActive } from '../../native/toast'
 import { observeCheckbox } from '../../native/checkbox'
 import { MColumn, MBox } from './layout.js'
@@ -37,7 +46,10 @@ type Bridge = {
   props: Readonly<{
     controller: import('@getcortexlabs/mavis-core').ToastController
     closeLabel: string
+    countdown: boolean | undefined
+    swipeable: boolean
   }>
+  countdown: () => boolean
 }
 const ToastLayer = defineComponent({
   name: 'MToastLayer',
@@ -47,6 +59,37 @@ const ToastLayer = defineComponent({
     const { host, theme } = props.bridge
     const width = ref(320)
     const height = ref(600)
+    const swipe = ref(0)
+    const environment = useMotionEnvironment()
+    const icon = useComponentMoment(undefined, 'pop', { appear: 'pop' })
+    const countdown = useToastCountdown(
+      () => host.snapshot.value.clock,
+      () => host.snapshot.value.message?.duration ?? 0,
+      () => environment.state.reduced,
+    )
+    let gesture: Drag | undefined
+    function release() {
+      gesture?.dispose()
+      gesture = undefined
+      host.pause('drag', false)
+    }
+    function follow(panel: View, id: number) {
+      release()
+      if (!props.bridge.props.swipeable) return
+      gesture = drag(panel, {
+        axis: 'x',
+        onStart: () => host.pause('drag', true),
+        onCancel: () => host.pause('drag', false),
+        onRelease: (event) => {
+          host.pause('drag', false)
+          const direction = toastSwipe(event.x, event.velocityX)
+          if (!direction) return
+          event.animation.stop()
+          swipe.value = direction
+          props.bridge.props.controller.dismiss(id)
+        },
+      })
+    }
     let enteredId: number | undefined
     let announcedId: number | undefined
     let root: View | undefined
@@ -80,6 +123,8 @@ const ToastLayer = defineComponent({
     Application.on(Application.resumeEvent, resume)
     function unload() {
       parent?.off('layoutChanged', size)
+      release()
+      environment.handlers.onUnloaded()
       focus?.dispose()
       focus = undefined
       root = parent = undefined
@@ -111,6 +156,7 @@ const ToastLayer = defineComponent({
       const { colors, radius } = theme.value
       const { message, visible } = host.snapshot.value
       const tone = message ? tones[message.tone] : 'accent'
+      const motion = toastMotion(theme.value)
       return h(
         'MavisBox',
         {
@@ -125,6 +171,7 @@ const ToastLayer = defineComponent({
             parent = root.parent as View
             size()
             parent?.on('layoutChanged', size)
+            environment.handlers.onLoaded()
             host.pause('background', background)
             host.pause('modal', props.covered)
             host.activate()
@@ -136,9 +183,15 @@ const ToastLayer = defineComponent({
             JoltTransition,
             {
               appear: true,
-              enter: [{ opacity: [0, 1], y: [-8, 0] }, { duration: 180 }],
-              leave: [{ opacity: 0, y: -4 }, { duration: 120 }],
+              enter: [
+                { opacity: [0, 1], y: [motion.from.y, 0], scale: [motion.from.scale, 1] },
+                motion.enter,
+              ],
+              leave: swipe.value
+                ? [motion.away(swipe.value, width.value), motion.swipe]
+                : [motion.to, motion.leave],
               onBeforeEnter: () => {
+                swipe.value = 0
                 if (message) host.begin(message.id)
               },
               onAfterEnter: () => {
@@ -149,6 +202,7 @@ const ToastLayer = defineComponent({
                 host.entered(message.id)
               },
               onBeforeLeave: (element: { nativeView?: View }) => {
+                release()
                 if (element.nativeView) element.nativeView.accessibilityHidden = true
               },
               onAfterLeave: () => {
@@ -169,6 +223,8 @@ const ToastLayer = defineComponent({
                         borderRadius: radius.lg,
                         backgroundColor: colors.surface,
                         style: isIOS ? { boxShadow: '0 6 18 0 rgba(26, 15, 25, 0.12)' } : undefined,
+                        onLoaded: (event: EventData) => follow(event.object as View, message.id),
+                        onUnloaded: release,
                       },
                       [
                         h(
@@ -180,6 +236,7 @@ const ToastLayer = defineComponent({
                             radius: 'full',
                             backgroundColor: colors.elevated,
                             verticalAlignment: 'top',
+                            motionSurface: icon.surface,
                           },
                           {
                             default: () =>
@@ -244,6 +301,22 @@ const ToastLayer = defineComponent({
                             host.pause('focus', false)
                           },
                         }),
+                        props.bridge.countdown() && message.duration
+                          ? h(MBox, {
+                              col: 0,
+                              colSpan: 3,
+                              height: 3,
+                              radius: 'full',
+                              originX: 0,
+                              verticalAlignment: 'bottom',
+                              marginBottom: -8,
+                              motionSurface: countdown,
+                              backgroundColor: colors[tone],
+                              accessible: false,
+                              accessibilityHidden: true,
+                              isUserInteractionEnabled: false,
+                            })
+                          : null,
                       ],
                     )
                   : null,
@@ -265,12 +338,15 @@ export const MToast = defineComponent({
     const host = useToastHost(() => props.controller)
     const context = useMavisTheme()
     const { theme } = context
+    const appToast = useAppToastHost()
+    const countdown = () =>
+      props.countdown ?? (appToast?.controller === props.controller ? appToast.countdown : false)
     let remove: (() => void) | undefined
     const attach = () => {
       if (!remove)
         remove = layers.add({
           component: ToastLayer,
-          props: { bridge: { host, theme, props, context } },
+          props: { bridge: { host, theme, props, context, countdown } },
           presented: ref(true),
           modal: false,
         })

@@ -1,22 +1,43 @@
 <script setup lang="ts">
 import { useCatalogLocale } from '../locale'
 import { ref, onBeforeUnmount } from 'vue'
+import { useActionOutcome } from '@getcortexlabs/mavis-core/vue'
 
 const { t } = useCatalogLocale()
 
-withDefaults(defineProps<{ lang?: 'en' | 'pt' }>(), { lang: 'pt' })
+const props = withDefaults(defineProps<{ lang?: 'en' | 'pt' }>(), { lang: 'pt' })
 const clicks = ref(0)
 const loading = ref(false)
 const saved = ref(false)
-let timer: ReturnType<typeof setTimeout>
+const coupon = ref<'idle' | 'checking' | 'expired' | 'applied'>('idle')
+const outcome = useActionOutcome()
+const timers = new Set<ReturnType<typeof setTimeout>>()
+function later(work: () => void, delay: number) {
+  const timer = setTimeout(() => {
+    timers.delete(timer)
+    work()
+  }, delay)
+  timers.add(timer)
+}
 function save() {
   loading.value = true
-  timer = setTimeout(() => {
+  later(() => {
     loading.value = false
-    saved.value = true
+    saved.value = !saved.value
   }, 900)
 }
-onBeforeUnmount(() => clearTimeout(timer))
+// Demonstration only: the first attempt is refused, the next one is accepted.
+function apply() {
+  const refused = coupon.value !== 'expired'
+  coupon.value = 'checking'
+  later(() => {
+    coupon.value = refused ? 'expired' : 'applied'
+    if (refused) outcome.refuse()
+    else outcome.confirm()
+  }, 700)
+}
+const pt = () => props.lang === 'pt'
+onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
@@ -51,6 +72,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     <m-row gap="sm" wrap>
       <m-button
         :loading="loading"
+        loadingIndicator="dots"
         :loadingText="t(lang === 'pt' ? 'Salvando…' : 'Saving…')"
         @click="save"
       >
@@ -60,5 +82,41 @@ onBeforeUnmount(() => clearTimeout(timer))
         t(lang === 'pt' ? 'Indisponível' : 'Unavailable')
       }}</m-button>
     </m-row>
+    <m-column gap="sm">
+      <m-row gap="sm" align="center" wrap>
+        <m-button
+          variant="secondary"
+          :motionSurface="outcome.surface"
+          :loading="coupon === 'checking'"
+          :loadingText="t(pt() ? 'Conferindo…' : 'Checking…')"
+          :disabled="coupon === 'applied'"
+          @click="apply"
+        >
+          {{ t(pt() ? 'Aplicar cupom' : 'Apply coupon') }}
+        </m-button>
+        <m-button v-if="coupon === 'applied'" variant="ghost" @click="coupon = 'idle'">{{
+          t(pt() ? 'Recomeçar' : 'Start over')
+        }}</m-button>
+      </m-row>
+      <m-text
+        variant="caption"
+        :tone="coupon === 'expired' ? 'danger' : coupon === 'applied' ? 'success' : 'muted'"
+        >{{
+          t(
+            coupon === 'expired'
+              ? pt()
+                ? 'Cupom expirado. Tente de novo.'
+                : 'Coupon expired. Try again.'
+              : coupon === 'applied'
+                ? pt()
+                  ? 'Cupom aplicado: 10% de desconto.'
+                  : 'Coupon applied: 10% off.'
+                : pt()
+                  ? 'A primeira tentativa recusa; a seguinte confirma.'
+                  : 'The first attempt is refused; the next one confirms.',
+          )
+        }}</m-text
+      >
+    </m-column>
   </m-column>
 </template>

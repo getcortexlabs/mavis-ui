@@ -10,9 +10,15 @@ vi.mock('@getcortexlabs/mavis-core/vue', () => ({
 import { useComponentTransition } from '../packages/web/src/component-motion.js'
 
 function harness() {
-  const target = { ownerDocument: {}, height: 202, transform: '' } as unknown as Element & {
+  const target = {
+    ownerDocument: {},
+    isConnected: true,
+    height: 202,
+    transform: '',
+  } as unknown as Element & {
     height: number
     transform: string
+    isConnected: boolean
   }
   let claimed = false
   let measured = target.height
@@ -111,4 +117,15 @@ it('still reports external transform ownership changes and supports a first leav
   scope.stop()
   await finish()
   expect(geometry()).toBe(0)
+})
+
+it('finishes a leave without motion when a retained view is already detached', () => {
+  const { target, hooks, runtime, release } = harness()
+  hooks.onEnter(target, vi.fn())
+  target.isConnected = false
+  const left = vi.fn()
+  hooks.onLeave(target, left)
+  expect(left).toHaveBeenCalledOnce()
+  expect(runtime.animate).toHaveBeenCalledTimes(2)
+  expect(release).toHaveBeenCalledOnce()
 })

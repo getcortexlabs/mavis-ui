@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Add expressive moment recipes to core: `momentMotion(theme, 'pop' | 'arrive' | 'bump' | 'shake' | 'leave' | 'ripple')` and a bounded `momentStagger`. Bounce and travel derive from the theme's motion tokens, so a theme with no release bounce stays calm. `useComponentMoment` plays one moment on a private surface in both renderers.
+- Rework FilePicker into a drop zone. On Web, files can be dropped on the zone or pasted while focus is inside the picker; both use the same validation as the selector, and a refused batch shakes the zone. Rows show a thumbnail or an icon for the file kind, sizes in readable units, arrive with a short stagger, pop a check when an upload finishes and shake once on failure. New optional props: `dropLabel`, `dropActiveLabel`, `hint`, `formatSize` and an opt-in `celebrate` burst when the last pending upload finishes. Core exports `fileSizeText`, `fileKind` and `fileKindIcons`.
+- Move the Web Switch thumb with Jolt: it settles with the theme's spring, stretches while held and can be dragged across the track. A release past the middle requests the other value; a short drag that does not cross it changes nothing.
+- Draw the Web Checkbox check and mixed dash as strokes, bump the mark and send one ring outward on selection. Radio dots pop in with a ring on Web. On NativeScript, a choice mark that appears after the control has loaded pops in with a light haptic; the initial state does not animate.
+- Give the Web Slider a value bubble that springs above the thumb while it moves and leans against the direction of travel, plus a growing thumb. New optional props: `showValue` (default true), `formatValue`, which also supplies the accessible value text on every target, and `ticks` for up to twenty steps.
+- Stars that light together in Rating rise one after another instead of all at once.
+- Toasts spring in from the top edge, pop their tone icon and can be swiped away sideways; dragging pauses the timer. Opt into `countdown` (or `createMavis({ toast: { countdown } })`) for a line that drains with the real remaining time and holds while paused. Set `swipeable: false` to keep dismissal to the button and Escape.
+- Alerts pop their icon on arrival and shake once for errors. The new `v-model:open` collapses an alert before it leaves the layout; the close button now also emits `update:open`.
+- Progress follows known values with a short spring, pulses on reaching `max`, and can `celebrate` with a haptic and confetti. The indeterminate segment squashes at the edges and stretches across the middle.
+- Skeleton adds `effect="wave"`, which syncs neighbouring pulses into one sweep, and an in-place hand-over: wrap the content, switch `loading`, and order arrivals with `index`.
+- Badge bumps when its text changes, and adds `visible`, `appear` and `pulse`.
+- EmptyState arrives in stages; its artwork floats while visible and, on Web, follows the pointer with a little depth. Turn this off with `animated: false`.
+- Tabs move the indicator elastically toward the new tab and bring the panel in from the side of travel, mirrored in RTL. Only an inner wrapper moves, so the focusable panel stays still.
+- SegmentedControl stretches its marker between segments with a light haptic on native. On Web the marker squashes when pressed, and dragging across segments selects the one under the pointer when released; the parent can still refuse.
+- TabBar stacks each destination's icon over its label, glides a soft pill to the current destination and bumps the current icon. Destinations no longer use the primary button style.
+- Accordion turns its chevron with a spring, bumps the item icon when it opens and lifts the body in after its height starts to grow.
+- Steps show numbered marks joined by connectors that fill up to the current step; complete steps pop a check, steps in error shake once and the current step bumps when it becomes current.
+- Make Button respond to the pointer on Web with a soft light and icons that lean their own way, hand loading labels over with an eased width, and add `useActionOutcome()` to confirm or refuse an action on the control that started it, with haptics where supported. A plain-text Web button that has loaded once wraps its text in `span.m-button-label`.
+- Give interactive Cards a pointer-following glare and a hover/focus lift on Web; plain cards stay still.
+- Finish a transition immediately, without motion, when a cached view is detached before its leave runs.
 - Keep Nuxt's async context dependency bundled consistently during SSR and static builds with Vite 8. Apply the fix to the CLI template and document it for existing Nuxt applications.
 - Redesign Heatmap with compact cells, localized month/weekday labels and a default intensity scale derived from the active theme. Fix cells exceeding their reserved bounds, keep zero distinct from positive activity, and make selected and missing days clear. Refresh the English/Portuguese catalog with a three-month activity example. The default `cellSize` is now 28; explicitly set 40 to retain the previous size.
 

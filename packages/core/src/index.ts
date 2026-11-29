@@ -1,7 +1,14 @@
 export { defineTheme, mavis, midnight } from './theme/themes.js'
 export { resolveSpace } from './theme/resolve.js'
-export { pressMotion, revealMotion, motionRecipe, componentMotion } from './motion.js'
-export type { ComponentMotion } from './motion.js'
+export {
+  pressMotion,
+  revealMotion,
+  motionRecipe,
+  componentMotion,
+  momentMotion,
+  momentStagger,
+} from './motion.js'
+export type { ComponentMotion, MomentMotion } from './motion.js'
 export type {
   FontFamily,
   MotionTheme,
@@ -33,13 +40,21 @@ export { validateInput, inputActionSize } from './input.js'
 export { icons, iconFontVersion } from './icons.js'
 export { iconGlyph, iconFontFamily, iconSizes, resolveIconSize, checkIconOnly } from './icon.js'
 export type { IconName, IconSize } from './icon.js'
+export { iconGesture, buttonIconPose } from './button-motion.js'
+export type { ButtonIconPose, ButtonIconState } from './button-motion.js'
 export type { InputHandle, InputActionHandle, InputAction } from './input.js'
 export { checkSheetName, sheetCloseReasons } from './sheet.js'
 export type { SheetCloseReason, SheetName, SheetReturnFocus } from './sheet.js'
 export { isChoiceValue, choiceKey, validateChoices, canChoose } from './choice.js'
 export type { ChoiceValue, ChoiceOption } from './choice.js'
 
-export { createToastController, connectToast, disposeToast } from './toast.js'
+export {
+  createToastController,
+  connectToast,
+  disposeToast,
+  toastMotion,
+  toastSwipe,
+} from './toast.js'
 export type {
   ToastTone,
   ToastOptions,
@@ -54,8 +69,17 @@ export type { DialogCloseReason } from './dialog.js'
 
 export { validateTabs, tabFocusTarget, tabScrollOffset } from './tabs.js'
 export type { TabOption, TabPanelProps } from './tabs.js'
+export { elasticSelection, selectionDirection, directionalArrival } from './selection-motion.js'
+export type { SelectionBounds } from './selection-motion.js'
 
-export { progressSizes, progressMotion, progressState, checkProgressLabels } from './progress.js'
+export {
+  progressSizes,
+  progressMotion,
+  progressState,
+  progressTravel,
+  progressFollow,
+  checkProgressLabels,
+} from './progress.js'
 export type { ProgressSize, ProgressTone } from './progress.js'
 export { alertAppearance, checkAlertLabels } from './alert.js'
 export type { AlertTone } from './alert.js'

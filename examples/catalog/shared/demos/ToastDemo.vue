@@ -144,6 +144,10 @@ function persistent() {
         t(pt ? 'Limpar fila' : 'Clear queue')
       }}</m-button>
     </m-row>
-    <m-toast :controller="toast" :closeLabel="t(pt ? 'Fechar aviso' : 'Dismiss notice')" />
+    <m-toast
+      :controller="toast"
+      :closeLabel="t(pt ? 'Fechar aviso' : 'Dismiss notice')"
+      countdown
+    />
   </m-column>
 </template>

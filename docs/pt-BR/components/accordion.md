@@ -54,6 +54,8 @@ Valores são strings ou números finitos; `0` e `'0'` são distintos. Valores du
 
 O slot padrão recebe `{ item }`. O corpo monta ao abrir e desmonta depois da saída do Reveal. Guarde no pai os dados que precisam sobreviver ao fechamento. Controles no corpo são ações separadas; o cabeçalho não aceita botões personalizados. Título e descrição quebram linha naturalmente.
 
+O chevron gira com mola e o ícone do item dá um pulo ao abrir. O corpo chega com uma leve subida depois que a altura começa a crescer; o invólucro da chegada é liberado ao assentar, então o conteúdo do app não fica com transformação. Conteúdo já aberto na montagem aparece sem movimento. Na Web os cabeçalhos também ganham superfície ao passar o mouse e uma leve pressão.
+
 O Reveal usa `animateSize` do Jolt na Web e no NativeScript para animar entre zero e a altura intrínseca, junto da opacidade. O conteúdo permanece montado e indisponível para interação durante o fechamento. A reversão parte do tamanho atual; ao abrir, a altura volta a `auto`, acompanhando texto e largura do contêiner. Movimento reduzido finaliza a transição; unload/unmount cancela o playback. Veja [Forma](../showcase/forma).
 
 ## Teclado e foco

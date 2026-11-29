@@ -1,5 +1,6 @@
 import { createWorkflows } from '@getcortexlabs/mavis-core/vue'
-import { MColumn, MRow } from './layout.js'
+import { MBox, MColumn, MRow } from './layout.js'
+import { MIcon } from './MIcon.js'
 import { MText } from './MText.js'
 import { MButton } from './MButton.js'
 
@@ -33,6 +34,14 @@ function preserveFocus(instance: unknown, currentId: string) {
 }
 
 export const { MFormGroup, MFormErrors, MSteps, MPagination } = createWorkflows(
-  { Column: MColumn, Row: MRow, Text: MText, Button: MButton, preserveFocus },
+  {
+    Column: MColumn,
+    Row: MRow,
+    Text: MText,
+    Button: MButton,
+    Box: MBox,
+    Icon: MIcon,
+    preserveFocus,
+  },
   'native',
 )

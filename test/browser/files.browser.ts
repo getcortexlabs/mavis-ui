@@ -142,3 +142,49 @@ test('keeps long names and actions usable at narrow width and large text', async
   await page.getByRole('button', { name: `Remove: ${name}`, exact: true }).click()
   await expect(page.getByText('No files selected', { exact: true })).toBeVisible()
 })
+
+test('accepts dropped and pasted files through the same validation and reacts to a hover', async ({
+  page,
+}) => {
+  await page.goto('/playground/#/checks/files')
+  const zone = page.locator('.m-file-zone')
+  const transfer = (files: { name: string; type: string; size: number }[]) =>
+    page.evaluateHandle((entries) => {
+      const data = new DataTransfer()
+      for (const entry of entries)
+        data.items.add(new File(['x'.repeat(entry.size)], entry.name, { type: entry.type }))
+      return data
+    }, files)
+  const notes = await transfer([{ name: 'dropped.txt', type: 'text/plain', size: 1536 }])
+  await page.locator('body').dispatchEvent('dragenter', { dataTransfer: notes })
+  await expect(zone).toHaveAttribute('data-near', '')
+  await zone.dispatchEvent('dragenter', { dataTransfer: notes })
+  await zone.dispatchEvent('dragover', { dataTransfer: notes })
+  await expect(zone).toHaveAttribute('data-over', '')
+  await expect(zone.getByText('Release to add', { exact: true })).toBeVisible()
+  await zone.dispatchEvent('drop', { dataTransfer: notes })
+  await expect(zone).not.toHaveAttribute('data-over', '')
+  await expect(page.getByText('dropped.txt', { exact: true })).toBeVisible()
+  await expect(page.getByText('Ready · 1.5 KB', { exact: true })).toBeVisible()
+  const id = (await state(page)).items[0]!.id
+  const refused = await transfer([{ name: 'script.js', type: 'text/javascript', size: 4 }])
+  await zone.dispatchEvent('drop', { dataTransfer: refused })
+  await expect(page.getByRole('alert')).toContainText('not accepted')
+  expect((await state(page)).items.map((item) => item.id)).toEqual([id])
+  await page.getByRole('button', { name: 'Choose files', exact: true }).focus()
+  await page.evaluate(() => {
+    const data = new DataTransfer()
+    data.items.add(new File(['pasted'], 'pasted.txt', { type: 'text/plain' }))
+    document.activeElement!.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+    )
+  })
+  await expect(page.getByText('pasted.txt', { exact: true })).toBeVisible()
+  expect((await state(page)).items.map((item) => item.name)).toEqual(['dropped.txt', 'pasted.txt'])
+  await page.getByRole('switch', { name: 'Disable files' }).click()
+  const late = await transfer([{ name: 'late.txt', type: 'text/plain', size: 4 }])
+  await zone.dispatchEvent('dragenter', { dataTransfer: late })
+  await expect(zone).not.toHaveAttribute('data-over', '')
+  await zone.dispatchEvent('drop', { dataTransfer: late })
+  await expect(page.getByText('late.txt', { exact: true })).toHaveCount(0)
+})

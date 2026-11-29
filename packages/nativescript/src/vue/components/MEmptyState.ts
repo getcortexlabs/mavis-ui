@@ -1,8 +1,8 @@
-import { useComponentContent } from '@getcortexlabs/mavis-core/vue'
 import { defineComponent, h, mergeProps, type SlotsType, type VNode } from 'nativescript-vue'
 import { checkEmptyStateTitle } from '@getcortexlabs/mavis-core'
-import { emptyStateProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { emptyStateProps, useEmptyStateMotion, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { ActionChildren } from '../accessibility.js'
+import { useMotionEnvironment } from '../use-motion-environment.js'
 import { MColumn, MRow, MBox } from './layout.js'
 import { MText } from './MText.js'
 import { MIcon } from './MIcon.js'
@@ -14,7 +14,13 @@ export const MEmptyState = defineComponent({
   slots: Object as SlotsType<{ illustration?: () => VNode[]; actions?: () => VNode[] }>,
   setup(props, { attrs, slots }) {
     const { theme } = useMavisTheme()
-    const arrival = useComponentContent(() => props.title)
+    const environment = useMotionEnvironment()
+    const motion = useEmptyStateMotion({
+      title: () => props.title,
+      animated: () => props.animated,
+      running: () => !environment.state.reduced && !environment.state.paused,
+      appear: true,
+    })
     return () => {
       checkEmptyStateTitle(props.title)
       const { colors } = theme.value
@@ -26,7 +32,7 @@ export const MEmptyState = defineComponent({
           {
             width: size,
             height: size,
-            motionSurface: arrival,
+            motionSurface: motion.artwork,
           },
           {
             default: () => [
@@ -40,12 +46,14 @@ export const MEmptyState = defineComponent({
                 name: props.icon,
                 size: props.compact ? 28 : 36,
                 tone: props.tone,
+                motionSurface: motion.icon,
                 style: { horizontalAlignment: 'center', verticalAlignment: 'middle' },
               }),
               h(MBox, {
                 width: 18,
                 height: 18,
                 radius: 'full',
+                motionSurface: motion.accent,
                 backgroundColor: colors[props.tone === 'primary' ? 'accent' : 'primary'],
                 style: { horizontalAlignment: 'right', verticalAlignment: 'top' },
               }),
@@ -54,7 +62,7 @@ export const MEmptyState = defineComponent({
         )
       return h(
         MColumn,
-        mergeProps(attrs, {
+        mergeProps(attrs, environment.handlers, {
           id: props.id,
           width: props.width,
           grow: props.grow,
@@ -63,13 +71,24 @@ export const MEmptyState = defineComponent({
           gap: props.compact ? 'md' : 'lg',
           padding: props.compact ? 'lg' : '2xl',
           align: 'stretch',
+          motionRegion: motion.region,
         }),
         {
           default: () => [
             h(
               MColumn,
               { align: 'center', accessibilityHidden: true },
-              { default: () => h(ActionChildren, { hidden: true }, { default: illustration }) },
+              {
+                default: () =>
+                  h(
+                    ActionChildren,
+                    { hidden: true },
+                    {
+                      default: () =>
+                        h(MBox, { motionSurface: motion.float }, { default: illustration }),
+                    },
+                  ),
+              },
             ),
             h(
               MColumn,
@@ -81,15 +100,32 @@ export const MEmptyState = defineComponent({
                     variant: props.compact ? 'heading' : 'title',
                     as: props.titleAs,
                     align: 'center',
+                    motionSurface: motion.title,
                   }),
                   props.description
-                    ? h(MText, { text: props.description, tone: 'muted', align: 'center' })
+                    ? h(MText, {
+                        text: props.description,
+                        tone: 'muted',
+                        align: 'center',
+                        motionSurface: motion.description,
+                      })
                     : null,
                 ],
               },
             ),
             slots.actions
-              ? h(MRow, { gap: 'sm', wrap: true, justify: 'center' }, { default: slots.actions })
+              ? h(
+                  MBox,
+                  { motionSurface: motion.actions },
+                  {
+                    default: () =>
+                      h(
+                        MRow,
+                        { gap: 'sm', wrap: true, justify: 'center' },
+                        { default: slots.actions },
+                      ),
+                  },
+                )
               : null,
           ],
         },

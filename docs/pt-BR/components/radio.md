@@ -70,9 +70,9 @@ Validação de campo obrigatório, persistência e envio pertencem ao app. O gru
 
 Indicador, rótulo e ajuda compartilham a área de toque. Rótulos quebram linha e o círculo mantém seu tamanho. As cores Mavis e Midnight acompanham o tema ativo.
 
-Na Web, inputs radio nativos ficam dentro de um radiogroup com rótulo. Tab entra pela opção selecionada habilitada ou pela primeira habilitada quando necessário. As setas percorrem e selecionam opções habilitadas, retornando ao início/fim; Home/End vão à primeira/última. Espaço seleciona a opção focada. Tab sai do grupo em um passo. Se todas as opções estiverem desabilitadas, o grupo não recebe Tab. O feedback CSS respeita movimento reduzido.
+Na Web, inputs radio nativos ficam dentro de um radiogroup com rótulo. Tab entra pela opção selecionada habilitada ou pela primeira habilitada quando necessário. As setas percorrem e selecionam opções habilitadas, retornando ao início/fim; Home/End vão à primeira/última. Espaço seleciona a opção focada. Tab sai do grupo em um passo. Se todas as opções estiverem desabilitadas, o grupo não recebe Tab. O feedback CSS respeita movimento reduzido. O ponto da opção recém-selecionada entra com a mola do tema e um anel sai do círculo, os dois pelo Jolt.
 
-No NativeScript, o círculo temático fica sobre a superfície de entrada de um botão nativo. Android expõe RadioButton e estado marcado, com contorno de foco de teclado. iOS usa traits de botão/selecionado. Jolt cuida da pressão; o movimento é interrompido e a marca restaurada ao desabilitar, descarregar ou desmontar. O teclado nativo segue a navegação de foco da plataforma; o comportamento de setas do grupo Web é implementado no renderizador Web. Arrastar para rolar não deve selecionar uma opção.
+No NativeScript, o círculo temático fica sobre a superfície de entrada de um botão nativo. Android expõe RadioButton e estado marcado, com contorno de foco de teclado. iOS usa traits de botão/selecionado. Jolt cuida da pressão e faz saltar o ponto de uma opção selecionada depois que o grupo carregou, com um háptico leve; o movimento é interrompido e a marca restaurada ao desabilitar, descarregar ou desmontar. O teclado nativo segue a navegação de foco da plataforma; o comportamento de setas do grupo Web é implementado no renderizador Web. Arrastar para rolar não deve selecionar uma opção.
 
 ## Exemplo completo
 

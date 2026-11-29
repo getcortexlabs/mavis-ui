@@ -55,7 +55,7 @@ Both values belong to the parent. Use both `v-model` bindings for stored state, 
 
 The box, label and supporting text activate one control. Keep labels as plain text; links and other controls belong outside the Checkbox. Long labels wrap without shrinking the mark.
 
-Web uses a native checkbox input beneath the themed appearance. Tab focuses it and Space activates it; Enter retains browser form behavior. The input exposes the mixed state and CSS motion respects reduced motion. NativeScript uses a native button as the full-row input surface, with checkbox semantics and a Mavis mark. Android keyboard focus has a theme-colored outline; iOS uses system focus treatment. Jolt animates the mark on press and releases motion on disable, unload and unmount. Scroll gestures must not select an item.
+Web uses a native checkbox input beneath the themed appearance. Tab focuses it and Space activates it; Enter retains browser form behavior. The input exposes the mixed state. Selecting draws the check or the mixed dash, bumps the mark and sends one ring outward from the box; the stroke is CSS and the bump and ring are Jolt, and all three respect reduced motion. NativeScript uses a native button as the full-row input surface, with checkbox semantics and a Mavis mark. Android keyboard focus has a theme-colored outline; iOS uses system focus treatment. Jolt animates the mark on press, pops a mark that appears after the control has loaded and asks for a light haptic with it; motion is released on disable, unload and unmount. A mark present when the control loads is the initial state and does not animate. Scroll gestures must not select an item.
 
 Use [Switch](./switch) for an immediate on/off preference.
 

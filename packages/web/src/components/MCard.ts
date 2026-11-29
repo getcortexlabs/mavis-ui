@@ -61,11 +61,19 @@ const Card = defineComponent({
     const instance = getCurrentInstance()
     const contentId = `m-card-content-${useId()}`
     const element = shallowRef<HTMLElement>()
+    const acts = () => (props.interactive || props.href !== undefined) && !props.disabled
     const lifecycle = usePressFeedback(
-      () => (props.interactive || props.href !== undefined) && !props.disabled,
+      acts,
       theme,
       () => props.motionSurface,
       () => !props.disabled,
+      {
+        // A plain card stays still: only an action surface answers the pointer.
+        light: () =>
+          props.interactive || props.href !== undefined
+            ? { className: 'm-card-glare', lift: 'm-card-lift' }
+            : undefined,
+      },
     )
     const activate = () => {
       if ((props.interactive || props.href !== undefined) && !props.disabled) emit('click')
@@ -87,7 +95,8 @@ const Card = defineComponent({
       const label = props.accessibilityLabel ?? (explicitLabel as string | undefined)
       if (separateAction) layout.accessibilityLabel = undefined
       const tokens = theme.value.components.card
-      const shadow = `var(--m-card-shadow, ${shadowStyle(theme.value.elevation[elevation ?? tokens.elevation])})`
+      const level = elevation ?? tokens.elevation
+      const shadow = `var(--m-card-shadow, ${shadowStyle(theme.value.elevation[level])})`
       layout.padding ??= tokens.padding
       layout.radius ??= tokens.radius
       return h(
@@ -127,6 +136,15 @@ const Card = defineComponent({
               border: `var(--m-card-border, 1px solid ${theme.value.colors.border})`,
               filter: interactive && disabled ? 'opacity(0.45)' : undefined,
               '--m-focus': theme.value.colors.primary,
+              ...(interactive || href !== undefined
+                ? {
+                    '--m-light-color': theme.value.colors.primary,
+                    '--m-light-strength': 0.1,
+                    '--m-card-lift': shadowStyle(
+                      theme.value.elevation[level === 'none' || level === 'sm' ? 'md' : 'lg'],
+                    ),
+                  }
+                : {}),
               textDecoration: 'none',
               color: 'inherit',
             },

@@ -45,6 +45,8 @@ Call `useToast()` in Vue setup. Each call creates its own queue, cleaned up with
 | --- | --- | --- | --- |
 | `controller` | `ToastController` | required | The queue returned by `useToast()`. One host per local controller. |
 | `closeLabel` | `string` | `Dismiss notification` | Accessible name for the close button. Translate it in the app. |
+| `countdown` | `boolean` | `false` | A thin line that drains with the real remaining time and holds whenever the timer holds. For the app queue, set `createMavis({ toast: { countdown: true } })`. |
+| `swipeable` | `boolean` | `true` | Dragging sideways dismisses the notice; a short drag springs back. |
 
 The host renders at the top of its viewport. It does not accept content slots or layout props. NativeScript keeps it inside the Screen's safe area; Web clears the host document's safe-area inset. It leaves the keyboard and current focus alone. It has no scrim, focus trap or router back handler.
 
@@ -74,6 +76,10 @@ Native notices keep their close control reachable and allow long copy to scroll.
 For local queues, unmounting the host clears its queue. Native page unload during navigation also clears it, including pages retained by a router; calls while that page is away are ignored and returning accepts fresh messages. NativeScript also unloads views when the app enters the background; that case keeps the paused queue until the page loads again. A destroyed Vue scope rejects later asynchronous calls. Replacing the host's controller releases the previous queue. Use the application scope for delivery across routes.
 
 Use `duration: 0` when the message must remain available. Keep important validation or instructions in the screen as well: a toast is transient feedback, not the only record of an error. Actions such as Undo, promise helpers, swipe dismissal, custom templates and operating-system notifications are outside this version.
+
+## Motion
+
+A notice springs down from the top edge and its tone icon pops. Dragging pauses its time like hover does; releasing past a short distance, or with enough speed, sends it out along the gesture and dismisses it. The close button and Escape remain the keyboard and screen-reader path. Under reduced motion the arrival and countdown are immediate and static.
 
 ## Full example
 

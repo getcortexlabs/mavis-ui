@@ -108,6 +108,27 @@ test('navigation bars expose app-owned destinations and actions', async ({ page 
   await expect(page.locator('#app-bar-visits')).toHaveText('Actions: 2')
 })
 
+test('tab bar keeps one marker under the current destination', async ({ page }) => {
+  await page.goto('/playground/#/preview/tab-bar?lang=en')
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
+  const marker = navigation.locator('.m-tab-bar-marker')
+  const under = async (name: string) => {
+    const link = (await navigation.getByRole('link', { name, exact: true }).boundingBox())!
+    const pill = await marker.boundingBox()
+    return Boolean(pill && pill.x >= link.x && pill.x + pill.width <= link.x + link.width)
+  }
+  await expect(marker).toHaveCount(1)
+  expect(await under('Home')).toBe(true)
+  await navigation.getByRole('link', { name: 'Profile', exact: true }).click()
+  await expect(marker).toHaveCount(1)
+  await expect(marker).toHaveCSS('opacity', '1')
+  await expect.poll(() => under('Profile')).toBe(true)
+  for (const name of ['Home', 'Saved 3', 'Profile']) {
+    const link = (await navigation.getByRole('link', { name, exact: true }).boundingBox())!
+    expect(link.height, name).toBeGreaterThanOrEqual(44)
+  }
+})
+
 test('virtualized rows stay bounded and retain logical state across recycling and reorder', async ({
   page,
 }) => {

@@ -1,11 +1,12 @@
-import { useComponentContent } from '@getcortexlabs/mavis-core/vue'
-import { defineComponent, h, mergeProps } from 'vue'
+import { useComponentMoment } from '@getcortexlabs/mavis-core/vue'
+import { defineComponent, getCurrentInstance, h, mergeProps } from 'vue'
 import { alertProps, alertEmits, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { alertAppearance, checkAlertLabels } from '@getcortexlabs/mavis-core'
 import { MBox, MColumn, MRow } from './layout.js'
 import { MText } from './MText.js'
 import { MIcon } from './MIcon.js'
 import { MButton } from './MButton.js'
+import { MReveal } from './MReveal.js'
 
 export const MAlert = defineComponent({
   name: 'MAlert',
@@ -14,18 +15,24 @@ export const MAlert = defineComponent({
   emits: alertEmits,
   setup(props, { attrs, slots, emit }) {
     const { theme } = useMavisTheme()
-    const arrival = useComponentContent(() => props.title)
+    const hydrating = Boolean(getCurrentInstance()?.vnode.el)
+    const moment = useComponentMoment(
+      () => [props.tone, props.title],
+      () => (props.tone === 'error' ? 'shake' : 'bump'),
+      { appear: hydrating ? false : props.tone === 'error' ? 'shake' : 'pop' },
+    )
     return () => {
       checkAlertLabels(props.title, props.dismissible, props.closeLabel)
       const { colors } = theme.value
       const appearance = alertAppearance[props.tone]
-      return h(
+      const controlled = props.open !== undefined
+      const notice = h(
         MColumn,
         mergeProps(
           {
-            width: props.width,
-            grow: props.grow,
-            shrink: props.shrink,
+            width: controlled ? undefined : props.width,
+            grow: controlled ? undefined : props.grow,
+            shrink: controlled ? undefined : props.shrink,
             padding: 'md',
             gap: 'md',
             radius: 'md',
@@ -54,7 +61,7 @@ export const MAlert = defineComponent({
                     {
                       width: 32,
                       height: 32,
-                      motionSurface: arrival,
+                      motionSurface: moment.surface,
                       radius: 'sm',
                       shrink: 0,
                       backgroundColor: colors.elevated,
@@ -95,7 +102,10 @@ export const MAlert = defineComponent({
                         accessibilityLabel: props.closeLabel,
                         shrink: 0,
                         style: { width: '44px', paddingLeft: 0, paddingRight: 0 },
-                        onClick: () => emit('close'),
+                        onClick: () => {
+                          emit('update:open', false)
+                          emit('close')
+                        },
                       })
                     : null,
                 ],
@@ -107,6 +117,13 @@ export const MAlert = defineComponent({
           ],
         },
       )
+      return controlled
+        ? h(
+            MReveal,
+            { show: props.open, width: props.width, grow: props.grow, shrink: props.shrink },
+            { default: () => notice },
+          )
+        : notice
     }
   },
 })

@@ -1,8 +1,8 @@
 import { Application, type View } from '@nativescript/core'
 import { animate, set, onReducedMotion, reducedMotion } from '@rafaelaugusto/jolt'
-import { progressMotion } from '@getcortexlabs/mavis-core'
+import { progressMotion, progressTravel } from '@getcortexlabs/mavis-core'
 
-/** The fill is private to Progress; only its translation is animated. */
+/** The fill is private to Progress; its translation and horizontal scale travel together. */
 export function attachProgressMotion(track: View, fill: View, indeterminate: boolean) {
   let motion: ReturnType<typeof animate> | undefined
   let pending: ReturnType<typeof setTimeout> | undefined
@@ -24,15 +24,24 @@ export function attachProgressMotion(track: View, fill: View, indeterminate: boo
     if (key === previous) return
     previous = key
     stop()
-    const travel = Math.max(0, width * (1 - progressMotion.segment))
-    set(fill, { x: indeterminate && reduced ? travel / 2 : 0 })
-    if (indeterminate && !reduced && !suspended && width > 0) {
+    const travel = progressTravel()
+    const { squash, stretch } = progressMotion
+    if (!indeterminate) {
+      set(fill, { x: 0 })
+      return
+    }
+    set(fill, reduced ? { x: width * travel.rest, scaleX: 1 } : { x: 0, scaleX: squash })
+    if (!reduced && !suspended && width > 0) {
+      const middle = width * travel.middle
       motion = animate(
         fill,
-        { x: [0, travel, 0] },
+        {
+          x: [0, middle, width * travel.end, middle, 0],
+          scaleX: [squash, stretch, squash, stretch, squash],
+        },
         {
           duration: progressMotion.duration,
-          ease: 'easeInOut',
+          ease: ['easeIn', 'easeOut', 'easeIn', 'easeOut'],
           repeat: Infinity,
         },
       )
@@ -68,7 +77,7 @@ export function attachProgressMotion(track: View, fill: View, indeterminate: boo
       disposed = true
       clearTimeout(pending)
       stop()
-      set(fill, { x: 0 })
+      set(fill, indeterminate ? { x: 0, scaleX: 1 } : { x: 0 })
       offMotion()
       track.off('layoutChanged', schedule)
       Application.off(Application.suspendEvent, suspend)

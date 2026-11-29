@@ -59,6 +59,78 @@ export function componentMotion(theme: MavisTheme, kind: ComponentMotion) {
     bounce: kind === 'feedback' ? Math.min(0.2, motion.releaseBounce) : 0,
   }
 }
+/**
+ * Expressive moments: an arrival, a confirmation, a refusal. Bounce and travel follow the theme,
+ * so a calm theme stays calm. Adapters own the target and reduced motion, as for every recipe.
+ */
+export type MomentMotion = 'pop' | 'arrive' | 'bump' | 'shake' | 'leave' | 'ripple'
+export function momentMotion(theme: Readonly<MavisTheme>, kind: MomentMotion) {
+  const motion = theme.motion
+  validateMotion(motion)
+  const bounce = Math.min(0.6, motion.releaseBounce * 1.3)
+  const lift = (1 - motion.pressScale) * 5
+  switch (kind) {
+    case 'pop':
+      return {
+        keyframes: { scale: [0.4, 1], opacity: [0, 1] },
+        transition: { type: 'spring' as const, duration: motion.releaseDuration, bounce },
+      }
+    case 'arrive':
+      return {
+        keyframes: { opacity: [0, 1], y: [motion.enterOffset * 1.5, 0], scale: [0.96, 1] },
+        transition: {
+          type: 'spring' as const,
+          duration: motion.enterDuration * 2.4,
+          bounce: motion.releaseBounce * 0.6,
+        },
+      }
+    case 'bump':
+      return {
+        keyframes: { scale: [1, 1 + lift, 1] },
+        transition: {
+          type: 'tween' as const,
+          duration: motion.releaseDuration * 0.8,
+          ease: 'easeOut' as const,
+        },
+      }
+    case 'shake': {
+      const travel = motion.enterOffset * 0.75
+      return {
+        keyframes: { x: [0, -travel, travel, -travel * 0.6, travel * 0.6, 0] },
+        transition: {
+          type: 'tween' as const,
+          duration: motion.enterDuration * 2,
+          ease: 'easeOut' as const,
+        },
+      }
+    }
+    case 'ripple':
+      return {
+        keyframes: { scale: [1, 1.9], opacity: [0.5, 0] },
+        transition: {
+          type: 'tween' as const,
+          duration: motion.releaseDuration,
+          ease: 'easeOut' as const,
+        },
+      }
+    case 'leave':
+      return {
+        keyframes: { opacity: [1, 0], scale: [1, 0.9] },
+        transition: {
+          type: 'tween' as const,
+          duration: motion.exitDuration,
+          ease: motion.ease,
+        },
+      }
+  }
+}
+
+/** Delay for the nth sibling of one arrival. Bounded: a long list never waits for its tail. */
+export function momentStagger(theme: Readonly<MavisTheme>, index: number, limit = 6) {
+  if (!Number.isFinite(index) || index < 0) return 0
+  return Math.min(Math.floor(index), limit) * Math.round(theme.motion.enterDuration / 4)
+}
+
 import type { MotionTheme, MavisTheme } from './theme/types.js'
 
 export const defaultMotion: Readonly<MotionTheme> = Object.freeze({

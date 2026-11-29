@@ -7,7 +7,13 @@ import {
   type MotionSharedLayout,
   type MotionRegion,
 } from '../experimental.js'
-import { componentMotion, type ComponentMotion } from '../motion.js'
+import {
+  componentMotion,
+  momentMotion,
+  momentStagger,
+  type ComponentMotion,
+  type MomentMotion,
+} from '../motion.js'
 import { useMavisTheme } from './theme.js'
 
 const componentRegions = new WeakSet<MotionRegion>()
@@ -108,4 +114,54 @@ export function useComponentContent(source?: WatchSource, appear = true) {
   // message removed while its text changes is never animated detached.
   if (source) watch(source, () => void nextTick(play), { flush: 'post' })
   return surface
+}
+
+export interface ComponentMomentOptions {
+  /** Played once per mount/load; `index` staggers siblings that arrive together. */
+  appear?: MomentMotion | false
+  index?: () => number
+  haptic?: 'light' | 'medium' | 'heavy'
+}
+
+/**
+ * A private decorative surface for one expressive moment per change: a pop for a confirmation,
+ * a shake for a refusal. `pick` decides per change and may decline. Never use it on a surface
+ * that carries an editable value or receives focus mid-flight.
+ */
+export function useComponentMoment<T>(
+  source?: WatchSource<T>,
+  pick:
+    | MomentMotion
+    | ((value: T, previous: T | undefined) => MomentMotion | false | undefined) = 'bump',
+  options: ComponentMomentOptions = {},
+) {
+  const { theme } = useMavisTheme()
+  const surface = markRaw(createMotionSurface())
+  let active: MotionPlayback | undefined
+  function play(kind: MomentMotion, delay = 0) {
+    if (!surface.available) return
+    const { keyframes, transition } = momentMotion(theme.value, kind)
+    active = surface.animate(keyframes, {
+      ...transition,
+      ...(delay ? { delay } : {}),
+      ...(options.haptic ? { haptic: options.haptic } : {}),
+    })
+  }
+  onScopeDispose(
+    surface.use(() => {
+      if (options.appear) play(options.appear, momentStagger(theme.value, options.index?.() ?? 0))
+      return () => active?.stop()
+    }),
+  )
+  if (source)
+    watch(
+      source,
+      (value, previous) => {
+        const kind = typeof pick === 'function' ? pick(value, previous) : pick
+        // After the whole flush, as for content: a surface leaving the tree is released first.
+        if (kind) void nextTick(() => play(kind))
+      },
+      { flush: 'post' },
+    )
+  return { surface, play }
 }

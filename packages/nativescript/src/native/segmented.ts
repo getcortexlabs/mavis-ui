@@ -1,6 +1,6 @@
 import { Application, type View } from '@nativescript/core'
 import { animate, set, onReducedMotion, reducedMotion } from '@rafaelaugusto/jolt'
-import { segmentedMotion } from '@getcortexlabs/mavis-core'
+import { elasticSelection, type MavisTheme } from '@getcortexlabs/mavis-core'
 
 interface SegmentBounds {
   key: string
@@ -10,7 +10,11 @@ interface SegmentBounds {
 }
 
 /** The marker belongs to the control; application transforms are never animated. */
-export function attachSegmentedIndicator(indicator: View, read: () => SegmentBounds | undefined) {
+export function attachSegmentedIndicator(
+  indicator: View,
+  read: () => SegmentBounds | undefined,
+  theme: () => Readonly<MavisTheme>,
+) {
   let motion: ReturnType<typeof animate> | undefined
   let pending: ReturnType<typeof setTimeout> | undefined
   let previous: SegmentBounds | undefined
@@ -48,13 +52,15 @@ export function attachSegmentedIndicator(indicator: View, read: () => SegmentBou
       indicator.originX = 0
       indicator.height = next.height
       indicator.opacity = 1
-      if (previous && previous.key !== next.key && animateNext && !suspended && !reducedMotion())
-        motion = animate(
-          indicator,
-          { x: next.x, scaleX: next.width / 100 },
-          { duration: segmentedMotion.duration, ease: segmentedMotion.ease },
-        )
-      else set(indicator, { x: next.x, scaleX: next.width / 100 })
+      if (previous && previous.key !== next.key && animateNext && !suspended && !reducedMotion()) {
+        const { keyframes, transition } = elasticSelection(theme(), previous, next)
+        motion = animate(indicator, keyframes, {
+          ...transition,
+          ease: [...transition.ease],
+          times: [...transition.times],
+          haptic: 'light',
+        })
+      } else set(indicator, { x: next.x, scaleX: next.width / 100 })
     }
     previous = next
     animateNext = false

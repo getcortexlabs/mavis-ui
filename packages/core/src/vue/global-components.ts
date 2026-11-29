@@ -438,7 +438,9 @@ declare module '@vue/runtime-core' {
     MSeparator: DefineComponent<ComponentProps['MSeparator']>
     MAvatar: DefineComponent<ComponentProps['MAvatar']>
     MBadge: DefineComponent<ComponentProps['MBadge']>
-    MSkeleton: DefineComponent<ComponentProps['MSkeleton']>
+    MSkeleton: DefineComponent<ComponentProps['MSkeleton']> & {
+      new (): { $slots: { default?: () => unknown } }
+    }
     MChip: DefineComponent<
       ComponentProps['MChip'] & {
         'onUpdate:modelValue'?: (value: boolean) => void
@@ -458,7 +460,12 @@ declare module '@vue/runtime-core' {
       ComponentProps['MSegmentedControl'] & { 'onUpdate:modelValue'?: (value: ChoiceValue) => void }
     >
 
-    MAlert: DefineComponent<ComponentProps['MAlert'] & { onClose?: () => void }> & {
+    MAlert: DefineComponent<
+      ComponentProps['MAlert'] & {
+        onClose?: () => void
+        'onUpdate:open'?: (value: boolean) => void
+      }
+    > & {
       new (): { $slots: { actions?: () => unknown } }
     }
     MToast: DefineComponent<ComponentProps['MToast']>

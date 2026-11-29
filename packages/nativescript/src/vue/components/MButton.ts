@@ -16,6 +16,7 @@ import {
 } from 'nativescript-vue'
 import {
   useButtonAction,
+  useButtonIconMotion,
   buttonProps,
   buttonContent,
   ButtonAdornment,
@@ -35,7 +36,12 @@ import {
   iconSizes,
   checkIconOnly,
 } from '@getcortexlabs/mavis-core'
-import { isAndroid, type EventData, type View } from '@nativescript/core'
+import {
+  isAndroid,
+  type EventData,
+  type TouchGestureEventData,
+  type View,
+} from '@nativescript/core'
 import { useMotionSurface } from '../use-motion-surface.js'
 import { usePressFeedback } from '../use-press.js'
 import { MavisButton } from '../../native/button'
@@ -64,6 +70,12 @@ export const MButton = defineComponent({
     const shrink = useLayoutShrink()
     const enabled = () => !props.disabled && !props.loading
     const keyboardPressed = ref(false)
+    const touched = ref(false)
+    // Without hover on touch screens, a composed icon answers the press in its own direction.
+    const iconState = () =>
+      enabled() && (touched.value || keyboardPressed.value) ? 'press' : 'rest'
+    const leadingMotion = useButtonIconMotion(() => props.icon, iconState)
+    const trailingMotion = useButtonIconMotion(() => props.trailingIcon, iconState)
     const lifecycle = usePressFeedback(enabled, theme, keyboardPressed)
     const { allowsActivation, ...surface } = useMotionSurface(() => props.motionSurface, enabled)
     const focused = ref(false)
@@ -183,6 +195,10 @@ export const MButton = defineComponent({
               onTap: () => {
                 activate()
               },
+              onTouch: (event: TouchGestureEventData) => {
+                if (event.action === 'down') touched.value = true
+                else if (event.action === 'up' || event.action === 'cancel') touched.value = false
+              },
               onLoaded: (event: EventData) => {
                 clearFocus()
                 releaseFocus = observeComposedButton(
@@ -198,7 +214,10 @@ export const MButton = defineComponent({
                   },
                 )
               },
-              onUnloaded: clearFocus,
+              onUnloaded: () => {
+                clearFocus()
+                touched.value = false
+              },
             },
           ),
           {
@@ -223,7 +242,12 @@ export const MButton = defineComponent({
                     slots.leading
                       ? adornment(leading)
                       : props.icon
-                        ? h(MIcon, { name: props.icon, size: props.size, tone })
+                        ? h(MIcon, {
+                            name: props.icon,
+                            size: props.size,
+                            tone,
+                            motionSurface: leadingMotion,
+                          })
                         : null,
                     text
                       ? h(MText, {
@@ -242,7 +266,12 @@ export const MButton = defineComponent({
                     slots.trailing
                       ? adornment(trailing)
                       : props.trailingIcon
-                        ? h(MIcon, { name: props.trailingIcon, size: props.size, tone })
+                        ? h(MIcon, {
+                            name: props.trailingIcon,
+                            size: props.size,
+                            tone,
+                            motionSurface: trailingMotion,
+                          })
                         : null,
                   ],
                 },

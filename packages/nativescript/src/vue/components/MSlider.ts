@@ -60,7 +60,7 @@ export const MSlider = defineComponent({
             accessibilityRole: 'adjustable',
             accessibilityState: props.disabled ? 'disabled' : '',
             accessibilityLabel: props.label,
-            accessibilityValue: String(value),
+            accessibilityValue: props.formatValue?.(value) ?? String(value),
             accessibilityStep: isAndroid ? 1 : props.step,
             onValueChange: (event: PropertyChangeData) => {
               if (props.disabled) return

@@ -5,6 +5,7 @@ import { bindMotionSurface, type MotionSurface } from '@getcortexlabs/mavis-core
 import { webMotionSurface } from './motion-surface.js'
 import { useMotionContext } from './motion-context.js'
 import { useConnectedMotion } from './connected-motion.js'
+import { attachPointerLight, type PointerLightState } from './pointer-light.js'
 
 // Selectable Chip uses the same input and lifecycle contract.
 export function pressStyle(scale: number) {
@@ -201,11 +202,21 @@ export function attachWebPress(
   }
 }
 
+/** Decorative pointer layers of a pressable control. They share its runtime and lifetime. */
+export interface PressLayers {
+  /** Undefined keeps the control still; read again whenever its result changes. */
+  light(): { className: string; lift?: string } | undefined
+  onState?(state: PointerLightState, runtime: WebRuntime, host: HTMLElement): void
+  /** Runs with the connected control; the returned cleanup runs before its release. */
+  onAttach?(runtime: WebRuntime, host: HTMLElement): () => void
+}
+
 export function usePressFeedback(
   enabled: () => boolean,
   theme: Readonly<Ref<MavisTheme>>,
   surface?: () => MotionSurface | undefined,
   motionEnabled: () => boolean = enabled,
+  layers?: PressLayers,
 ) {
   const element = shallowRef<HTMLElement | null>(null)
   const context = useMotionContext()
@@ -214,11 +225,29 @@ export function usePressFeedback(
   let feedback: ReturnType<typeof attachWebPress> | undefined
   let unbind: (() => void) | undefined
   let application: ReturnType<typeof webMotionSurface> | undefined
+  let light: ReturnType<typeof attachPointerLight> | undefined
+  let detach: (() => void) | undefined
+  const illuminate = () => {
+    light?.dispose()
+    light = undefined
+    const options = layers?.light()
+    const host = runtime,
+      target = attached
+    if (!options || !host || !target) return
+    light = attachPointerLight(host, target, enabled, {
+      ...options,
+      onState: (state) => layers?.onState?.(state, host, target),
+    })
+  }
   const release = () => {
     const cleanup = unbind,
       press = feedback,
       host = runtime,
-      target = attached
+      target = attached,
+      lit = light,
+      detached = detach
+    light = undefined
+    detach = undefined
     unbind = undefined
     application = undefined
     feedback = undefined
@@ -227,6 +256,8 @@ export function usePressFeedback(
     const errors: unknown[] = []
     for (const dispose of [
       cleanup,
+      detached,
+      () => lit?.dispose(),
       () => press?.dispose(),
       () => {
         if (target) host?.release(target)
@@ -268,6 +299,8 @@ export function usePressFeedback(
         () => Boolean(surface?.()),
       )
       bind()
+      detach = layers?.onAttach?.(host, target)
+      illuminate()
     } catch (error) {
       release()
       throw error
@@ -277,6 +310,10 @@ export function usePressFeedback(
   watch([enabled, () => theme.value.motion], () => feedback?.refresh(), {
     flush: 'pre',
   })
+  if (layers) {
+    watch(() => layers.light()?.className, illuminate, { flush: 'post' })
+    watch(enabled, () => light?.refresh(), { flush: 'post' })
+  }
   watch(() => surface?.(), bind, { flush: 'post' })
   watch(motionEnabled, () => application?.refresh(), { flush: 'sync' })
   onBeforeUnmount(release)

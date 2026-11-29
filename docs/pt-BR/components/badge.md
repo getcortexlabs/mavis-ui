@@ -28,6 +28,9 @@ Disponível na `0.1.0-alpha.4`.
 | `text` | `string \| number` | obrigatório | Conteúdo; zero é exibido. |
 | `tone` | `neutral \| primary \| accent \| success \| warning \| danger` | `neutral` | Cores do tema. |
 | `size` | `sm \| md` | `md` | Escala de texto e espaçamento. |
+| `visible` | `boolean` | `true` | `false` toca a saída e só então tira o badge do layout; `true` volta com um pop. |
+| `appear` | `boolean` | `false` | Entra com um pop na primeira apresentação. |
+| `pulse` | `boolean` | `false` | Anel decorativo que continua chamando atenção. Para com movimento reduzido e em segundo plano. |
 | `accessibilityLabel` | `string` | — | Descreve o contador no contexto, quando necessário. |
 | `accessibilityHidden` | `boolean` | `false` | Oculta informação redundante. |
 | `id` | `string` | — | Identificador opcional. |
@@ -41,6 +44,10 @@ O app controla o valor, a tradução, os limites e a formatação. `99+` é uma 
 `accessibilityLabel` permite anunciar “3 ideias não lidas” enquanto o contador mostra `3`. Na Web, esse rótulo usa uma imagem semântica com texto alternativo; no nativo, um único texto nomeado. Não coloque um controle interativo dentro do badge. Para indicadores sobrepostos, componha com Box e assuma o posicionamento no layout do app.
 
 [O perfil](../showcase/profile) usa Badge para a categoria e para indicar alterações no formulário.
+
+## Movimento
+
+Quando `text` muda, o badge dá um pequeno salto e o valor novo aparece na hora. Use `visible` no lugar de `v-if` para o contador entrar com um pop e sair encolhendo. `pulse` é só decoração: combine com um rótulo ou contador com significado. No NativeScript um badge pulsando fica dentro de uma caixa que desenha o anel, e atributos como margens se aplicam a essa caixa.
 
 ## Exemplo completo
 

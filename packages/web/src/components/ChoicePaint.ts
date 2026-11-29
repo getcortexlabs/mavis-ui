@@ -1,8 +1,9 @@
 import { defineComponent, h, ref, watch, type PropType } from 'vue'
-import { choiceMotion, type ChoicePaint } from '@getcortexlabs/mavis-core'
+import { choiceMotion, type ChoicePaint, type MomentMotion } from '@getcortexlabs/mavis-core'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { useConnectedMotion } from '../connected-motion.js'
 import { useMotionContext } from '../motion-context.js'
+import { useElementMoment } from '../component-motion.js'
 
 /** One paint owner per decorative surface; native control semantics remain in the parent. */
 export const ChoicePaintSurface = defineComponent({
@@ -92,5 +93,23 @@ export const ChoicePaintSurface = defineComponent({
           slots.default?.(),
         ),
       ])
+  },
+})
+
+/** A decorative node that plays one moment each time its control becomes selected. */
+export const ChoiceMoment = defineComponent({
+  name: 'MavisChoiceMoment',
+  props: {
+    active: Boolean,
+    moment: { type: String as PropType<MomentMotion>, required: true },
+  },
+  setup(props, { slots }) {
+    const element = ref<HTMLElement>()
+    useElementMoment(
+      element,
+      () => props.active,
+      (active, was) => (active && !was ? props.moment : false),
+    )
+    return () => h('span', { ref: element, 'aria-hidden': 'true' }, slots.default?.())
   },
 })

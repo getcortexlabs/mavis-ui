@@ -1,8 +1,34 @@
+import type { MavisTheme } from './theme/types.js'
+
 export const progressSizes = { sm: 4, md: 8, lg: 12 } as const
 export type ProgressSize = keyof typeof progressSizes
 export type ProgressTone = 'primary' | 'accent' | 'success' | 'warning' | 'danger'
 
-export const progressMotion = Object.freeze({ segment: 0.32, duration: 1600 })
+export const progressMotion = Object.freeze({
+  segment: 0.32,
+  duration: 1600,
+  squash: 0.5,
+  stretch: 1.5,
+})
+
+/** The travelling segment's left edge at each wall and midway, as fractions of the track. */
+export function progressTravel() {
+  const { segment, squash, stretch } = progressMotion
+  return {
+    middle: (1 - segment * stretch) / 2,
+    end: 1 - segment * squash,
+    rest: (1 - segment) / 2,
+  }
+}
+
+/** A known value settles like a liquid: quick, slightly elastic, clipped by its track. */
+export function progressFollow(theme: Readonly<MavisTheme>) {
+  return {
+    type: 'spring' as const,
+    duration: theme.motion.enterDuration * 3,
+    bounce: Math.min(0.3, theme.motion.releaseBounce * 0.7),
+  }
+}
 
 /** A bounded reading; task ownership and completion stay with the application. */
 export function progressState(value: number, max: number) {

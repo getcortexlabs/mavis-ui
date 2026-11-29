@@ -2,6 +2,12 @@
 vi.mock('@rafaelaugusto/jolt/web/vue', () => ({
   useWebMotion: () => ({ transition: {}, use: () => () => {} }),
 }))
+vi.mock('../packages/nativescript/src/vue/use-motion-surface.ts', () => ({
+  useMotionSurface: () => ({ allowsActivation: () => true }),
+}))
+vi.mock('../packages/nativescript/src/vue/use-motion-region.ts', () => ({
+  useMotionRegion: () => ({}),
+}))
 // Native effect implementations are exercised by device probes, not this fake renderer.
 vi.mock('@rafaelaugusto/jolt/sensors', () => ({ sensor: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/blur', () => ({ blur: vi.fn() }))
@@ -144,7 +150,7 @@ describe('Native Progress motion ownership', () => {
     vi.runOnlyPendingTimers()
     expect(state.animate).toHaveBeenLastCalledWith(
       fill,
-      { x: [0, 136, 0] },
+      { x: [0, 52, 168, 52, 0], scaleX: [0.5, 1.5, 0.5, 1.5, 0.5] },
       expect.objectContaining({ repeat: Infinity }),
     )
     for (const fn of track.listeners) fn()
@@ -154,7 +160,11 @@ describe('Native Progress motion ownership', () => {
     for (const fn of track.listeners) fn()
     vi.runOnlyPendingTimers()
     expect(state.motions[0]!.stop).toHaveBeenCalledOnce()
-    expect(state.animate).toHaveBeenLastCalledWith(fill, { x: [0, 272, 0] }, expect.anything())
+    expect(state.animate).toHaveBeenLastCalledWith(
+      fill,
+      { x: [0, 104, 336, 104, 0], scaleX: [0.5, 1.5, 0.5, 1.5, 0.5] },
+      expect.anything(),
+    )
     motion.dispose()
     motion.dispose()
     expect(state.motions[1]!.stop).toHaveBeenCalledOnce()
@@ -176,7 +186,7 @@ describe('Native Progress motion ownership', () => {
     expect(state.animate).not.toHaveBeenCalled()
     track.width = 200
     reduce(true)
-    expect(state.set).toHaveBeenLastCalledWith(fill, { x: 68 })
+    expect(state.set).toHaveBeenLastCalledWith(fill, { x: 68, scaleX: 1 })
     expect(state.animate).not.toHaveBeenCalled()
     reduce(false)
     expect(state.animate).toHaveBeenCalledTimes(1)

@@ -2,7 +2,7 @@
 import { useCatalogLocale } from '../locale'
 import { computed, ref } from 'vue'
 import { useFileSelection } from '@getcortexlabs/mavis-core/vue'
-import type { InputHandle } from '@getcortexlabs/mavis-core'
+import { fileSizeText, type InputHandle } from '@getcortexlabs/mavis-core'
 
 const { t, locale } = useCatalogLocale(() => props.lang)
 
@@ -19,14 +19,17 @@ const copy = computed(() =>
         title: 'Documentos para a sua próxima viagem.',
         label: 'Documentos e imagens',
         choose: 'Escolher arquivos',
+        drop: 'ou solte-os aqui',
+        dropActive: 'Solte para adicionar',
+        hint: 'Até três imagens ou PDFs, 5 MB cada. Você também pode colar.',
+        decimal: ',',
         upload: 'Simular envio',
         cancel: 'Cancelar',
         retry: 'Tentar novamente',
         remove: 'Remover',
         empty: 'Nenhum arquivo selecionado',
         pending: 'Preparando',
-        description:
-          'Até três imagens ou PDFs, com no máximo 5 MB cada. O envio é uma simulação local; nenhum arquivo sai do dispositivo.',
+        description: 'O envio é uma simulação local; nenhum arquivo sai do dispositivo.',
         failure: 'O envio simulado falhou. Tente novamente.',
         fail: 'Falhar no próximo envio',
         statuses: {
@@ -47,14 +50,17 @@ const copy = computed(() =>
         title: 'Documents for your next journey.',
         label: 'Documents and images',
         choose: 'Choose files',
+        drop: 'or drop them here',
+        dropActive: 'Release to add',
+        hint: 'Up to three images or PDFs, 5 MB each. Pasting works too.',
+        decimal: '.',
         upload: 'Simulate upload',
         cancel: 'Cancel',
         retry: 'Retry',
         remove: 'Remove',
         empty: 'No files selected',
         pending: 'Preparing',
-        description:
-          'Up to three images or PDFs, at most 5 MB each. Upload is a local simulation; no file leaves the device.',
+        description: 'Upload is a local simulation; no file leaves the device.',
         failure: 'The simulated upload failed. Try again.',
         fail: 'Fail the next upload',
         statuses: {
@@ -113,6 +119,11 @@ const selection = useFileSelection({
       :selection="selection"
       :label="t(copy.label)"
       :chooseLabel="copy.choose"
+      :dropLabel="copy.drop"
+      :dropActiveLabel="copy.dropActive"
+      :hint="t(copy.hint)"
+      :formatSize="(bytes: number) => fileSizeText(bytes, copy.decimal)"
+      celebrate
       :uploadLabel="copy.upload"
       :cancelLabel="copy.cancel"
       :retryLabel="copy.retry"

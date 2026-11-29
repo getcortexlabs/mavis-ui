@@ -1263,9 +1263,23 @@ export const references: Record<string, ComponentReference> = {
         'Rótulos traduzidos pela aplicação.',
       ),
       prop('statusLabels / errorLabels', 'record parcial', '{}', 'Mensagens de estado e rejeição.'),
+      prop(
+        'dropLabel / dropActiveLabel',
+        'string',
+        'inglês',
+        'Convite para soltar arquivos e texto durante o arraste. Só na Web.',
+      ),
+      prop('hint', 'string', 'undefined', 'Restrições nas palavras da aplicação.'),
+      prop(
+        'formatSize',
+        '(bytes: number) => string',
+        'fileSizeText',
+        'Tamanho no idioma da interface.',
+      ),
+      prop('celebrate', 'boolean', 'false', 'Confete quando o último envio pendente termina.'),
     ],
     behavior:
-      'O seletor usa APIs de cada plataforma. Upload é uma função da aplicação, sem endpoint embutido. Descritores são serializáveis; handles e URLs temporárias não são.',
+      'O seletor usa APIs de cada plataforma; na Web a zona também aceita arquivos soltos ou colados, com a mesma validação. Linhas chegam escalonadas, o envio concluído salta um check e a falha balança a linha. Upload é uma função da aplicação, sem endpoint embutido. Descritores são serializáveis; handles e URLs temporárias não são.',
   },
   'form-group': {
     usage:
@@ -1409,6 +1423,12 @@ export const references: Record<string, ComponentReference> = {
       prop('tone', 'primary | accent', 'primary', 'Cor da ilustração.'),
       prop('compact', 'boolean', 'false', 'Reduz ilustração, título e espaços; sem altura fixa.'),
       prop(
+        'animated',
+        'boolean',
+        'true',
+        'Flutuação lenta da arte e profundidade com o ponteiro na Web.',
+      ),
+      prop(
         'titleAs',
         'h1 | h2 | h3 | h4 | h5 | h6',
         'h2',
@@ -1422,7 +1442,7 @@ export const references: Record<string, ComponentReference> = {
       ),
     ],
     behavior:
-      'illustration substitui a arte padrão e é sempre decorativo; coloque ações no slot actions. O app decide quando mostrar, buscar ou recuperar. Não toma foco, anuncia mudanças ou inicia animação automaticamente. Sem eventos próprios.',
+      'illustration substitui a arte padrão e é sempre decorativo; coloque ações no slot actions. Chega em etapas: a arte com um pop, depois título, descrição e ações. A arte flutua devagar só quando está na tela, em primeiro plano e sem movimento reduzido. O app decide quando mostrar, buscar ou recuperar. Não toma foco nem anuncia mudanças. Sem eventos próprios.',
   },
   accordion: {
     usage:
@@ -1603,12 +1623,25 @@ export const references: Record<string, ComponentReference> = {
         'Cores semânticas do tema.',
       ),
       prop('size', 'sm | md', 'md', 'Escala de texto e espaçamento; altura acompanha o conteúdo.'),
+      prop(
+        'visible',
+        'boolean',
+        'true',
+        'false toca a saída e só então tira o badge do layout; true volta com um pop.',
+      ),
+      prop('appear', 'boolean', 'false', 'Entra com um pop na primeira apresentação.'),
+      prop(
+        'pulse',
+        'boolean',
+        'false',
+        'Anel decorativo que pulsa ao redor; para com movimento reduzido e em segundo plano.',
+      ),
       prop('accessibilityLabel', 'string', '—', 'Descreve contadores no contexto.'),
       prop('accessibilityHidden', 'boolean', 'false', 'Oculta conteúdo redundante.'),
       prop('id', 'string', '—', 'Identificador opcional.'),
     ],
     behavior:
-      'Informação sem ação, foco, slots ou anúncio automático. O app controla valores, tradução e formatação, como 99+. Texto longo quebra linha; use Row com wrap para grupos. Não dependa apenas da cor para transmitir significado.',
+      'Informação sem ação, foco, slots ou anúncio automático. Quando text muda, o badge dá um pequeno salto (Jolt); o texto novo aparece na hora. O app controla valores, tradução e formatação, como 99+. Texto longo quebra linha; use Row com wrap para grupos. Não dependa apenas da cor para transmitir significado.',
   },
   progress: {
     usage: `<m-progress :value="64" label="Download da coleção" tone="accent" />
@@ -1641,6 +1674,12 @@ export const references: Record<string, ComponentReference> = {
         'Cor de preenchimento do tema.',
       ),
       prop(
+        'celebrate',
+        'boolean',
+        'false',
+        'Confete quando um valor conhecido chega a max. Pulado com movimento reduzido ou em segundo plano.',
+      ),
+      prop(
         'width / grow / shrink',
         'dimension / number / number',
         'auto / 0 / contexto',
@@ -1654,7 +1693,7 @@ export const references: Record<string, ComponentReference> = {
       ),
     ],
     behavior:
-      'Indicador linear sem slots ou eventos. O app fornece valor, mensagem e estado da tarefa. Valores conhecidos mudam diretamente; o segmento indeterminado usa Jolt no nativo e CSS na Web. Movimento reduzido mantém o segmento parado no centro. Pausa em segundo plano; libera animações e listeners no unload/unmount.',
+      'Indicador linear sem slots ou eventos. O app fornece valor, mensagem e estado da tarefa. O preenchimento segue valores conhecidos com uma mola curta, sempre recortado pela trilha; o valor acessível muda na hora. Ao chegar em max a trilha dá um pulso. O segmento indeterminado se comprime nas bordas e estica no meio (Jolt no nativo, CSS na Web). Movimento reduzido mantém o segmento parado no centro. Pausa em segundo plano; libera animações e listeners no unload/unmount.',
   },
   alert: {
     usage: `<m-alert v-if="visible" title="Não foi possível baixar" description="Confira a conexão e tente novamente." tone="error" dismissible closeLabel="Fechar aviso" @close="visible = false">
@@ -1683,6 +1722,12 @@ export const references: Record<string, ComponentReference> = {
         'Anúncio opcional de mensagens dinâmicas, sem mover o foco.',
       ),
       prop(
+        'open / v-model:open',
+        'boolean',
+        '—',
+        'Presença controlada: false recolhe e esmaece o aviso antes de sair do layout.',
+      ),
+      prop(
         'width / grow / shrink',
         'dimension / number / number',
         'auto / 0 / contexto',
@@ -1699,11 +1744,17 @@ export const references: Record<string, ComponentReference> = {
       {
         name: 'close',
         payload: '—',
-        description: 'Solicita fechar. Use v-if ou o estado do app para remover o aviso.',
+        description:
+          'Solicita fechar. Use v-if, v-model:open ou o estado do app para remover o aviso.',
+      },
+      {
+        name: 'update:open',
+        payload: 'false',
+        description: 'Emitido junto com close, para v-model:open.',
       },
     ],
     behavior:
-      'Aviso persistente no fluxo da tela, sem timer, fila, overlay ou captura de foco. Slot actions para botões independentes; não há slot default. Título e descrição são lidos juntos no nativo. announce cria uma região status/alert na Web e solicita anúncio nativo quando carregado; a fala depende do leitor de tela.',
+      'Aviso persistente no fluxo da tela, sem timer, fila, overlay ou captura de foco. O ícone entra com um pop; um erro sacode uma vez. Sem open, o comportamento de v-if continua igual. Slot actions para botões independentes; não há slot default. Título e descrição são lidos juntos no nativo. announce cria uma região status/alert na Web e solicita anúncio nativo quando carregado; a fala depende do leitor de tela.',
   },
   skeleton: {
     usage: `<m-column gap="md">
@@ -1736,11 +1787,24 @@ export const references: Record<string, ComponentReference> = {
         'true',
         'Pulso discreto. Movimento reduzido mantém o bloco estático.',
       ),
+      prop(
+        'effect',
+        'pulse | shimmer | wave',
+        'pulse',
+        'wave sincroniza o pulso pela posição na tela: os blocos vizinhos formam uma só onda.',
+      ),
+      prop(
+        'loading',
+        'boolean',
+        'true',
+        'false troca o bloco pelo slot default, que chega no lugar dele.',
+      ),
+      prop('index', 'number', '0', 'Ordem da chegada quando vários blocos trocam juntos.'),
       prop('grow / shrink', 'number', '0 / contexto', 'Participação no layout, como Box.'),
       prop('id', 'string', '—', 'Identificador opcional.'),
     ],
     behavior:
-      'Bloco decorativo, sem foco, eventos ou conteúdo. O app controla carregamento, dados e mensagem de estado. Cor border do tema; Jolt no nativo e CSS na Web. Animação suspensa em segundo plano e liberada no unload/unmount. Remova os placeholders quando a resposta chegar.',
+      'Bloco decorativo, sem foco ou eventos. O app controla carregamento, dados e mensagem de estado. Com o slot default e loading, a troca acontece no próprio lugar: o conteúdo chega com leve subida, escalonado por index. Conteúdo já presente na montagem aparece sem animação. Cor border do tema; Jolt no nativo e CSS na Web. Animação suspensa em segundo plano e liberada no unload/unmount.',
   },
   tabs: {
     usage: `<script setup lang="ts">
@@ -1905,6 +1969,18 @@ const saved = () => toast.show({
         'Nome acessível do botão de fechar; traduza no app.',
       ),
       prop(
+        'countdown',
+        'boolean',
+        'false',
+        'Linha que esvazia com o tempo real restante e para quando o tempo para. Na fila do app, createMavis({ toast: { countdown } }).',
+      ),
+      prop(
+        'swipeable',
+        'boolean',
+        'true',
+        'Arrastar para o lado dispensa o aviso; um arrasto curto volta ao lugar.',
+      ),
+      prop(
         'show({ message, title?, tone?, duration? })',
         'método do controller',
         '—',
@@ -1925,7 +2001,7 @@ const saved = () => toast.show({
       ),
     ],
     behavior:
-      'Um aviso por vez, no topo, sem bloquear a tela ou roubar foco. O escopo local limpa ao sair da página; scope app usa a fila do aplicativo e preserva avisos entre rotas. Modais adiam a apresentação e pausam o tempo. A Web pausa também em hover/foco e aba oculta. Sem ações ou swipe.',
+      'Um aviso por vez, no topo, sem bloquear a tela ou roubar foco. O escopo local limpa ao sair da página; scope app usa a fila do aplicativo e preserva avisos entre rotas. Modais adiam a apresentação e pausam o tempo. A Web pausa também em hover/foco e aba oculta. O aviso entra com uma mola a partir do topo e o ícone dá um pop. Arrastar pausa o tempo; soltar com distância ou velocidade suficiente leva o aviso para fora seguindo o gesto. O botão de fechar e Escape continuam disponíveis. Sem ações.',
   },
   select: {
     usage: `<MSelect
@@ -2315,7 +2391,7 @@ const saved = () => toast.show({
       },
     ],
     behavior:
-      'O slot aceita texto simples ou interpolado. Declare save no seu componente. O Jolt anima a pressão nos dois renderizadores; na Web, Enter e Espaço ativam o botão e loading preserva o foco do teclado.',
+      'O slot aceita texto simples ou interpolado. Declare save no seu componente. O Jolt anima a pressão nos dois renderizadores; na Web, Enter e Espaço ativam o botão e loading preserva o foco do teclado. Com ponteiro, uma luz suave acompanha o cursor e o ícone se inclina na própria direção (seta avança, mais gira); no nativo, ícones compostos respondem ao toque. Ao entrar e sair de loading, o rótulo antigo sai enquanto o novo chega e a largura acompanha. Para mostrar o resultado de uma ação, passe useActionOutcome().surface em motionSurface e chame confirm() ou refuse().',
   },
   slider: {
     usage:
@@ -2332,6 +2408,14 @@ const saved = () => toast.show({
       prop('step', 'number', '1', 'Passo positivo. Aceita valores fracionários, como 0.5.'),
       prop('label', 'string', 'obrigatório', 'Nome acessível que descreve o controle.'),
       prop('disabled', 'boolean', 'false', 'Impede alterações pelo usuário.'),
+      prop('showValue', 'boolean', 'true', 'Web: balão com o valor enquanto ele é alterado.'),
+      prop(
+        'formatValue',
+        '(value: number) => string',
+        '—',
+        'Texto do valor no balão e para leitores de tela.',
+      ),
+      prop('ticks', 'boolean', 'false', 'Web: marca os passos na trilha, até vinte.'),
     ],
     events: [
       {
@@ -2391,7 +2475,7 @@ const saved = () => toast.show({
       },
     ],
     behavior:
-      'Um cartão comum agrupa conteúdo. Um cartão interativo com accessibilityLabel representa uma única ação; seus descendentes Mavis não criam paradas de leitura. Não coloque botões, links ou campos dentro dele. Declare openCollection no seu componente.',
+      'Um cartão comum agrupa conteúdo e fica parado. Um cartão interativo com accessibilityLabel representa uma única ação; seus descendentes Mavis não criam paradas de leitura. Não coloque botões, links ou campos dentro dele. Declare openCollection no seu componente. Na Web, um cartão interativo ganha um brilho que segue o ponteiro e sobe um nível de sombra ao passar o mouse ou receber foco pelo teclado; a pressão afunda a superfície nos dois renderizadores.',
     layout: true,
   },
   text: {

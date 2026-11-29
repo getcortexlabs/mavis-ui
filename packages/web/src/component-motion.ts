@@ -8,7 +8,12 @@ import {
   ref,
   type Ref,
 } from 'vue'
-import { componentMotion, type ComponentMotion } from '@getcortexlabs/mavis-core'
+import {
+  componentMotion,
+  momentMotion,
+  type ComponentMotion,
+  type MomentMotion,
+} from '@getcortexlabs/mavis-core'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import type { WebRuntime, Keyframes } from '@rafaelaugusto/jolt/web'
 import { useConnectedMotion } from './connected-motion.js'
@@ -70,6 +75,12 @@ export function useComponentTransition(offset = 6) {
     entry.lease.release()
   }
   function play(element: Element, done: () => void, entering: boolean) {
+    // A cached view can be detached before Vue runs its transition; settle without motion.
+    if (!element.isConnected) {
+      release(element)
+      done()
+      return
+    }
     let entry = entries.get(element)
     const fresh = !entry
     if (!entry) {
@@ -197,4 +208,47 @@ export function useSelectionIndicator(read: () => HTMLElement | undefined) {
   onDeactivated(stop)
   onScopeDispose(stop)
   return marker
+}
+
+/**
+ * One expressive moment on a private element whenever its source changes. The element must
+ * not carry CSS transitions or another owner's Jolt tracks; wrap the painted node instead.
+ */
+export function useElementMoment<T>(
+  element: Ref<HTMLElement | undefined>,
+  source: () => T,
+  pick: MomentMotion | ((value: T, previous: T) => MomentMotion | false | undefined) = 'bump',
+  appear?: MomentMotion,
+  appearDelay: () => number = () => 0,
+) {
+  const { theme } = useMavisTheme()
+  useConnectedMotion(element, useMotionContext(), (runtime, target) => {
+    let playback: ReturnType<WebRuntime['animate']> | undefined
+    // Jolt accepts box changes only from a claimed surface; a moment may never play.
+    runtime.set(target, { scale: 1 })
+    const geometry = runtime.observeGeometry(target)
+    function play(kind: MomentMotion, delay = 0) {
+      const { keyframes, transition } = momentMotion(theme.value, kind)
+      playback = runtime.animate(
+        target,
+        keyframes as Keyframes,
+        delay ? { ...transition, delay } : transition,
+      )
+    }
+    if (appear) play(appear, appearDelay())
+    const off = watch(
+      source,
+      (value, previous) => {
+        const kind = typeof pick === 'function' ? pick(value, previous) : pick
+        if (kind) play(kind)
+      },
+      { flush: 'post' },
+    )
+    return () => {
+      off()
+      playback?.stop()
+      runtime.release(target)
+      geometry.dispose()
+    }
+  })
 }

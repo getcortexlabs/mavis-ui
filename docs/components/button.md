@@ -67,6 +67,34 @@ The theme provides component defaults and Web CSS custom properties. See [Typogr
 
 Alpha.4 adds experimental `motionSurface` on Button. [Read the shared animation and lifecycle contract](../guide/motion).
 
+## Motion and feedback
+
+- **Pointer light (Web).** Where a pointer can hover, a soft light follows the cursor across the button and the icon leans its own way: arrows travel where they point, `plus` and `settings` turn, other icons swell. Pressing carries the gesture further. The light lives on its own decorative layer, created on the first hover, so the button's markup, name and your own `motionSurface` are untouched. Forced colors hide it.
+- **Touch (NativeScript).** There is no hover, so composed buttons (slots, a loading indicator, or Android icons) move their icons on press. Plain iOS buttons keep the system's text rendering.
+- **Loading hand-over (Web).** When `loading` changes, the old label leaves while the new one arrives and the width eases to its new size, in both directions. Keyboard focus stays on the button.
+- **Outcome.** To show how an action went, give the button an outcome surface and play it when the work settles. A confirmation pops, a refusal shakes; both compose with press and add a light/medium haptic where the device supports it.
+
+```vue
+<script setup lang="ts">
+import { useActionOutcome } from '@getcortexlabs/mavis/vue' // Web: @getcortexlabs/mavis-web
+const outcome = useActionOutcome()
+async function apply() {
+  try {
+    await redeem()
+    outcome.confirm()
+  } catch {
+    outcome.refuse()
+  }
+}
+</script>
+
+<template>
+  <m-button :motionSurface="outcome.surface" @click="apply">Apply coupon</m-button>
+</template>
+```
+
+`confirm()` and `refuse()` return `false` while the button is not presented. Use `useActionOutcome({ haptic: false })` to stay silent. Reduced motion settles every transform immediately on both renderers.
+
 ## Leading and trailing content
 
 The `leading` and `trailing` slots accept decorative content such as a brand mark, icon or badge. A supplied slot takes precedence over its side's icon prop. The default slot remains the text label, with `text` taking precedence. Loading replaces only the label with `loadingText`; adornments stay mounted to avoid unexpected width changes.

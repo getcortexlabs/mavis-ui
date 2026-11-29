@@ -5,7 +5,7 @@ description: Seleção explícita de documentos e estados de envio controlados p
 
 # FilePicker
 
-`MFilePicker` abre o seletor de documentos da plataforma e apresenta nomes, prévias opcionais, progresso e ações. O aplicativo fornece o transporte do envio. Selecionar um arquivo nunca inicia o envio.
+`MFilePicker` abre o seletor de documentos da plataforma e apresenta nomes, prévias opcionais, progresso e ações. Na Web, também é possível soltar arquivos na zona ou colá-los enquanto o foco está dentro do componente. O aplicativo fornece o transporte do envio. Selecionar, soltar ou colar um arquivo nunca inicia o envio.
 
 ::: info Não publicado
 Disponível no Mavis alpha.5.
@@ -98,11 +98,23 @@ Falhar na prévia não rejeita o arquivo. `selection.preview(id)` é estado de c
 | `label` | Rótulo visível/acessível obrigatório e não vazio. |
 | `disabled` | Bloqueia ações e pausa trabalho ativo; padrão false. |
 | `chooseLabel / uploadLabel / cancelLabel / retryLabel / removeLabel` | Textos traduzíveis das ações; padrões em inglês. Os nomes acessíveis incluem o arquivo. |
+| `dropLabel / dropActiveLabel` | Só na Web. O convite ao lado da ação de escolher e o texto que o substitui enquanto arquivos estão sobre a zona; os padrões são `or drop them here` e `Release to add`. O convite fica oculto onde o aparelho não tem ponteiro com hover. |
+| `hint` | Restrições opcionais nas palavras do aplicativo, como tipos aceitos e limite de tamanho. |
 | `emptyLabel / pendingLabel` | Textos dos estados vazio e indeterminado. |
+| `formatSize` | `(bytes) => string` opcional. O padrão é `fileSizeText` do core: unidades binárias, no máximo uma casa decimal, ponto como separador. |
+| `celebrate` | Confete opcional quando o último arquivo pendente termina de ser enviado; o padrão é false. Não acontece com movimento reduzido nem onde o renderizador não tem confete. |
 | `statusLabels` | Mapa opcional dos cinco nomes de estado. |
 | `errorLabels` | Mapa opcional dos erros de seleção. O transporte controla suas mensagens de falha. |
 
-Não há eventos ou slots do componente. O controlador é dono do estado e funciona independentemente de formulários. Nomes e ações quebram em mais linhas em telas estreitas. Prévias são decorativas; o nome visível identifica o conteúdo. A demonstração compartilhada abaixo simula o envio localmente, sem transmitir arquivos.
+Não há eventos ou slots do componente. O controlador é dono do estado e funciona independentemente de formulários. Nomes e ações quebram em mais linhas em telas estreitas. Prévias são decorativas; o nome visível identifica o conteúdo.
+
+## Soltar, colar e movimento
+
+A zona da Web aceita arquivos soltos e arquivos colados da área de transferência enquanto o foco está dentro do componente. Os dois caminhos passam pelo mesmo controlador do seletor, então `accept`, `maxCount` e `maxSize` valem do mesmo jeito e um lote inválido é recusado por inteiro. Pastas soltas são ignoradas. A zona reage enquanto arquivos são arrastados em qualquer ponto da página e de novo quando passam sobre ela; um lote recusado balança a zona e mostra o erro de sempre. Clicar na zona abre o seletor; o botão de escolher continua sendo o único controle de teclado e de tecnologia assistiva, então a zona não cria uma parada de Tab. Soltar fora da zona fica por conta do navegador. No NativeScript não há soltar nem colar: a zona mostra a ação de escolher, a dica e o estado vazio.
+
+Em um contêiner com pelo menos 520 pixels CSS de largura a zona da Web centraliza o conteúdo; abaixo disso a arte fica ao lado da ação. Cada arquivo é uma linha com miniatura ou ícone do seu tipo, tamanho em unidades legíveis e suas ações. As linhas chegam com um pequeno escalonamento, um envio concluído faz um check saltar na miniatura e uma falha balança a linha uma vez. No NativeScript a falha também pede um háptico leve. Esses momentos usam os tokens de movimento do tema pelo Jolt e são pulados ou encurtados com movimento reduzido; o texto de estado e os anúncios nunca esperam por eles.
+
+`fileSizeText(bytes, decimal?)`, `fileKind(file)` e `fileKindIcons` são exportados de `@getcortexlabs/mavis-core` para aplicativos que desenham a própria lista. `fileKind` só escolhe a arte; nunca decide se um arquivo é aceito. A demonstração compartilhada abaixo simula o envio localmente, sem transmitir arquivos.
 
 Uma ref do componente expõe os métodos portáteis `focus()` e `blur()` de `InputHandle`. O foco vai para a ação Escolher sem abrir o seletor da plataforma; não faz nada enquanto o controle está desabilitado ou aguardando uma seleção. Blur libera o foco dessa ação sem cancelar a seleção ou o envio. Isso permite usá-lo como destino de erros de formulário e de foco após uma troca de etapa:
 

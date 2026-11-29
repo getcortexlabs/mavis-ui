@@ -69,6 +69,7 @@ const percent = computed(() => `${Math.round(value.value)}%`)
         :label="t(copy.label)"
         :indeterminateLabel="copy.pending"
         size="lg"
+        celebrate
       />
       <m-row gap="sm" wrap>
         <m-button

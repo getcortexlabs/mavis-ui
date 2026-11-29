@@ -41,6 +41,7 @@ Available in `0.1.0-alpha.4`.
 | `dismissible` | `boolean` | `false` | Shows the close button. |
 | `closeLabel` | `string` | `Dismiss message` | Accessible close-button name; translate in the app. Must be nonempty when dismissible. |
 | `announce` | `boolean` | `false` | Opts into announcements for dynamic messages, without moving focus. |
+| `open` | `boolean` | — | Controlled presence for `v-model:open`. `false` collapses and fades the notice before it leaves the layout. Without it, `v-if` keeps working as before. |
 | `width / grow / shrink` | dimension / number / number | `auto / 0 / context` | Layout participation, as in Column. |
 | `id / accessibilityHidden` | string / boolean | — / false | Optional identifier and accessibility exclusion. |
 
@@ -59,6 +60,10 @@ Static notices default to `announce=false`. Enable it for newly inserted or upda
 On native, title and description form one accessible group and the action buttons remain individually accessible. When loaded, `announce=true` requests a platform announcement for new message text; repeated identical text on a retained page is not announced again. Pending work is cleared on unload/unmount. Actual speech and interruption depend on the active screen reader; changing the tone alone does not repeat the native announcement. Alert never moves focus or manages app navigation.
 
 [Library](../showcase/library) uses alerts for cancelled, failed and completed downloads, with retry and open-saved actions.
+
+## Motion
+
+The tone icon pops in when the notice appears and bumps when its title or tone changes; an error shakes once instead. The dismiss button emits `update:open` with `false` before `close`, so `v-model:open` lets the notice collapse smoothly. Text and announcements are never delayed.
 
 ## Full example
 

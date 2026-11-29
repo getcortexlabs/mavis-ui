@@ -1,4 +1,9 @@
-import { useComponentLayout, useComponentContent } from './component-motion.js'
+import {
+  useComponentLayout,
+  useComponentContent,
+  useComponentMoment,
+  useComponentState,
+} from './component-motion.js'
 import {
   defineComponent,
   h,
@@ -11,9 +16,10 @@ import {
   nextTick,
   useId,
   type Component,
+  type PropType,
 } from '@vue/runtime-core'
 import { choiceKey, type ChoiceValue } from '../choice.js'
-import { pagination, validateSteps } from '../navigation.js'
+import { pagination, validateSteps, type StepOption } from '../navigation.js'
 import { formErrorsProps, formGroupProps, stepsProps, paginationProps } from './workflow-props.js'
 import { useMavisTheme } from './theme.js'
 
@@ -22,6 +28,8 @@ interface Primitives {
   Row: Component
   Text: Component
   Button: Component
+  Box: Component
+  Icon: Component
   preserveFocus?: (root: unknown, currentId: string) => () => void
 }
 
@@ -125,6 +133,140 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
       }
     },
   })
+  const mark = { width: 32, height: 32 }
+  const Step = defineComponent({
+    name: 'MStep',
+    inheritAttrs: false,
+    props: {
+      step: { type: Object as PropType<StepOption>, required: true as const },
+      index: { type: Number, required: true as const },
+      current: Boolean,
+      passed: Boolean,
+      last: Boolean,
+      disabled: Boolean,
+      loading: Boolean,
+      status: { type: String, required: true as const },
+    },
+    emits: { choose: () => true },
+    setup(props, { emit }) {
+      const { theme } = useMavisTheme()
+      const emphasis = useComponentMoment(
+        () => props.current,
+        (current) => (current ? 'bump' : false),
+      )
+      const outcome = useComponentMoment(
+        () => props.step.status,
+        (status) => (status === 'complete' ? 'pop' : status === 'error' ? 'shake' : false),
+      )
+      const progress = useComponentState(
+        () => ({ scaleX: props.passed ? 1 : 0, opacity: props.passed ? 1 : 0 }),
+        'layout',
+      )
+      return () => {
+        const { colors } = theme.value
+        const { step, index, current } = props
+        const failed = step.status === 'error'
+        const done = step.status === 'complete'
+        const ink = current ? 'onPrimary' : failed ? 'danger' : done ? 'primary' : 'muted'
+        return h(ui.Column, { gap: 'xs', grow: props.last ? 0 : 1, shrink: 1 }, () => [
+          h(ui.Row, { align: 'center', gap: 'xs' }, () => [
+            h(
+              ui.Button,
+              {
+                variant: 'ghost',
+                size: 'sm',
+                disabled: props.disabled || step.disabled || (props.loading && !current),
+                loading: props.loading && current,
+                loadingText: '',
+                accessibilityLabel: `${index + 1}. ${step.label}${props.status ? `. ${props.status}` : ''}`,
+                ...(platform === 'web'
+                  ? {
+                      'aria-current': current ? 'step' : undefined,
+                      class: 'm-step',
+                      style: { '--m-button-padding-x': '6px', '--m-button-padding-y': '6px' },
+                    }
+                  : {}),
+                onClick: () => emit('choose'),
+              },
+              {
+                leading: () =>
+                  h(
+                    ui.Box,
+                    {
+                      ...mark,
+                      radius: 'full',
+                      backgroundColor: current
+                        ? colors.primary
+                        : done
+                          ? colors.primarySoft
+                          : colors.elevated,
+                      motionSurface: emphasis.surface,
+                      ...(platform === 'web'
+                        ? { class: 'm-step-mark', 'data-state': step.status ?? 'pending' }
+                        : {}),
+                    },
+                    () =>
+                      h(ui.Row, { ...mark, align: 'center', justify: 'center' }, () =>
+                        props.loading && current
+                          ? h(ui.Icon, { name: 'ellipsis', size: 'sm', tone: ink })
+                          : failed || done
+                            ? h(ui.Icon, {
+                                name: failed ? 'circle-alert' : 'check',
+                                size: 'sm',
+                                tone: ink,
+                                motionSurface: outcome.surface,
+                              })
+                            : h(ui.Text, {
+                                text: String(index + 1),
+                                variant: 'caption',
+                                weight: '700',
+                                tone: ink,
+                              }),
+                      ),
+                  ),
+              },
+            ),
+            props.last
+              ? null
+              : h(
+                  ui.Box,
+                  {
+                    grow: 1,
+                    height: 3,
+                    radius: 'full',
+                    backgroundColor: colors.border,
+                    accessibilityHidden: true,
+                  },
+                  () =>
+                    h(ui.Box, {
+                      width: '100%',
+                      height: 3,
+                      radius: 'full',
+                      backgroundColor: colors.primary,
+                      motionSurface: progress,
+                      ...(platform === 'web' ? { class: 'm-step-progress' } : {}),
+                    }),
+                ),
+          ]),
+          h(ui.Text, {
+            text: step.label,
+            variant: 'caption',
+            weight: '600',
+            tone: failed ? 'danger' : current || done ? 'text' : 'muted',
+            accessibilityHidden: true,
+          }),
+          props.status
+            ? h(ui.Text, {
+                variant: 'caption',
+                tone: failed ? 'danger' : 'muted',
+                text: props.status,
+                accessibilityHidden: true,
+              })
+            : null,
+        ])
+      }
+    },
+  })
   const MSteps = defineComponent({
     name: 'MSteps',
     inheritAttrs: false,
@@ -135,10 +277,11 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
       return () => {
         if (!props.label.trim()) throw new TypeError('Steps require a navigation label.')
         validateSteps(props.steps, props.modelValue)
+        const position = props.steps.findIndex((step) => step.value === props.modelValue)
         return h(
           ui.Row,
           mergeProps(
-            { gap: 'sm', wrap: true, motionRegion: layout },
+            { gap: 'xs', align: 'start', motionRegion: layout },
             attrs,
             platform === 'web' ? { role: 'navigation', 'aria-label': props.label } : {},
           ),
@@ -155,27 +298,21 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
               ]
                 .filter(Boolean)
                 .join(' · ')
-              return h(ui.Column, { key: choiceKey(step.value), gap: 'xs', grow: 1 }, () => [
-                h(ui.Button, {
-                  text: `${index + 1}. ${step.label}`,
-                  variant: current ? 'primary' : 'secondary',
-                  disabled: props.disabled || step.disabled || (props.loading && !current),
-                  loading: props.loading && current,
-                  accessibilityLabel: `${index + 1}. ${step.label}${status ? `. ${status}` : ''}`,
-                  ...(platform === 'web' ? { 'aria-current': current ? 'step' : undefined } : {}),
-                  onClick: () => {
-                    if (!props.disabled && !props.loading && !step.disabled && !current)
-                      emit('update:modelValue', step.value)
-                  },
-                }),
-                status
-                  ? h(ui.Text, {
-                      variant: 'caption',
-                      tone: step.status === 'error' ? 'danger' : 'muted',
-                      text: status,
-                    })
-                  : null,
-              ])
+              return h(Step, {
+                key: choiceKey(step.value),
+                step,
+                index,
+                current,
+                passed: index < position,
+                last: index === props.steps.length - 1,
+                disabled: props.disabled,
+                loading: props.loading,
+                status,
+                onChoose: () => {
+                  if (!props.disabled && !props.loading && !step.disabled && !current)
+                    emit('update:modelValue', step.value)
+                },
+              })
             }),
         )
       }

@@ -75,7 +75,7 @@ Na Web, o conjunto usa `tablist`, botões `tab` e um `tabpanel` nomeado pela aba
 
 No nativo, cada aba é um botão rotulado com estado de seleção; os controles acompanham o tamanho de texto do sistema. Android tem navegação de foco com setas/Home/End e ativação padrão do botão. A primeira implementação nativa dispõe a barra da esquerda para a direita; não promete espelhamento RTL ou navegação de teclado iOS auditados.
 
-O indicador usa Jolt no nativo e CSS na Web, seguindo movimento reduzido. Unload/unmount libera animações, listeners, medições pendentes e observadores; páginas nativas retidas refazem a medição ao voltar. Isso é comportamento básico, não uma auditoria completa de leitores de tela.
+O indicador viaja com Jolt nos dois renderizadores: a borda da frente chega primeiro à nova aba, a de trás acompanha e assenta com o bounce do tema. O novo painel entra pelo lado para onde a seleção andou (espelhado em RTL); o `tabpanel` focável fica parado e só um invólucro interno se move, liberado ao chegar. Os rótulos encolhem levemente enquanto pressionados. Movimento reduzido posiciona o indicador direto e pula a entrada do painel. Unload/unmount libera animações, listeners, medições pendentes e observadores; páginas nativas retidas refazem a medição ao voltar. Isso é comportamento básico, não uma auditoria completa de leitores de tela.
 
 Tabs organiza conteúdo local. Rotas, deep links, tab bar de navegação, orientação vertical, cabeçalhos livres e swipe entre painéis ficam fora deste contrato.
 

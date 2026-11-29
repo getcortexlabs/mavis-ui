@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { View } from '@nativescript/core'
 import { attachSegmentedIndicator } from '../packages/nativescript/src/native/segmented.js'
+import { mavis } from '../packages/core/src/index.js'
 const state = vi.hoisted(() => ({
   reduced: false,
   events: new Map<string, Set<() => void>>(),
@@ -58,7 +59,11 @@ function setup() {
     width: 100,
     height: 48,
   }
-  const controller = attachSegmentedIndicator(indicator, () => bounds)
+  const controller = attachSegmentedIndicator(
+    indicator,
+    () => bounds,
+    () => mavis,
+  )
   dispose.push(controller.dispose)
   vi.runOnlyPendingTimers()
   return {
@@ -75,11 +80,17 @@ it('animates selection only, snaps resize and clears a missing selection', () =>
   const { indicator, change } = setup()
   expect(state.animate).not.toHaveBeenCalled()
   change({ key: 'b', x: 104, width: 100, height: 48 })
-  expect(state.animate).toHaveBeenLastCalledWith(
-    indicator,
-    { x: 104, scaleX: 1 },
-    { duration: 180, ease: 'easeOut' },
-  )
+  const [target, keyframes, transition] = state.animate.mock.lastCall as [
+    View,
+    { x: (number | null)[]; scaleX: (number | null)[] },
+    { type: string; times: number[]; ease: string[]; haptic: string },
+  ]
+  expect(target).toBe(indicator)
+  expect(keyframes.x).toEqual([null, 0, expect.closeTo(109.6), 104])
+  expect(keyframes.scaleX).toEqual([null, 2.04, expect.closeTo(0.944), 1])
+  expect(transition).toMatchObject({ type: 'tween', haptic: 'light' })
+  expect(transition.times).toHaveLength(4)
+  expect(transition.ease).toHaveLength(3)
   change({ key: 'b', x: 204, width: 200, height: 72 }, false)
   expect(state.motions[0]!.stop).toHaveBeenCalledOnce()
   expect(state.set).toHaveBeenLastCalledWith(indicator, { x: 204, scaleX: 2 })

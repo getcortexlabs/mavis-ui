@@ -99,6 +99,8 @@ vi.mock('@rafaelaugusto/jolt', () => ({
   animate: () => ({ stop() {} }),
   set() {},
   onReducedMotion: () => () => {},
+  reducedMotion: () => false,
+  drag: () => ({ dragging: false, cancel() {}, pause() {}, play() {}, dispose() {} }),
 }))
 vi.mock('@rafaelaugusto/jolt/vue', async () => ({
   JoltTransition: (await import('vue')).BaseTransition,
@@ -572,7 +574,12 @@ for (const [name, ui, tags] of [
       expect(recover).toHaveBeenCalledTimes(1)
       title.value = 'A new beginning'
       await settle()
-      if (!isNative) expect(find(root, 'h3').text).toBe('A new beginning')
+      if (!isNative) {
+        const heading = find(root, 'h3')
+        expect(heading.text || heading.children.map((child) => child.text).join('')).toBe(
+          'A new beginning',
+        )
+      }
     })
     it('keeps Accordion requests controlled and unmounts only closed bodies', async () => {
       const expanded = ref<ChoiceValue[]>([0]),
@@ -1693,7 +1700,8 @@ for (const [name, ui, tags] of [
       loading.value = true
       setTheme(midnight)
       await nextTick()
-      expect(text(button)).toBe('Aguarde…')
+      // The Web label moves into its own element so loading can hand over to it.
+      expect(treeText(button).trim()).toBe('Aguarde…')
       expect(button.props[isNative ? 'isEnabled' : 'disabled']).toBe(false)
       if (!isNative) expect(button.props['aria-disabled']).toBe(true)
       expect(style(button).backgroundColor).toBe(midnight.colors.primary)

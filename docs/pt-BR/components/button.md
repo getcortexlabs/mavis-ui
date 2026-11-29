@@ -67,6 +67,34 @@ O tema oferece padrões por componente e variáveis CSS para a Web. Veja [Tipogr
 
 A alpha.4 adiciona `motionSurface` experimental ao Button. [Veja a animação compartilhada e seu ciclo de vida](../guide/motion).
 
+## Movimento e retorno
+
+- **Luz do ponteiro (Web).** Onde existe hover, uma luz suave acompanha o cursor pelo botão e o ícone se inclina na própria direção: setas andam para onde apontam, `plus` e `settings` giram, os demais crescem um pouco. A pressão leva o gesto adiante. A luz fica em uma camada decorativa própria, criada no primeiro hover, então a marcação, o nome acessível e o seu `motionSurface` não mudam. Cores forçadas a escondem.
+- **Toque (NativeScript).** Sem hover, botões compostos (slots, indicador de loading ou ícones no Android) movem os ícones na pressão. Botões simples no iOS mantêm o texto do sistema.
+- **Troca no loading (Web).** Quando `loading` muda, o rótulo antigo sai enquanto o novo chega e a largura acompanha, nos dois sentidos. O foco do teclado continua no botão.
+- **Resultado.** Para mostrar como uma ação terminou, passe uma superfície de resultado ao botão e toque-a quando o trabalho acabar. A confirmação pulsa e a recusa balança; as duas se somam à pressão e usam háptico leve/médio onde o aparelho suporta.
+
+```vue
+<script setup lang="ts">
+import { useActionOutcome } from '@getcortexlabs/mavis/vue' // Web: @getcortexlabs/mavis-web
+const outcome = useActionOutcome()
+async function aplicar() {
+  try {
+    await resgatar()
+    outcome.confirm()
+  } catch {
+    outcome.refuse()
+  }
+}
+</script>
+
+<template>
+  <m-button :motionSurface="outcome.surface" @click="aplicar">Aplicar cupom</m-button>
+</template>
+```
+
+`confirm()` e `refuse()` retornam `false` enquanto o botão não está na tela. Use `useActionOutcome({ haptic: false })` para não vibrar. Com movimento reduzido, os transforms assentam na hora nos dois renderizadores.
+
 ## Conteúdo nas laterais
 
 Os slots `leading` e `trailing` aceitam conteúdo decorativo, como uma marca, ícone ou badge. Cada slot prevalece sobre a prop de ícone do mesmo lado. O slot padrão continua sendo o texto do botão; `text` tem precedência sobre ele. Durante `loading`, apenas o rótulo é substituído por `loadingText`; os adornos permanecem para evitar mudanças inesperadas de largura.

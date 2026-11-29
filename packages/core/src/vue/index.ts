@@ -5,8 +5,10 @@ export {
   useComponentLayout,
   useComponentSelection,
   useComponentContent,
+  useComponentMoment,
   isComponentMotionRegion,
 } from './component-motion.js'
+export type { ComponentMomentOptions } from './component-motion.js'
 export {
   MPlatform,
   useMavisPlatform,
@@ -62,8 +64,23 @@ export {
 } from './props.js'
 export type { BoxProps, Align, Justify } from './props.js'
 
-export { useToast, useToastHost, installAppToast, useAppToastHost } from './toast.js'
+export {
+  useToast,
+  useToastHost,
+  installAppToast,
+  useAppToastHost,
+  useToastCountdown,
+} from './toast.js'
 export { toastProps } from './props.js'
+export {
+  useMomentPresence,
+  useMotionLoop,
+  useMomentSurface,
+  useProgressFill,
+  useProgressCompletion,
+  createArrival,
+  useEmptyStateMotion,
+} from './feedback-motion.js'
 
 export { useDialogState } from './dialog.js'
 export { dialogProps, dialogEmits } from './props.js'
@@ -75,6 +92,7 @@ export { listItemProps, separatorProps, avatarProps, badgeProps, skeletonProps }
 export { progressProps, alertProps, alertEmits } from './props.js'
 
 export { accordionProps, accordionEmits, segmentedProps, segmentedEmits } from './props.js'
+export { createDisclosureMarks } from './disclosure-marks.js'
 
 export { chipProps, chipEmits, emptyStateProps } from './props.js'
 
@@ -85,6 +103,7 @@ export { spanProps } from './props.js'
 
 export { useCachedActivity } from './cached-activity.js'
 export { buttonContent, ButtonAdornment, useButtonAction } from './button-content.js'
+export { useActionOutcome, useButtonIconMotion } from './button-motion.js'
 
 export { componentProps } from './component-props.js'
 export type { ComponentProps } from './component-props.js'

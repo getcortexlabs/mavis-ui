@@ -42,7 +42,7 @@ Declare `period` as `ref<ChoiceValue | null>('week')` in your component. Import 
 
 Prefer two to four short labels. Segments share the available width equally, and text wraps without a fixed height. Large lists belong in [Select](./select) or [Radio](./radio). This control has no panels, scrolling, icons-only options, multiselection or router integration. Use [Tabs](./tabs) for local content panels.
 
-The marker follows the selected segment with Jolt on native and CSS on Web. Native measurement changes snap to the new geometry; pending animation is stopped on background/unload. Both renderers respect reduced motion. Only the private marker is animated, preserving application transforms on the control.
+The marker stretches toward the selected segment and settles with the theme's bounce, with Jolt on both renderers and a light haptic on native. On Web the marker squashes slightly while pressed, and dragging across the control moves it between segments: releasing requests the segment under the pointer, and a refusal by the parent returns the marker to the current value. A short drag below six pixels stays a normal click. Native measurement changes snap to the new geometry; pending animation is stopped on background/unload. Both renderers respect reduced motion. Only the private marker is animated, preserving application transforms on the control.
 
 ## Interaction
 

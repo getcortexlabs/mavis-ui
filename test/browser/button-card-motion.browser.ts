@@ -1,0 +1,165 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+const pose = (target: Locator) =>
+  target.evaluate((element) => {
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(element).transform)
+    return {
+      x: matrix.m41,
+      y: matrix.m42,
+      scale: Math.hypot(matrix.a, matrix.b),
+      rotate: (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI,
+    }
+  })
+async function open(page: Page, id: string) {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  await page.goto(`/playground/#/preview/${id}?lang=en`)
+  return errors
+}
+async function hover(page: Page, target: Locator, fx = 0.5, fy = 0.5) {
+  const box = (await target.boundingBox())!
+  await page.mouse.move(box.x + box.width * fx, box.y + box.height * fy)
+}
+
+test('a resting button keeps its markup; hover lights it and moves each icon its own way', async ({
+  page,
+}) => {
+  const errors = await open(page, 'button')
+  const next = page.getByRole('button', { name: 'Next', exact: true })
+  const add = page.getByRole('button', { name: 'Add', exact: true })
+  await expect(next.locator('.m-button-glow')).toHaveCount(0)
+  await hover(page, next, 0.3)
+  await expect(next.locator('.m-button-glow')).toHaveCount(1)
+  await expect(next.locator('.m-button-glow')).toHaveAttribute('aria-hidden', 'true')
+  await expect.poll(async () => (await pose(next.locator('.m-icon'))).x).toBeGreaterThan(2)
+  await page.mouse.down()
+  await expect.poll(async () => (await pose(next.locator('.m-icon'))).x).toBeGreaterThan(5)
+  await page.mouse.move(2, 2)
+  await page.mouse.up()
+  await expect.poll(async () => Math.abs((await pose(next.locator('.m-icon'))).x)).toBeLessThan(0.1)
+  await hover(page, add, 0.2)
+  await expect.poll(async () => (await pose(add.locator('.m-icon'))).rotate).toBeGreaterThan(80)
+  await expect(add).toHaveAccessibleName('Add')
+  await expect(page.locator('.m-button-glow')).toHaveCount(2)
+  expect(errors).toEqual([])
+})
+
+test('loading hands the label over, keeps keyboard focus and returns to an automatic width', async ({
+  page,
+}) => {
+  const errors = await open(page, 'button')
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  await save.focus()
+  await page.keyboard.press('Enter')
+  const busy = page.locator('.m-button[aria-busy="true"]')
+  await expect(busy).toBeFocused()
+  await expect(busy.locator('.m-button-ghost')).toHaveAttribute('aria-hidden', 'true')
+  await expect(busy).toHaveAccessibleName('Saving…')
+  await expect(busy.locator('.m-button-ghost')).toHaveCount(0)
+  const saved = page.getByRole('button', { name: 'Saved', exact: true })
+  await expect(saved).toBeVisible()
+  await expect(saved).toBeFocused()
+  await expect.poll(() => saved.evaluate((el) => el.style.width)).toBe('')
+  await expect(saved.locator('.m-button-ghost')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('an application outcome shakes on refusal and pops on confirmation without stealing press', async ({
+  page,
+}) => {
+  const errors = await open(page, 'button')
+  const coupon = page.getByRole('button', { name: 'Apply coupon', exact: true })
+  const peaks = (property: 'x' | 'scale') =>
+    coupon.evaluate(
+      (el, property) =>
+        new Promise<number>((resolve) => {
+          let peak = 0
+          const start = performance.now()
+          const tick = () => {
+            const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform)
+            const value = property === 'x' ? Math.abs(matrix.m41) : matrix.a - 1
+            peak = Math.max(peak, value)
+            if (performance.now() - start < 1800) requestAnimationFrame(tick)
+            else resolve(peak)
+          }
+          tick()
+        }),
+      property,
+    )
+  await coupon.click()
+  expect(await peaks('x')).toBeGreaterThan(2)
+  await expect(page.getByText('Coupon expired. Try again.', { exact: true })).toBeVisible()
+  await coupon.click()
+  expect(await peaks('scale')).toBeGreaterThan(0.05)
+  await expect(page.getByText('Coupon applied: 10% off.', { exact: true })).toBeVisible()
+  await expect.poll(async () => (await pose(coupon)).scale).toBeCloseTo(1, 2)
+  expect(errors).toEqual([])
+})
+
+test('only an interactive card follows the pointer, lifts on hover and keyboard focus', async ({
+  page,
+}) => {
+  const errors = await open(page, 'card')
+  const plain = page.locator('.m-card').first()
+  const card = page.locator('#card-demo-open')
+  await hover(page, plain, 0.4, 0.2)
+  await expect(plain.locator('.m-card-glare, .m-card-lift')).toHaveCount(0)
+  await hover(page, card, 0.2, 0.3)
+  await expect(card.locator(':scope > .m-card-glare')).toHaveCount(1)
+  await expect
+    .poll(() =>
+      card.locator(':scope > .m-card-lift').evaluate((el) => getComputedStyle(el).opacity),
+    )
+    .toBe('1')
+  await page.mouse.down()
+  await expect.poll(async () => (await pose(card)).scale).toBeLessThan(0.99)
+  await expect
+    .poll(() =>
+      card.locator(':scope > .m-card-lift').evaluate((el) => getComputedStyle(el).opacity),
+    )
+    .toBe('0')
+  await page.mouse.up()
+  await expect(card).toContainText('Opened 1×')
+  await page.mouse.move(2, 2)
+  await expect
+    .poll(() =>
+      card.locator(':scope > .m-card-lift').evaluate((el) => getComputedStyle(el).opacity),
+    )
+    .toBe('0')
+  await card.locator(':scope > .m-card-action').focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(card.locator(':scope > .m-card-action')).toBeFocused()
+  await expect
+    .poll(() =>
+      card.locator(':scope > .m-card-lift').evaluate((el) => getComputedStyle(el).opacity),
+    )
+    .toBe('1')
+  await expect(card.locator(':scope > .m-card-action')).toHaveAccessibleName(
+    'Open the Autumn collection',
+  )
+  expect(errors).toEqual([])
+})
+
+test('forced colors and reduced motion keep the controls usable without decoration', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+  const errors = await open(page, 'button')
+  const next = page.getByRole('button', { name: 'Next', exact: true })
+  await hover(page, next)
+  await page.waitForTimeout(150)
+  await expect(next.locator('.m-button-glow')).toHaveCount(0)
+  await next.click()
+  await page.goto('/playground/#/preview/card?lang=en')
+  const card = page.locator('#card-demo-open')
+  await hover(page, card)
+  await page.waitForTimeout(150)
+  await expect(card.locator('.m-card-glare, .m-card-lift')).toHaveCount(0)
+  await card.click()
+  await expect(card).toContainText('Opened 1×')
+  expect(errors).toEqual([])
+})

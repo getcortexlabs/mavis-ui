@@ -64,6 +64,10 @@ A alpha.4 adiciona `motionSurface` experimental para valores contínuos, molas e
 
 Em um card interativo na Web, use `:aria-pressed="selecionado"` para expor a seleção no botão que recebe foco. Defina `accessibilityLabel` para dar um nome estável a cada opção.
 
+## Movimento
+
+Um card comum fica parado. Um card interativo (ou com `href`) responde ao ponteiro na Web: um brilho suave na cor primária acompanha o cursor e a superfície sobe um nível de sombra no hover e no foco pelo teclado. A pressão afunda o card com a mola compartilhada nos dois renderizadores; em telas de toque, esse é todo o efeito. O brilho e a sombra elevada são camadas decorativas criadas no primeiro hover, então conteúdo, papéis e um `motionSurface` da aplicação mantêm seus próprios transforms. Cores forçadas os escondem e o movimento reduzido assenta a pressão na hora.
+
 ## Navegação
 
 Declare `href` para renderizar uma única âncora Web. `navigate`, `target` e `rel` seguem o [contrato de Link](./link), incluindo slots customizados de RouterLink/NuxtLink, cliques com modificadores e rotas do app nativo. `error` informa falhas de navegação. Um card com link não deve conter outros controles.

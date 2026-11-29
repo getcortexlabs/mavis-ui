@@ -41,6 +41,7 @@ Disponível na `0.1.0-alpha.4`.
 | `dismissible` | `boolean` | `false` | Mostra o botão de fechar. |
 | `closeLabel` | `string` | `Dismiss message` | Nome acessível do botão; traduza no app. Não pode ser vazio quando dismissible. |
 | `announce` | `boolean` | `false` | Habilita anúncios de mensagens dinâmicas, sem mover o foco. |
+| `open` | `boolean` | — | Presença controlada para `v-model:open`. `false` recolhe e esmaece o aviso antes de sair do layout. Sem ela, `v-if` continua funcionando como antes. |
 | `width / grow / shrink` | dimensão / número / número | `auto / 0 / contexto` | Participação no layout, como Column. |
 | `id / accessibilityHidden` | string / boolean | — / false | Identificador opcional e exclusão da árvore acessível. |
 
@@ -59,6 +60,10 @@ Avisos estáticos começam com `announce=false`. Ative para resultados inseridos
 No nativo, título e descrição formam um grupo acessível; os botões continuam acessíveis individualmente. Quando carregado, `announce=true` solicita um anúncio da plataforma para um novo texto; o mesmo texto em uma página retida não é anunciado novamente. Trabalho pendente é cancelado no unload/unmount. A fala e a interrupção dependem do leitor ativo; mudar apenas o tom não repete o anúncio nativo. Alert não move o foco nem gerencia a navegação do app.
 
 A [Library](../showcase/library) usa avisos para downloads cancelados, com falha e concluídos, com ações de tentar novamente e ver os itens salvos.
+
+## Movimento
+
+O ícone do tom entra com um pop e dá um salto quando título ou tom mudam; um erro sacode uma vez. O botão de fechar emite `update:open` com `false` antes de `close`, então `v-model:open` deixa o aviso recolher suavemente. Texto e anúncios nunca são atrasados.
 
 ## Exemplo completo
 

@@ -14,7 +14,7 @@ import { systemAppearance } from '../native/appearance'
 import { systemBackKey, type ClaimSystemBack } from './system-back.js'
 
 export type MavisServiceOptions = Omit<ThemeContextOptions, 'source'> & {
-  toast?: { closeLabel?: string }
+  toast?: { closeLabel?: string; countdown?: boolean }
   claimSystemBack?: ClaimSystemBack
   navigation?: MavisNavigation
 }

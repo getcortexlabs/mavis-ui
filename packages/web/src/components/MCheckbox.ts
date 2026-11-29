@@ -1,4 +1,4 @@
-import { ChoicePaintSurface } from './ChoicePaint.js'
+import { ChoiceMoment, ChoicePaintSurface } from './ChoicePaint.js'
 import { fontFamily } from '@getcortexlabs/mavis-core'
 import { defineComponent, h, mergeProps, nextTick, onBeforeUnmount, useId } from 'vue'
 import {
@@ -122,7 +122,30 @@ export const MCheckbox = defineComponent({
                   props.modelValue || props.indeterminate ? colors.primary : colors.muted,
               },
             },
-            () => [h('span', { class: 'm-checkbox-mark' })],
+            () => [
+              h(ChoiceMoment, {
+                class: 'm-choice-ring',
+                active: props.modelValue || props.indeterminate,
+                moment: 'ripple',
+              }),
+              h(
+                ChoiceMoment,
+                {
+                  class: 'm-checkbox-pop',
+                  active: props.modelValue || props.indeterminate,
+                  moment: 'bump',
+                },
+                () =>
+                  h('svg', { class: 'm-checkbox-mark', viewBox: '0 0 24 24' }, [
+                    h('path', {
+                      class: 'm-checkbox-check',
+                      d: 'M5.5 12.5l4.5 4.5 8.5-9.5',
+                      pathLength: 1,
+                    }),
+                    h('path', { class: 'm-checkbox-dash', d: 'M6.5 12h11', pathLength: 1 }),
+                  ]),
+              ),
+            ],
           ),
           h(
             'span',

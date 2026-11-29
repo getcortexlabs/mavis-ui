@@ -4,10 +4,19 @@ import { MRow, MColumn, MBox } from './layout.js'
 import { MButton } from './MButton.js'
 import { MText } from './MText.js'
 import { MBadge } from './MBadge.js'
+import { MIcon } from './MIcon.js'
 import { MSeparator } from './MSeparator.js'
 
 export const { MAppBar, MTabBar } = createNavigationControls(
-  { Box: MBox, Row: MRow, Column: MColumn, Text: MText, Button: MButton, Badge: MBadge },
+  {
+    Box: MBox,
+    Row: MRow,
+    Column: MColumn,
+    Text: MText,
+    Button: MButton,
+    Badge: MBadge,
+    Icon: MIcon,
+  },
   'native',
 )
 export const MMenu = createMenu({

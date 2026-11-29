@@ -103,6 +103,12 @@ export const badgeProps = {
     ['neutral', 'primary', 'accent', 'success', 'warning', 'danger'] as const,
     'neutral',
   ),
+  /** False plays the exit and then leaves the layout; true pops back in. */
+  visible: { type: Boolean, default: true },
+  /** Pops in when first presented. */
+  appear: Boolean,
+  /** A decorative ring that keeps asking for attention. */
+  pulse: Boolean,
 }
 export const chipProps = {
   id: viewProps.id,
@@ -133,6 +139,8 @@ export const emptyStateProps = {
   tone: choice(['primary', 'accent'] as const, 'primary'),
   compact: Boolean,
   titleAs: choice(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const, 'h2'),
+  /** The artwork's idle float and pointer depth. The staged arrival always plays. */
+  animated: { type: Boolean, default: true },
 }
 export const progressProps = {
   id: viewProps.id,
@@ -146,6 +154,8 @@ export const progressProps = {
   indeterminateLabel: { type: String, default: 'Loading' },
   size: choice(['sm', 'md', 'lg'] as const, 'md'),
   tone: choice(['primary', 'accent', 'success', 'warning', 'danger'] as const, 'primary'),
+  /** A confetti burst when a determinate value reaches max. */
+  celebrate: Boolean,
 }
 export const alertProps = {
   id: viewProps.id,
@@ -158,8 +168,13 @@ export const alertProps = {
   dismissible: Boolean,
   closeLabel: { type: String, default: 'Dismiss message' },
   announce: Boolean,
+  /** Controlled presence: false collapses the message before it leaves the layout. */
+  open: { type: Boolean, default: undefined },
 }
-export const alertEmits = { close: () => true }
+export const alertEmits = {
+  close: () => true,
+  'update:open': (value: boolean) => typeof value === 'boolean',
+}
 export const skeletonProps = {
   id: viewProps.id,
   ...flexProps,
@@ -167,7 +182,11 @@ export const skeletonProps = {
   height: { ...dimensionProp, default: 16 },
   radius: { ...radiusProp, default: 'sm' },
   animated: { type: Boolean, default: true },
-  effect: choice(['pulse', 'shimmer'] as const, 'pulse'),
+  effect: choice(['pulse', 'shimmer', 'wave'] as const, 'pulse'),
+  /** False hands over to the default slot, which arrives in place of the shape. */
+  loading: { type: Boolean, default: true },
+  /** Order in a staged hand-over: each step arrives a beat after the previous one. */
+  index: { type: Number, default: 0 },
 }
 export const rowProps = vueProps(rowContract)
 export const columnProps = vueProps(columnContract)
@@ -214,6 +233,12 @@ export const sliderProps = {
   step: { type: Number, default: 1 },
   disabled: Boolean,
   label: { type: String, required: true as const },
+  /** Web: a bubble above the thumb while the value is being changed. */
+  showValue: { type: Boolean, default: true },
+  /** Words for the current value: the bubble on Web and the accessible value text everywhere. */
+  formatValue: { type: Function as PropType<(value: number) => string>, default: undefined },
+  /** Web: marks each step along the track when there are at most twenty. */
+  ticks: Boolean,
 }
 const booleanControlProps = {
   id: viewProps.id,
@@ -311,6 +336,10 @@ export const dialogEmits = {
 export const toastProps = {
   controller: { type: Object as PropType<ToastController>, required: true as const },
   closeLabel: { type: String, default: 'Dismiss notification' },
+  /** A line that drains with the real remaining time and holds while it is paused. */
+  countdown: { type: Boolean, default: undefined },
+  /** Drag the notification away along its edge. */
+  swipeable: { type: Boolean, default: true },
 }
 
 export const selectProps = {

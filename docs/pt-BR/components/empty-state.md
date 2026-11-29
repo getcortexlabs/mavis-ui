@@ -34,6 +34,7 @@ Disponível na `0.1.0-alpha.4`.
 | `tone` | primary / accent | primary | Paleta da ilustração. |
 | `compact` | boolean | false | Ilustração, título e espaçamentos menores. |
 | `titleAs` | h1 / h2 / h3 / h4 / h5 / h6 | h2 | Nível na Web; no nativo continua cabeçalho. |
+| `animated` | boolean | true | Flutuação lenta da arte e, na Web com ponteiro, sua profundidade. |
 | `width / grow / shrink` | dimensão / number / number | auto / 0 / contexto | Participação no layout. |
 | `id / accessibilityHidden` | string / boolean | — / false | Identificador e exclusão de acessibilidade. |
 
@@ -46,6 +47,10 @@ Disponível na `0.1.0-alpha.4`.
 Texto e layout crescem naturalmente, inclusive com traduções longas e texto maior do sistema no nativo. Use compact em seções menores. O componente não busca dados, deduz estados de loading/erro, anuncia atualizações, move foco ou inicia movimento automaticamente. Use Skeleton no carregamento, Alert para mensagens e foco ou anúncios definidos pelo app quando uma mudança de resultado precisar deles.
 
 A [Biblioteca](../showcase/library) combina chips de assuntos, busca e leituras salvas vazias com ações de recuperação.
+
+## Movimento
+
+O estado vazio chega em etapas: a arte dá um pop, depois título, descrição e ações sobem em ordem. A arte flutua devagar só enquanto está na tela, em primeiro plano e sem movimento reduzido. Na Web, um ponteiro sobre ele dá um pouco de profundidade ao ícone e ao ponto de destaque. Conteúdo renderizado no servidor não é repetido na hidratação.
 
 ## Exemplo completo
 

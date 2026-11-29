@@ -7,13 +7,17 @@ import { renderToString } from '@vue/server-renderer'
 import {
   createFileSelection,
   acceptsFile,
+  fileKind,
+  fileKindIcons,
+  fileSizeText,
   type FileHandle,
   type FilePickerAdapter,
   type FileSelectionController,
   type FileUploadContext,
   type SelectedFile,
 } from '../packages/core/src/files.js'
-import { useFileSelection } from '../packages/core/src/vue/files.js'
+import { fileStatusMoment, fileSummary, useFileSelection } from '../packages/core/src/vue/files.js'
+import { icons } from '../packages/core/src/icons.js'
 import { MFilePicker } from '../packages/web/src/components/MFilePicker.js'
 import { node, renderer } from './renderer.js'
 
@@ -319,5 +323,46 @@ describe('bounded host upload actions', () => {
     const choose = picker(file())
     await selection.select(choose)
     expect(choose.pick).not.toHaveBeenCalled()
+  })
+})
+
+describe('file presentation helpers', () => {
+  it('writes sizes in binary units with at most one decimal and the given separator', () => {
+    expect(fileSizeText(0)).toBe('0 B')
+    expect(fileSizeText(1023)).toBe('1023 B')
+    expect(fileSizeText(1024)).toBe('1 KB')
+    expect(fileSizeText(1536)).toBe('1.5 KB')
+    expect(fileSizeText(1536, ',')).toBe('1,5 KB')
+    expect(fileSizeText(10 * 1024 * 1024 - 1)).toBe('10 MB')
+    expect(fileSizeText(1024 * 1024 - 1)).toBe('1 MB')
+    expect(fileSizeText(5 * 1024 ** 3)).toBe('5 GB')
+    expect(fileSizeText(3 * 1024 ** 5)).toBe('3072 TB')
+    expect(() => fileSizeText(-1)).toThrow(RangeError)
+    expect(() => fileSizeText(Number.NaN)).toThrow(RangeError)
+  })
+
+  it('chooses artwork from the MIME family first, then the extension', () => {
+    expect(fileKind({ name: 'photo', type: 'image/heic' })).toBe('image')
+    expect(fileKind({ name: 'clip.bin', type: 'video/mp4' })).toBe('video')
+    expect(fileKind({ name: 'Report.PDF' })).toBe('document')
+    expect(fileKind({ name: 'budget.xlsx' })).toBe('sheet')
+    expect(fileKind({ name: 'backup.tar.gz' })).toBe('archive')
+    expect(fileKind({ name: 'app.ts' })).toBe('code')
+    expect(fileKind({ name: 'notes', type: 'text/plain' })).toBe('document')
+    expect(fileKind({ name: 'unknown.xyz' })).toBe('file')
+    for (const name of Object.values(fileKindIcons)) expect(icons).toHaveProperty(name)
+  })
+
+  it('summarizes a row and stays silent for changes that are not an outcome', () => {
+    const item = { id: 'a', name: 'a.pdf', size: 2048, status: 'selected' as const }
+    expect(fileSummary(item, {}, undefined)).toBe('Ready · 2 KB')
+    expect(fileSummary(item, { selected: 'Pronto' }, (bytes) => `${bytes} bytes`)).toBe(
+      'Pronto · 2048 bytes',
+    )
+    expect(fileSummary({ ...item, size: undefined }, {}, undefined)).toBe('Ready')
+    expect(fileStatusMoment('uploaded', 'uploading')).toBe('pop')
+    expect(fileStatusMoment('failed', 'uploading')).toBe('shake')
+    expect(fileStatusMoment('uploading', 'selected')).toBeUndefined()
+    expect(fileStatusMoment('uploaded', 'uploaded')).toBeUndefined()
   })
 })

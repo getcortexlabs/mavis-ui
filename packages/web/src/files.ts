@@ -33,6 +33,14 @@ function resource(file: File): SelectedFile {
   }
 }
 
+/** Files that already arrived by drop or paste. The selection validates and owns them. */
+export function createWebFileSource(files: readonly File[]): FilePickerAdapter {
+  return {
+    pick: (_request, cancellation) =>
+      Promise.resolve(cancellation.cancelled ? null : files.map(resource)),
+  }
+}
+
 /** Creating the adapter is SSR-safe. The input exists only during user-triggered selection. */
 export function createWebFilePicker(): FilePickerAdapter {
   return {

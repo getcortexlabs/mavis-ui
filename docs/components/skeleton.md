@@ -43,6 +43,9 @@ Available in `0.1.0-alpha.4`.
 | `height` | `number \| % \| auto` | `16` | Block height. |
 | `radius` | radius token or number | `sm` | Corner radius; `full` with equal dimensions produces a circle. |
 | `animated` | `boolean` | `true` | Enables the pulse when system motion preferences allow it. |
+| `effect` | `pulse \| shimmer \| wave` | `pulse` | `wave` times each pulse by its position on screen, so neighbouring blocks read as one sweep. |
+| `loading` | `boolean` | `true` | `false` replaces the block with its default slot, which arrives in place. |
+| `index` | `number` | `0` | Arrival order when several blocks hand over together. |
 | `grow / shrink` | `number` | `0 / context` | Layout participation, as in Box. |
 | `id` | `string` | — | Optional identifier. |
 
@@ -61,6 +64,16 @@ The color uses `theme.colors.border` in Mavis and Midnight. Choose dimensions cl
 The pulse changes only opacity over a 1.6-second cycle: Jolt on NativeScript and CSS on Web. `animated=false` or reduced motion keeps opacity at 1 with no loop. NativeScript stops motion in the background and releases animations and listeners on unload/unmount; retained pages can restart when loaded again. Web pauses in a hidden tab and removes its listener on unmount.
 
 Use a limited number of placeholders; scrolling out of the viewport does not unmount the component or stop its animation. Large lists need the app's virtualization strategy. There is no shimmer, moving gradient or global scheduler.
+
+## Hand-over
+
+Wrap the real content in the skeleton and switch `loading` when it is ready. The content takes the block's place with a short rise, staggered by `index`. Content present on mount, including server-rendered content, appears without animation.
+
+```vue
+<m-skeleton :loading="loading" width="70%" effect="wave" :index="1">
+  <m-text variant="heading">{{ title }}</m-text>
+</m-skeleton>
+```
 
 ## Full example
 

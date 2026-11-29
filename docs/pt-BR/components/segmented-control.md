@@ -42,7 +42,7 @@ Declare `period` como `ref<ChoiceValue | null>('week')` no componente. Importe o
 
 Prefira duas a quatro opções com rótulos curtos. Os segmentos dividem a largura igualmente e o texto quebra sem altura fixa. Listas extensas combinam com [Select](./select) ou [Radio](./radio). O controle não possui painéis, rolagem, opções apenas com ícones, seleção múltipla ou integração com rotas. Use [Tabs](./tabs) para painéis locais.
 
-O marcador acompanha a seleção com Jolt no nativo e CSS na Web. Mudanças de medição nativa reposicionam o marcador diretamente; a animação pendente para ao ir ao fundo ou descarregar a página. Ambos respeitam movimento reduzido. Somente o marcador privado é animado, preservando transformações do app no controle.
+O marcador se estica até o segmento escolhido e assenta com o bounce do tema, com Jolt nos dois renderizadores e um háptico leve no nativo. Na Web o marcador se achata levemente ao pressionar, e arrastar sobre o controle o leva entre os segmentos: soltar pede o segmento sob o ponteiro, e se o app recusar o marcador volta ao valor atual. Um arraste menor que seis pixels continua sendo um clique. Mudanças de medição nativa reposicionam o marcador diretamente; a animação pendente para ao ir ao fundo ou descarregar a página. Ambos respeitam movimento reduzido. Somente o marcador privado é animado, preservando transformações do app no controle.
 
 ## Interação
 

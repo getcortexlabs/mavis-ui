@@ -1,7 +1,19 @@
-import { useComponentSelection, useComponentLayout } from './component-motion.js'
-import { defineComponent, h, inject, mergeProps, type Component } from '@vue/runtime-core'
+import {
+  useComponentSelection,
+  useComponentLayout,
+  useComponentMoment,
+} from './component-motion.js'
+import {
+  defineComponent,
+  h,
+  inject,
+  mergeProps,
+  type Component,
+  type PropType,
+} from '@vue/runtime-core'
 import { choiceKey } from '../choice.js'
-import { validateNavigation } from '../collections.js'
+import { validateNavigation, type NavigationItem } from '../collections.js'
+import type { MotionSurface } from '../experimental.js'
 import { appBarProps, tabBarProps } from './navigation-props.js'
 import { navigationKey } from './navigation.js'
 import { useMavisTheme } from './theme.js'
@@ -14,6 +26,7 @@ export function createNavigationControls(
     Text: Component
     Button: Component
     Badge: Component
+    Icon: Component
   },
   platform: 'web' | 'native',
 ) {
@@ -74,6 +87,94 @@ export function createNavigationControls(
       }
     },
   })
+  const pill = { width: 64, height: 32 }
+  const Destination = defineComponent({
+    name: 'MTabBarDestination',
+    inheritAttrs: false,
+    props: {
+      item: { type: Object as PropType<NavigationItem>, required: true as const },
+      current: Boolean,
+      disabled: Boolean,
+      currentLabel: { type: String, required: true as const },
+      marker: { type: Object as PropType<MotionSurface>, required: true as const },
+    },
+    emits: { error: (_error: unknown) => true },
+    setup(props, { emit }) {
+      const { theme } = useMavisTheme()
+      const arrival = useComponentMoment(
+        () => props.current,
+        (current) => (current ? 'bump' : false),
+      )
+      return () => {
+        const { item, current } = props
+        const tone = current ? 'primary' : 'muted'
+        return h(
+          ui.Button,
+          {
+            grow: 1,
+            shrink: 1,
+            href: item.href,
+            navigate: item.navigate,
+            disabled: props.disabled || item.disabled,
+            variant: 'ghost',
+            accessibilityLabel: `${item.label}${item.badge !== undefined ? ` ${item.badge}` : ''}${current && platform === 'native' ? `. ${props.currentLabel}` : ''}`,
+            ...(platform === 'web'
+              ? { 'aria-current': current ? 'page' : undefined, class: 'm-tab-bar-item' }
+              : {}),
+            onError: (error: unknown) => emit('error', error),
+          },
+          {
+            leading: () => {
+              const mark = h(ui.Box, pill, () => [
+                current
+                  ? h(ui.Box, {
+                      ...pill,
+                      radius: 'full',
+                      backgroundColor: theme.value.colors.primarySoft,
+                      motionSurface: props.marker,
+                      accessibilityHidden: true,
+                      ...(platform === 'web' ? { class: 'm-tab-bar-marker' } : {}),
+                    })
+                  : null,
+                h(ui.Row, { ...pill, align: 'center', justify: 'center' }, () =>
+                  h(ui.Icon, {
+                    name: item.icon ?? 'circle',
+                    tone,
+                    motionSurface: arrival.surface,
+                  }),
+                ),
+                item.badge !== undefined
+                  ? h(ui.Row, { ...pill, align: 'start', justify: 'end' }, () =>
+                      h(ui.Badge, {
+                        text: String(item.badge),
+                        size: 'sm',
+                        tone: 'primary',
+                        accessibilityHidden: true,
+                      }),
+                    )
+                  : null,
+              ])
+              const label = h(ui.Text, {
+                text: item.label,
+                variant: 'caption',
+                weight: '600',
+                align: 'center',
+                tone,
+              })
+              // Web keeps the visible text in the order of the accessible name: label, then count.
+              return platform === 'web'
+                ? h(
+                    ui.Column,
+                    { gap: 'xs', align: 'center', style: { flexDirection: 'column-reverse' } },
+                    () => [label, ' ', mark],
+                  )
+                : h(ui.Column, { gap: 'xs', align: 'center' }, () => [mark, label])
+            },
+          },
+        )
+      }
+    },
+  })
   const MTabBar = defineComponent({
     name: 'MTabBar',
     inheritAttrs: false,
@@ -112,45 +213,17 @@ export function createNavigationControls(
               : { accessibilityLabel: props.label },
           ),
           () =>
-            props.items.map((item) => {
-              const current = item.value === props.modelValue
-              return h(
-                ui.Button,
-                {
-                  key: choiceKey(item.value),
-                  grow: 1,
-                  shrink: 1,
-                  text: item.label,
-                  icon: item.icon,
-                  href: item.href,
-                  navigate: item.navigate,
-                  disabled: props.disabled || item.disabled,
-                  variant: current ? 'primary' : 'ghost',
-                  accessibilityLabel: `${item.label}${item.badge !== undefined ? ` ${item.badge}` : ''}${current && platform === 'native' ? `. ${props.currentLabel}` : ''}`,
-                  ...(platform === 'web' ? { 'aria-current': current ? 'page' : undefined } : {}),
-                  onError: (error: unknown) => emit('error', error),
-                },
-                {
-                  trailing: () =>
-                    h(ui.Row, { gap: 'xs' }, () => [
-                      platform === 'web' && item.badge !== undefined ? ' ' : null,
-                      current
-                        ? h(ui.Box, {
-                            width: 5,
-                            height: 5,
-                            radius: 'full',
-                            backgroundColor: theme.value.colors.onPrimary,
-                            motionSurface: selection.marker,
-                            accessibilityHidden: true,
-                          })
-                        : null,
-                      item.badge !== undefined
-                        ? h(ui.Badge, { text: String(item.badge), accessibilityHidden: true })
-                        : null,
-                    ]),
-                },
-              )
-            }),
+            props.items.map((item) =>
+              h(Destination, {
+                key: choiceKey(item.value),
+                item,
+                current: item.value === props.modelValue,
+                disabled: props.disabled,
+                currentLabel: props.currentLabel,
+                marker: selection.marker,
+                onError: (error: unknown) => emit('error', error),
+              }),
+            ),
         )
       }
     },
