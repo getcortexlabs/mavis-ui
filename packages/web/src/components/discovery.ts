@@ -16,6 +16,7 @@ import { MCheckbox } from './MCheckbox.js'
 import { MProgress } from './MProgress.js'
 import { MReveal } from './MReveal.js'
 import { DateCalendar } from './DateCalendar.js'
+import { prefersReducedMotion } from '../reduced-reading.js'
 
 const ui = {
   Row: MRow,
@@ -34,6 +35,7 @@ export const { MCalendar, MRating } = createDiscoveryControls(ui, 'web')
 export const MTreeView = createTreeView(
   {
     ...ui,
+    reduced: prefersReducedMotion,
     focus: (id) => document.getElementById(id)?.focus(),
     containsFocus: (id) => !!document.getElementById(id)?.contains(document.activeElement),
   },
@@ -44,6 +46,10 @@ export const MCarousel = createCarousel(
     ...ui,
     gestures: (move, direction) => ({
       tabindex: 0,
+      onVnodeMounted: (node: { el: unknown }) => {
+        if (node.el instanceof HTMLElement)
+          direction.value = getComputedStyle(node.el).direction === 'rtl' ? -1 : 1
+      },
       onPointerdownCapture: (event: PointerEvent) => {
         const host = event.currentTarget as HTMLElement
         direction.value = getComputedStyle(host).direction === 'rtl' ? -1 : 1

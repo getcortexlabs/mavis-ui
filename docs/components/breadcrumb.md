@@ -14,14 +14,18 @@ Included in Mavis 0.1.0-alpha.11 for Vue + Vite, Nuxt and NativeScript iOS/Andro
 <MBreadcrumb :items="path" :maxItems="3" label="Breadcrumb" />
 ```
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `items` | `readonly BreadcrumbItem[]` | required | Unique key, label and ancestor href; navigate is optional. Last entry is the current page. |
-| `maxItems` | `number` | 4 | At least two. Extra middle ancestors remain reachable through the expansion button. |
-| `label / expandLabel` | `string` | Breadcrumb / Show full path | Localizable navigation and expansion labels. |
+| Prop                  | Type                        | Default                     | Description                                                                                |
+| --------------------- | --------------------------- | --------------------------- | ------------------------------------------------------------------------------------------ |
+| `items`               | `readonly BreadcrumbItem[]` | required                    | Unique key, label and ancestor href; navigate is optional. Last entry is the current page. |
+| `maxItems`            | `number`                    | 4                           | At least two. Extra middle ancestors remain reachable through the expansion button.        |
+| `label / expandLabel` | `string`                    | Breadcrumb / Show full path | Localizable navigation and expansion labels.                                               |
 
 The last entry is text with current-page semantics. Ancestors are real MLink destinations. Expansion shows the entire path without a second navigation model, and resets when path identities change. Long paths wrap on narrow screens. Separators are decorative.
 
 Events: `error(unknown)`.
+
+## Motion
+
+When the path changes, the crumbs that join it arrive one after another from where the trail ends, the ones that leave shrink away and the rest close in around them. Expanding the collapsed middle brings the hidden ancestors in the same way; the one that receives focus settles immediately, so the focus ring never travels. A thin accent grows under the current page each time it changes. Links, `aria-current` and the accessible path update at once. Reduced motion skips the arrivals and the accent growth. The accent uses the system highlight in forced colors.
 
 <<< @/../examples/catalog/shared/demos/BreadcrumbDemo.vue

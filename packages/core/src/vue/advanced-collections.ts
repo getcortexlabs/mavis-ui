@@ -22,8 +22,10 @@ import {
   uniqueAdvanced,
   type MavisNotification,
 } from '../advanced-collections.js'
-import { createMotionSurface, type MotionGradient } from '../experimental.js'
-import { componentMotion } from '../motion.js'
+import { createMotionSurface, type MotionGradient, type MotionPlayback } from '../experimental.js'
+import { componentMotion, momentMotion } from '../motion.js'
+import { emphasisMotion, heatmapWave } from '../chart-motion.js'
+import { useChartEntrance } from './chart-motion.js'
 import { resolveSpace } from '../theme/resolve.js'
 import { dateLocales, type CivilDate } from '../date.js'
 import { parseColor, colorHex } from '../creative-controls.js'
@@ -33,8 +35,10 @@ import {
   heatmapProps,
   notificationCenterProps,
 } from './advanced-props.js'
-import { useComponentLayout } from './component-motion.js'
+import { useComponentLayout, useComponentState } from './component-motion.js'
 import { useMavisTheme } from './theme.js'
+import { createSelectionMark } from './collection-motion.js'
+import { momentStagger } from '../motion.js'
 export interface AdvancedUI {
   Box: Component
   Column: Component
@@ -55,6 +59,7 @@ export interface AdvancedUI {
   Cell: Component
   Scroll: Component
   Gesture: Component
+  Sight: Component
 }
 export interface AdvancedFocus {
   focus(id?: string): void
@@ -62,13 +67,24 @@ export interface AdvancedFocus {
 const web = (platform: string, attrs: Record<string, unknown>) => (platform === 'web' ? attrs : {})
 export function createAdvancedPaint(ui: AdvancedUI) {
   return defineComponent({
-    props: { color: { type: String, required: true }, animated: Boolean },
+    props: {
+      color: { type: String, required: true },
+      animated: Boolean,
+      revealed: { type: Boolean, default: true },
+      play: Boolean,
+      delay: { type: Number, default: 0 },
+      raised: Boolean,
+      selected: Boolean,
+    },
     setup(props, { slots }) {
       const surface = markRaw(createMotionSurface()),
         { theme } = useMavisTheme()
+      let playback: MotionPlayback | undefined
+      const rest = () => (props.raised ? 1.12 : 1)
       onScopeDispose(
         surface.use((owner) => {
           let paint: MotionGradient | undefined
+          owner.set({ opacity: props.revealed ? 1 : 0, scale: props.revealed ? rest() : 0.55 })
           const stop = watch(
             () => [props.color, props.animated],
             () => {
@@ -91,9 +107,46 @@ export function createAdvancedPaint(ui: AdvancedUI) {
           )
           return () => {
             stop()
+            playback?.stop()
             paint?.dispose()
           }
         }),
+      )
+      // The entrance wave and the pointer lift are decoration; the cell's control never moves.
+      watch(
+        () => props.revealed,
+        (revealed) => {
+          if (!surface.available) return
+          playback?.stop()
+          if (revealed && props.play && props.animated) {
+            const { transition } = momentMotion(theme.value, 'arrive')
+            surface.set({ opacity: 0, scale: 0.55 })
+            playback = surface.animate(
+              { opacity: [0, 1], scale: [0.55, rest()] },
+              { ...transition, delay: props.delay },
+            )
+          } else surface.set({ opacity: revealed ? 1 : 0, scale: revealed ? rest() : 0.55 })
+        },
+      )
+      watch(
+        () => props.raised,
+        () => {
+          if (!surface.available || !props.revealed) return
+          if (props.animated)
+            playback = surface.animate({ scale: rest() }, emphasisMotion(theme.value))
+          else surface.set({ scale: rest() })
+        },
+      )
+      watch(
+        () => props.selected,
+        (selected) => {
+          if (!selected || !surface.available || !props.revealed || !props.animated) return
+          const lift = (1 - theme.value.motion.pressScale) * 5
+          playback = surface.animate(
+            { scale: [rest(), rest() * (1 + lift * 2), rest()] },
+            momentMotion(theme.value, 'bump').transition,
+          )
+        },
       )
       return () =>
         h(
@@ -110,32 +163,71 @@ export function createAdvancedPaint(ui: AdvancedUI) {
     },
   })
 }
-export function createTreeSelect(ui: AdvancedUI, platform: 'web' | 'native') {
+export function createTreeSelect(
+  ui: AdvancedUI & {
+    Icon: Component
+    /** The renderer's reduced-motion reading; arriving rows are skipped under it. */
+    reduced?: () => boolean
+  },
+  platform: 'web' | 'native',
+) {
+  const Mark = createSelectionMark(ui)
+  const Chevron = defineComponent({
+    props: { expanded: Boolean },
+    setup(props, { attrs }) {
+      const surface = useComponentState(() => ({ rotate: props.expanded ? 90 : 0 }), 'feedback')
+      return () =>
+        h(
+          ui.Button,
+          { ...attrs, variant: 'ghost', size: 'sm' },
+          {
+            leading: () =>
+              h(ui.Icon, {
+                name: 'chevron-right',
+                size: 16,
+                motionSurface: surface,
+                accessibilityHidden: true,
+              }),
+          },
+        )
+    },
+  })
   const Row = defineComponent({
     name: 'MTreeSelectRow',
-    props: { animated: Boolean },
+    props: { animated: Boolean, order: { type: Number, default: 0 } },
     setup(props, { slots }) {
       const { theme } = useMavisTheme()
       const surface = markRaw(createMotionSurface())
       onScopeDispose(
         surface.use((owner) => {
           // Moving existing options across newly inserted ones lets a different control
-          // intercept a click mid-expansion. Fade new rows in their final layout boxes.
-          const entry = props.animated
-            ? owner.animate({ opacity: [0, 1] }, componentMotion(theme.value, 'overlay'))
-            : undefined
+          // intercept a click mid-expansion. New rows settle into their final boxes, one after
+          // another, from just under the parent that revealed them.
+          const entry =
+            props.animated && !ui.reduced?.()
+              ? owner.animate(
+                  { opacity: [0, 1], y: [-6, 0] },
+                  {
+                    ...componentMotion(theme.value, 'overlay'),
+                    delay: momentStagger(theme.value, props.order, 5),
+                  },
+                )
+              : undefined
           return watch(
             () => props.animated,
             (animated) => {
               if (!animated) {
                 entry?.stop()
-                owner.set({ opacity: 1 })
+                owner.set({ opacity: 1, y: 0 })
               }
             },
           )
         }),
       )
-      return () => h(ui.Row, { gap: 'xs', align: 'center', motionSurface: surface }, slots)
+      return () =>
+        h(ui.Box, { motionSurface: surface }, () =>
+          h(ui.Row, { gap: 'xs', align: 'center' }, slots),
+        )
     },
   })
   return defineComponent({
@@ -167,9 +259,17 @@ export function createTreeSelect(ui: AdvancedUI, platform: 'web' | 'native') {
           if (v) open.value = false
         },
       )
+      let shown = new Set<string>()
       return () => {
         if (!props.multiple && props.modelValue.length > 1)
           throw new RangeError('Single TreeSelect accepts at most one selected ID.')
+        // Rows that appear in this render arrive in order; rows that stayed keep their place.
+        const previous = open.value ? shown : new Set<string>()
+        let arriving = 0
+        const order = new Map<string, number>()
+        for (const row of visible.value)
+          if (!previous.has(row.node.id)) order.set(row.node.id, arriving++)
+        shown = open.value ? new Set(visible.value.map((row) => row.node.id)) : new Set()
         const selected = props.modelValue.map(
           (id) => rows.value.find((r) => r.node.id === id)?.node.label ?? id,
         )
@@ -201,58 +301,69 @@ export function createTreeSelect(ui: AdvancedUI, platform: 'web' | 'native') {
                     disabled: props.disabled,
                   }),
                   ...visible.value.map((row) =>
-                    h(Row, { key: row.node.id, animated: props.animated }, () => [
-                      row.depth
-                        ? h(ui.Box, { width: row.depth * 16, accessibilityHidden: true })
-                        : null,
-                      row.node.children?.length
-                        ? h(ui.Button, {
-                            text: query.value || props.expanded.includes(row.node.id) ? '−' : '+',
-                            variant: 'ghost',
-                            size: 'sm',
-                            accessibilityLabel: `${query.value || props.expanded.includes(row.node.id) ? props.collapseLabel : props.expandLabel}: ${row.node.label}`,
-                            disabled: props.disabled || !!query.value,
-                            ...web(platform, {
-                              'aria-expanded':
-                                !!query.value || props.expanded.includes(row.node.id),
+                    h(
+                      Row,
+                      {
+                        key: row.node.id,
+                        animated: props.animated,
+                        order: order.get(row.node.id) ?? 0,
+                      },
+                      () => [
+                        row.depth
+                          ? h(ui.Box, { width: row.depth * 16, accessibilityHidden: true })
+                          : null,
+                        row.node.children?.length
+                          ? h(Chevron, {
+                              expanded: !!query.value || props.expanded.includes(row.node.id),
+                              accessibilityLabel: `${query.value || props.expanded.includes(row.node.id) ? props.collapseLabel : props.expandLabel}: ${row.node.label}`,
+                              disabled: props.disabled || !!query.value,
+                              ...web(platform, {
+                                'aria-expanded':
+                                  !!query.value || props.expanded.includes(row.node.id),
+                              }),
+                              onClick: () => {
+                                if (props.disabled) return
+                                emit(
+                                  'update:expanded',
+                                  props.expanded.includes(row.node.id)
+                                    ? props.expanded.filter((id) => id !== row.node.id)
+                                    : [...props.expanded, row.node.id],
+                                )
+                              },
+                            })
+                          : h(ui.Box, { width: 24 }),
+                        props.multiple
+                          ? h(ui.Checkbox, {
+                              label: row.node.label,
+                              modelValue: props.modelValue.includes(row.node.id),
+                              disabled:
+                                props.disabled || row.disabled || row.node.selectable === false,
+                              'onUpdate:modelValue': () => choose(row.node.id),
+                            })
+                          : h(ui.Button, {
+                              text: row.node.label,
+                              variant: props.modelValue.includes(row.node.id)
+                                ? 'secondary'
+                                : 'ghost',
+                              disabled:
+                                props.disabled || row.disabled || row.node.selectable === false,
+                              ...(platform === 'native'
+                                ? {
+                                    accessibilityState: props.modelValue.includes(row.node.id)
+                                      ? 'selected'
+                                      : '',
+                                  }
+                                : {}),
+                              ...web(platform, {
+                                'aria-pressed': props.modelValue.includes(row.node.id),
+                              }),
+                              onClick: () => choose(row.node.id),
                             }),
-                            onClick: () => {
-                              if (props.disabled) return
-                              emit(
-                                'update:expanded',
-                                props.expanded.includes(row.node.id)
-                                  ? props.expanded.filter((id) => id !== row.node.id)
-                                  : [...props.expanded, row.node.id],
-                              )
-                            },
-                          })
-                        : h(ui.Box, { width: 24 }),
-                      props.multiple
-                        ? h(ui.Checkbox, {
-                            label: row.node.label,
-                            modelValue: props.modelValue.includes(row.node.id),
-                            disabled:
-                              props.disabled || row.disabled || row.node.selectable === false,
-                            'onUpdate:modelValue': () => choose(row.node.id),
-                          })
-                        : h(ui.Button, {
-                            text: row.node.label,
-                            variant: props.modelValue.includes(row.node.id) ? 'secondary' : 'ghost',
-                            disabled:
-                              props.disabled || row.disabled || row.node.selectable === false,
-                            ...(platform === 'native'
-                              ? {
-                                  accessibilityState: props.modelValue.includes(row.node.id)
-                                    ? 'selected'
-                                    : '',
-                                }
-                              : {}),
-                            ...web(platform, {
-                              'aria-pressed': props.modelValue.includes(row.node.id),
-                            }),
-                            onClick: () => choose(row.node.id),
-                          }),
-                    ]),
+                        !props.multiple
+                          ? h(Mark, { selected: props.modelValue.includes(row.node.id) })
+                          : null,
+                      ],
+                    ),
                   ),
                   !visible.value.length
                     ? h(ui.Text, { text: props.emptyLabel, tone: 'muted' })
@@ -382,8 +493,16 @@ export function createHeatmap(ui: AdvancedUI, platform: 'web' | 'native') {
     setup(props, { attrs, emit }) {
       const uid = useId(),
         host = ref<AdvancedFocus>(),
-        showData = ref(false)
+        showData = ref(false),
+        hovered = ref<CivilDate | null>(null)
       const { theme } = useMavisTheme()
+      const entrance = useChartEntrance(() => props.animated)
+      watch(
+        () => props.disabled,
+        () => {
+          hovered.value = null
+        },
+      )
       const palette = computed(() => {
         if (props.colors) return props.colors
         const low = parseColor(theme.value.colors.elevated) ?? parseColor('#F0EBF3')!
@@ -453,129 +572,149 @@ export function createHeatmap(ui: AdvancedUI, platform: 'web' | 'native') {
           () =>
             h(ui.Column, { gap: 'md' }, () => [
               h(ui.Text, { text: props.label, variant: 'heading' }),
-              h(ui.Scroll, {}, () =>
-                h(
-                  ui.Canvas,
-                  {
-                    width: axisWidth + g.columns * step + inset * 2,
-                    height: axisHeight + 7 * step + inset * 2,
-                  },
-                  () => [
-                    ...months.map((cell) =>
-                      h(
-                        ui.Cell,
-                        {
-                          key: `month-${cell.date}`,
-                          x: axisWidth + cell.column * step + inset,
-                          y: 0,
-                          width: Math.max(step, Math.min(3, g.columns - cell.column) * step),
-                          height: axisHeight,
-                        },
-                        () =>
-                          h(ui.Text, {
-                            text: words.months[Number(cell.date.slice(5, 7)) - 1]!.slice(0, 3),
-                            variant: 'caption',
-                            tone: 'muted',
-                          }),
-                      ),
-                    ),
-                    ...Array.from({ length: 7 }, (_, row) =>
-                      h(
-                        ui.Cell,
-                        {
-                          key: `weekday-${row}`,
-                          x: 0,
-                          y: axisHeight + row * step + inset,
-                          width: axisWidth - 6,
-                          height: props.cellSize,
-                        },
-                        () =>
-                          h(ui.Column, { height: '100%', justify: 'center' }, () =>
+              h(ui.Sight, { onSight: entrance.sight }, () =>
+                h(ui.Scroll, {}, () =>
+                  h(
+                    ui.Canvas,
+                    {
+                      width: axisWidth + g.columns * step + inset * 2,
+                      height: axisHeight + 7 * step + inset * 2,
+                    },
+                    () => [
+                      ...months.map((cell) =>
+                        h(
+                          ui.Cell,
+                          {
+                            key: `month-${cell.date}`,
+                            x: axisWidth + cell.column * step + inset,
+                            y: 0,
+                            width: Math.max(step, Math.min(3, g.columns - cell.column) * step),
+                            height: axisHeight,
+                          },
+                          () =>
                             h(ui.Text, {
-                              text: words.weekdays[(props.weekStartsOn + row) % 7]!.slice(0, 3),
+                              text: words.months[Number(cell.date.slice(5, 7)) - 1]!.slice(0, 3),
                               variant: 'caption',
                               tone: 'muted',
                             }),
-                          ),
+                        ),
                       ),
-                    ),
-                    ...g.cells.map((cell, index) => {
-                      const selected = props.modelValue === cell.date,
-                        color = heatmapColor(cell.value, g.max, colors),
-                        rgb = parseColor(color),
-                        channels = rgb
-                          ? [rgb.r, rgb.g, rgb.b].map((v) => {
-                              const c = v / 255
-                              return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-                            })
-                          : null,
-                        ink = channels
-                          ? 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]! >
-                            0.179
-                            ? '#000000'
-                            : '#FFFFFF'
-                          : theme.value.colors.text
-                      return h(
-                        ui.Cell,
-                        {
-                          key: cell.date,
-                          x: axisWidth + cell.column * step + inset,
-                          y: axisHeight + cell.row * step + inset,
-                          width: props.cellSize,
-                          height: props.cellSize,
-                        },
-                        () =>
-                          h(
-                            Paint,
-                            {
-                              color,
-                              radius,
-                              animated: props.animated,
-                            },
-                            () =>
-                              h(ui.Button, {
-                                id: `${uid}-${cell.date}`,
-                                text: selected ? '✓' : cell.missing ? '·' : ' ',
-                                accessibilityLabel: title(cell),
-                                variant: 'ghost',
-                                size: 'sm',
-                                height: props.cellSize,
-                                width: props.cellSize,
-                                disabled: props.disabled || cell.disabled,
-                                style: {
-                                  minWidth: 0,
-                                  minHeight: 0,
-                                  padding: 0,
-                                  borderRadius: radius,
-                                  borderWidth: selected ? 2 : cell.missing ? 1 : 0,
-                                  borderColor: selected ? ink : theme.value.colors.border,
-                                  color: ink,
-                                  ...web(platform, {
-                                    borderRadius: `${radius}px`,
-                                    border: selected
-                                      ? `2px solid ${ink}`
-                                      : cell.missing
-                                        ? `1px dashed ${theme.value.colors.border}`
-                                        : '0',
-                                  }),
-                                },
-                                ...(platform === 'native'
-                                  ? {
-                                      accessibilityState: selected ? 'selected' : '',
-                                    }
-                                  : {}),
-                                ...web(platform, {
-                                  'aria-pressed': selected,
-                                  title: title(cell),
-                                  onKeydown: (e: { key: string; preventDefault(): void }) =>
-                                    key(e, index),
-                                }),
-                                onClick: () => choose(cell.date),
+                      ...Array.from({ length: 7 }, (_, row) =>
+                        h(
+                          ui.Cell,
+                          {
+                            key: `weekday-${row}`,
+                            x: 0,
+                            y: axisHeight + row * step + inset,
+                            width: axisWidth - 6,
+                            height: props.cellSize,
+                          },
+                          () =>
+                            h(ui.Column, { height: '100%', justify: 'center' }, () =>
+                              h(ui.Text, {
+                                text: words.weekdays[(props.weekStartsOn + row) % 7]!.slice(0, 3),
+                                variant: 'caption',
+                                tone: 'muted',
                               }),
-                          ),
-                      )
-                    }),
-                  ],
+                            ),
+                        ),
+                      ),
+                      ...g.cells.map((cell, index) => {
+                        const selected = props.modelValue === cell.date,
+                          color = heatmapColor(cell.value, g.max, colors),
+                          rgb = parseColor(color),
+                          channels = rgb
+                            ? [rgb.r, rgb.g, rgb.b].map((v) => {
+                                const c = v / 255
+                                return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+                              })
+                            : null,
+                          ink = channels
+                            ? 0.2126 * channels[0]! +
+                                0.7152 * channels[1]! +
+                                0.0722 * channels[2]! >
+                              0.179
+                              ? '#000000'
+                              : '#FFFFFF'
+                            : theme.value.colors.text
+                        return h(
+                          ui.Cell,
+                          {
+                            key: cell.date,
+                            x: axisWidth + cell.column * step + inset,
+                            y: axisHeight + cell.row * step + inset,
+                            width: props.cellSize,
+                            height: props.cellSize,
+                          },
+                          () =>
+                            h(
+                              Paint,
+                              {
+                                color,
+                                radius,
+                                animated: props.animated,
+                                revealed: entrance.revealed.value,
+                                play: entrance.play,
+                                delay: heatmapWave(cell.column, cell.row, g.columns, theme.value),
+                                raised: hovered.value === cell.date,
+                                selected,
+                              },
+                              () =>
+                                h(ui.Button, {
+                                  id: `${uid}-${cell.date}`,
+                                  text: selected ? '✓' : cell.missing ? '·' : ' ',
+                                  accessibilityLabel: title(cell),
+                                  variant: 'ghost',
+                                  size: 'sm',
+                                  height: props.cellSize,
+                                  width: props.cellSize,
+                                  disabled: props.disabled || cell.disabled,
+                                  style: {
+                                    minWidth: 0,
+                                    minHeight: 0,
+                                    padding: 0,
+                                    borderRadius: radius,
+                                    borderWidth: selected ? 2 : cell.missing ? 1 : 0,
+                                    borderColor: selected ? ink : theme.value.colors.border,
+                                    color: ink,
+                                    ...web(platform, {
+                                      borderRadius: `${radius}px`,
+                                      border: selected
+                                        ? `2px solid ${ink}`
+                                        : cell.missing
+                                          ? `1px dashed ${theme.value.colors.border}`
+                                          : '0',
+                                    }),
+                                  },
+                                  ...(platform === 'native'
+                                    ? {
+                                        accessibilityState: selected ? 'selected' : '',
+                                      }
+                                    : {}),
+                                  ...web(platform, {
+                                    'aria-pressed': selected,
+                                    title: title(cell),
+                                    onKeydown: (e: { key: string; preventDefault(): void }) =>
+                                      key(e, index),
+                                    onPointerenter: (e: { pointerType: string }) => {
+                                      if (
+                                        e.pointerType !== 'touch' &&
+                                        !props.disabled &&
+                                        !cell.disabled
+                                      )
+                                        hovered.value = cell.date
+                                    },
+                                    onPointerleave: () => {
+                                      if (hovered.value === cell.date) hovered.value = null
+                                    },
+                                  }),
+                                  onClick: () => choose(cell.date),
+                                }),
+                            ),
+                        )
+                      }),
+                    ],
+                  ),
                 ),
               ),
               h(ui.Row, { gap: 'sm', align: 'center', justify: 'between', wrap: true }, () => [

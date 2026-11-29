@@ -45,6 +45,21 @@ const items = computed<TimelineItem[]>(() => [
     status: delivered.value ? 'current' : 'upcoming',
     icon: 'rocket',
   },
+  ...(delivered.value
+    ? [
+        {
+          key: 'share',
+          title: t('Notes for next time', 'Notas para a próxima vez'),
+          description: t(
+            'What worked, kept while it is fresh.',
+            'O que funcionou, guardado enquanto está fresco.',
+          ),
+          time: '17:00',
+          status: 'upcoming' as const,
+          icon: 'notebook-pen' as const,
+        },
+      ]
+    : []),
 ])
 </script>
 

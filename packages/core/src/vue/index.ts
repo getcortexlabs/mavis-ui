@@ -82,6 +82,18 @@ export {
   useEmptyStateMotion,
 } from './feedback-motion.js'
 export { useItemState, useChipMark, useAvatarPhoto } from './item-motion.js'
+export { inputDecorationKey, type InputDecoration } from './input-decoration.js'
+export { appBarCondensePose } from './wayfinding-motion.js'
+export {
+  useImageReveal,
+  useCompareHandle,
+  useCropGrid,
+  imageRevealMotion,
+  imageReveals,
+  compareHintFrames,
+  slideEntrance,
+  type ImageReveal,
+} from './media-motion.js'
 
 export { useDialogState } from './dialog.js'
 export { dialogProps, dialogEmits } from './props.js'
@@ -143,6 +155,7 @@ export * from './wayfinding-props.js'
 export * from './wayfinding-controls.js'
 export * from './command-palette.js'
 export * from './chart.js'
+export * from './chart-motion.js'
 
 export * from './interactive-props.js'
 export * from './number-flow.js'

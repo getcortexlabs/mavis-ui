@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '../reduced-reading.js'
 import { defineComponent, h, mergeProps, ref } from 'vue'
 import {
   createAnimatedText,
@@ -83,7 +84,7 @@ const ui = {
 }
 export const MAnimatedText = createAnimatedText(MText)
 export const { MTagInput, MAvatarGroup, MSearchBar } = createEditorControls(
-  { ...ui, Avatar: MAvatar },
+  { ...ui, Avatar: MAvatar, reduced: prefersReducedMotion },
   'web',
 )
 export const MComposer = createComposer(ui, 'web')

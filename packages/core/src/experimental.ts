@@ -200,6 +200,8 @@ export interface MotionDragOptions {
   axis: 'x' | 'y'
   bounds?: { left?: number; right?: number; top?: number; bottom?: number }
   snap?: { x?: readonly number[]; y?: readonly number[] }
+  /** Resist beyond `bounds` and spring back instead of stopping hard. */
+  rubberband?: boolean
   friction?: number
   onRelease?: (event: { x: number; y: number; velocityX: number; velocityY: number }) => void
 }

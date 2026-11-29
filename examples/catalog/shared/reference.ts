@@ -106,7 +106,7 @@ export const references: Record<string, ComponentReference> = {
       prop('maxTags', 'number', '—', 'Limite opcional de tags.'),
     ],
     behavior:
-      'Digite ou cole tags separadas por vírgula. Enter confirma o texto. Uma tag repetida não é adicionada.',
+      'Digite ou cole tags separadas por vírgula. Enter confirma o texto. Uma tag repetida não é adicionada. Tags novas surgem com um salto e tags removidas encolhem. Digitar uma tag repetida faz a tag existente tremer; no limite, todas tremem. O editor nunca se move.',
   },
   'avatar-group': {
     usage: '<MAvatarGroup :members="contributors" :maxVisible="3" size="lg" />',
@@ -122,9 +122,10 @@ export const references: Record<string, ComponentReference> = {
     properties: [
       prop('modelValue', 'string', "''", 'Consulta controlada.'),
       prop('showCancel', 'boolean', 'false', 'Mostra a ação de cancelar.'),
+      prop('searching', 'boolean', 'false', 'Busca em andamento informada pelo app.'),
     ],
     behavior:
-      'A tecla de busca envia a consulta. Limpar apaga o campo e devolve o foco. Cancelar sai do campo e entrega a decisão à aplicação.',
+      'A tecla de busca envia a consulta. Limpar apaga o campo e devolve o foco. Cancelar sai do campo e entrega a decisão à aplicação. O ícone de busca reage à digitação e pulsa enquanto searching está ligado; Limpar e Cancelar entram e saem com movimento, sem nunca mover o campo.',
   },
   'command-palette': {
     usage:
@@ -181,7 +182,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'A busca ignora acentos e combina todos os termos com rótulos, descrições, grupos e palavras-chave. Setas percorrem ações disponíveis; Home/End funcionam nos resultados, Enter seleciona e Escape fecha. O atalho Web é opcional, ignora editores, composição e outros diálogos, e é removido ao desmontar. No nativo, uma Sheet apresenta busca e ações explícitas. O aplicativo executa comandos e controla requisições; selecionar fecha a paleta. Atalhos dos itens são dicas visuais.',
+      'A busca ignora acentos e combina todos os termos com rótulos, descrições, grupos e palavras-chave. Setas percorrem ações disponíveis; Home/End funcionam nos resultados, Enter seleciona e Escape fecha. O atalho Web é opcional, ignora editores, composição e outros diálogos, e é removido ao desmontar. No nativo, uma Sheet apresenta busca e ações explícitas. O aplicativo executa comandos e controla requisições; selecionar fecha a paleta. Atalhos dos itens são dicas visuais. Os resultados chegam em cascata, um destaque desliza até a próxima ação e a busca sem resultado responde com um ícone que sacode.',
   },
   'navigation-rail': {
     usage:
@@ -227,7 +228,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Links usam o adaptador de navegação Mavis ou navigate do item. A Web preserva href e comportamento de links. O estado atual pertence ao aplicativo e não muda antecipadamente ao clique. Botões compactos mantêm nomes acessíveis e contexto dos badges. Jolt anima indicadores e feedback; o aplicativo escolhe quando recolher conforme seu layout.',
+      'Links usam o adaptador de navegação Mavis ou navigate do item. A Web preserva href e comportamento de links. O estado atual pertence ao aplicativo e não muda antecipadamente ao clique. Botões compactos mantêm nomes acessíveis e contexto dos badges. Um destaque desliza até o destino atual e o ícone dele dá um salto; ao expandir, os títulos dos grupos entram em sequência. O aplicativo escolhe quando recolher conforme seu layout.',
   },
   breadcrumb: {
     usage: '<MBreadcrumb :items="path" :maxItems="3" label="Breadcrumb" />',
@@ -261,7 +262,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'O último item é texto com semântica de página atual. Ancestrais usam destinos reais MLink. Expandir mostra o caminho inteiro, sem outro modelo de navegação, e é reiniciado quando as identidades mudam. Caminhos longos quebram linha em telas estreitas. Separadores são decorativos.',
+      'O último item é texto com semântica de página atual. Ancestrais usam destinos reais MLink. Expandir mostra o caminho inteiro, sem outro modelo de navegação, e é reiniciado quando as identidades mudam. Caminhos longos quebram linha em telas estreitas. Separadores são decorativos. Itens novos entram em sequência a partir do fim, os que saem encolhem e uma linha cresce sob a página atual.',
   },
   tooltip: {
     usage:
@@ -329,7 +330,7 @@ export const references: Record<string, ComponentReference> = {
     ],
     events: [],
     behavior:
-      'Lista cronológica na ordem do aplicativo, com conectores, ícones de estado e entrada/indicadores Jolt. Não infere progresso nem temporizadores. Horários chegam formatados pelo app; use formatDateTime para locale e fuso. Mantenha chaves estáveis ao substituir ou reordenar dados. Movimento reduzido segue o contexto Mavis.',
+      'Lista cronológica na ordem do aplicativo, com conectores, ícones de estado e entrada/indicadores Jolt. Não infere progresso nem temporizadores. Horários chegam formatados pelo app; use formatDateTime para locale e fuso. Mantenha chaves estáveis ao substituir ou reordenar dados. Movimento reduzido segue o contexto Mavis. Cada item chega uma vez ao entrar na tela; o conector se desenha até uma etapa nova e um anel se espalha do ícone quando uma etapa passa a ser a atual. Com movimento reduzido, tudo aparece na hora.',
   },
   chart: {
     usage:
@@ -369,6 +370,12 @@ export const references: Record<string, ComponentReference> = {
         description: 'Formatação e expansão inicial dos dados textuais.',
       },
       {
+        name: 'animated',
+        type: 'boolean',
+        defaultValue: 'true',
+        description: 'Entrada, troca de dados e destaque com Jolt; false desenha o gráfico pronto.',
+      },
+      {
         name: 'label / description / categoryLabel / seriesLabel',
         type: 'string',
         defaultValue: 'see source',
@@ -394,7 +401,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Gráficos categóricos de linhas e barras agrupadas compartilham geometria normalizada. Null cria uma lacuna, nunca zero inventado. Valores negativos usam uma linha de zero comum; ocultar séries preserva o domínio. Web usa SVG; nativo usa formas nativas limitadas, sem WebView. Toque/clique escolhe a série próxima, e seletores rotulados oferecem alternativa em todas as plataformas. Mostrar dados expõe todos os valores, inclusive séries ocultas. Jolt anima entrada/substituição do gráfico; não promete interpolação de valores/eixos. Cores são hex de seis dígitos ou do tema; rótulos e valores complementam a cor. Esta versão não inclui eixos temporais, zoom, empilhamento, gráficos financeiros ou telemetria ilimitada.',
+      'Gráficos categóricos de linhas e barras agrupadas compartilham geometria normalizada. Null cria uma lacuna, nunca zero inventado. Valores negativos usam uma linha de zero comum; ocultar séries preserva o domínio. Web usa SVG; nativo usa formas nativas limitadas, sem WebView. Toque/clique escolhe a série próxima, e seletores rotulados oferecem alternativa em todas as plataformas. Mostrar dados expõe todos os valores, inclusive séries ocultas. Na primeira vez que aparece na tela, a linha se desenha da esquerda para a direita e as barras crescem da base em sequência; isso acontece uma vez só. Novos dados interpolam por identidade, e apontar ou tocar um ponto destaca a série e atenua as outras, enquanto o resumo rola na direção do novo valor. Texto, resumo e dados mudam na hora; eixos não interpolam. Cores são hex de seis dígitos ou do tema; rótulos e valores complementam a cor. Esta versão não inclui eixos temporais, zoom, empilhamento, gráficos financeiros ou telemetria ilimitada.',
   },
 
   'data-table': {
@@ -437,9 +444,15 @@ export const references: Record<string, ComponentReference> = {
         defaultValue: 'false',
         description: 'Bloqueiam edição; loading apresenta indicador.',
       },
+      {
+        name: 'selectionLabel',
+        type: '(count) => string',
+        defaultValue: '—',
+        description: 'Texto com a quantidade de linhas selecionadas, ao lado do título.',
+      },
     ],
     behavior:
-      'A tabela recebe os dados da página atual. Ordenação, filtros, requisições e paginação pertencem ao app; use MPagination no slot footer. Os slots cell e cell:chave recebem item, itemKey, column, value e index; actions e empty também estão disponíveis. Web usa tabela HTML com cabeçalhos e aria-sort; no nativo, as colunas têm rolagem horizontal e cada célula mantém o título da coluna. Chaves numéricas e strings são distintas. Não é uma grade editável nem uma lista virtualizada: pagine conjuntos grandes.',
+      'A tabela recebe os dados da página atual. Ordenação, filtros, requisições e paginação pertencem ao app; use MPagination no slot footer. Os slots cell e cell:chave recebem item, itemKey, column, value e index; actions e empty também estão disponíveis. Web usa tabela HTML com cabeçalhos e aria-sort; no nativo, as colunas têm rolagem horizontal e cada célula mantém o título da coluna. Chaves numéricas e strings são distintas. Não é uma grade editável nem uma lista virtualizada: pagine conjuntos grandes. Uma nova ordenação leva cada linha ao seu lugar; a seta gira com uma mola e surge com um salto na coluna que virou a chave. Na Web, o fundo da linha selecionada aparece aos poucos, e a contagem de selectionLabel dá um leve pulo a cada mudança.',
   },
   carousel: {
     usage:
@@ -471,7 +484,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Botões, indicadores, setas do teclado Web e swipe horizontal mudam o slide. Jolt anima a entrada e respeita movimento reduzido. Não há autoplay. Somente o slide ativo é montado; mantenha drafts no app por chave. O slot recebe item, index e itemKey. Interações Web em controles dentro do slide não iniciam swipe; a rolagem vertical continua disponível. Uma largura e conteúdo com altura estável evitam saltos. Os indicadores são destinados a coleções pequenas, como onboarding e destaques.',
+      'Botões, indicadores, setas do teclado Web e swipe horizontal mudam o slide. Jolt anima a entrada e respeita movimento reduzido. Não há autoplay. Somente o slide ativo é montado; mantenha drafts no app por chave. O slot recebe item, index e itemKey. Interações Web em controles dentro do slide não iniciam swipe; a rolagem vertical continua disponível. Uma largura e conteúdo com altura estável evitam saltos. Os indicadores são destinados a coleções pequenas, como onboarding e destaques. O próximo slide entra com profundidade e vem de mais longe após um gesto rápido; sem `loop`, as pontas resistem e voltam com uma mola, e o contador rola no sentido do movimento.',
   },
   'range-slider': {
     usage: '<MRangeSlider v-model="budget" :min="0" :max="1000" :step="25" label="Budget" />',
@@ -506,9 +519,15 @@ export const references: Record<string, ComponentReference> = {
         defaultValue: 'false',
         description: 'Impede alterações.',
       },
+      {
+        name: 'showValue / ticks',
+        type: 'boolean',
+        defaultValue: 'true / false',
+        description: 'Web: balão acima do marcador em uso e marcas de passo.',
+      },
     ],
     behavior:
-      'Na Web, dois inputs range compartilham a faixa e mantêm foco e identidade independentes, inclusive quando coincidem. No nativo, marcadores de 48 DIP respondem a pan; campos MNumberInput rotulados oferecem ajuste preciso, teclado e leitor de tela. Jolt anima o feedback dos marcadores nativos. A orientação numérica da faixa é esquerda para direita. Os valores são arredondados ao passo e limitados; entradas não finitas, limites inválidos e pares invertidos são rejeitados.',
+      'Na Web, dois inputs range compartilham a faixa e mantêm foco e identidade independentes, inclusive quando coincidem. No nativo, marcadores de 48 DIP respondem a pan; campos MNumberInput rotulados oferecem ajuste preciso, teclado e leitor de tela. Jolt anima o feedback dos marcadores nativos. A orientação numérica da faixa é esquerda para direita. Os valores são arredondados ao passo e limitados; entradas não finitas, limites inválidos e pares invertidos são rejeitados. Na Web, o marcador em uso cresce e um balão mostra o valor por formatValue; a faixa escolhida engrossa enquanto um marcador está seguro. ticks marca cada passo quando há no máximo vinte.',
   },
   calendar: {
     usage:
@@ -628,7 +647,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Cada nó tem uma chave única em toda a árvore; ciclos e profundidade acima de 100 níveis são rejeitados. hasChildren com children ausente emite load ao expandir. O app busca os filhos, atualiza nodes e controla loadingKeys; forneça [] para um resultado vazio. Requisições, erros e cancelamento pertencem ao app. Web oferece roving tabindex, setas, Home/End, busca por inicial e Enter/Space; setas de expansão seguem o padrão de árvore esquerda/direita. Nativo mantém ações explícitas para expandir e selecionar. MReveal/Jolt anima a expansão com movimento reduzido. Não há seleção em cascata nem virtualização nesta versão.',
+      'Cada nó tem uma chave única em toda a árvore; ciclos e profundidade acima de 100 níveis são rejeitados. hasChildren com children ausente emite load ao expandir. O app busca os filhos, atualiza nodes e controla loadingKeys; forneça [] para um resultado vazio. Requisições, erros e cancelamento pertencem ao app. Web oferece roving tabindex, setas, Home/End, busca por inicial e Enter/Space; setas de expansão seguem o padrão de árvore esquerda/direita. Nativo mantém ações explícitas para expandir e selecionar. MReveal/Jolt anima a expansão com movimento reduzido. Não há seleção em cascata nem virtualização nesta versão. Filhos que aparecem ao abrir ou carregar um ramo chegam um após o outro; a seta gira com uma mola e o nó selecionado mostra um check que surge com um salto. Um filho focado pelo teclado se acomoda na hora.',
   },
   popover: {
     usage: '<MPopover v-model:open="open" label="Filters" triggerLabel="Filters">…</MPopover>',
@@ -729,9 +748,21 @@ export const references: Record<string, ComponentReference> = {
         defaultValue: '—',
         description: 'Substitui o voltar do adaptador instalado.',
       },
+      {
+        name: 'condensed / motionScroll',
+        type: 'boolean / MotionScrollSource',
+        defaultValue: '—',
+        description: 'Compacta a barra pelo estado do app ou pela rolagem de uma Screen.',
+      },
+      {
+        name: 'condenseDistance',
+        type: 'number',
+        defaultValue: '64',
+        description: 'Distância de rolagem até compactar.',
+      },
     ],
     behavior:
-      'Cabeçalho com slots leading e actions. A ação de voltar aguarda a navegação do app e emite back ao concluir ou error se falhar. Configure createRouterNavigation uma vez para Vue Router, Nuxt ou vue-router-ns, ou passe navigateBack. O componente não cria Page, roteador, posição fixa nem duplica a área segura; no nativo ela pertence ao MScreen. Posicione o cabeçalho fora da área de rolagem, ou use a receita existente de cabeçalho retido, quando precisar mantê-lo visível. O título quebra linha para acomodar texto ampliado.',
+      'Cabeçalho com slots leading e actions. A ação de voltar aguarda a navegação do app e emite back ao concluir ou error se falhar. Configure createRouterNavigation uma vez para Vue Router, Nuxt ou vue-router-ns, ou passe navigateBack. O componente não cria Page, roteador, posição fixa nem duplica a área segura; no nativo ela pertence ao MScreen. Posicione o cabeçalho fora da área de rolagem, ou use a receita existente de cabeçalho retido, quando precisar mantê-lo visível. O título quebra linha para acomodar texto ampliado. Compactada, a barra mantém a altura: o título encolhe em direção ao início, o subtítulo some e uma sombra suave aparece.',
   },
   'tab-bar': {
     usage: '<MTabBar :modelValue="currentRoute" :items="destinations" label="Main navigation" />',
@@ -986,7 +1017,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Busca local em uma Sheet nos dois renderizadores. Cada seleção deve existir em options; filtro não apaga seleções. Não inclui paginação remota ou virtualização. O app atualiza opções e seleção de forma consistente.',
+      'Busca local em uma Sheet nos dois renderizadores. Cada seleção deve existir em options; filtro não apaga seleções. Não inclui paginação remota ou virtualização. O app atualiza opções e seleção de forma consistente. Um valor escolhido surge como chip com um salto; ao remover, o chip sai na hora e uma cópia encolhe enquanto os vizinhos fecham o espaço.',
     events: [
       {
         name: 'update:modelValue',
@@ -1033,6 +1064,13 @@ export const references: Record<string, ComponentReference> = {
         type: 'string',
         defaultValue: '—',
         description: 'Textos de carregamento e falha.',
+      },
+      {
+        name: 'reveal',
+        type: 'fade | settle | none',
+        defaultValue: 'fade',
+        description:
+          'Como a foto decodificada aparece. settle entra a partir de um leve zoom, ganha nitidez na Web, brilha enquanto carrega e traz a mensagem de falha com suavidade.',
       },
     ],
     behavior:

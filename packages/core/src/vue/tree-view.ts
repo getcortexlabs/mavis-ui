@@ -15,6 +15,8 @@ import { choiceKey, type ChoiceValue } from '../choice.js'
 import { treeBranch, treeEntries, type TreeNode } from '../discovery.js'
 import { treeViewProps } from './discovery-props.js'
 import { useMavisTheme } from './theme.js'
+import { createSelectionMark, useCellMoment, useSettled } from './collection-motion.js'
+import type { MomentMotion } from '../motion.js'
 
 export function createTreeView(
   ui: {
@@ -24,27 +26,59 @@ export function createTreeView(
     Button: Component
     Reveal: Component
     Icon: Component
+    Box: Component
+    /** The renderer's reduced-motion reading; arriving children are skipped under it. */
+    reduced?: () => boolean
     focus?: (id: string) => void
     containsFocus?: (id: string) => boolean
   },
   platform: 'web' | 'native',
 ) {
+  const Arrival = defineComponent({
+    props: { appear: { type: [String, Boolean] as PropType<MomentMotion | false> }, index: Number },
+    setup(props, { slots, expose }) {
+      const moment = useCellMoment(
+        () => props.appear ?? false,
+        () => props.index ?? 0,
+        () => 0,
+        () => 'arrive',
+      )
+      expose({ settle: moment.settle })
+      return () => h(ui.Box, { motionSurface: moment.surface }, slots)
+    },
+  })
+  const Mark = createSelectionMark(ui)
   const BranchChildren = defineComponent({
-    props: { nodes: { type: Array as PropType<readonly TreeNode[]>, required: true } },
+    props: {
+      nodes: { type: Array as PropType<readonly TreeNode[]>, required: true },
+      ready: Boolean,
+    },
     setup(props, { slots }) {
       const region = useComponentLayout(() => props.nodes.map((node) => node.key))
+      // Children that arrive after the tree first painted, by opening a branch or loading it.
+      const seen = new Map<string, number | false>()
+      let batch = 0
+      function arrival(key: ChoiceValue) {
+        const id = choiceKey(key)
+        if (!seen.has(id)) {
+          const arrives = props.ready && !ui.reduced?.()
+          seen.set(id, arrives ? batch++ : false)
+          if (arrives) void nextTick(() => (batch = 0))
+        }
+        return seen.get(id)!
+      }
       return () =>
         h(
           ui.Column,
           { gap: 'xs', motionRegion: region, ...(platform === 'web' ? { role: 'group' } : {}) },
-          slots,
+          () => slots.default?.({ arrival }),
         )
     },
   })
   const BranchToggle = defineComponent({
     props: { expanded: Boolean },
     setup(props, { attrs }) {
-      const surface = useComponentState(() => ({ rotate: props.expanded ? 90 : 0 }))
+      const surface = useComponentState(() => ({ rotate: props.expanded ? 90 : 0 }), 'feedback')
       return () =>
         h(
           ui.Button,
@@ -74,6 +108,8 @@ export function createTreeView(
       const { theme } = useMavisTheme()
       const layout = useComponentLayout(() => props.nodes.map((node) => node.key))
       const treeId = `m-tree-${useId()}`
+      const settled = useSettled()
+      const arrivals = new Map<string, { settle(): void }>()
       const entries = computed(() => treeEntries(props.nodes, props.expanded))
       const focused = ref<ChoiceValue | null>(props.modelValue)
       const idFor = (key: ChoiceValue) => `${treeId}-${encodeURIComponent(choiceKey(key))}`
@@ -144,71 +180,96 @@ export function createTreeView(
         event.preventDefault()
         if (next !== undefined) focus(next)
       }
-      function render(nodes: readonly TreeNode[], level = 1): ReturnType<typeof h>[] {
+      function render(
+        nodes: readonly TreeNode[],
+        level = 1,
+        arrival?: (key: ChoiceValue) => number | false,
+      ): ReturnType<typeof h>[] {
         return nodes.map((node, index) => {
+          const order = arrival?.(node.key) ?? false
           const branch = treeBranch(node),
             open = isOpen(node.key),
             selected = props.modelValue === node.key
           const busy = props.loadingKeys.includes(node.key)
           const unavailable = props.disabled || node.disabled
-          return h(ui.Column, { key: choiceKey(node.key), gap: 'none' }, () => [
+          const id = choiceKey(node.key)
+          return h(ui.Column, { key: id, gap: 'none' }, () => [
             h(
-              ui.Row,
+              Arrival,
               {
-                id: idFor(node.key),
-                gap: 'xs',
-                padding: 'xs',
-                radius: 'md',
-                backgroundColor: selected ? theme.value.colors.primarySoft : 'transparent',
-                ...(platform === 'web'
-                  ? {
-                      role: 'treeitem',
-                      tabindex: !unavailable && focused.value === node.key ? 0 : -1,
-                      'aria-level': level,
-                      'aria-posinset': index + 1,
-                      'aria-setsize': nodes.length,
-                      'aria-selected': selected,
-                      'aria-expanded': branch ? open : undefined,
-                      'aria-disabled': unavailable || undefined,
-                      'aria-busy': busy || undefined,
-                      'aria-label': node.label,
-                      onFocus: () => {
-                        focused.value = node.key
-                      },
-                      onKeydown: (event: KeyboardEvent) => keydown(event, node),
-                    }
-                  : {}),
+                appear: order === false ? false : 'arrive',
+                index: order === false ? 0 : order,
+                ref: (instance: unknown) => {
+                  if (instance) arrivals.set(id, instance as { settle(): void })
+                  else arrivals.delete(id)
+                },
               },
-              () => [
-                branch
-                  ? h(BranchToggle, {
-                      expanded: open,
+              () =>
+                h(
+                  ui.Row,
+                  {
+                    id: idFor(node.key),
+                    gap: 'xs',
+                    padding: 'xs',
+                    radius: 'md',
+                    backgroundColor: selected ? theme.value.colors.primarySoft : 'transparent',
+                    ...(platform === 'web'
+                      ? {
+                          role: 'treeitem',
+                          tabindex: !unavailable && focused.value === node.key ? 0 : -1,
+                          'aria-level': level,
+                          'aria-posinset': index + 1,
+                          'aria-setsize': nodes.length,
+                          'aria-selected': selected,
+                          'aria-expanded': branch ? open : undefined,
+                          'aria-disabled': unavailable || undefined,
+                          'aria-busy': busy || undefined,
+                          'aria-label': node.label,
+                          onFocus: () => {
+                            focused.value = node.key
+                            arrivals.get(id)?.settle()
+                          },
+                          onKeydown: (event: KeyboardEvent) => keydown(event, node),
+                        }
+                      : {}),
+                  },
+                  () => [
+                    branch
+                      ? h(BranchToggle, {
+                          expanded: open,
+                          variant: 'ghost',
+                          accessibilityLabel: `${node.label}: ${open ? props.expandedLabel : props.collapsedLabel}`,
+                          disabled: unavailable || busy,
+                          ...(platform === 'web' ? { tabindex: -1 } : {}),
+                          onClick: () => toggle(node),
+                        })
+                      : h(ui.Icon, {
+                          name: 'file',
+                          tone: 'muted',
+                          size: 18,
+                          style: { margin: 12 },
+                        }),
+                    h(ui.Button, {
+                      text: node.label,
+                      style:
+                        platform === 'web'
+                          ? { justifyContent: 'flex-start', textAlign: 'start' }
+                          : { textAlignment: 'left' },
                       variant: 'ghost',
-                      accessibilityLabel: `${node.label}: ${open ? props.expandedLabel : props.collapsedLabel}`,
-                      disabled: unavailable || busy,
-                      ...(platform === 'web' ? { tabindex: -1 } : {}),
-                      onClick: () => toggle(node),
-                    })
-                  : h(ui.Icon, { name: 'file', tone: 'muted', size: 18, style: { margin: 12 } }),
-                h(ui.Button, {
-                  text: node.label,
-                  style:
-                    platform === 'web'
-                      ? { justifyContent: 'flex-start', textAlign: 'start' }
-                      : { textAlignment: 'left' },
-                  variant: 'ghost',
-                  grow: platform === 'web' ? 1 : 0,
-                  shrink: 1,
-                  disabled: unavailable,
-                  ...(platform === 'web'
-                    ? { tabindex: -1 }
-                    : { accessibilityValue: selected ? 'Selected' : '' }),
-                  onClick: () => select(node),
-                }),
-                busy
-                  ? h(ui.Text, { text: props.loadingLabel, variant: 'caption', tone: 'muted' })
-                  : null,
-              ],
+                      grow: platform === 'web' ? 1 : 0,
+                      shrink: 1,
+                      disabled: unavailable,
+                      ...(platform === 'web'
+                        ? { tabindex: -1 }
+                        : { accessibilityValue: selected ? 'Selected' : '' }),
+                      onClick: () => select(node),
+                    }),
+                    busy
+                      ? h(ui.Text, { text: props.loadingLabel, variant: 'caption', tone: 'muted' })
+                      : null,
+                    h(Mark, { selected }),
+                  ],
+                ),
             ),
             branch
               ? h(
@@ -221,8 +282,13 @@ export function createTreeView(
                         : { paddingLeft: theme.value.space.lg },
                   },
                   () =>
-                    h(BranchChildren, { nodes: node.children ?? [] }, () =>
-                      render(node.children ?? [], level + 1),
+                    h(
+                      BranchChildren,
+                      { nodes: node.children ?? [], ready: settled.value },
+                      {
+                        default: ({ arrival }: { arrival: (key: ChoiceValue) => number | false }) =>
+                          render(node.children ?? [], level + 1, arrival),
+                      },
                     ),
                 )
               : null,

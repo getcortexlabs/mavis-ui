@@ -1,3 +1,4 @@
+import { reducedMotion } from '@rafaelaugusto/jolt'
 import { defineComponent, h, mergeProps, registerElement } from 'nativescript-vue'
 import { isIOS, type EventData, type View } from '@nativescript/core'
 import { ScrollHeaderSurface } from '@rafaelaugusto/jolt'
@@ -72,7 +73,7 @@ const ui = {
 }
 export const MAnimatedText = createAnimatedText(MText)
 export const { MTagInput, MAvatarGroup, MSearchBar } = createEditorControls(
-  { ...ui, Avatar: MAvatar },
+  { ...ui, Avatar: MAvatar, reduced: () => reducedMotion() },
   'native',
 )
 export const MComposer = createComposer(ui, 'native')

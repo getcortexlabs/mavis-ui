@@ -2,9 +2,7 @@ import {
   computed,
   defineComponent,
   h,
-  markRaw,
   mergeProps,
-  onScopeDispose,
   ref,
   watch,
   type Component,
@@ -12,9 +10,10 @@ import {
 } from '@vue/runtime-core'
 import { chartGeometry, type ChartGeometry, type ChartSelection } from '../chart.js'
 import { choiceKey, type ChoiceValue } from '../choice.js'
-import { createMotionSurface } from '../experimental.js'
 import { chartProps } from './wayfinding-props.js'
 import { useMavisTheme } from './theme.js'
+import { useChartEntrance } from './chart-motion.js'
+import { useRollingMotion } from './date-calendar.js'
 
 export const chartPlotProps = {
   geometry: { type: Object as PropType<ChartGeometry>, required: true as const },
@@ -26,6 +25,9 @@ export const chartPlotProps = {
     default: null,
   },
   disabled: Boolean,
+  animated: { type: Boolean, default: true },
+  /** False while the chart waits to be seen: marks stay undrawn until the entrance. */
+  revealed: { type: Boolean, default: true },
 }
 export function createChart(
   ui: {
@@ -37,6 +39,7 @@ export function createChart(
     Reveal: Component
     Select: Component
     Plot: Component
+    Sight: Component
   },
   platform: 'web' | 'native',
 ) {
@@ -131,15 +134,24 @@ export function createChart(
           series: visible.value[series]!.key,
         })
       }
-      const surface = markRaw(createMotionSurface())
-      function animate() {
-        if (surface.available)
-          surface.animate(
-            { opacity: [0.35, 1], y: [6, 0] },
-            { duration: theme.value.motion.enterDuration, ease: 'easeOut' },
-          )
-      }
-      onScopeDispose(surface.use(animate))
+      const entrance = useChartEntrance(() => props.animated)
+      // The readout rolls up toward a larger value and down toward a smaller one.
+      const reading = computed(() => {
+        const point = presented.value
+        return point ? (visible.value[point.series]?.values[point.category] ?? null) : null
+      })
+      let rising = true
+      watch(
+        reading,
+        (next, previous) => {
+          rising = next === null || previous === null || next >= previous
+        },
+        { flush: 'sync' },
+      )
+      const readout = useRollingMotion(
+        () => (props.animated ? summary.value : ''),
+        () => rising,
+      )
       return () => {
         if (!props.label.trim()) throw new TypeError('Chart requires a label.')
         if (!Number.isFinite(props.height) || props.height < 120 || props.height > 800)
@@ -220,10 +232,8 @@ export function createChart(
                       }),
                     ),
                 ),
-                h(
-                  ui.Box,
-                  { col: 1, grow: 1, shrink: 1, height: props.height, motionSurface: surface },
-                  () =>
+                h(ui.Sight, { onSight: entrance.sight }, () =>
+                  h(ui.Box, { col: 1, grow: 1, shrink: 1, height: props.height }, () =>
                     hasData
                       ? h(ui.Plot, {
                           id: props.id ? `${props.id}-plot` : undefined,
@@ -232,6 +242,8 @@ export function createChart(
                           type: props.type,
                           height: props.height,
                           selected: presented.value,
+                          animated: props.animated,
+                          revealed: entrance.revealed.value,
                           ...(web ? { onPreview: preview } : {}),
                           disabled: props.disabled,
                           onSelect: choose,
@@ -241,6 +253,7 @@ export function createChart(
                           { height: props.height, justify: 'center', align: 'center' },
                           () => h(ui.Text, { text: props.emptyLabel, tone: 'muted' }),
                         ),
+                  ),
                 ),
               ],
             ),
@@ -261,13 +274,15 @@ export function createChart(
                     : null,
                 ])
               : null,
-            h(ui.Text, {
-              text: summary.value,
-              weight: '600',
-              ...(web
-                ? { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }
-                : { accessibilityLiveRegion: 'polite' }),
-            }),
+            h(ui.Box, { motionSurface: readout }, () =>
+              h(ui.Text, {
+                text: summary.value,
+                weight: '600',
+                ...(web
+                  ? { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }
+                  : { accessibilityLiveRegion: 'polite' }),
+              }),
+            ),
             props.categories.length && visible.value.length
               ? h(ui.Row, { gap: 'sm', wrap: true }, () => [
                   h(ui.Select, {

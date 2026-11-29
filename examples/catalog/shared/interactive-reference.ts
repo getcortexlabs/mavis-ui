@@ -32,7 +32,7 @@ export const interactiveReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Abra uma miniatura para acompanhá-la até a galeria. O shared layout do Jolt conecta as duas apresentações; o controlador de zoom cuida de pinça, arraste, toque duplo e fechamento vertical. Botões oferecem zoom, restauração e navegação sem exigir gestos. Ao fechar com zoom, a imagem retorna primeiro à escala de repouso.\n\nNa Web, o dialog modal contém o foco, fecha com Escape e devolve o foco ao acionador. Na escala inicial, setas na imagem trocam fotos. Com zoom, as setas movem a imagem e Escape primeiro restaura o zoom; outro Escape fecha. +/− ajustam o zoom e 0 restaura. No nativo, use dentro de `MScreen`: sua camada controla a apresentação e o botão Voltar do Android. A transição conectada exige imagens na mesma página/janela e tem fallback quando a origem está indisponível, recortada ou não pode ser capturada. Não é uma transição entre rotas ou células recicladas.\n\nOs eventos `update:modelValue`, `update:open`, `close` e `error` preservam o estado na aplicação. Zoom não modifica o arquivo da imagem.',
+      'Abra uma miniatura para acompanhá-la até a galeria. O shared layout do Jolt conecta as duas apresentações; o controlador de zoom cuida de pinça, arraste, toque duplo e fechamento vertical. Botões oferecem zoom, restauração e navegação sem exigir gestos. Ao fechar com zoom, a imagem retorna primeiro à escala de repouso.\n\nNa Web, o dialog modal contém o foco, fecha com Escape e devolve o foco ao acionador. Na escala inicial, setas na imagem trocam fotos. Com zoom, as setas movem a imagem e Escape primeiro restaura o zoom; outro Escape fecha. +/− ajustam o zoom e 0 restaura. No nativo, use dentro de `MScreen`: sua camada controla a apresentação e o botão Voltar do Android. A transição conectada exige imagens na mesma página/janela e tem fallback quando a origem está indisponível, recortada ou não pode ser capturada. Não é uma transição entre rotas ou células recicladas.\n\nOs eventos `update:modelValue`, `update:open`, `close` e `error` preservam o estado na aplicação. Zoom não modifica o arquivo da imagem.\n\nAo arrastar para fechar, o fundo e a barra superior somem junto com o dedo (na Web, os controles de baixo também). Trocar de foto desliza a próxima a partir do lado pedido.',
   },
   'sortable-list': {
     usage:
@@ -203,9 +203,15 @@ export const interactiveReferences: Record<string, ComponentReference> = {
         defaultValue: '1.5 / horizontal / false',
         description: '1.5 / horizontal / false.',
       },
+      {
+        name: 'hint',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: 'Balança o divisor uma vez depois que as duas imagens carregam.',
+      },
     ],
     behavior:
-      'As imagens mantêm sua geometria completa: o divisor revela um recorte, sem espremer a imagem. Arrastar acompanha o gesto; botões ou mudanças externas do modelo animam a revelação por um valor numérico Jolt. Na Web, o slider aceita setas, Shift+setas, Home/End e PageUp/PageDown. No nativo, um slider acessível complementa o controle sobre a imagem. Cancelar restaura o valor inicial. Para antes/depois, use imagens com a mesma composição; imagens diferentes também permitem comparar alternativas. MImage fornece os estados de carregamento e erro.',
+      'As imagens mantêm sua geometria completa: o divisor revela um recorte, sem espremer a imagem. Arrastar acompanha o gesto; botões ou mudanças externas do modelo animam a revelação por um valor numérico Jolt. Na Web, o slider aceita setas, Shift+setas, Home/End e PageUp/PageDown. No nativo, um slider acessível complementa o controle sobre a imagem. Cancelar restaura o valor inicial. Para antes/depois, use imagens com a mesma composição; imagens diferentes também permitem comparar alternativas. MImage fornece os estados de carregamento e erro. A alça se alonga enquanto é segurada e, na Web, cada passo do teclado dá um leve empurrão; `hint` balança o divisor uma vez depois que as imagens carregam, sem mudar o valor.',
   },
 }
 
@@ -242,7 +248,7 @@ export const interactiveEnglishReferences: Record<string, ComponentReference> = 
       },
     ],
     behavior:
-      'Open a thumbnail to follow it into the viewer. Jolt shared layout connects the two presentations; its zoom controller owns pinch, pan, double tap and vertical dismissal. Buttons provide zoom/reset/navigation without requiring a gesture. At zoom greater than 1, closing first returns to the resting scale. Rapid selection, interrupted closing and unloading release the previous controller.\n\nWeb uses a modal dialog with Escape, contained Tab navigation and return focus. At base scale, arrow keys on the image area change photos. While zoomed, Jolt uses arrows to pan and Escape first resets the zoom; another Escape closes. +/− zoom and 0 resets. Native uses the `MScreen` layer host and handles Android back. Keep the viewer inside an `MScreen` on NativeScript. Images must fit in one page/window for the connected transition; Jolt safely falls back when the source is unavailable, clipped or cannot be captured. No cross-route or recycled-cell return is claimed.\n\n`update:modelValue`, `update:open`, `close` and `error` let the app own state and respond to unavailable images. Source values never change as a side effect of zoom.',
+      'Open a thumbnail to follow it into the viewer. Jolt shared layout connects the two presentations; its zoom controller owns pinch, pan, double tap and vertical dismissal. Buttons provide zoom/reset/navigation without requiring a gesture. At zoom greater than 1, closing first returns to the resting scale. Rapid selection, interrupted closing and unloading release the previous controller.\n\nWeb uses a modal dialog with Escape, contained Tab navigation and return focus. At base scale, arrow keys on the image area change photos. While zoomed, Jolt uses arrows to pan and Escape first resets the zoom; another Escape closes. +/− zoom and 0 resets. Native uses the `MScreen` layer host and handles Android back. Keep the viewer inside an `MScreen` on NativeScript. Images must fit in one page/window for the connected transition; Jolt safely falls back when the source is unavailable, clipped or cannot be captured. No cross-route or recycled-cell return is claimed.\n\n`update:modelValue`, `update:open`, `close` and `error` let the app own state and respond to unavailable images. Source values never change as a side effect of zoom.\n\nDragging to dismiss fades the background and top bar with the finger (on the Web, the bottom controls too). Changing photos slides the next one in from the side you asked for.',
   },
   'sortable-list': {
     usage:
@@ -413,8 +419,14 @@ export const interactiveEnglishReferences: Record<string, ComponentReference> = 
         defaultValue: '1.5 / horizontal / false',
         description: '1.5 / horizontal / false.',
       },
+      {
+        name: 'hint',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: 'Sways the divider once after both images load.',
+      },
     ],
     behavior:
-      'Both images keep their full geometry: the divider reveals a clipped image instead of squeezing it. Direct dragging follows input; buttons or external model changes animate the reveal through a Jolt numeric value. The Web slider supports arrows, Shift+arrows, Home/End and PageUp/PageDown. Native provides an accessible slider in addition to the on-image handle. Cancellation restores the starting value. Use images with matching composition for before/after comparisons; different images work for comparing alternatives. Image loading/error placeholders come from MImage.',
+      'Both images keep their full geometry: the divider reveals a clipped image instead of squeezing it. Direct dragging follows input; buttons or external model changes animate the reveal through a Jolt numeric value. The Web slider supports arrows, Shift+arrows, Home/End and PageUp/PageDown. Native provides an accessible slider in addition to the on-image handle. Cancellation restores the starting value. Use images with matching composition for before/after comparisons; different images work for comparing alternatives. Image loading/error placeholders come from MImage. The handle stretches while held and, on the Web, each keyboard step nudges it; `hint` sways the divider once after both images load, without changing the value.',
   },
 }

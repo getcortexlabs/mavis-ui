@@ -1,4 +1,4 @@
-import { useComponentLayout, useComponentMoment } from './component-motion.js'
+import { useComponentMoment } from './component-motion.js'
 import {
   computed,
   onBeforeUnmount,
@@ -23,6 +23,9 @@ import {
 import { toggleMultiSelection, validateMultiSelection } from '../multi-select.js'
 import { numberInputProps, multiSelectProps } from './configurator-props.js'
 import { useButtonAction } from './button-content.js'
+import { createMotionCell, useCollectionLayout, useSettled } from './collection-motion.js'
+import { resolveSpace } from '../theme/resolve.js'
+import { useMavisTheme } from './theme.js'
 
 interface Primitives {
   Box: Component
@@ -35,10 +38,13 @@ interface Primitives {
   Checkbox: Component
   Sheet: Component
   focusTrigger: (component: unknown) => void
+  /** The renderer's reduced-motion reading; MultiSelect skips its chip arrivals under it. */
+  reduced?: () => boolean
 }
 
 /** Shared controls compose the renderer primitives, keeping editing and selection in one place. */
 export function createConfiguratorControls(ui: Primitives, platform: 'web' | 'native') {
+  const Cell = createMotionCell(ui)
   const NumberInput = defineComponent({
     name: 'MNumberInput',
     inheritAttrs: false,
@@ -216,7 +222,11 @@ export function createConfiguratorControls(ui: Primitives, platform: 'web' | 'na
     props: multiSelectProps,
     emits: { 'update:modelValue': (_values: ChoiceValue[]) => true },
     setup(props, { attrs, emit }) {
-      const selectedMotion = useComponentLayout(() => props.modelValue)
+      // A removed chip leaves through the region; a chosen one pops in where it lands.
+      const selectedMotion = useCollectionLayout(() => props.modelValue)
+      const settled = useSettled()
+      const arriving = new Map<string, number>()
+      const { theme } = useMavisTheme()
       useButtonAction()
       const open = ref(false),
         query = ref('')
@@ -278,23 +288,49 @@ export function createConfiguratorControls(ui: Primitives, platform: 'web' | 'na
                 open.value = true
               },
             }),
-            selected.length
-              ? h(ui.Row, { gap: 'sm', wrap: true, motionRegion: selectedMotion }, () =>
-                  selected.map((option) =>
-                    h(ui.Chip, {
-                      key: choiceKey(option.value),
-                      label: option.label,
-                      removable: true,
-                      removeLabel: `${props.removeLabel}: ${option.label}`,
-                      disabled: props.disabled || props.readonly || option.disabled,
-                      onRemove: () => {
-                        toggle(option.value)
-                        restoreFocus()
-                      },
-                    }),
-                  ),
+            h(
+              ui.Row,
+              {
+                gap: 'sm',
+                wrap: true,
+                motionRegion: selectedMotion,
+                // The region stays mounted so the last chip can leave too; empty, it takes no room.
+                ...(selected.length
+                  ? {}
+                  : platform === 'web'
+                    ? { style: { marginTop: `-${resolveSpace(theme.value, 'sm')}px` } }
+                    : { marginTop: -resolveSpace(theme.value, 'sm') }),
+              },
+              () => {
+                const fresh = selected.filter((option) => !arriving.has(choiceKey(option.value)))
+                const arrives = settled.value && !ui.reduced?.()
+                for (const key of [...arriving.keys()])
+                  if (!selected.some((option) => choiceKey(option.value) === key))
+                    arriving.delete(key)
+                fresh.forEach((option, index) =>
+                  arriving.set(choiceKey(option.value), arrives ? index : -1),
                 )
-              : null,
+                return selected.map((option) => {
+                  const key = choiceKey(option.value)
+                  const order = fresh.includes(option) ? arriving.get(key)! : -1
+                  return h(
+                    Cell,
+                    { key, appear: order >= 0 ? 'pop' : false, index: Math.max(0, order) },
+                    () =>
+                      h(ui.Chip, {
+                        label: option.label,
+                        removable: true,
+                        removeLabel: `${props.removeLabel}: ${option.label}`,
+                        disabled: props.disabled || props.readonly || option.disabled,
+                        onRemove: () => {
+                          toggle(option.value)
+                          restoreFocus()
+                        },
+                      }),
+                  )
+                })
+              },
+            ),
             props.error || props.helperText
               ? h(ui.Text, {
                   text: props.error || props.helperText,

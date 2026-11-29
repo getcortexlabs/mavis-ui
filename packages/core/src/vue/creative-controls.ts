@@ -19,9 +19,20 @@ import {
   transferValues,
   type HsvColor,
 } from '../creative-controls.js'
-import { createMotionSurface, type MotionGradient } from '../experimental.js'
+import { createMotionSurface, type MotionGradient, type MotionShape } from '../experimental.js'
+import {
+  gaugeBands,
+  gaugeEscalates,
+  gaugeZone,
+  settleMotion,
+  validateGaugeZones,
+  type GaugeTone,
+} from '../chart-motion.js'
+import { useChartEntrance } from './chart-motion.js'
+import { useMomentSurface } from './feedback-motion.js'
 import { colorPickerProps, gaugeProps, transferListProps } from './creative-props.js'
-import { useComponentLayout } from './component-motion.js'
+import { useComponentLayout, useComponentMoment } from './component-motion.js'
+import { createMotionCell, useCollectionLayout, useSettled } from './collection-motion.js'
 import { useMavisTheme } from './theme.js'
 import { componentMotion } from '../motion.js'
 import { choiceKey, validateChoices, type ChoiceValue } from '../choice.js'
@@ -40,6 +51,7 @@ export interface CreativeUI {
   NumberFlow: Component
   Image: Component
   GaugeFallback: Component
+  Sight: Component
 }
 export function createColorPicker(ui: CreativeUI, platform: 'web' | 'native') {
   return defineComponent({
@@ -242,6 +254,8 @@ export function createColorPicker(ui: CreativeUI, platform: 'web' | 'native') {
   })
 }
 export function createGauge(ui: CreativeUI, platform: 'web' | 'native') {
+  const tones = ['success', 'warning', 'danger'] as const
+  type Arc = 'base' | (typeof tones)[number]
   return defineComponent({
     name: 'MGauge',
     inheritAttrs: false,
@@ -249,57 +263,157 @@ export function createGauge(ui: CreativeUI, platform: 'web' | 'native') {
     setup(props, { attrs }) {
       const { theme } = useMavisTheme()
       const geometry = computed(() => gaugeGeometry(props.value, props.min, props.max, props.semi))
-      const surface = markRaw(createMotionSurface()),
-        track = markRaw(createMotionSurface())
+      const zones = computed(() => validateGaugeZones(props.zones, props.min, props.max))
+      const zone = computed(() =>
+        gaugeZone(geometry.value.value, props.min, props.max, zones.value),
+      )
+      const active = computed<Arc>(() => zone.value?.tone ?? 'base')
+      const entrance = useChartEntrance(() => props.animated)
+      const dial = useMomentSurface()
       const ready = ref(false)
-      const paint = (owner: typeof surface, foreground: boolean) => {
-        let dispose = () => {}
-        const stop = watch(
-          () => [props.semi, props.strokeWidth, props.color, theme.value],
-          () => {
-            dispose()
-            if (!owner.supports('shape')) return
-            const g = geometry.value
-            const shape = owner.shape({
-              d: g.path,
-              viewBox: g.viewBox,
-              fill: 'transparent',
-              stroke: foreground
-                ? (props.color ?? theme.value.colors.primary)
-                : theme.value.colors.border,
-              strokeWidth: props.strokeWidth,
-              lineCap: 'round',
-              strokeEnd: foreground ? g.ratio : 1,
-            })
-            if (foreground) ready.value = true
-            const unwatch = foreground
-              ? watch(
-                  () => [geometry.value.ratio, props.animated],
-                  () => {
-                    if (props.animated)
-                      shape.animate(
-                        { strokeEnd: geometry.value.ratio },
-                        componentMotion(theme.value, 'data'),
-                      )
-                    else shape.set({ strokeEnd: geometry.value.ratio })
-                  },
-                )
-              : () => {}
-            dispose = () => {
-              unwatch()
-              shape.dispose()
-              if (foreground) ready.value = false
-            }
-          },
-          { immediate: true },
-        )
-        return () => {
-          stop()
-          dispose()
-        }
+      const color = (arc: Arc) =>
+        arc === 'base' ? (props.color ?? theme.value.colors.primary) : theme.value.colors[arc]
+      const tint = (tone: GaugeTone) => {
+        const base = parseColor(theme.value.colors.border),
+          ink = parseColor(theme.value.colors[tone])
+        if (!base || !ink) return theme.value.colors.border
+        const mix = (a: number, b: number) => a + (b - a) * 0.4
+        return colorHex({
+          r: mix(base.r, ink.r),
+          g: mix(base.g, ink.g),
+          b: mix(base.b, ink.b),
+          a: 1,
+        })
       }
-      onScopeDispose(surface.use((owner) => paint(owner, true)))
-      onScopeDispose(track.use((owner) => paint(owner, false)))
+      const bands = computed(() =>
+        gaugeBands(props.min, props.max, zones.value).map((band) => ({
+          start: band.start,
+          end: band.end,
+          color: tint(band.tone),
+        })),
+      )
+      const used = computed<Arc[]>(() => [
+        'base',
+        ...tones.filter((tone) => zones.value.some((zone) => zone.tone === tone)),
+      ])
+      function ring(read: () => { start: number; end: number; color: string } | undefined) {
+        const surface = markRaw(createMotionSurface())
+        onScopeDispose(
+          surface.use((owner) => {
+            let shape: MotionShape | undefined
+            const stop = watch(
+              () => {
+                const band = read()
+                return band
+                  ? [props.semi, props.strokeWidth, band.start, band.end, band.color].join('|')
+                  : ''
+              },
+              () => {
+                shape?.dispose()
+                shape = undefined
+                const band = read()
+                if (!band || !owner.supports('shape')) return
+                const g = geometry.value
+                shape = owner.shape({
+                  d: g.path,
+                  viewBox: g.viewBox,
+                  fill: 'transparent',
+                  stroke: band.color,
+                  strokeWidth: props.strokeWidth,
+                  lineCap: band.start === 0 && band.end === 1 ? 'round' : 'butt',
+                  strokeStart: band.start,
+                  strokeEnd: band.end,
+                })
+              },
+              { immediate: true },
+            )
+            return () => {
+              stop()
+              shape?.dispose()
+            }
+          }),
+        )
+        return surface
+      }
+      // Every tone keeps its own arc at the same reading; crossing a zone crossfades them.
+      function arc(key: Arc) {
+        const surface = markRaw(createMotionSurface())
+        onScopeDispose(
+          surface.use((owner) => {
+            let shape: MotionShape | undefined
+            owner.set({ opacity: active.value === key ? 1 : 0 })
+            const stop = watch(
+              () => [props.semi, props.strokeWidth, color(key)].join('|'),
+              () => {
+                shape?.dispose()
+                shape = undefined
+                if (key === 'base') ready.value = false
+                if (!owner.supports('shape')) return
+                const g = geometry.value
+                shape = owner.shape({
+                  d: g.path,
+                  viewBox: g.viewBox,
+                  fill: 'transparent',
+                  stroke: color(key),
+                  strokeWidth: props.strokeWidth,
+                  lineCap: 'round',
+                  strokeEnd: entrance.revealed.value ? g.ratio : 0,
+                })
+                if (key === 'base') ready.value = true
+              },
+              { immediate: true },
+            )
+            const follow = watch(
+              () => [geometry.value.ratio, entrance.revealed.value] as const,
+              ([ratio, revealed], previous) => {
+                if (!shape) return
+                const entering = revealed && previous?.[1] === false
+                if (props.animated && revealed && (!entering || entrance.play)) {
+                  const settle = settleMotion(theme.value)
+                  shape.animate(
+                    { strokeEnd: ratio },
+                    entering ? { ...settle, duration: settle.duration * 1.4 } : settle,
+                  )
+                } else {
+                  shape.stop()
+                  shape.set({ strokeEnd: revealed ? ratio : 0 })
+                }
+              },
+            )
+            const fade = watch(active, (next) => {
+              const opacity = next === key ? 1 : 0
+              if (props.animated)
+                owner.animate({ opacity }, componentMotion(theme.value, 'selection'))
+              else owner.set({ opacity })
+            })
+            return () => {
+              stop()
+              follow()
+              fade()
+              shape?.dispose()
+              if (key === 'base') ready.value = false
+            }
+          }),
+        )
+        return surface
+      }
+      const track = ring(() => ({ start: 0, end: 1, color: theme.value.colors.border }))
+      const bandSurfaces = Array.from({ length: 6 }, (_, index) => ring(() => bands.value[index]))
+      const arcs = {
+        base: arc('base'),
+        success: arc('success'),
+        warning: arc('warning'),
+        danger: arc('danger'),
+      }
+      // Moving into a more serious zone is a moment once; the value and its label say the rest.
+      watch(
+        () => zone.value?.tone,
+        (next, previous) => {
+          if (!props.animated || !entrance.revealed.value || !gaugeEscalates(next, previous)) return
+          if (next === 'danger') dial.play('shake', { haptic: 'light' })
+          else dial.play('bump')
+        },
+      )
       return () => {
         if (
           !Number.isFinite(props.size) ||
@@ -310,8 +424,14 @@ export function createGauge(ui: CreativeUI, platform: 'web' | 'native') {
         )
           throw new RangeError('Gauge size must be at least 80 and strokeWidth in (0, 18].')
         const value = geometry.value.value,
-          display = (props.formatValue?.(value) ?? String(value)) + props.suffix
+          display = (props.formatValue?.(value) ?? String(value)) + props.suffix,
+          spoken = zone.value?.label ? `${display} · ${zone.value.label}` : display
         const height = props.size * (props.semi ? 0.58 : 1)
+        const layers = [
+          track,
+          ...bandSurfaces.slice(0, bands.value.length),
+          ...used.value.map((key) => arcs[key]),
+        ]
         return h(
           ui.Column,
           mergeProps(attrs, {
@@ -326,43 +446,49 @@ export function createGauge(ui: CreativeUI, platform: 'web' | 'native') {
                   'aria-valuemin': props.min,
                   'aria-valuemax': props.max,
                   'aria-valuenow': value,
-                  'aria-valuetext': display,
+                  'aria-valuetext': spoken,
                 }
-              : { accessibilityLabel: `${props.label}: ${display}`, accessible: true }),
+              : { accessibilityLabel: `${props.label}: ${spoken}`, accessible: true }),
           }),
           {
             default: () => [
-              h(
-                ui.Box,
-                {
-                  width: props.size,
-                  height,
-                  accessibilityHidden: true,
-                  ...(platform === 'web' ? { style: { display: 'grid', maxWidth: '100%' } } : {}),
-                },
-                {
-                  default: () => [
-                    h(ui.GaugeFallback, {
-                      geometry: geometry.value,
-                      size: props.size,
-                      strokeWidth: props.strokeWidth,
-                      color: props.color ?? theme.value.colors.primary,
-                      track: theme.value.colors.border,
-                      hidden: ready.value,
-                    }),
-                    ...[track, surface].map((motionSurface, i) =>
-                      h(ui.Box, {
-                        key: i,
-                        motionSurface,
-                        width: '100%',
-                        height: '100%',
-                        ...(platform === 'web'
-                          ? { style: { gridArea: '1 / 1', pointerEvents: 'none' } }
-                          : {}),
+              h(ui.Sight, { onSight: entrance.sight }, () =>
+                h(
+                  ui.Box,
+                  {
+                    width: props.size,
+                    height,
+                    motionSurface: dial.surface,
+                    accessibilityHidden: true,
+                    ...(platform === 'web'
+                      ? { 'data-gauge-dial': '', style: { display: 'grid', maxWidth: '100%' } }
+                      : {}),
+                  },
+                  {
+                    default: () => [
+                      h(ui.GaugeFallback, {
+                        geometry: geometry.value,
+                        size: props.size,
+                        strokeWidth: props.strokeWidth,
+                        color: color(active.value),
+                        track: theme.value.colors.border,
+                        bands: bands.value,
+                        hidden: ready.value,
                       }),
-                    ),
-                  ],
-                },
+                      ...layers.map((motionSurface, i) =>
+                        h(ui.Box, {
+                          key: i,
+                          motionSurface,
+                          width: '100%',
+                          height: '100%',
+                          ...(platform === 'web'
+                            ? { style: { gridArea: '1 / 1', pointerEvents: 'none' } }
+                            : {}),
+                        }),
+                      ),
+                    ],
+                  },
+                ),
               ),
               h(ui.NumberFlow, {
                 value,
@@ -372,7 +498,11 @@ export function createGauge(ui: CreativeUI, platform: 'web' | 'native') {
                 accessibilityHidden: true,
                 variant: 'display',
               }),
-              h(ui.Text, { text: props.label, variant: 'caption', accessibilityHidden: true }),
+              h(ui.Text, {
+                text: zone.value?.label ? `${props.label} · ${zone.value.label}` : props.label,
+                variant: 'caption',
+                accessibilityHidden: true,
+              }),
             ],
           },
         )
@@ -380,7 +510,14 @@ export function createGauge(ui: CreativeUI, platform: 'web' | 'native') {
     },
   })
 }
-export function createTransferList(ui: CreativeUI, platform: 'web' | 'native') {
+export function createTransferList(
+  ui: CreativeUI & {
+    /** The renderer's reduced-motion reading; moved items skip their arrival under it. */
+    reduced?: () => boolean
+  },
+  platform: 'web' | 'native',
+) {
+  const Cell = createMotionCell(ui)
   return defineComponent({
     name: 'MTransferList',
     inheritAttrs: false,
@@ -405,6 +542,24 @@ export function createTransferList(ui: CreativeUI, platform: 'web' | 'native') {
       )
       const side = (selected: boolean) =>
         props.options.filter((option) => props.modelValue.includes(option.value) === selected)
+      // A list closes the gap a moved option leaves; the option arrives in the other list, one
+      // after another, and that list's count bumps to confirm where it went.
+      const lists = [false, true].map((selected) =>
+        useCollectionLayout(
+          () => [
+            side(selected).map((option) => choiceKey(option.value)),
+            search.value[Number(selected)],
+          ],
+          () => props.animated,
+          false,
+        ),
+      )
+      const tallies = [false, true].map(
+        (selected) => useComponentMoment(() => side(selected).length, 'bump').surface,
+      )
+      const settled = useSettled()
+      const { theme } = useMavisTheme()
+      const shown = [new Set<string>(), new Set<string>()]
       function move(selected: boolean) {
         if (props.disabled) return
         const values = side(selected)
@@ -422,6 +577,20 @@ export function createTransferList(ui: CreativeUI, platform: 'web' | 'native') {
       }
       return () => {
         validateChoices(props.options, null)
+        // Only an option that came over from the other list arrives; both lists are read
+        // before either is recorded.
+        const arrives = settled.value && props.animated && !ui.reduced?.()
+        const current = [false, true].map(
+          (selected) => new Set(side(selected).map((option) => choiceKey(option.value))),
+        )
+        const arrivals = current.map((keys, index) => {
+          const order = new Map<string, number>()
+          if (arrives)
+            for (const key of keys)
+              if (!shown[index]!.has(key) && shown[1 - index]!.has(key)) order.set(key, order.size)
+          return order
+        })
+        shown.splice(0, 2, ...current)
         return h(
           ui.Column,
           mergeProps(attrs, {
@@ -452,6 +621,7 @@ export function createTransferList(ui: CreativeUI, platform: 'web' | 'native') {
                           .toLowerCase()
                           .includes(search.value[index]!.trim().toLowerCase()),
                       )
+                      const arrival = arrivals[index]!
                       return h(
                         ui.Card,
                         { key: index, padding: 'md', grow: 1, shrink: 1 },
@@ -461,17 +631,38 @@ export function createTransferList(ui: CreativeUI, platform: 'web' | 'native') {
                               ui.Column,
                               {
                                 gap: 'sm',
+                                motionRegion: lists[index],
                                 ...(platform === 'web'
                                   ? { role: 'group', 'aria-label': label }
                                   : {}),
                               },
                               {
                                 default: () => [
-                                  h(ui.Text, {
-                                    text: `${label} · ${side(selected).length}`,
-                                    variant: 'heading',
-                                  }),
+                                  h(
+                                    ui.Row,
+                                    { key: 'tally', gap: 'sm', align: 'center', wrap: true },
+                                    () => [
+                                      h(ui.Text, { text: label, variant: 'heading' }),
+                                      h(
+                                        ui.Box,
+                                        {
+                                          motionSurface: tallies[index],
+                                          paddingX: 'sm',
+                                          radius: 'full',
+                                          backgroundColor: theme.value.colors.primarySoft,
+                                        },
+                                        () =>
+                                          h(ui.Text, {
+                                            text: String(side(selected).length),
+                                            variant: 'caption',
+                                            weight: '700',
+                                            tone: 'primary',
+                                          }),
+                                      ),
+                                    ],
+                                  ),
                                   h(ui.Input, {
+                                    key: 'search',
                                     label: `${props.searchLabel}: ${label}`,
                                     disabled: props.disabled,
                                     modelValue: search.value[index],
@@ -480,23 +671,38 @@ export function createTransferList(ui: CreativeUI, platform: 'web' | 'native') {
                                     },
                                   }),
                                   ...visible.map((option) =>
-                                    h(ui.Checkbox, {
-                                      key: choiceKey(option.value),
-                                      label: option.label,
-                                      disabled: props.disabled || option.disabled,
-                                      modelValue: checked.value.includes(option.value),
-                                      'onUpdate:modelValue': (value: boolean) => {
-                                        if (props.disabled || option.disabled) return
-                                        checked.value = value
-                                          ? [...new Set([...checked.value, option.value])]
-                                          : checked.value.filter((id) => id !== option.value)
+                                    h(
+                                      Cell,
+                                      {
+                                        key: choiceKey(option.value),
+                                        appear: arrival.has(choiceKey(option.value))
+                                          ? 'arrive'
+                                          : false,
+                                        index: arrival.get(choiceKey(option.value)) ?? 0,
                                       },
-                                    }),
+                                      () =>
+                                        h(ui.Checkbox, {
+                                          label: option.label,
+                                          disabled: props.disabled || option.disabled,
+                                          modelValue: checked.value.includes(option.value),
+                                          'onUpdate:modelValue': (value: boolean) => {
+                                            if (props.disabled || option.disabled) return
+                                            checked.value = value
+                                              ? [...new Set([...checked.value, option.value])]
+                                              : checked.value.filter((id) => id !== option.value)
+                                          },
+                                        }),
+                                    ),
                                   ),
                                   !visible.length
-                                    ? h(ui.Text, { text: props.emptyLabel, tone: 'muted' })
+                                    ? h(ui.Text, {
+                                        key: 'empty',
+                                        text: props.emptyLabel,
+                                        tone: 'muted',
+                                      })
                                     : null,
                                   h(ui.Button, {
+                                    key: 'move',
                                     text: selected ? props.removeLabel : props.addLabel,
                                     variant: 'secondary',
                                     disabled:

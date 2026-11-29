@@ -10,6 +10,8 @@ import {
   watch,
   type PropType,
 } from 'vue'
+import { prefersReducedMotion } from '../reduced-reading.js'
+import { MIcon } from './MIcon.js'
 import {
   createTreeSelect,
   createMasonry,
@@ -35,6 +37,7 @@ import { MImage } from './MImage.js'
 import { MCheckbox } from './MCheckbox.js'
 import { MSlider } from './MSlider.js'
 import { MPopover } from './MPopover.js'
+import { ChartSight } from './ChartSight.js'
 const Host = defineComponent({
   inheritAttrs: false,
   props: { label: String },
@@ -378,8 +381,12 @@ const ui = {
   Scroll,
   Gesture,
   CropPreview,
+  Sight: ChartSight,
 }
-export const MTreeSelect = createTreeSelect(ui, 'web')
+export const MTreeSelect = createTreeSelect(
+  { ...ui, Icon: MIcon, reduced: prefersReducedMotion },
+  'web',
+)
 export const MMasonry = createMasonry(ui, 'web')
 export const MHeatmap = createHeatmap(ui, 'web')
 export const MNotificationCenter = createNotificationCenter(ui, 'web')

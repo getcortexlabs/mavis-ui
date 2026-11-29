@@ -1,8 +1,14 @@
 import { defineComponent, h, mergeProps, ref, watch } from 'nativescript-vue'
 import type { EventData, PanGestureEventData, View } from '@nativescript/core'
 import { finiteRange, positiveSize } from '@getcortexlabs/mavis-core'
-import { imageCompareProps, usePartition, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import {
+  imageCompareProps,
+  useCompareHandle,
+  usePartition,
+  useMavisTheme,
+} from '@getcortexlabs/mavis-core/vue'
 import { useAnimatedNumber } from '../animated-number.js'
+import { useCompareHint } from '../compare-hint.js'
 import { MColumn, MBox } from './layout.js'
 import { MImage } from './MImage.js'
 import { MText } from './MText.js'
@@ -30,10 +36,33 @@ export const MImageCompare = defineComponent({
       () => props.orientation,
       () => state.cancel(),
     )
+    const handle = useCompareHandle(
+      () => state.dragging.value,
+      () => props.orientation === 'vertical',
+    )
+    const hint = useCompareHint()
+    const loaded = new Set<string>()
+    let hinted = false
+    function loadedImage(side: string) {
+      loaded.add(side)
+      if (!props.hint || hinted || loaded.size < 2 || props.disabled || state.dragging.value) return
+      hinted = true
+      hint.play()
+    }
+    watch(
+      () => [props.before, props.after],
+      () => loaded.clear(),
+    )
+    watch(
+      () => state.dragging.value || props.disabled,
+      (busy) => {
+        if (busy) hint.stop()
+      },
+    )
     return () => {
       const vertical = props.orientation === 'vertical',
         height = width.value / positiveSize(props.aspectRatio, 'aspectRatio'),
-        ratio = finiteRange(motion.shown.value, 0, 100) / 100
+        ratio = finiteRange(motion.shown.value + hint.offset.value, 0, 100) / 100
       return h(MColumn, mergeProps(attrs, { gap: 'sm' }), () => [
         h(
           'GridLayout',
@@ -59,6 +88,7 @@ export const MImageCompare = defineComponent({
               width: width.value,
               height,
               radius: 'none',
+              onLoad: () => loadedImage('after'),
             }),
             h(
               'GridLayout',
@@ -79,6 +109,7 @@ export const MImageCompare = defineComponent({
                   radius: 'none',
                   horizontalAlignment: 'left',
                   verticalAlignment: 'top',
+                  onLoad: () => loadedImage('before'),
                 }),
               ],
             ),
@@ -99,6 +130,7 @@ export const MImageCompare = defineComponent({
                   height: 44,
                   radius: 'full',
                   backgroundColor: theme.value.colors.surface,
+                  motionSurface: handle.surface,
                 },
                 () =>
                   h(MText, {
@@ -154,7 +186,10 @@ export const MImageCompare = defineComponent({
           max: 100,
           step: props.step,
           disabled: props.disabled,
-          'onUpdate:modelValue': state.update,
+          'onUpdate:modelValue': (value: number) => {
+            hint.stop()
+            state.update(value)
+          },
         }),
       ])
     }

@@ -74,7 +74,7 @@ export const dashboardEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Legend buttons expose exact values and rounded percentages immediately; the decorative ring interpolates with Jolt. Stable IDs preserve segment identity. All-zero input shows an empty track, never an invalid division. Empty arrays are valid. The center shows the selected value or total. SVG SSR remains readable before enhancement; native rendering uses Jolt shape layers. Reduced motion settles immediately.',
+      'Legend buttons expose exact values and rounded percentages immediately. The first time the chart is on screen, the ring closes around in one sweep; afterwards data changes interpolate. Pointing at a slice or focusing its legend button brings it forward and quiets the rest, with its value in the center; clicking or tapping the ring selects, and the selected slice pulls out slightly. Stable IDs preserve segment identity. All-zero input shows an empty track, never an invalid division. Empty arrays are valid. The center shows the previewed or selected value, or the total. SVG SSR remains readable before enhancement; native rendering uses Jolt shape layers. Reduced motion settles immediately.',
   },
   sparkline: {
     usage: '<MSparkline :points="points" label="Conversations" :height="64" />',
@@ -105,6 +105,12 @@ export const dashboardEnglishReferences: Record<string, ComponentReference> = {
         description: 'Jolt line presentation and permanently expanded data.',
       },
       {
+        name: 'marker',
+        type: 'boolean',
+        defaultValue: 'true',
+        description: 'A dot on the latest reading; it pops in when the line finishes drawing.',
+      },
+      {
         name: 'formatValue / dataLabel / emptyLabel',
         type: 'function / string / string',
         defaultValue: 'default / View data / No data',
@@ -112,7 +118,7 @@ export const dashboardEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Compact presentation reuses the chart domain and null conventions. Null creates a gap; it never becomes zero. Compatible paths interpolate, while changed point/gap topology settles to the new path. A summary and expandable data list remain canonical and accessible; neither requires a hover gesture. All-null and empty input show the empty summary. One point remains visible. No axes or heavy chart controls are added.',
+      'Compact presentation reuses the chart domain and null conventions. The first time it is on screen the line draws itself to the latest reading, then the marker pops; this happens once. Null creates a gap; it never becomes zero. Compatible paths interpolate, while changed point/gap topology settles to the new path. A summary and expandable data list remain canonical and accessible; neither requires a hover gesture. All-null and empty input show the empty summary. One point remains visible. No axes or heavy chart controls are added.',
   },
   'gradient-background': {
     usage:
@@ -292,7 +298,7 @@ export const dashboardReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Botões da legenda mostram valores exatos e percentuais arredondados imediatamente; o anel decorativo interpola com Jolt. IDs estáveis preservam a identidade dos segmentos. Valores todos zero mostram uma trilha vazia, sem divisão inválida. Arrays vazios são válidos. O centro mostra o valor selecionado ou total. O SVG SSR é legível antes da ativação; no nativo, o desenho usa camadas Jolt. Movimento reduzido aplica o resultado imediatamente.',
+      'Botões da legenda mostram valores exatos e percentuais arredondados imediatamente. Na primeira vez que o gráfico aparece, o anel se fecha num só giro; depois disso, as mudanças de dados interpolam. Apontar uma fatia ou focar o botão dela na legenda traz essa fatia para frente e atenua as demais, com o valor no centro; clicar ou tocar no anel seleciona, e a fatia escolhida se afasta um pouco. IDs estáveis preservam a identidade dos segmentos. Valores todos zero mostram uma trilha vazia, sem divisão inválida. Arrays vazios são válidos. O centro mostra o valor em destaque ou selecionado, ou o total. O SVG SSR é legível antes da ativação; no nativo, o desenho usa camadas Jolt. Movimento reduzido aplica o resultado imediatamente.',
   },
   sparkline: {
     usage: '<MSparkline :points="points" label="Conversations" :height="64" />',
@@ -323,6 +329,13 @@ export const dashboardReferences: Record<string, ComponentReference> = {
         description: 'Apresentação da linha por Jolt e dados sempre expandidos.',
       },
       {
+        name: 'marker',
+        type: 'boolean',
+        defaultValue: 'true',
+        description:
+          'Um ponto na leitura mais recente; surge quando a linha termina de se desenhar.',
+      },
+      {
         name: 'formatValue / dataLabel / emptyLabel',
         type: 'function / string / string',
         defaultValue: 'default / View data / No data',
@@ -330,7 +343,7 @@ export const dashboardReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'A apresentação compacta reutiliza o domínio e as convenções de null dos gráficos. Null cria uma lacuna; não vira zero. Caminhos compatíveis interpolam; mudanças na quantidade de pontos/lacunas aplicam o novo caminho. Resumo e lista expansível de dados permanecem canônicos e acessíveis, sem depender de hover. Dados vazios ou todos null mostram o resumo vazio. Um único ponto permanece visível. Sem eixos ou controles pesados.',
+      'A apresentação compacta reutiliza o domínio e as convenções de null dos gráficos. Na primeira vez que aparece, a linha se desenha até a leitura mais recente e o marcador surge; isso acontece uma vez só. Null cria uma lacuna; não vira zero. Caminhos compatíveis interpolam; mudanças na quantidade de pontos/lacunas aplicam o novo caminho. Resumo e lista expansível de dados permanecem canônicos e acessíveis, sem depender de hover. Dados vazios ou todos null mostram o resumo vazio. Um único ponto permanece visível. Sem eixos ou controles pesados.',
   },
   'gradient-background': {
     usage:

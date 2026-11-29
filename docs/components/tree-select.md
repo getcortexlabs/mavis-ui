@@ -31,6 +31,6 @@ Search reveals matching descendants with their ancestors, without changing the c
 
 `update:modelValue` → `string[]`; `update:expanded` → `string[]`.
 
-New rows fade in with Jolt while their controls stay in their final positions, so expanding or filtering never slides another option over a clickable target. Selection does not restart row motion. Use `:animated="false"` for static presentation.
+New rows settle into their final boxes with Jolt, one after another, dropping a few pixels from the row that revealed them. Options already on screen never move, so expanding or filtering never slides another option over a clickable target. The expand control is a chevron that turns with a spring; its accessible name still says Expand or Collapse. In single mode the chosen option shows a check that pops in. Selection does not restart row motion. Use `:animated="false"` for static presentation; reduced motion shows new rows at once.
 
 <<< @/../examples/catalog/shared/demos/TreeSelectDemo.vue

@@ -72,6 +72,8 @@ export const imageCompareProps = {
   aspectRatio: { type: Number, default: 1.5 },
   orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
   disabled: Boolean,
+  /** Sways the divider once after both images load, to show that it can move. */
+  hint: Boolean,
 }
 export const imageViewerProps = {
   label,

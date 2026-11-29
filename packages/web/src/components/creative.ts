@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '../reduced-reading.js'
 import {
   defineComponent,
   h,
@@ -35,6 +36,7 @@ import { MSlider } from './MSlider.js'
 import { MCheckbox } from './MCheckbox.js'
 import { MNumberFlow } from './interactive.js'
 import { MPopover } from './MPopover.js'
+import { ChartSight } from './ChartSight.js'
 
 const GaugeFallback = defineComponent({
   props: {
@@ -43,6 +45,10 @@ const GaugeFallback = defineComponent({
     strokeWidth: Number,
     color: String,
     track: String,
+    bands: {
+      type: Array as PropType<readonly { start: number; end: number; color: string }[]>,
+      default: () => [],
+    },
     hidden: Boolean,
   },
   setup(props) {
@@ -64,6 +70,17 @@ const GaugeFallback = defineComponent({
             'stroke-width': props.strokeWidth,
             'stroke-linecap': 'round',
           }),
+          ...props.bands.map((band, index) =>
+            h('path', {
+              key: index,
+              d: props.geometry.path,
+              fill: 'none',
+              stroke: band.color,
+              'stroke-width': props.strokeWidth,
+              pathLength: 1,
+              'stroke-dasharray': `0 ${band.start} ${band.end - band.start} 1`,
+            }),
+          ),
           h('path', {
             d: props.geometry.path,
             fill: 'none',
@@ -230,11 +247,12 @@ const ui = {
   NumberFlow: MNumberFlow,
   GaugeFallback,
   MarqueeHost,
+  Sight: ChartSight,
 }
 export const MColorPicker = createColorPicker(ui, 'web')
 export const MGauge = createGauge(ui, 'web')
 export const MSwipeDeck = createSwipeDeck(ui, 'web')
-export const MTransferList = createTransferList(ui, 'web')
+export const MTransferList = createTransferList({ ...ui, reduced: prefersReducedMotion }, 'web')
 export const MMarquee = createMarquee(ui, 'web')
 export const { MTour, MTourTarget } = createTour(
   { ...ui, Popover: MPopover, Host: TourHost, TargetHost },

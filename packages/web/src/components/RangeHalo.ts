@@ -14,21 +14,12 @@ export const RangeHalo = defineComponent({
       'feedback',
     )
     return () =>
+      // Jolt owns opacity and scale; the resting opacity lives in CSS, never in this style.
       h('span', {
         ref: target,
+        class: 'm-range-halo',
         'aria-hidden': 'true',
-        style: {
-          position: 'absolute',
-          left: `${props.position * 100}%`,
-          top: '4px',
-          marginLeft: '-20px',
-          width: '40px',
-          height: '40px',
-          borderRadius: '50%',
-          background: theme.value.colors.primary,
-          pointerEvents: 'none',
-          opacity: 0,
-        },
+        style: { left: `${props.position * 100}%`, background: theme.value.colors.primary },
       })
   },
 })

@@ -28,6 +28,8 @@ As datas formam colunas semanais, com meses e dias da semana identificados. A es
 
 `update:modelValue` → `CivilDate`.
 
-O movimento usa Jolt e respeita movimento reduzido. Use `:animated="false"` para apresentação estática.
+## Movimento
+
+Na primeira vez que o calendário aparece na tela, os dias acendem numa onda ao longo das semanas, descendo levemente em cada coluna. Isso acontece uma vez; troca de tema ou novos valores apenas repintam as células. Um heatmap fora da área visível espera até ser rolado para a tela. Apontar um dia o ergue um pouco, e o dia recém-selecionado dá um pequeno salto. O movimento usa Jolt e respeita movimento reduzido, que mostra o calendário completo. Use `:animated="false"` para apresentação estática.
 
 <<< @/../examples/catalog/shared/demos/HeatmapDemo.vue

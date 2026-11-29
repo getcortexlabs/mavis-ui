@@ -1,3 +1,4 @@
+import { reducedMotion } from '@rafaelaugusto/jolt'
 import { Utils, type View } from '@nativescript/core'
 import { createConfiguratorControls } from '@getcortexlabs/mavis-core/vue'
 import { MText } from './MText.js'
@@ -23,6 +24,7 @@ export const { MNumberInput, MMultiSelect } = createConfiguratorControls(
       Utils.dismissKeyboard()
       ;(component as { $el?: { nativeView?: View } } | undefined)?.$el?.nativeView?.focus()
     },
+    reduced: () => reducedMotion(),
   },
   'native',
 )

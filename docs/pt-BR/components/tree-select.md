@@ -31,6 +31,6 @@ A busca revela descendentes correspondentes e seus ancestrais sem alterar a expa
 
 `update:modelValue` → `string[]`; `update:expanded` → `string[]`.
 
-Novas linhas aparecem por opacidade com Jolt, com os controles já nas posições finais. Assim, expandir ou filtrar não desloca outra opção sobre o alvo de um clique. A seleção não reinicia a animação das linhas. Use `:animated="false"` para apresentação estática.
+Novas linhas se acomodam nas posições finais com Jolt, uma após a outra, descendo alguns pixels a partir da linha que as revelou. Opções que já estão na tela nunca se movem, então expandir ou filtrar não desloca outra opção sobre o alvo de um clique. O controle de expansão é uma seta que gira com uma mola; o nome acessível continua dizendo Expandir ou Recolher. Na seleção simples, a opção escolhida mostra um check que surge com um pequeno salto. A seleção não reinicia a animação das linhas. Use `:animated="false"` para apresentação estática; com movimento reduzido, as novas linhas aparecem na hora.
 
 <<< @/../examples/catalog/shared/demos/TreeSelectDemo.vue

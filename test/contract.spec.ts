@@ -311,6 +311,107 @@ for (const [name, ui, tags] of [
       expect(find(root, tags.text)).toBeDefined()
       app.unmount()
     })
+    it('keeps wayfinding names and structure while their motion state changes', async () => {
+      const condensed = ref(false),
+        current = ref<ChoiceValue>('a'),
+        collapsed = ref(false),
+        depth = ref(3),
+        query = ref(''),
+        searching = ref(false)
+      const path = ['Home', 'Projects', 'Studio', 'Brand']
+      const root = mount({
+        render: () => [
+          h(ui.MAppBar, { title: 'Library', subtitle: 'Saved', condensed: condensed.value }),
+          h(ui.MNavigationRail, {
+            label: 'Workspace',
+            modelValue: current.value,
+            collapsed: collapsed.value,
+            groups: [
+              {
+                key: 'g',
+                label: 'Group',
+                items: [
+                  { value: 'a', label: 'Alpha', href: '/a', icon: 'house', navigate: () => {} },
+                  { value: 'b', label: 'Beta', href: '/b', navigate: () => {} },
+                ],
+              },
+            ],
+          }),
+          h(ui.MBreadcrumb, {
+            items: path
+              .slice(0, depth.value)
+              .map((label, key, all) =>
+                key === all.length - 1
+                  ? { key, label }
+                  : { key, label, href: `/${key}`, navigate: () => {} },
+              ),
+          }),
+          h(ui.MSearchBar, {
+            label: 'Find',
+            modelValue: query.value,
+            searching: searching.value,
+          }),
+        ],
+      })
+      await nextTick()
+      expect(treeText(root)).toContain('Library')
+      expect(treeText(root)).toContain('Saved')
+      condensed.value = true
+      current.value = 'b'
+      depth.value = 4
+      query.value = 'lake'
+      searching.value = true
+      await nextTick()
+      await nextTick()
+      expect(treeText(root)).toContain('Library')
+      expect(treeText(root)).toContain('Brand')
+      const seek = (el: TestNode, test: (el: TestNode) => boolean): TestNode | undefined =>
+        test(el) ? el : el.children.map((child) => seek(child, test)).find(Boolean)
+      if (isNative) {
+        expect(
+          seek(
+            root,
+            (el) =>
+              el.props.accessibilityRole === 'link' &&
+              el.props.accessibilityLabel === 'Beta. Current page',
+          ),
+        ).toBeDefined()
+        expect(actionByLabel(root, 'Clear search')).toBeDefined()
+      } else {
+        expect(
+          seek(root, (el) => el.props['aria-current'] === 'page' && el.tag === 'a')?.props.href,
+        ).toBe('/b')
+        expect(seek(root, (el) => el.props['aria-busy'] === true)).toBeDefined()
+        expect(seek(root, (el) => el.props['aria-label'] === 'Clear search')).toBeDefined()
+      }
+      collapsed.value = true
+      depth.value = 2
+      await nextTick()
+      expect(treeText(root)).not.toContain('Brand')
+    })
+    // Web reveal and hint run in media-motion.browser.ts; this renderer has no DOM.
+    it.skipIf(!isNative)(
+      'keeps the settled Image placeholder readable and the compare hint off the model',
+      async () => {
+        const root = mount({
+          render: () => [
+            h(ui.MImage, { src: '/photo.png', alt: 'A photo', reveal: 'settle' }),
+            h(ui.MImageCompare, {
+              label: 'Compare',
+              before: '/a.png',
+              after: '/b.png',
+              modelValue: 30,
+              hint: true,
+            }),
+          ],
+        })
+        await nextTick()
+        expect(treeText(root)).toContain('Loading image')
+        expect(treeText(root)).not.toContain('Image unavailable')
+        const slider = find(root, tags.slider)
+        expect(slider?.props.value ?? slider?.props.modelValue).toBe(30)
+      },
+    )
     it('keeps keyed Grid editors when columns and slot order change', async () => {
       const columns = ref(3),
         order = ref([1, 2, 3])

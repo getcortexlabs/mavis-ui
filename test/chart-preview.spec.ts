@@ -23,6 +23,7 @@ const Chart = createChart(
     Reveal: part('reveal'),
     Select: part('select'),
     Plot: part('plot'),
+    Sight: part('sight'),
   },
   'web',
 )

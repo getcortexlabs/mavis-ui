@@ -8,6 +8,8 @@ import {
   watch,
   type PropType,
 } from 'nativescript-vue'
+import { reducedMotion } from '@rafaelaugusto/jolt'
+import { MIcon } from './MIcon.js'
 import {
   type View,
   type EventData,
@@ -42,6 +44,7 @@ import { MImage } from './MImage.js'
 import { MCheckbox } from './MCheckbox.js'
 import { MSlider } from './MSlider.js'
 import { MPopover } from './MPopover.js'
+import { ChartSight } from './ChartSight.js'
 
 const Host = defineComponent({
   inheritAttrs: false,
@@ -252,8 +255,12 @@ const ui = {
   Scroll,
   Gesture,
   CropPreview,
+  Sight: ChartSight,
 }
-export const MTreeSelect = createTreeSelect(ui, 'native')
+export const MTreeSelect = createTreeSelect(
+  { ...ui, Icon: MIcon, reduced: () => reducedMotion() },
+  'native',
+)
 export const MMasonry = createMasonry(ui, 'native')
 export const MHeatmap = createHeatmap(ui, 'native')
 export const MNotificationCenter = createNotificationCenter(ui, 'native')

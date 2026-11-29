@@ -136,6 +136,7 @@ export * from './discovery.js'
 
 export * from './wayfinding.js'
 export * from './chart.js'
+export * from './chart-motion.js'
 
 export * from './interactive.js'
 

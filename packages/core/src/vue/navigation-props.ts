@@ -4,6 +4,7 @@ import type { MenuItem, NavigationItem, VirtualItemKey } from '../collections.js
 import type { PopoverPlacement } from '../popover.js'
 import type { HourCycle, LocalTime, TimeLocale } from '../time.js'
 import { buttonProps, inputProps, spacingProp } from './props.js'
+import type { MotionScrollSource } from '../experimental.js'
 
 export const popoverProps = {
   id: inputProps.id,
@@ -31,6 +32,12 @@ export const appBarProps = {
   backLabel: { type: String, default: 'Back' },
   /** Optional app-owned callback; otherwise uses the installed navigation service. */
   navigateBack: Function as PropType<() => void | Promise<unknown>>,
+  /** App-owned compact state: the title shrinks to its leading edge and the bar lifts. */
+  condensed: { type: Boolean, default: undefined },
+  /** Condenses with the scroll offset of the Screen that owns this source; overrides `condensed`. */
+  motionScroll: { type: Object as PropType<MotionScrollSource>, default: undefined },
+  /** Scroll distance, in pixels or DIPs, over which the bar condenses. */
+  condenseDistance: { type: Number, default: 64 },
 }
 export const tabBarProps = {
   id: inputProps.id,

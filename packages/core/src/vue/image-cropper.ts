@@ -29,6 +29,7 @@ import {
 import { imageCropperProps, type AdvancedGesture } from './advanced-props.js'
 import type { AdvancedUI } from './advanced-collections.js'
 import { useMavisTheme } from './theme.js'
+import { useCropGrid } from './media-motion.js'
 export function createImageCropper(
   ui: AdvancedUI & { CropPreview: Component },
   platform: 'web' | 'native',
@@ -56,7 +57,26 @@ export function createImageCropper(
       let active = false,
         epoch = 0,
         gestureBase: ImageCrop | undefined,
-        gestureWidth = 0
+        gestureWidth = 0,
+        lingering: ReturnType<typeof setTimeout> | undefined
+      const adjusting = ref(false),
+        handling = ref(false)
+      const grid = useCropGrid(
+        () => adjusting.value || handling.value,
+        () => props.animated,
+      )
+      // Keyboard, button and slider changes light the guides briefly, like a gesture does.
+      function glance() {
+        if (lingering) clearTimeout(lingering)
+        handling.value = true
+        lingering = setTimeout(() => {
+          lingering = undefined
+          handling.value = false
+        }, 700)
+      }
+      onScopeDispose(() => {
+        if (lingering) clearTimeout(lingering)
+      })
       const effective = computed(() => {
         if (!source.value) return undefined
         const value =
@@ -145,6 +165,7 @@ export function createImageCropper(
         () => {
           draft.value = undefined
           gestureBase = undefined
+          adjusting.value = false
         },
         { flush: 'sync', deep: true },
       )
@@ -168,9 +189,10 @@ export function createImageCropper(
           )
         }),
       )
-      function choose(value: ImageCrop) {
+      function choose(value: ImageCrop, lit = true) {
         if (!props.disabled && source.value) {
           validateImageCrop(source.value, value, props.aspectRatio)
+          if (lit) glance()
           emit('update:modelValue', value)
         }
       }
@@ -181,6 +203,7 @@ export function createImageCropper(
         if (event.phase === 'start') {
           gestureBase = { ...crop }
           gestureWidth = width.value
+          adjusting.value = true
         }
         if (event.phase === 'move' && gestureBase) {
           const base = gestureBase
@@ -207,11 +230,13 @@ export function createImageCropper(
           const value = draft.value
           gestureBase = undefined
           draft.value = undefined
-          if (value) choose(value)
+          adjusting.value = false
+          if (value) choose(value, false)
         }
         if (event.phase === 'cancel') {
           gestureBase = undefined
           draft.value = undefined
+          adjusting.value = false
         }
       }
       function pan(x: number, y: number) {
@@ -247,6 +272,48 @@ export function createImageCropper(
         }
       }
       expose({ export: exportImage })
+      function cropGuides() {
+        const hidden = { accessibilityHidden: true, isUserInteractionEnabled: false }
+        if (platform === 'web')
+          return h(ui.Box, {
+            ...hidden,
+            motionSurface: grid,
+            class: 'm-image-cropper-guides',
+            'aria-hidden': 'true',
+            style: {
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              backgroundImage: [
+                'linear-gradient(90deg, transparent calc(100% / 3 - 0.5px), #ffffffb3 calc(100% / 3 - 0.5px), #ffffffb3 calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), #ffffffb3 calc(200% / 3 - 0.5px), #ffffffb3 calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px))',
+                'linear-gradient(180deg, transparent calc(100% / 3 - 0.5px), #ffffffb3 calc(100% / 3 - 0.5px), #ffffffb3 calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), #ffffffb3 calc(200% / 3 - 0.5px), #ffffffb3 calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px))',
+              ].join(','),
+            },
+          })
+        const line = (vertical: boolean) =>
+          h(ui.Box, {
+            ...hidden,
+            ...(vertical ? { width: 1 } : { height: 1 }),
+            backgroundColor: '#FFFFFFB3',
+          })
+        const span = () => h(ui.Box, { ...hidden, grow: 1 })
+        return h(ui.Box, { ...hidden, width: '100%', height: '100%', motionSurface: grid }, () => [
+          h(ui.Row, { ...hidden, width: '100%', height: '100%' }, () => [
+            span(),
+            line(true),
+            span(),
+            line(true),
+            span(),
+          ]),
+          h(ui.Column, { ...hidden, width: '100%', height: '100%' }, () => [
+            span(),
+            line(false),
+            span(),
+            line(false),
+            span(),
+          ]),
+        ])
+      }
       return () =>
         h(
           ui.Host,
@@ -326,12 +393,11 @@ export function createImageCropper(
                                       pointerEvents: 'none',
                                       border: '1px solid #FFFFFF',
                                       boxSizing: 'border-box',
-                                      backgroundImage:
-                                        'linear-gradient(90deg, transparent 33%, #ffffff50 33%, #ffffff50 33.4%, transparent 33.4%, transparent 66%, #ffffff50 66%, #ffffff50 66.4%, transparent 66.4%)',
                                     },
                                   }
                                 : {}),
                             }),
+                            cropGuides(),
                           ]
                         },
                       ),

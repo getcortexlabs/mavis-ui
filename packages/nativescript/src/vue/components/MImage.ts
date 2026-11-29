@@ -1,6 +1,3 @@
-import { markRaw, onScopeDispose } from 'nativescript-vue'
-import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
-import { componentMotion } from '@getcortexlabs/mavis-core'
 import {
   defineComponent,
   h,
@@ -12,13 +9,21 @@ import {
   watch,
 } from 'nativescript-vue'
 import type { EventData, View, ImageSource, Image } from '@nativescript/core'
-import { imageProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import {
+  createArrival,
+  imageProps,
+  useImageReveal,
+  useMavisTheme,
+} from '@getcortexlabs/mavis-core/vue'
 import { resolveRadius } from '@getcortexlabs/mavis-core'
 import { loadAvatarImage } from '../../native/avatar-image'
-import { MBox } from './layout.js'
+import { MBox, MColumn } from './layout.js'
+import { LoadingDecoration } from './LoadingDecoration.js'
 import { MText } from './MText.js'
 import { useMotionSurface } from '../use-motion-surface.js'
 import { registerMotionImage } from '../../native/image-effects.js'
+
+const Arrival = createArrival({ Box: MBox, Column: MColumn })
 
 export const MImage = defineComponent({
   name: 'MImage',
@@ -31,12 +36,7 @@ export const MImage = defineComponent({
   },
   setup(props, { attrs, emit }) {
     const { theme } = useMavisTheme()
-    const reveal = markRaw(createMotionSurface())
-    onScopeDispose(
-      reveal.use((owner) => {
-        owner.animate({ opacity: [0, 1] }, componentMotion(theme.value, 'overlay'))
-      }),
-    )
+    const reveal = useImageReveal(() => props.reveal, false)
     const image = shallowRef<ImageSource | null>(null)
     const status = ref<'loading' | 'ready' | 'error'>('loading')
     const width = ref(typeof props.width === 'number' ? props.width : 0)
@@ -176,13 +176,38 @@ export const MImage = defineComponent({
                 }),
               ]
             : [
-                h(MText, {
-                  text: status.value === 'error' ? props.errorLabel : props.loadingLabel,
-                  tone: 'muted',
-                  variant: 'caption',
-                  accessibilityHidden: true,
-                  style: { textAlignment: 'center', verticalAlignment: 'middle', padding: 16 },
-                }),
+                ...(status.value === 'loading' && props.reveal === 'settle'
+                  ? [
+                      h(LoadingDecoration, {
+                        key: 'shimmer',
+                        kind: 'shimmer',
+                        width: '100%',
+                        height: '100%',
+                        radius: 'none',
+                      }),
+                    ]
+                  : []),
+                (() => {
+                  const label = h(MText, {
+                    text: status.value === 'error' ? props.errorLabel : props.loadingLabel,
+                    tone: 'muted',
+                    variant: 'caption',
+                    accessibilityHidden: true,
+                    style: { textAlignment: 'center', verticalAlignment: 'middle', padding: 16 },
+                  })
+                  return props.reveal === 'settle'
+                    ? h(
+                        Arrival,
+                        {
+                          key: `${status.value}:${generation}`,
+                          animated: status.value === 'error',
+                          verticalAlignment: 'middle',
+                          isUserInteractionEnabled: false,
+                        },
+                        () => label,
+                      )
+                    : label
+                })(),
               ],
       )
     }

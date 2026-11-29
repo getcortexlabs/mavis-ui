@@ -27,4 +27,10 @@ Web uses a modal dialog with Escape, contained Tab navigation and return focus. 
 
 `update:modelValue`, `update:open`, `close` and `error` let the app own state and respond to unavailable images. Source values never change as a side effect of zoom.
 
+## Feel
+
+While you drag a photo down to dismiss it, the background and the top bar fade with your finger, so the page underneath shows through; releasing early brings them back. On the Web the bottom controls fade too. Changing photos slides the next one in from the side you asked for, and zoom becomes available as soon as it rests. Under reduced motion the photo changes in place. Opening and closing still follow the thumbnail through Jolt's shared layout.
+
+On the Web the photo area now comes after the controls in keyboard order, and Tab cycles through the controls and the photo area. Arrow keys on the photo area still change photos.
+
 <<< @/../examples/catalog/shared/demos/ImageViewerDemo.vue

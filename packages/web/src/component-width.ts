@@ -6,7 +6,6 @@ import { useMotionContext } from './motion-context.js'
 
 /** The rail owns its width; labels and focus targets retain their natural geometry. */
 export function useComponentWidth(read: () => number) {
-  const initial = read()
   const element = ref<HTMLElement>()
   const { theme } = useMavisTheme()
   useConnectedMotion(element, useMotionContext(), (runtime, target) => {
@@ -25,8 +24,12 @@ export function useComponentWidth(read: () => number) {
       target.style.width = `${read()}px`
     }
   })
+  // Any parent render rewrites every inline style of the host, so the resting width travels as a
+  // custom property the stylesheet reads, never as `width`, which belongs to this helper.
   return {
-    width: initial,
+    get style() {
+      return { '--m-component-width': `${read()}px` }
+    },
     ref: (component: unknown) => {
       element.value = (component as { $el?: HTMLElement } | null)?.$el
     },

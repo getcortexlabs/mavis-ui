@@ -23,4 +23,6 @@ Disponível no Mavis 0.1.0-rc.12 para Vue + Vite, Nuxt e NativeScript. Mantenha 
 
 Checkboxes usam Tab/Espaço; ações têm botões explícitos e não exigem arraste. Filtrar preserva marcações: a ação transfere todos os itens marcados e habilitados daquele lado, inclusive os ocultos pelo filtro. Itens desabilitados não se movem. Ids selecionados desconhecidos são preservados para catálogos assíncronos da aplicação. Abaixo de 620px/DIP, os painéis se empilham.
 
+Quando opções mudam de lado, a lista de origem fecha o espaço e elas chegam à outra lista uma após a outra, enquanto a contagem daquela lista dá um leve pulo. Opções que já estão na tela e os botões de ação nunca se movem sob o ponteiro. O Jolt não copia um checkbox, então a opção movida não deixa uma cópia desaparecendo. `:animated="false"` e o movimento reduzido mantêm cada mudança, sem o movimento.
+
 <<< @/../examples/catalog/shared/demos/TransferListDemo.vue

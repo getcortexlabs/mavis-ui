@@ -28,6 +28,8 @@ Dates are laid out in week columns with month and weekday labels. The default fi
 
 `update:modelValue` → `CivilDate`.
 
-Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static presentation.
+## Motion
+
+The first time the calendar is on screen, the days light up in a wave across the weeks, with a slight lean down each column. It plays once; a theme change or new values repaint the cells instead. A heatmap below the fold waits until it is scrolled into view. Pointing at a day lifts it slightly, and a newly selected day gives a small bump. Motion uses Jolt and respects reduced motion, which shows the calendar complete. Use `:animated="false"` for static presentation.
 
 <<< @/../examples/catalog/shared/demos/HeatmapDemo.vue

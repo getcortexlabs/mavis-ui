@@ -85,6 +85,7 @@ export const chartProps = {
   modelValue: { type: Object as PropType<ChartSelection | null>, default: null },
   disabled: Boolean,
   hiddenSeries: { type: Array as PropType<readonly ChoiceValue[]>, default: () => [] },
+  animated: { type: Boolean, default: true },
   formatValue: Function as PropType<(value: number) => string>,
   showData: { type: Boolean, default: false },
   showDataLabel: { type: String, default: 'Show data' },

@@ -109,6 +109,13 @@ export const creativeEnglishReferences: Record<string, ComponentReference> = {
         description: 'Jolt arc interpolation; optional NumberFlow presentation.',
       },
       {
+        name: 'zones',
+        type: 'readonly GaugeZone[]',
+        defaultValue: '[]',
+        description:
+          'Up to six increasing { from, tone, label? } bands (success, warning, danger), tinted on the track.',
+      },
+      {
         name: 'color / suffix / formatValue',
         type: 'string / string / function',
         defaultValue: 'theme / empty / default',
@@ -116,7 +123,7 @@ export const creativeEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'The meter exposes its final value immediately while Jolt animates strokeEnd. The shared shape backend paints native arcs and Web SVG; server HTML includes a static SVG fallback. A textual value remains available independently of the decorative drawing. This component measures a value; use Progress for task completion.',
+      'The meter exposes its final value immediately. The first time it is on screen the arc sweeps up to the reading; later changes overshoot a little and settle with the theme’s spring. Inside a zone the arc takes the zone’s color and its label joins the value text, so the meaning never depends on color alone. Climbing into a more serious warning or danger zone plays one short moment; going back down does not. The shared shape backend paints native arcs and Web SVG; server HTML includes a static SVG fallback. A textual value remains available independently of the decorative drawing. This component measures a value; use Progress for task completion.',
   },
   tour: {
     usage:
@@ -185,7 +192,7 @@ export const creativeEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Checkboxes work with Tab/Space; movement has explicit buttons, so no dragging is required. Filtering preserves checked items: the action transfers all checked, enabled items on that side, including those hidden by the filter. Disabled items cannot move. Unknown selected ids are preserved for application-owned asynchronous catalogs. Both lists become columns below 620px/DIP.',
+      'Checkboxes work with Tab/Space; movement has explicit buttons, so no dragging is required. Filtering preserves checked items: the action transfers all checked, enabled items on that side, including those hidden by the filter. Disabled items cannot move. Unknown selected ids are preserved for application-owned asynchronous catalogs. Both lists become columns below 620px/DIP. A list closes the gap a moved option leaves, the option arrives in the other list one after another, and that list count bumps.',
   },
   marquee: {
     usage:
@@ -336,6 +343,13 @@ export const creativeReferences: Record<string, ComponentReference> = {
         description: 'Interpolação do arco com Jolt; NumberFlow opcional.',
       },
       {
+        name: 'zones',
+        type: 'readonly GaugeZone[]',
+        defaultValue: '[]',
+        description:
+          'Até seis faixas crescentes { from, tone, label? } (success, warning, danger), tingidas na trilha.',
+      },
+      {
         name: 'color / suffix / formatValue',
         type: 'string / string / function',
         defaultValue: 'theme / empty / default',
@@ -343,7 +357,7 @@ export const creativeReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'O medidor expõe o valor final imediatamente enquanto Jolt anima strokeEnd. O backend compartilhado desenha arcos nativos e SVG na Web; o HTML do servidor inclui SVG estático. O valor textual permanece disponível independentemente do desenho decorativo. O componente mede um valor; use Progress para conclusão de tarefas.',
+      'O medidor expõe o valor final imediatamente. Na primeira vez que aparece, o arco sobe até a leitura; mudanças seguintes passam um pouco do ponto e assentam com a mola do tema. Dentro de uma zona, o arco assume a cor da zona e o rótulo dela entra no texto do valor, então o sentido nunca depende só da cor. Subir para uma zona de atenção ou de perigo mais séria gera um breve momento; voltar não gera. O backend compartilhado desenha arcos nativos e SVG na Web; o HTML do servidor inclui SVG estático. O valor textual permanece disponível independentemente do desenho decorativo. O componente mede um valor; use Progress para conclusão de tarefas.',
   },
   tour: {
     usage:
@@ -412,7 +426,7 @@ export const creativeReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Checkboxes usam Tab/Espaço; ações têm botões explícitos e não exigem arraste. Filtrar preserva marcações: a ação transfere todos os itens marcados e habilitados daquele lado, inclusive os ocultos pelo filtro. Itens desabilitados não se movem. Ids selecionados desconhecidos são preservados para catálogos assíncronos da aplicação. Abaixo de 620px/DIP, os painéis se empilham.',
+      'Checkboxes usam Tab/Espaço; ações têm botões explícitos e não exigem arraste. Filtrar preserva marcações: a ação transfere todos os itens marcados e habilitados daquele lado, inclusive os ocultos pelo filtro. Itens desabilitados não se movem. Ids selecionados desconhecidos são preservados para catálogos assíncronos da aplicação. Abaixo de 620px/DIP, os painéis se empilham. A lista de origem fecha o espaço de uma opção movida, a opção chega à outra lista uma após a outra e a contagem daquela lista dá um leve pulo.',
   },
   marquee: {
     usage:

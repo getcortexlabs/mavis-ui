@@ -27,7 +27,12 @@ Included in Mavis 0.1.0-rc.11.1 for Vue + Vite, Nuxt and NativeScript iOS/Androi
 | `label / beforeLabel / afterLabel`     | `string`                                        | Required comparison name; default side labels `Before / After`. |
 | `modelValue / step`                    | `number`                                        | `50 / 1`, clamped to 0–100.                                     |
 | `aspectRatio / orientation / disabled` | `number / 'horizontal' or 'vertical' / boolean` | `1.5 / horizontal / false`.                                     |
+| `hint`                                 | `boolean`                                       | `false`. Sways the divider once after both images load.         |
 
 Both images keep their full geometry: the divider reveals a clipped image instead of squeezing it. Direct dragging follows input; buttons or external model changes animate the reveal through a Jolt numeric value. The Web slider supports arrows, Shift+arrows, Home/End and PageUp/PageDown. Native provides an accessible slider in addition to the on-image handle. Cancellation restores the starting value. Use images with matching composition for before/after comparisons; different images work for comparing alternatives. Image loading/error placeholders come from MImage.
+
+## Feel
+
+The handle lifts and stretches along the divider while you hold it, then springs back when you let go. On the Web each keyboard step nudges it toward the side it moves to, and pushing against either end gives a small bump. With `hint`, the divider sways once after both images have loaded, so people discover that it moves. The hint never changes `modelValue`, the slider value or what assistive technology reads; it stops as soon as someone drags, presses a key or disables the control, and it is skipped under reduced motion.
 
 <<< @/../examples/catalog/shared/demos/ImageCompareDemo.vue

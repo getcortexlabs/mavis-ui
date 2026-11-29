@@ -37,6 +37,7 @@ import { MText } from './MText.js'
 import { MButton } from './MButton.js'
 import { MNumberFlow } from './interactive.js'
 import { MMenu } from './navigation.js'
+import { ChartSight } from './ChartSight.js'
 
 const Fallback = defineComponent({
   props: { ...dashboardShapeProps, hidden: Boolean },
@@ -56,6 +57,11 @@ const Fallback = defineComponent({
             width: '100%',
             height: '100%',
             visibility: props.hidden ? 'hidden' : undefined,
+            opacity: props.quiet ? 0.35 : undefined,
+            transform:
+              props.pull[0] || props.pull[1]
+                ? `translate(${props.pull[0]}px, ${props.pull[1]}px)`
+                : undefined,
           },
         },
         [
@@ -422,6 +428,7 @@ const ui = {
   Shape: createDashboardShape(MBox, Fallback, 'web'),
   Environment,
   Plot,
+  Sight: ChartSight,
 }
 export const MDonutChart = createDonutChart(ui, 'web')
 export const MSparkline = createSparkline(ui, 'web')

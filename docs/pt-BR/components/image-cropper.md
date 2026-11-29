@@ -27,4 +27,6 @@ Arraste para deslocar, faça pinça para ampliar ou use os botões direcionais, 
 
 O movimento usa Jolt e respeita movimento reduzido. Use `:animated="false"` para apresentação estática.
 
+As guias da regra dos terços ficam discretas em repouso e se acendem enquanto você arrasta ou faz pinça, voltando a se apagar quando você solta. Os botões de direção, o slider de zoom, girar e redefinir também as acendem por um instante, e com `animated` a foto vai com uma mola até o novo recorte. As guias são decorativas e ficam ocultas para a tecnologia assistiva.
+
 <<< @/../examples/catalog/shared/demos/ImageCropperDemo.vue

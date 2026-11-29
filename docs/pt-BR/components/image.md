@@ -14,25 +14,34 @@ Disponível na Mavis `0.1.0-alpha.7`.
 <ComponentPreview component="image" />
 
 ```vue
-<m-image src="https://example.com/print.png" alt="Art print" :aspectRatio="4/3" />
+<m-image src="https://example.com/print.png" alt="Art print" :aspectRatio="4 / 3" />
 ```
 
 Preserva o espaço durante carregamento e falha. Resultados de fontes antigas são ignorados. Usa o carregamento da plataforma, sem cache global próprio ou promessa de cancelamento de rede.
 
-| Propriedade | Tipo | Padrão | Descrição |
-| --- | --- | --- | --- |
-| `src` | `string` | `required` | Imagem local, data URI ou URL conforme a plataforma. |
-| `alt` | `string` | `required` | Descrição; texto vazio para imagem decorativa. |
-| `aspectRatio` | `number` | `4 / 3` | Proporção positiva que reserva a altura. |
-| `fit` | `cover  /  contain` | `cover` | Recorte ou encaixe da imagem. |
-| `radius` | `token  /  number` | `md` | Raio do tema ou número. |
-| `loadingLabel / errorLabel` | `string` | `Loading image / Image unavailable` | Textos de carregamento e falha. |
+| Propriedade                 | Tipo                       | Padrão                              | Descrição                                            |
+| --------------------------- | -------------------------- | ----------------------------------- | ---------------------------------------------------- |
+| `src`                       | `string`                   | `required`                          | Imagem local, data URI ou URL conforme a plataforma. |
+| `alt`                       | `string`                   | `required`                          | Descrição; texto vazio para imagem decorativa.       |
+| `aspectRatio`               | `number`                   | `4 / 3`                             | Proporção positiva que reserva a altura.             |
+| `fit`                       | `cover  /  contain`        | `cover`                             | Recorte ou encaixe da imagem.                        |
+| `radius`                    | `token  /  number`         | `md`                                | Raio do tema ou número.                              |
+| `loadingLabel / errorLabel` | `string`                   | `Loading image / Image unavailable` | Textos de carregamento e falha.                      |
+| `reveal`                    | `fade  /  settle  /  none` | `fade`                              | Como a foto decodificada aparece.                    |
 
 <<< @/../examples/catalog/shared/demos/ImageDemo.vue
 
-
 `load` e `error` emitem a origem que terminou de carregar. Uma origem vazia mostra o fallback sem iniciar uma requisição. Se `height` estiver definido, ele tem prioridade sobre a proporção calculada; sem altura explícita, a largura e `aspectRatio` reservam o espaço.
 
+## Revelação
+
+Por padrão, a foto decodificada aparece com um fade. Com `reveal="settle"`, ela também entra a partir de um leve zoom e, na Web, ganha nitidez saindo de um desfoque suave. O espaço reservado brilha enquanto a imagem carrega e, se falhar, o texto de fallback desliza para o lugar em vez de surgir de repente. `reveal="none"` mostra a foto na hora.
+
+```vue
+<m-image :src="capa" alt="Farol ao entardecer" reveal="settle" />
+```
+
+A revelação acontece sempre que uma nova origem termina de decodificar. Ela nunca atrasa `load`, `error` nem o nome acessível. Com movimento reduzido, o zoom é dispensado e o fallback aparece sem deslocamento (na Web, na hora). Os renderizadores nativos fazem o fade e o assentamento, mas não aplicam desfoque, porque no iOS o recurso é um material com tonalidade e não um desfoque do conteúdo. Se você passar seu próprio `motionSurface`, a revelação embutida sai de cena.
 
 As integrações experimentais de imagem, ícone, Sheet e Dialog estão descritas em [Imagens e física](../guide/platform-motion). Exigem Jolt RC.11 e estão incluídas no Mavis alpha.8.
 
@@ -41,9 +50,16 @@ As integrações experimentais de imagem, ícone, Sheet e Dialog estão descrita
 **Incluído na alpha.11.** `srcset`, `sizes`, `loading` (`eager` ou `lazy`), `decoding` (`sync`, `async` ou `auto`) e `fetchpriority` (`high`, `low` ou `auto`) são aplicados ao `<img>` interno, sem sobrescrever os padrões do navegador. IDs, classes, estilos e outros atributos do contêiner continuam no elemento externo. Mantenha um `src` de fallback e o aspectRatio reservado.
 
 ```vue
-<m-image src="/photo-320.webp" srcset="/photo-320.webp 320w, /photo-960.webp 960w"
-  sizes="(min-width: 800px) 50vw, 100vw" loading="lazy" decoding="async"
-  fetchpriority="low" alt="Uma paisagem" :aspect-ratio="1.5" />
+<m-image
+  src="/photo-320.webp"
+  srcset="/photo-320.webp 320w, /photo-960.webp 960w"
+  sizes="(min-width: 800px) 50vw, 100vw"
+  loading="lazy"
+  decoding="async"
+  fetchpriority="low"
+  alt="Uma paisagem"
+  :aspect-ratio="1.5"
+/>
 ```
 
 Alterações em src, srcset ou sizes invalidam resultados antigos de load/decode e preservam a geometria. O navegador escolhe a imagem e quando buscá-la; `loading` não garante o momento da requisição. Os atributos são exclusivos da Web. Ripple/distortion podem usar a imagem selecionada, mas dissolve com troca de fonte rejeita um srcset ativo, pois a aplicação controla a seleção responsiva.

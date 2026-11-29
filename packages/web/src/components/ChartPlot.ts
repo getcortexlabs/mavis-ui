@@ -11,12 +11,22 @@ import {
 } from 'vue'
 import { chartPlotProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import {
+  chartEmphasis,
+  chartEntranceMotion,
   chartHitTest,
+  chartInk,
+  emphasisMotion,
+  entranceShare,
   interpolateChart,
+  mixEmphasis,
   componentMotion,
+  type ChartEmphasis,
   type ChartGeometry,
   type ChartPoint,
 } from '@getcortexlabs/mavis-core'
+
+type Lease = ReturnType<ReturnType<typeof useMotionContext>['acquire']>
+type Value = ReturnType<Lease['runtime']['motionValue']>
 
 /** SVG is presentation only; the shared selects and data list own assistive interaction. */
 export const ChartPlot = defineComponent({
@@ -31,28 +41,23 @@ export const ChartPlot = defineComponent({
     const plot = ref<SVGSVGElement>()
     const measuredWidth = ref(600)
     const context = useMotionContext()
-    let lease: ReturnType<typeof context.acquire> | undefined
-    let progress:
-      ReturnType<ReturnType<typeof context.acquire>['runtime']['motionValue']> | undefined
-    let off: (() => void) | undefined
-    let unfollow: (() => void) | undefined
+    let lease: Lease | undefined
+    let progress: Value | undefined, reveal: Value | undefined, focus: Value | undefined
+    const offs: (() => void)[] = []
     let generation = 0
-    const settle = () => {
-      if (lease && progress) {
-        generation++
-        lease.runtime.stop(progress)
-        lease.runtime.set(progress, 1)
-        paint(destination)
-      }
-    }
     let presentation: ChartGeometry | undefined
     let startGeometry: ChartGeometry | undefined
     let destination = props.geometry
+    let emphasisFrom: ChartEmphasis | undefined
+    let emphasisTo = chartEmphasis(props.geometry, props.selected)
+    let shown = props.revealed ? 1 : 0
+    let mixed = 1
     const marks = new Map<string, SVGElement>()
     const remember = (key: string) => (element: unknown) => {
       if (element) marks.set(key, element as SVGElement)
       else marks.delete(key)
     }
+    const animated = () => props.animated && !!lease && !lease.runtime.reducedMotion()
     function paint(geometry: ChartGeometry) {
       presentation = geometry
       const width = measuredWidth.value,
@@ -63,6 +68,12 @@ export const ChartPlot = defineComponent({
       const count = geometry.series[0]?.points.length ?? 0
       const group = (width / Math.max(1, count)) * 0.7
       const bar = group / Math.max(1, geometry.series.length)
+      const emphasis = mixEmphasis(emphasisFrom, emphasisTo, mixed)
+      const placed = geometry.series.flatMap((series) => series.points.filter(Boolean))
+      const first = Math.min(...placed.map((point) => point!.x)),
+        last = Math.max(...placed.map((point) => point!.x))
+      // The line front sweeps from the first point to the last one as the entrance plays.
+      const front = placed.length ? first + (last - first) * Math.min(1, shown) : 1
       const write = (key: string, values: Record<string, number | string>) => {
         const element = marks.get(key)
         if (element)
@@ -71,39 +82,79 @@ export const ChartPlot = defineComponent({
       }
       geometry.series.forEach((series, seriesIndex) => {
         let path = '',
-          segment = 0
+          segment = 0,
+          length = 0,
+          from: number | undefined,
+          to = 0,
+          previous: ChartPoint | undefined
+        const opacity = chartInk.line(emphasis.series[seriesIndex] ?? 1)
+        const flush = () => {
+          if (!path) return
+          const share =
+            shown >= 1 ? 1 : to > from! ? (front - from!) / (to - from!) : front >= to ? 1 : 0
+          const drawn = Math.max(0, Math.min(1, share))
+          write(`path:${seriesIndex}:${segment++}`, {
+            d: path,
+            opacity,
+            'stroke-width': chartInk.stroke(emphasis.lift[seriesIndex] ?? 0),
+            'stroke-dasharray': drawn >= 1 ? 'none' : `${length + 1} ${length + 1}`,
+            'stroke-dashoffset': drawn >= 1 ? 0 : (length + 1) * (1 - drawn),
+          })
+        }
         for (const point of series.points) {
           if (!point) {
-            if (path) write(`path:${seriesIndex}:${segment++}`, { d: path })
+            flush()
             path = ''
+            length = 0
+            from = undefined
+            previous = undefined
             continue
           }
+          if (previous) length += Math.hypot(x(point) - x(previous), y(point) - y(previous))
+          from ??= point.x
+          to = point.x
+          previous = point
           path += `${path ? ' L' : 'M'}${x(point)} ${y(point)}`
-          if (props.type === 'bar')
+          if (props.type === 'bar') {
+            const share = entranceShare(shown, point.x)
+            const full = Math.max(1, Math.abs(zero - y(point))) * share
             write(`bar:${seriesIndex}:${point.index}`, {
               x: x(point) - group / 2 + seriesIndex * bar,
-              y: Math.min(y(point), zero),
+              y: y(point) < zero ? zero - full : zero,
               width: bar * 0.82,
-              height: Math.max(1, Math.abs(zero - y(point))),
+              height: Math.max(share > 0 ? 1 : 0, full),
+              opacity: chartInk.bar(emphasis.marks[seriesIndex]?.[point.index] ?? 1),
             })
-          else write(`point:${seriesIndex}:${point.index}`, { cx: x(point), cy: y(point) })
+          } else {
+            const arrived =
+              shown >= 1 ? 1 : shown <= 0 ? 0 : Math.max(0, Math.min(1, (front - point.x) * 12 + 1))
+            write(`point:${seriesIndex}:${point.index}`, {
+              cx: x(point),
+              cy: y(point),
+              r: chartInk.radius(emphasis.focus[seriesIndex]?.[point.index] ?? 0) * arrived,
+              opacity,
+            })
+          }
         }
-        if (path) write(`path:${seriesIndex}:${segment}`, { d: path })
+        flush()
       })
     }
+    const repaint = () => paint(interpolateChart(startGeometry, destination, progress?.get() ?? 1))
     function update() {
       destination = props.geometry
+      emphasisTo = chartEmphasis(destination, props.selected)
       if (!lease || !progress) {
         presentation = destination
         return
       }
       startGeometry = presentation
       const token = ++generation
-      if (lease.runtime.reducedMotion()) {
-        settle()
+      lease.runtime.stop(progress)
+      if (!animated()) {
+        lease.runtime.set(progress, 1)
+        paint(destination)
         return
       }
-      lease.runtime.stop(progress)
       lease.runtime.set(progress, 0)
       paint(interpolateChart(startGeometry, destination, 0))
       const playback = lease.runtime.animate(progress, 1, componentMotion(theme.value, 'data'))
@@ -111,34 +162,103 @@ export const ChartPlot = defineComponent({
         if (completed && lease && token === generation) paint(destination)
       })
     }
+    function enter(from: number) {
+      if (!lease || !reveal) return
+      lease.runtime.stop(reveal)
+      const still = !animated() || !props.revealed
+      shown = still ? (props.revealed ? 1 : 0) : from
+      lease.runtime.set(reveal, shown)
+      repaint()
+      if (!still) lease.runtime.animate(reveal, 1, chartEntranceMotion(theme.value))
+    }
+    function emphasize() {
+      emphasisFrom = mixEmphasis(emphasisFrom, emphasisTo, mixed)
+      emphasisTo = chartEmphasis(destination, props.selected)
+      if (!lease || !focus) return
+      lease.runtime.stop(focus)
+      // Rendering already wrote the resting state; draw the starting frame before it shows.
+      mixed = animated() ? 0 : 1
+      lease.runtime.set(focus, mixed)
+      repaint()
+      if (mixed < 1) lease.runtime.animate(focus, 1, emphasisMotion(theme.value))
+    }
+    function settle() {
+      if (!lease || !progress || !reveal || !focus) return
+      generation++
+      shown = props.revealed ? 1 : 0
+      mixed = 1
+      for (const value of [progress, reveal, focus]) {
+        lease.runtime.stop(value)
+        lease.runtime.set(value, value === reveal ? shown : 1)
+      }
+      paint(destination)
+    }
     function connect() {
       if (lease || !plot.value) return
       lease = context.acquire(plot.value.ownerDocument)
-      unfollow = lease.runtime.onReducedMotion((reduced) => {
-        if (reduced) settle()
-      })
-      progress = lease.runtime.motionValue(0)
-      off = progress.subscribe((value) =>
-        paint(interpolateChart(startGeometry, destination, value)),
+      offs.push(
+        lease.runtime.onReducedMotion((reduced) => {
+          if (reduced) settle()
+        }),
       )
+      progress = lease.runtime.motionValue(0)
+      reveal = lease.runtime.motionValue(shown)
+      focus = lease.runtime.motionValue(1)
+      offs.push(progress.subscribe(repaint))
+      offs.push(
+        reveal.subscribe((value) => {
+          shown = value
+          repaint()
+        }),
+      )
+      offs.push(
+        focus.subscribe((value) => {
+          mixed = value
+          repaint()
+        }),
+      )
+      emphasisFrom = undefined
+      // The first presentation enters through its entrance, not by morphing from the baseline.
+      presentation ??= props.geometry
       update()
     }
     function disconnect() {
       emit('preview', null)
       generation++
-      unfollow?.()
-      unfollow = undefined
-      off?.()
-      off = undefined
-      progress?.dispose()
-      progress = undefined
+      for (const off of offs.splice(0)) off()
+      for (const value of [progress, reveal, focus]) value?.dispose()
+      progress = reveal = focus = undefined
       lease?.release()
       lease = undefined
+      // A cached chart comes back complete; its entrance never replays.
+      shown = props.revealed ? 1 : 0
+      mixed = 1
+      emphasisFrom = undefined
       presentation = props.geometry
     }
     watch(() => props.geometry, update, { flush: 'post' })
     watch(
-      () => [measuredWidth.value, props.height, props.type, props.selected],
+      () => props.revealed,
+      (value, previous) => {
+        if (value && !previous) enter(0)
+        else if (!value) enter(0)
+      },
+      { flush: 'post' },
+    )
+    watch(
+      () => props.type,
+      () => {
+        if (props.revealed) enter(0)
+      },
+      { flush: 'post' },
+    )
+    watch(
+      () => [props.selected?.category, props.selected?.series],
+      () => emphasize(),
+      { flush: 'post' },
+    )
+    watch(
+      () => [measuredWidth.value, props.height],
       () => {
         if (presentation) paint(presentation)
       },
@@ -171,6 +291,7 @@ export const ChartPlot = defineComponent({
       const count = props.geometry.series[0]?.points.length ?? 0
       const groupWidth = (width / Math.max(1, count)) * 0.7
       const barWidth = groupWidth / Math.max(1, props.geometry.series.length)
+      const rest = chartEmphasis(props.geometry, props.selected)
       return h(
         'svg',
         {
@@ -222,6 +343,7 @@ export const ChartPlot = defineComponent({
               } else path += `${path ? ' L' : 'M'}${x(point)} ${y(point)}`
             }
             if (path) paths.push(path)
+            const opacity = chartInk.line(rest.series[seriesIndex] ?? 1)
             return [
               ...(props.type === 'line'
                 ? paths.map((d, i) =>
@@ -231,7 +353,8 @@ export const ChartPlot = defineComponent({
                       d,
                       fill: 'none',
                       stroke: color,
-                      'stroke-width': 2.5,
+                      opacity,
+                      'stroke-width': chartInk.stroke(rest.lift[seriesIndex] ?? 0),
                       'stroke-linecap': 'round',
                       'stroke-linejoin': 'round',
                       'vector-effect': 'non-scaling-stroke',
@@ -240,8 +363,6 @@ export const ChartPlot = defineComponent({
                 : []),
               ...series.points.map((point) => {
                 if (!point) return null
-                const selected =
-                  props.selected?.category === point.index && props.selected.series === seriesIndex
                 return props.type === 'bar'
                   ? h('rect', {
                       key: `bar:${seriesIndex}:${point.index}`,
@@ -252,15 +373,16 @@ export const ChartPlot = defineComponent({
                       height: Math.max(1, Math.abs(zero - y(point))),
                       rx: 3,
                       fill: color,
-                      opacity: props.selected && !selected ? 0.45 : 1,
+                      opacity: chartInk.bar(rest.marks[seriesIndex]?.[point.index] ?? 1),
                     })
                   : h('circle', {
                       key: `point:${seriesIndex}:${point.index}`,
                       ref: remember(`point:${seriesIndex}:${point.index}`),
                       cx: x(point),
                       cy: y(point),
-                      r: selected ? 5 : 3,
+                      r: chartInk.radius(rest.focus[seriesIndex]?.[point.index] ?? 0),
                       fill: color,
+                      opacity,
                       stroke: theme.value.colors.surface,
                       'stroke-width': 2,
                       'vector-effect': 'non-scaling-stroke',

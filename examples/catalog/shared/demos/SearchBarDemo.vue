@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { mountains, coast, lake } from '../atlas/photos'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useCatalogLocale } from '../locale'
 const { theme } = useMavisTheme()
 const props = defineProps<{ lang?: 'en' | 'pt' }>()
@@ -9,6 +9,21 @@ const { locale } = useCatalogLocale(() => props.lang)
 const t = (en: string, pt: string) => ((props.lang ?? locale.value) === 'pt' ? pt : en)
 const query = ref('')
 const submitted = ref('')
+// Stands in for a request: the archive answers a moment after the last keystroke.
+const searching = ref(false)
+const answered = ref('')
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(query, (value) => {
+  clearTimeout(timer)
+  searching.value = Boolean(value)
+  if (!value) answered.value = ''
+  else
+    timer = setTimeout(() => {
+      searching.value = false
+      answered.value = value
+    }, 700)
+})
+onBeforeUnmount(() => clearTimeout(timer))
 function cancel() {
   query.value = ''
   submitted.value = ''
@@ -41,7 +56,7 @@ const normalize = (v: string) =>
     .trim()
 const matches = computed(() =>
   archive.value.filter((row) =>
-    normalize(row.title + ' ' + row.place).includes(normalize(query.value)),
+    normalize(row.title + ' ' + row.place).includes(normalize(answered.value)),
   ),
 )
 </script>
@@ -53,6 +68,7 @@ const matches = computed(() =>
       :label="t('Find a photo', 'Buscar uma foto')"
       :placeholder="t('Title or location', 'Título ou lugar')"
       :showCancel="Boolean(query)"
+      :searching="searching"
       :clearLabel="t('Clear search', 'Limpar busca')"
       :cancelLabel="t('Cancel', 'Cancelar')"
       @submit="submitted = $event"

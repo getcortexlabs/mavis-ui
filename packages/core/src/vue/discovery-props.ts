@@ -64,6 +64,8 @@ export const dataTableProps = {
   selectAllLabel: { type: String, default: 'Select this page' },
   emptyLabel: { type: String, default: 'No results' },
   loadingLabel: { type: String, default: 'Loading results' },
+  /** Words for how many rows are selected, shown beside the title of a selectable table. */
+  selectionLabel: Function as PropType<(count: number) => string>,
 }
 export const treeViewProps = {
   id: String,

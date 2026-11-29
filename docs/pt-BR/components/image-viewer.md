@@ -27,4 +27,10 @@ Na Web, o dialog modal contém o foco, fecha com Escape e devolve o foco ao acio
 
 Os eventos `update:modelValue`, `update:open`, `close` e `error` preservam o estado na aplicação. Zoom não modifica o arquivo da imagem.
 
+## Sensação
+
+Enquanto você arrasta a foto para baixo para fechá-la, o fundo e a barra superior somem junto com o dedo, deixando a página aparecer por trás; soltar antes da hora traz tudo de volta. Na Web, os controles de baixo também somem. Ao trocar de foto, a próxima desliza a partir do lado pedido, e o zoom fica disponível assim que ela assenta. Com movimento reduzido, a foto troca no lugar. Abrir e fechar continuam acompanhando a miniatura pelo shared layout do Jolt.
+
+Na Web, a área da foto agora vem depois dos controles na ordem do teclado, e o Tab percorre os controles e a área da foto. As setas na área da foto continuam trocando as fotos.
+
 <<< @/../examples/catalog/shared/demos/ImageViewerDemo.vue

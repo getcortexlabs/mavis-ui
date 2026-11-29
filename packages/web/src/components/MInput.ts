@@ -6,6 +6,7 @@ import {
   getCurrentInstance,
   nextTick,
   h,
+  inject,
   mergeProps,
   onBeforeUnmount,
   onMounted,
@@ -20,6 +21,7 @@ import {
   inputEmits,
   useMavisTheme,
   useLayoutShrink,
+  inputDecorationKey,
 } from '@getcortexlabs/mavis-core/vue'
 import {
   fontFamily,
@@ -52,6 +54,7 @@ const Input = defineComponent({
     const { theme } = useMavisTheme()
     const helper = useComponentContent(() => props.error || props.helperText, false)
     const helperMotion = useMotionSurface(() => helper)
+    const decoration = inject(inputDecorationKey, undefined)
     const shrink = useLayoutShrink()
     const generatedId = `m-input-${useId()}`
     const editor = ref<HTMLInputElement | HTMLTextAreaElement>()
@@ -273,21 +276,28 @@ const Input = defineComponent({
             },
         props.label,
       )
-      const icon = (name: typeof props.icon, trailing: boolean) =>
-        name
-          ? h(MIcon, {
-              name,
-              size: 'md',
-              tone: props.error ? 'danger' : 'muted',
-              style: {
-                position: 'absolute',
-                [trailing ? 'right' : 'left']: `var(--m-input-padding-x, ${tokens.paddingX}px)`,
-                top: props.multiline ? `var(--m-input-padding-y, ${tokens.paddingY}px)` : '50%',
-                transform: props.multiline ? undefined : 'translateY(-50%)',
-                pointerEvents: 'none',
-              },
-            })
-          : null
+      const icon = (name: typeof props.icon, trailing: boolean) => {
+        if (!name) return null
+        // A lent surface owns the icon's transform, so the icon is centred by its offset instead.
+        const lent = trailing ? undefined : decoration?.icon
+        return h(MIcon, {
+          name,
+          size: 'md',
+          tone: props.error ? 'danger' : 'muted',
+          motionSurface: lent,
+          style: {
+            position: 'absolute',
+            [trailing ? 'right' : 'left']: `var(--m-input-padding-x, ${tokens.paddingX}px)`,
+            top: props.multiline
+              ? `var(--m-input-padding-y, ${tokens.paddingY}px)`
+              : lent
+                ? `calc(50% - ${iconSizes.md / 2}px)`
+                : '50%',
+            transform: props.multiline || lent ? undefined : 'translateY(-50%)',
+            pointerEvents: 'none',
+          },
+        })
+      }
       return h(
         'div',
         mergeProps(
@@ -431,6 +441,7 @@ const Input = defineComponent({
                     icon: action.icon,
                     accessibilityLabel: action.label,
                     variant: 'ghost',
+                    motionSurface: decoration?.action,
                     disabled: props.disabled || props.readonly || action.disabled,
                     style: {
                       position: 'absolute',

@@ -23,4 +23,6 @@ Available in Mavis 0.1.0-rc.12 for Vue + Vite, Nuxt and NativeScript. Keep the M
 
 Checkboxes work with Tab/Space; movement has explicit buttons, so no dragging is required. Filtering preserves checked items: the action transfers all checked, enabled items on that side, including those hidden by the filter. Disabled items cannot move. Unknown selected ids are preserved for application-owned asynchronous catalogs. Both lists become columns below 620px/DIP.
 
+When options move, the list they left closes the gap and they arrive in the other list one after another, while that list's count gives a small bump. Options already on screen and the move buttons never move under the pointer. Jolt cannot copy a checkbox, so a moved option does not leave behind a fading copy. `:animated="false"` and reduced motion keep every change and drop the movement.
+
 <<< @/../examples/catalog/shared/demos/TransferListDemo.vue

@@ -16,8 +16,11 @@ import { MInput } from './MInput.js'
 import { MSelect } from './MSelect.js'
 import { MReveal } from './MReveal.js'
 import { ChartPlot } from './ChartPlot.js'
+import { ChartSight } from './ChartSight.js'
 const ui = {
   railWidth: useComponentWidth,
+  reduced: () =>
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
   focus: (component: unknown) => (component as { $el?: HTMLElement } | undefined)?.$el?.focus(),
   Row: MRow,
   Column: MColumn,
@@ -33,6 +36,7 @@ const ui = {
   Select: MSelect,
   Reveal: MReveal,
   Plot: ChartPlot,
+  Sight: ChartSight,
 }
 export const { MNavigationRail, MBreadcrumb, MTimeline } = createWayfindingControls(ui, 'web')
 export const MChart = createChart(ui, 'web')

@@ -1,10 +1,23 @@
-import { defineComponent, h, nextTick, ref, type Component, type PropType } from '@vue/runtime-core'
+import {
+  defineComponent,
+  h,
+  nextTick,
+  provide,
+  ref,
+  type Component,
+  type PropType,
+} from '@vue/runtime-core'
 import type { InputHandle } from '../input.js'
 import { avatarSizes, type AvatarMember } from '../avatar.js'
 import { avatarProps } from './props.js'
 import { useMavisTheme } from './theme.js'
 import { useComponentMoment } from './component-motion.js'
 import { useItemState } from './item-motion.js'
+import { useMomentPresence } from './feedback-motion.js'
+import { useSearchIcon } from './wayfinding-motion.js'
+import { inputDecorationKey } from './input-decoration.js'
+import { createMotionCell, useCollectionLayout, useSettled } from './collection-motion.js'
+import { resolveSpace } from '../theme/resolve.js'
 
 const editorProps = {
   id: String,
@@ -18,6 +31,8 @@ export const searchBarProps = {
   clearLabel: { type: String, default: 'Clear search' },
   cancelLabel: { type: String, default: 'Cancel' },
   showCancel: Boolean,
+  /** The host reports a search in progress: the search icon pulses and the bar is busy. */
+  searching: Boolean,
 }
 export const tagInputProps = {
   ...editorProps,
@@ -42,10 +57,13 @@ export function createEditorControls(
     Button: Component
     Avatar: Component
     Box: Component
+    /** The renderer's reduced-motion reading; TagInput skips its tag arrivals under it. */
+    reduced?: () => boolean
   },
   platform: 'web' | 'native',
 ) {
   const web = platform === 'web'
+  const TagCell = createMotionCell(ui)
   const MSearchBar = defineComponent({
     name: 'MSearchBar',
     props: searchBarProps,
@@ -60,10 +78,23 @@ export function createEditorControls(
       const focus = () => editor.value?.focus()
       const blur = () => editor.value?.blur()
       expose({ focus, blur })
+      const icon = useSearchIcon(
+        () => props.modelValue,
+        () => props.searching,
+      )
+      // Clear and Cancel stay through their exit; while leaving they no longer act.
+      const clear = useMomentPresence(() => Boolean(props.modelValue))
+      const cancel = useMomentPresence(() => props.showCancel, { enter: 'arrive' })
+      provide(inputDecorationKey, { icon, action: clear.surface })
       return () =>
         h(
           ui.Row,
-          { gap: 'sm', align: 'center' },
+          {
+            gap: 'sm',
+            // Cancel lines up with the field, not with the field and its label together.
+            align: 'end',
+            ...(web ? { 'aria-busy': props.searching || undefined } : {}),
+          },
           {
             default: () => [
               h(ui.Input, {
@@ -78,7 +109,7 @@ export function createEditorControls(
                 icon: 'search',
                 inputmode: 'search',
                 returnKey: 'search',
-                trailingAction: props.modelValue
+                trailingAction: clear.present.value
                   ? { icon: 'x', label: props.clearLabel }
                   : undefined,
                 'onUpdate:modelValue': (value: string) => {
@@ -94,13 +125,14 @@ export function createEditorControls(
                   void nextTick(focus)
                 },
               }),
-              props.showCancel
+              cancel.present.value
                 ? h(ui.Button, {
                     text: props.cancelLabel,
                     variant: 'ghost',
                     disabled: props.disabled,
+                    motionSurface: cancel.surface,
                     onClick: () => {
-                      if (!props.disabled) {
+                      if (!props.disabled && props.showCancel) {
                         blur()
                         emit('cancel')
                       }
@@ -121,6 +153,17 @@ export function createEditorControls(
       const editor = ref<InputHandle>()
       let composing = false
       let editVersion = 0
+      const { theme } = useMavisTheme()
+      const settled = useSettled()
+      const tagsMotion = useCollectionLayout(() => props.modelValue.map((tag) => tag.toLowerCase()))
+      // A refused tag is answered where the user can see why: the existing tag shakes, or every
+      // tag when the list is full. The editor itself holds focus and never moves.
+      const refusals = ref<Record<string, number>>({})
+      const full = ref(0)
+      const known = new Set<string>()
+      function refuse(key: string) {
+        refusals.value = { ...refusals.value, [key]: (refusals.value[key] ?? 0) + 1 }
+      }
       const focus = () => editor.value?.focus()
       expose({ focus, blur: () => editor.value?.blur() })
       function add(value: string, finish: boolean, fromEditor = false) {
@@ -133,11 +176,17 @@ export function createEditorControls(
         for (const part of parts) {
           const tag = part.trim()
           const key = tag.toLowerCase()
-          if (!tag || seen.has(key)) continue
+          if (!tag) continue
+          if (seen.has(key)) {
+            if (props.modelValue.some((existing) => existing.trim().toLowerCase() === key))
+              refuse(key)
+            continue
+          }
           seen.add(key)
           if (result.length < (props.maxTags ?? Infinity)) result.push(tag)
           else remaining.push(tag)
         }
+        if (remaining.length) full.value++
         const nextDraft = [...remaining, tail].filter(Boolean).join(', ')
         const version = ++editVersion
         // A native paste can add whole tags to an already-empty editor. Give the
@@ -238,25 +287,52 @@ export function createEditorControls(
                   void nextTick(focus)
                 },
               }),
-              props.modelValue.length
-                ? h(
-                    ui.Row,
-                    { wrap: true, gap: 'xs' },
-                    {
-                      default: () =>
-                        props.modelValue.map((tag, i) =>
+              h(
+                ui.Row,
+                {
+                  wrap: true,
+                  gap: 'xs',
+                  motionRegion: tagsMotion,
+                  // Kept mounted so the last tag can leave as well; empty, it takes no room.
+                  ...(props.modelValue.length
+                    ? {}
+                    : web
+                      ? { style: { marginTop: `-${resolveSpace(theme.value, 'sm')}px` } }
+                      : { marginTop: -resolveSpace(theme.value, 'sm') }),
+                },
+                {
+                  default: () => {
+                    const arrives = settled.value && !ui.reduced?.()
+                    let order = 0
+                    const present = new Set<string>()
+                    const cells = props.modelValue.map((tag, i) => {
+                      const key = tag.trim().toLowerCase()
+                      present.add(key)
+                      const fresh = !known.has(key)
+                      known.add(key)
+                      return h(
+                        TagCell,
+                        {
+                          key: tag,
+                          appear: fresh && arrives ? 'pop' : false,
+                          index: fresh && arrives ? order++ : 0,
+                          signal: (refusals.value[key] ?? 0) + full.value,
+                        },
+                        () =>
                           h(ui.Chip, {
-                            key: tag,
                             label: tag,
                             removable: true,
                             removeLabel: props.removeLabel + ' ' + tag,
                             disabled: props.disabled,
                             onRemove: () => remove(i),
                           }),
-                        ),
-                    },
-                  )
-                : null,
+                      )
+                    })
+                    for (const key of [...known]) if (!present.has(key)) known.delete(key)
+                    return cells
+                  },
+                },
+              ),
             ],
           },
         )

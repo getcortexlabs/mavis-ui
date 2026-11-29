@@ -3,6 +3,7 @@ import {
   createMotionRegion,
   createMotionSurface,
   type MotionValues,
+  type MotionLayoutOptions,
   type MotionPlayback,
   type MotionSharedLayout,
   type MotionRegion,
@@ -60,6 +61,36 @@ export function useComponentLayout(source: WatchSource, enter = true, enabled = 
           transition: componentMotion(theme.value, 'layout'),
           size: false,
           enter,
+        })
+      }
+    },
+    { deep: true, flush: 'pre' },
+  )
+  onScopeDispose(() => active?.stop())
+  return region
+}
+
+/**
+ * As `useComponentLayout`, with the caller's own entry and exit: removed direct children can
+ * leave as static copies while their neighbours close in.
+ */
+export function useComponentLayoutWith(
+  source: WatchSource,
+  options: { enter?: boolean; exit?: MotionLayoutOptions['exit'] },
+  enabled = () => true,
+) {
+  const { theme } = useMavisTheme()
+  const region = createComponentRegion()
+  let active: MotionPlayback | undefined
+  watch(
+    source,
+    () => {
+      if (enabled() && region.available) {
+        active = region.animateLayout(() => {}, {
+          transition: componentMotion(theme.value, 'layout'),
+          size: false,
+          enter: options.enter ?? false,
+          ...(options.exit ? { exit: options.exit } : {}),
         })
       }
     },

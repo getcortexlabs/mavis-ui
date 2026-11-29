@@ -1,12 +1,11 @@
-import { markRaw, onScopeDispose } from 'vue'
-import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
-import { componentMotion } from '@getcortexlabs/mavis-core'
 import { defineComponent, h, mergeProps, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { imageProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
-import { resolveRadius, resolveDimension } from '@getcortexlabs/mavis-core'
+import { imageProps, useImageReveal, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { momentMotion, resolveRadius, resolveDimension } from '@getcortexlabs/mavis-core'
 import { boxStyle, webAttrs, length } from '../style.js'
 import { useMotionSurface } from '../use-motion-surface.js'
 import { registerMotionImage } from '../image-effects.js'
+import { LoadingDecoration } from './LoadingDecoration.js'
+import { ArrivingContent } from './ArrivingContent.js'
 
 export const MImage = defineComponent({
   name: 'MImage',
@@ -19,12 +18,7 @@ export const MImage = defineComponent({
   },
   setup(props, { attrs, emit }) {
     const { theme } = useMavisTheme()
-    const reveal = markRaw(createMotionSurface())
-    onScopeDispose(
-      reveal.use((owner) => {
-        owner.animate({ opacity: [0, 1] }, componentMotion(theme.value, 'overlay'))
-      }),
-    )
+    const reveal = useImageReveal(() => props.reveal, true)
     const status = ref<'loading' | 'ready' | 'error'>('loading')
     let generation = 0,
       alive = true
@@ -165,6 +159,16 @@ export const MImage = defineComponent({
                 },
               })
             : null,
+          status.value === 'loading' && props.reveal === 'settle'
+            ? h(LoadingDecoration, {
+                kind: 'shimmer',
+                width: '100%',
+                height: '100%',
+                radius: 'none',
+                class: 'm-image-shimmer',
+                style: { position: 'absolute', inset: 0 },
+              })
+            : null,
           status.value !== 'ready'
             ? h(
                 'span',
@@ -182,7 +186,15 @@ export const MImage = defineComponent({
                     textAlign: 'center',
                   },
                 },
-                status.value === 'error' ? props.errorLabel : props.loadingLabel,
+                status.value === 'error' && props.reveal === 'settle'
+                  ? h(
+                      ArrivingContent,
+                      { key: `error:${current}`, arrival: momentMotion(theme.value, 'arrive') },
+                      () => props.errorLabel,
+                    )
+                  : status.value === 'error'
+                    ? props.errorLabel
+                    : props.loadingLabel,
               )
             : null,
         ],

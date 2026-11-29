@@ -41,6 +41,7 @@ import { MText } from './MText.js'
 import { MButton } from './MButton.js'
 import { MNumberFlow } from './interactive.js'
 import { MMenu } from './navigation.js'
+import { ChartSight } from './ChartSight.js'
 
 const Fallback = defineComponent({
   setup: () => () => h('GridLayout', { accessible: false, isUserInteractionEnabled: false }),
@@ -362,6 +363,7 @@ const ui = {
   Shape: createDashboardShape(MBox, Fallback, 'native'),
   Environment,
   Plot,
+  Sight: ChartSight,
 }
 export const MDonutChart = createDonutChart(ui, 'native')
 export const MSparkline = createSparkline(ui, 'native')

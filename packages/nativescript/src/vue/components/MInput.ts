@@ -8,6 +8,7 @@ import {
   registerElement,
   watch,
   provide,
+  inject,
   onBeforeUnmount,
 } from 'nativescript-vue'
 import {
@@ -17,6 +18,7 @@ import {
   useMavisTheme,
   useLayoutShrink,
   layoutDirection,
+  inputDecorationKey,
 } from '@getcortexlabs/mavis-core/vue'
 import {
   validateInput,
@@ -59,6 +61,7 @@ const Input = defineComponent({
     const shrink = useLayoutShrink()
     provide(layoutDirection, 'column')
     const nativeAttrs = useNativeViewAttrs(props)
+    const decoration = inject(inputDecorationKey, undefined)
     const editor = shallowRef<{ nativeView: TextField | TextView }>()
     const actionButton = shallowRef<{ $el?: { nativeView?: View } }>()
     const focused = ref(false)
@@ -159,6 +162,7 @@ const Input = defineComponent({
               name,
               size: 'md',
               tone: props.error ? 'danger' : 'muted',
+              motionSurface: trailing ? undefined : decoration?.icon,
               row: 1,
               isUserInteractionEnabled: false,
               style: {
@@ -350,6 +354,7 @@ const Input = defineComponent({
                 icon: action.icon,
                 accessibilityLabel: action.label,
                 variant: 'ghost',
+                motionSurface: decoration?.action,
                 disabled: props.disabled || props.readonly || action.disabled,
                 style: {
                   horizontalAlignment: 'right',

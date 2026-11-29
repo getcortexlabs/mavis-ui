@@ -17,6 +17,8 @@ import type { MotionSurface } from '../experimental.js'
 import { appBarProps, tabBarProps } from './navigation-props.js'
 import { navigationKey } from './navigation.js'
 import { useMavisTheme } from './theme.js'
+import { useAppBarCondense } from './wayfinding-motion.js'
+import { shadowStyle } from '../theme/typography.js'
 
 export function createNavigationControls(
   ui: {
@@ -48,40 +50,113 @@ export function createNavigationControls(
           emit('error', error)
         }
       }
+      const web = platform === 'web'
+      const condensing = () => props.motionScroll !== undefined || props.condensed !== undefined
+      const lifted = Boolean(props.condensed) && !props.motionScroll
+      const condense = useAppBarCondense({
+        scroll: () => props.motionScroll,
+        condensed: () => Boolean(props.condensed),
+        distance: () => props.condenseDistance,
+        subtitle: () => Boolean(props.subtitle),
+      })
+      const sources = new WeakMap<object, number>()
+      let linked = 0
+      const link = () => {
+        const source = props.motionScroll
+        if (!source) return 0
+        if (!sources.has(source)) sources.set(source, ++linked)
+        return sources.get(source)!
+      }
       return () => {
         if (!props.title.trim()) throw new TypeError('App bars require a title.')
-        return h(
-          ui.Row,
-          mergeProps(
-            {
-              id: props.id,
-              padding: 'md',
-              gap: 'md',
-              shrink: 0,
-              backgroundColor: theme.value.colors.surface,
-            },
-            attrs,
-            platform === 'web'
-              ? { role: 'group', 'aria-label': props.title, class: 'm-app-bar' }
-              : {},
-          ),
-          () => [
-            props.back
-              ? h(ui.Button, {
-                  icon: 'arrow-left',
-                  accessibilityLabel: props.backLabel,
-                  variant: 'ghost',
-                  onClick: back,
+        if (!Number.isFinite(props.condenseDistance) || props.condenseDistance <= 0)
+          throw new RangeError('condenseDistance must be a positive finite number.')
+        const colors = theme.value.colors
+        const motion = condensing()
+        const content = () => [
+          props.back
+            ? h(ui.Button, {
+                icon: 'arrow-left',
+                accessibilityLabel: props.backLabel,
+                variant: 'ghost',
+                onClick: back,
+              })
+            : null,
+          slots.leading?.(),
+          h(ui.Column, { grow: 1, shrink: 1, gap: 'xs' }, () => [
+            h(ui.Text, {
+              key: `title:${link()}`,
+              text: props.title,
+              variant: 'heading',
+              as: 'h1',
+              ...(motion
+                ? {
+                    motionSurface: condense.title,
+                    ...(web ? { class: 'm-app-bar-title' } : { originX: 0, originY: 0.5 }),
+                  }
+                : {}),
+            }),
+            props.subtitle
+              ? h(ui.Text, {
+                  key: `subtitle:${link()}`,
+                  text: props.subtitle,
+                  variant: 'caption',
+                  tone: 'muted',
+                  ...(motion ? { motionSurface: condense.subtitle } : {}),
                 })
               : null,
-            slots.leading?.(),
-            h(ui.Column, { grow: 1, shrink: 1, gap: 'xs' }, () => [
-              h(ui.Text, { text: props.title, variant: 'heading', as: 'h1' }),
-              props.subtitle
-                ? h(ui.Text, { text: props.subtitle, variant: 'caption', tone: 'muted' })
-                : null,
-            ]),
-            slots.actions?.(),
+          ]),
+          slots.actions?.(),
+        ]
+        const identity = web ? { role: 'group', 'aria-label': props.title, class: 'm-app-bar' } : {}
+        if (!motion)
+          return h(
+            ui.Row,
+            mergeProps(
+              {
+                id: props.id,
+                padding: 'md',
+                gap: 'md',
+                shrink: 0,
+                backgroundColor: colors.surface,
+              },
+              attrs,
+              identity,
+            ),
+            content,
+          )
+        // The lifted layer sits behind the content and only fades: the bar's own box never moves.
+        const shadow = shadowStyle(theme.value.elevation.md, web ? 'web' : 'native')
+        return h(
+          ui.Box,
+          mergeProps(
+            { id: props.id, shrink: 0, backgroundColor: colors.surface },
+            attrs,
+            identity,
+            web ? { class: 'm-app-bar-condensing' } : {},
+          ),
+          () => [
+            h(ui.Box, {
+              key: `elevation:${link()}`,
+              motionSurface: condense.elevation,
+              accessibilityHidden: true,
+              backgroundColor: colors.surface,
+              ...(web
+                ? {
+                    class: lifted ? 'm-app-bar-elevation m-app-bar-lifted' : 'm-app-bar-elevation',
+                    style: { boxShadow: shadow, borderBottom: `1px solid ${colors.border}` },
+                  }
+                : {
+                    isUserInteractionEnabled: false,
+                    style: {
+                      opacity: lifted ? 1 : 0,
+                      boxShadow: shadow,
+                      borderBottomWidth: 1,
+                      borderColor: colors.border,
+                    },
+                  }),
+            }),
+            h(ui.Row, { padding: 'md', gap: 'md' }, content),
           ],
         )
       }

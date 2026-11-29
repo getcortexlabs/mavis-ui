@@ -1,6 +1,7 @@
 import type { PropType } from '@vue/runtime-core'
 import type { ChoiceOption, ChoiceValue } from '../choice.js'
 import type { MarqueeItem, SwipeCard, TourStep } from '../creative-controls.js'
+import type { GaugeZone } from '../chart-motion.js'
 const label = { type: String, required: true as const }
 const animated = { type: Boolean, default: true }
 export const colorPickerProps = {
@@ -50,6 +51,7 @@ export const gaugeProps = {
   animated,
   animateNumber: Boolean,
   color: String,
+  zones: { type: Array as PropType<readonly GaugeZone[]>, default: () => [] },
   suffix: { type: String, default: '' },
   formatValue: Function as PropType<(value: number) => string>,
 }

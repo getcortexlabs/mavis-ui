@@ -1,12 +1,24 @@
-import { useComponentLayout, useComponentState, useComponentSelection } from './component-motion.js'
+import {
+  useComponentLayout,
+  useComponentLayoutWith,
+  useComponentMoment,
+  useComponentState,
+  useComponentSelection,
+} from './component-motion.js'
+import { useArrival } from './wayfinding-motion.js'
+import type { NavigationItem } from '../collections.js'
+import type { IconName } from '../icon.js'
+import type { MotionSurface } from '../experimental.js'
 import { componentMotion } from '../motion.js'
 import {
+  getCurrentInstance,
   computed,
   defineComponent,
   h,
   markRaw,
   mergeProps,
   nextTick,
+  onMounted,
   onScopeDispose,
   ref,
   watch,
@@ -20,12 +32,15 @@ import {
   validateTimeline,
   type TimelineItem,
 } from '../wayfinding.js'
-import { createMotionSurface } from '../experimental.js'
+import { createMotionSurface, type MotionPlayback } from '../experimental.js'
 import { breadcrumbProps, navigationRailProps, timelineProps } from './wayfinding-props.js'
 import { useMavisTheme } from './theme.js'
+import { momentMotion, momentStagger } from '../motion.js'
+import { whenMotionAvailable, type MotionRegion } from '../experimental.js'
 
 interface Primitives {
   railWidth(read: () => number): Record<string, unknown>
+  reduced(): boolean
   focus(component: unknown): void
   Row: Component
   Column: Component
@@ -64,6 +79,111 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
         })
     },
   })
+  const Destination = defineComponent({
+    name: 'MNavigationRailDestination',
+    props: {
+      item: { type: Object as PropType<NavigationItem>, required: true as const },
+      current: Boolean,
+      collapsed: Boolean,
+      disabled: Boolean,
+      currentLabel: { type: String, required: true as const },
+      marker: { type: Object as PropType<MotionSurface>, required: true as const },
+    },
+    emits: { error: (_error: unknown) => true },
+    setup(props, { emit }) {
+      const { theme } = useMavisTheme()
+      const arrival = useComponentMoment(
+        () => props.current,
+        (current) => (current ? 'bump' : false),
+      )
+      return () => {
+        const { item, current, collapsed } = props
+        const colors = theme.value.colors
+        const badge = item.badge === undefined ? '' : ` ${item.badge}`
+        const icon = (name: IconName, size: number) =>
+          h(ui.Icon, {
+            name,
+            size,
+            tone: current ? 'primary' : 'text',
+            motionSurface: arrival.surface,
+          })
+        return h(ui.Box, { ...(web ? { class: 'm-navigation-rail-item' } : {}) }, () => [
+          current
+            ? h(ui.Box, {
+                radius: 'md',
+                backgroundColor: colors.primarySoft,
+                motionSurface: props.marker,
+                accessibilityHidden: true,
+                ...(web
+                  ? { class: 'm-navigation-rail-marker' }
+                  : { isUserInteractionEnabled: false }),
+              })
+            : null,
+          h(
+            ui.Button,
+            {
+              text: collapsed ? undefined : item.label,
+              href: item.href,
+              navigate: item.navigate,
+              disabled: props.disabled || item.disabled,
+              variant: 'ghost',
+              accessibilityLabel: `${item.label}${badge}${current && !web ? `. ${props.currentLabel}` : ''}`,
+              ...(web
+                ? {
+                    'aria-current': current ? 'page' : undefined,
+                    title: collapsed ? `${item.label}${badge}` : undefined,
+                    style: { justifyContent: collapsed ? 'center' : 'flex-start', minWidth: 0 },
+                  }
+                : {}),
+              onError: (error: unknown) => emit('error', error),
+            },
+            {
+              leading: collapsed
+                ? () => icon(item.icon ?? 'circle', 20)
+                : () =>
+                    h(ui.Row, { gap: 'sm' }, () => [
+                      h(ui.Box, {
+                        width: 6,
+                        height: 6,
+                        radius: 'full',
+                        accessibilityHidden: true,
+                        backgroundColor: current ? colors.primary : colors.border,
+                        ...(item.icon ? {} : { motionSurface: arrival.surface }),
+                      }),
+                      item.icon ? icon(item.icon, 18) : null,
+                    ]),
+              trailing:
+                !collapsed && item.badge !== undefined
+                  ? () => [
+                      web ? ' ' : null,
+                      h(ui.Badge, {
+                        text: String(item.badge),
+                        tone: current ? 'primary' : 'neutral',
+                        accessibilityHidden: true,
+                      }),
+                    ]
+                  : undefined,
+            },
+          ),
+        ])
+      }
+    },
+  })
+  const GroupLabel = defineComponent({
+    name: 'MNavigationRailGroupLabel',
+    props: { text: { type: String, required: true as const }, arrive: Boolean, index: Number },
+    setup(props) {
+      const arrival = useArrival({
+        animated: props.arrive,
+        index: props.index,
+        reduced: ui.reduced,
+      })
+      return () =>
+        h(ui.Box, { motionSurface: arrival.surface }, () =>
+          h(ui.Text, { text: props.text, variant: 'overline', tone: 'muted', paddingX: 'sm' }),
+        )
+    },
+  })
   const MNavigationRail = defineComponent({
     name: 'MNavigationRail',
     inheritAttrs: false,
@@ -73,6 +193,14 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
       const { theme } = useMavisTheme()
       const selection = useComponentSelection(() => props.modelValue)
       const width = ui.railWidth(() => (props.collapsed ? 80 : 256))
+      const expanded = ref(0)
+      watch(
+        () => props.collapsed,
+        (collapsed) => {
+          if (!collapsed) expanded.value++
+        },
+        { flush: 'pre' },
+      )
       return () => {
         validateRail(props.groups)
         if (!props.label.trim()) throw new TypeError('Navigation rail requires a label.')
@@ -104,7 +232,7 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
           ),
           () => [
             slots.header?.({ collapsed: props.collapsed }),
-            ...props.groups.map((group) =>
+            ...props.groups.map((group, groupIndex) =>
               h(
                 ui.Column,
                 {
@@ -115,70 +243,23 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
                 () => [
                   props.collapsed
                     ? h(ui.Separator, { accessibilityHidden: true })
-                    : h(ui.Text, {
+                    : h(GroupLabel, {
                         text: group.label,
-                        variant: 'overline',
-                        tone: 'muted',
-                        paddingX: 'sm',
+                        arrive: expanded.value > 0,
+                        index: groupIndex,
                       }),
-                  ...group.items.map((item) => {
-                    const current = item.value === props.modelValue
-                    const badge = item.badge === undefined ? '' : ` ${item.badge}`
-                    return h(
-                      ui.Button,
-                      {
-                        key: choiceKey(item.value),
-                        text: props.collapsed ? undefined : item.label,
-                        icon: item.icon ?? (props.collapsed ? 'circle' : undefined),
-                        href: item.href,
-                        navigate: item.navigate,
-                        disabled: props.disabled || item.disabled,
-                        variant: current ? 'secondary' : 'ghost',
-                        accessibilityLabel: `${item.label}${badge}${current && !web ? `. ${props.currentLabel}` : ''}`,
-                        ...(web
-                          ? {
-                              'aria-current': current ? 'page' : undefined,
-                              title: props.collapsed ? `${item.label}${badge}` : undefined,
-                              style: {
-                                justifyContent: props.collapsed ? 'center' : 'flex-start',
-                                minWidth: 0,
-                              },
-                            }
-                          : {}),
-                        onError: (error: unknown) => emit('error', error),
-                      },
-                      {
-                        leading: !props.collapsed
-                          ? () =>
-                              h(ui.Row, { gap: 'sm' }, () => [
-                                h(ui.Box, {
-                                  motionSurface: current ? selection.marker : undefined,
-                                  width: 6,
-                                  height: 6,
-                                  radius: 'full',
-                                  accessibilityHidden: true,
-                                  backgroundColor: current
-                                    ? theme.value.colors.primary
-                                    : theme.value.colors.border,
-                                  size: 6,
-                                }),
-                                item.icon ? h(ui.Icon, { name: item.icon, size: 18 }) : null,
-                              ])
-                          : undefined,
-                        trailing:
-                          !props.collapsed && item.badge !== undefined
-                            ? () => [
-                                web ? ' ' : null,
-                                h(ui.Badge, {
-                                  text: String(item.badge),
-                                  tone: current ? 'primary' : 'neutral',
-                                  accessibilityHidden: true,
-                                }),
-                              ]
-                            : undefined,
-                      },
-                    )
-                  }),
+                  ...group.items.map((item) =>
+                    h(Destination, {
+                      key: choiceKey(item.value),
+                      item,
+                      current: item.value === props.modelValue,
+                      collapsed: props.collapsed,
+                      disabled: props.disabled,
+                      currentLabel: props.currentLabel,
+                      marker: selection.marker,
+                      onError: (error: unknown) => emit('error', error),
+                    }),
+                  ),
                 ],
               ),
             ),
@@ -199,6 +280,82 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
       }
     },
   })
+  const Crumb = defineComponent({
+    name: 'MBreadcrumbCrumb',
+    props: { arrive: Boolean, index: Number, separator: Boolean },
+    setup(props, { slots }) {
+      const arrival = useArrival({
+        animated: props.arrive,
+        index: props.index,
+        reduced: ui.reduced,
+      })
+      return () =>
+        h(
+          ui.Box,
+          {
+            motionSurface: arrival.surface,
+            shrink: 1,
+            // A crumb that takes focus while it arrives settles at once, so the ring never travels.
+            ...(web ? { class: 'm-breadcrumb-crumb', onFocusin: arrival.settle } : {}),
+          },
+          () =>
+            h(ui.Row, { gap: 'xs', align: 'center' }, () => [
+              props.separator
+                ? h(ui.Icon, {
+                    name: 'chevron-right',
+                    size: 14,
+                    tone: 'muted',
+                    accessibilityHidden: true,
+                  })
+                : null,
+              slots.default?.(),
+            ]),
+        )
+    },
+  })
+  const CurrentCrumb = defineComponent({
+    name: 'MBreadcrumbCurrent',
+    props: { text: { type: String, required: true as const }, arrive: Boolean },
+    setup(props) {
+      const { theme } = useMavisTheme()
+      const accent = markRaw(createMotionSurface())
+      let playback: MotionPlayback | undefined
+      onScopeDispose(
+        accent.use((owner) => {
+          if (props.arrive && !ui.reduced())
+            playback = owner.animate(
+              { scaleX: [0, 1], opacity: [0, 1] },
+              { ...componentMotion(theme.value, 'selection'), delay: 90 },
+            )
+          else owner.set({ scaleX: 1, opacity: 1 })
+          return () => playback?.stop()
+        }),
+      )
+      return () =>
+        // The accent hangs just below the text, so the current page keeps the links' baseline.
+        h(ui.Box, { shrink: 1 }, () => [
+          h(ui.Text, {
+            text: props.text,
+            weight: '600',
+            shrink: 1,
+            ...(web ? { 'aria-current': 'page' } : {}),
+          }),
+          h(ui.Box, {
+            height: 2,
+            radius: 'full',
+            backgroundColor: theme.value.colors.primary,
+            motionSurface: accent,
+            accessibilityHidden: true,
+            ...(web
+              ? { class: 'm-breadcrumb-accent' }
+              : {
+                  isUserInteractionEnabled: false,
+                  style: { verticalAlignment: 'bottom', marginBottom: -4 },
+                }),
+          }),
+        ])
+    },
+  })
   const MBreadcrumb = defineComponent({
     name: 'MBreadcrumb',
     inheritAttrs: false,
@@ -206,8 +363,15 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
     emits: { error: (_error: unknown) => true },
     setup(props, { attrs, emit }) {
       const expanded = ref(false)
-      const layout = useComponentLayout(() => [props.items, expanded.value])
+      const layout = useComponentLayoutWith(() => [props.items, expanded.value], {
+        exit: { opacity: 0, scale: 0.9 },
+      })
       const links = new Map<string, unknown>()
+      let shown: Set<string> | undefined
+      let ready = false
+      onMounted(() => {
+        ready = true
+      })
       watch(
         () => props.items.map((item) => choiceKey(item.key)).join('|'),
         () => {
@@ -221,6 +385,14 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
           expanded.value || !parts.hidden.length
             ? props.items
             : [...parts.before, null, ...parts.after]
+        const keys = entries.map((item) => (item === null ? 'expand' : choiceKey(item.key)))
+        const previous = shown
+        shown = new Set(keys)
+        let arriving = 0
+        const order = new Map<string, number>()
+        if (ready && previous)
+          for (const key of keys) if (!previous.has(key)) order.set(key, arriving++)
+        const last = props.items[props.items.length - 1]
         return h(
           ui.Row,
           mergeProps(
@@ -231,50 +403,47 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
               : { accessibilityLabel: props.label },
           ),
           () =>
-            entries.flatMap((item, index) => [
-              index
-                ? h(ui.Icon, {
-                    key: `separator:${index}`,
-                    name: 'chevron-right',
-                    size: 14,
-                    tone: 'muted',
-                    accessibilityHidden: true,
-                  })
-                : null,
-              item === null
-                ? h(ui.Button, {
-                    key: 'expand',
-                    icon: 'ellipsis',
-                    accessibilityLabel: props.expandLabel,
-                    variant: 'ghost',
-                    size: 'sm',
-                    onClick: () => {
-                      expanded.value = true
-                      const first = parts.hidden[0]
-                      if (first) void nextTick(() => ui.focus(links.get(choiceKey(first.key))))
-                    },
-                  })
-                : item === props.items[props.items.length - 1]
-                  ? h(ui.Text, {
-                      key: choiceKey(item.key),
-                      text: item.label,
-                      weight: '600',
-                      shrink: 1,
-                      ...(web ? { 'aria-current': 'page' } : {}),
-                    })
-                  : h(ui.Link, {
-                      ref: (value: unknown) => {
-                        if (value) links.set(choiceKey(item.key), value)
-                        else links.delete(choiceKey(item.key))
-                      },
-                      key: choiceKey(item.key),
-                      text: item.label,
-                      href: item.href,
-                      navigate: item.navigate,
-                      shrink: 1,
-                      onError: (error: unknown) => emit('error', error),
-                    }),
-            ]),
+            entries.map((item, index) =>
+              h(
+                Crumb,
+                {
+                  key: keys[index],
+                  separator: index > 0,
+                  arrive: order.has(keys[index]!),
+                  index: order.get(keys[index]!),
+                },
+                () =>
+                  item === null
+                    ? h(ui.Button, {
+                        icon: 'ellipsis',
+                        accessibilityLabel: props.expandLabel,
+                        variant: 'ghost',
+                        size: 'sm',
+                        onClick: () => {
+                          expanded.value = true
+                          const first = parts.hidden[0]
+                          if (first) void nextTick(() => ui.focus(links.get(choiceKey(first.key))))
+                        },
+                      })
+                    : item === last
+                      ? h(CurrentCrumb, {
+                          key: `current:${choiceKey(item.key)}`,
+                          text: item.label,
+                          arrive: ready,
+                        })
+                      : h(ui.Link, {
+                          ref: (value: unknown) => {
+                            if (value) links.set(choiceKey(item.key), value)
+                            else links.delete(choiceKey(item.key))
+                          },
+                          text: item.label,
+                          href: item.href,
+                          navigate: item.navigate,
+                          shrink: 1,
+                          onError: (error: unknown) => emit('error', error),
+                        }),
+              ),
+            ),
         )
       }
     },
@@ -284,10 +453,13 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
       item: { type: Object as PropType<TimelineItem>, required: true },
       last: Boolean,
       statusText: String,
+      region: { type: Object as PropType<MotionRegion>, required: true },
+      index: { type: Number, default: 0 },
     },
     setup(props, { slots }) {
       const { theme } = useMavisTheme()
       const status = computed(() => props.item.status ?? 'complete')
+      const animated = () => !ui.reduced()
       const color = computed(() =>
         status.value === 'error'
           ? theme.value.colors.danger
@@ -295,17 +467,87 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
             ? theme.value.colors.muted
             : theme.value.colors.primary,
       )
-      const connector = useComponentState(() => ({
+      const delay = () => momentStagger(theme.value, props.index, 4)
+      const connectorPose = () => ({
         scaleY: status.value === 'upcoming' ? 0.15 : 1,
         opacity: status.value === 'upcoming' ? 0.3 : 1,
-      }))
+      })
+      // The line toward the next entry draws down from this one the first time it is shown.
+      const connector = markRaw(createMotionSurface())
+      let drawn = false
+      let drawing: MotionPlayback | undefined
+      onScopeDispose(
+        connector.use((owner) => {
+          if (drawn || !animated()) owner.set(connectorPose())
+          else {
+            owner.set({ scaleY: 0, opacity: connectorPose().opacity })
+            drawing = owner.animate(connectorPose(), {
+              ...componentMotion(theme.value, 'data'),
+              delay: delay() + theme.value.motion.enterDuration,
+            })
+          }
+          drawn = true
+          return () => drawing?.stop()
+        }),
+      )
+      watch(
+        connectorPose,
+        (pose) => {
+          if (connector.available)
+            drawing = connector.animate(pose, componentMotion(theme.value, 'layout'))
+        },
+        { deep: true, flush: 'post' },
+      )
       const statusMotion = useComponentState(() => ({
         scale: status.value === 'current' ? 1.08 : 1,
       }))
-      const motion = markRaw(createMotionSurface())
+      const ring = markRaw(createMotionSurface())
+      let ripple: MotionPlayback | undefined
       onScopeDispose(
-        motion.use((owner) => {
-          owner.animate({ y: [10, 0] }, componentMotion(theme.value, 'layout'))
+        ring.use((owner) => {
+          owner.set({ opacity: 0, scale: 1 })
+          return () => ripple?.stop()
+        }),
+      )
+      watch(
+        status,
+        (value, previous) => {
+          if (value !== 'current' || previous === 'current') return
+          void nextTick(() => {
+            if (!ring.available || !animated()) return
+            const { keyframes, transition } = momentMotion(theme.value, 'ripple')
+            ripple = ring.animate(keyframes, transition)
+          })
+        },
+        { flush: 'post' },
+      )
+      // Each entry arrives once, as it scrolls into view, a little after the one above it.
+      const motion = markRaw(createMotionSurface())
+      // Server-rendered entries are already on screen; hiding them to replay would flicker.
+      let arrived = Boolean(getCurrentInstance()?.vnode.el)
+      onScopeDispose(
+        whenMotionAvailable([props.region, motion], () => {
+          if (arrived || !animated()) return
+          const motionTheme = theme.value.motion
+          const from = { opacity: 0, y: motionTheme.enterOffset * 2, scale: 0.97 }
+          // Waiting below the fold in its starting pose, so it never blinks out as it enters.
+          motion.set(from)
+          const entrance = props.region.viewportEnter([motion], {
+            frames: { opacity: [0, 1], y: [from.y, 0], scale: [0.97, 1] },
+            transition: {
+              type: 'spring',
+              duration: motionTheme.enterDuration * 2.6,
+              bounce: motionTheme.releaseBounce * 0.5,
+              delay: delay(),
+            },
+            threshold: 0.1,
+            once: true,
+          })
+          return () => {
+            if (entrance.completed) arrived = true
+            entrance.dispose()
+            if (motion.available) motion.set({ opacity: 1, y: 0, scale: 1 })
+          }
         }),
       )
       return () =>
@@ -333,7 +575,16 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
                           ? theme.value.colors.surface
                           : theme.value.colors.primarySoft,
                     },
-                    () =>
+                    () => [
+                      h(ui.Box, {
+                        width: 32,
+                        height: 32,
+                        radius: 'full',
+                        motionSurface: ring,
+                        backgroundColor: color.value,
+                        accessibilityHidden: true,
+                        ...(web ? { class: 'm-timeline-ring' } : { opacity: 0 }),
+                      }),
                       h(ui.Row, { justify: 'center', height: 32 }, () =>
                         h(ui.Icon, {
                           name:
@@ -352,6 +603,7 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
                                 : 'primary',
                         }),
                       ),
+                    ],
                   ),
                   !props.last
                     ? h(ui.Box, {
@@ -360,6 +612,9 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
                         motionSurface: connector,
                         backgroundColor: theme.value.colors.border,
                         height: 24,
+                        ...(web
+                          ? { class: 'm-timeline-connector', style: { transformOrigin: '50% 0' } }
+                          : { originY: 0 }),
                       })
                     : null,
                 ],
@@ -394,7 +649,8 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
     inheritAttrs: false,
     props: timelineProps,
     setup(props, { attrs, slots }) {
-      const layout = useComponentLayout(() => props.items.map((item) => item.key))
+      // Entries arrive on their own as they come into view; layout only moves those that stay.
+      const layout = useComponentLayout(() => props.items.map((item) => item.key), false)
       return () => {
         validateTimeline(props.items)
         if (!props.label.trim()) throw new TypeError('Timeline requires a label.')
@@ -417,6 +673,8 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
                       item,
                       last: index === props.items.length - 1,
                       statusText: props.statusLabels[item.status ?? 'complete'],
+                      region: layout,
+                      index,
                     },
                     () => slots.default?.({ item, index }),
                   ),

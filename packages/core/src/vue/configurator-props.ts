@@ -64,4 +64,10 @@ export const imageProps = {
   radius: { ...boxProps.radius, default: 'md' },
   loadingLabel: { type: String, default: 'Loading image' },
   errorLabel: { type: String, default: 'Image unavailable' },
+  /** How a decoded photo appears. `settle` also shimmers while loading. */
+  reveal: {
+    type: String as PropType<'fade' | 'settle' | 'none'>,
+    default: 'fade',
+    validator: (value: string) => ['fade', 'settle', 'none'].includes(value),
+  },
 }
