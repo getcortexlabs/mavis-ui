@@ -22,8 +22,11 @@ Load the Web stylesheet in `nuxt.config.ts`; it includes the bundled icon font. 
 ```ts
 export default defineNuxtConfig({
   css: ['@getcortexlabs/mavis-web/style.css'],
+  vite: { ssr: { noExternal: ['unctx'] } },
 })
 ```
+
+With Nuxt 4.6.3 and Vite 8, keep `unctx` bundled in SSR so Nuxt's async transforms and runtime imports resolve consistently. This avoids `INVALID_EXTERNAL_ID` / `EXTERNAL_MODULES_CANNOT_BE_TRANSFORMED_TO_MODULES` during `nuxt build` and `nuxt generate`. The CLI's Nuxt template includes this setting.
 
 Create `app/plugins/mavis.ts`. The plugin runs for each Nuxt application/request, so themes and app Toast queues are not process-wide singletons.
 

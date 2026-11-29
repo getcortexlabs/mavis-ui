@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keep Nuxt's async context dependency bundled consistently during SSR and static builds with Vite 8. Apply the fix to the CLI template and document it for existing Nuxt applications.
 - Redesign Heatmap with compact cells, localized month/weekday labels and a default intensity scale derived from the active theme. Fix cells exceeding their reserved bounds, keep zero distinct from positive activity, and make selected and missing days clear. Refresh the English/Portuguese catalog with a three-month activity example. The default `cellSize` is now 28; explicitly set 40 to retain the previous size.
 
 ## 0.1.0-rc.16 — 2026-11-25

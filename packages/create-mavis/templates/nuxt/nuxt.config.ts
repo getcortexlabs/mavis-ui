@@ -6,6 +6,8 @@ export default defineNuxtConfig({
     '#mavis': fileURLToPath(new URL('./app/mavis.ts', import.meta.url)),
   },
   vite: {
+    // Nuxt's async transforms and runtime must resolve unctx the same way in Vite 8.
+    ssr: { noExternal: ['unctx'] },
     resolve: {
       dedupe: [
         'vue',
