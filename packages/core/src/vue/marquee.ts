@@ -13,12 +13,29 @@ import { createMotionSurface, type MotionControlledPlayback } from '../experimen
 import { validateCards } from '../creative-controls.js'
 import { marqueeProps } from './creative-props.js'
 import type { CreativeUI } from './creative-controls.js'
+import { useComponentMoment } from './component-motion.js'
 
-export const marqueeHostProps = { moving: Boolean }
+export const marqueeHostProps = { moving: Boolean, fade: Boolean }
 export function createMarquee(
-  ui: CreativeUI & { MarqueeHost: Component },
+  ui: CreativeUI & { MarqueeHost: Component; Icon?: Component },
   platform: 'web' | 'native',
 ) {
+  const Glyph = defineComponent({
+    name: 'MMarqueeGlyph',
+    props: { playing: Boolean },
+    setup(props) {
+      const moment = useComponentMoment(() => props.playing, 'pop')
+      return () =>
+        ui.Icon
+          ? h(ui.Icon, {
+              name: props.playing ? 'pause' : 'play',
+              size: 16,
+              tone: 'primary',
+              motionSurface: moment.surface,
+            })
+          : null
+    },
+  })
   return defineComponent({
     name: 'MMarquee',
     inheritAttrs: false,
@@ -138,18 +155,26 @@ export function createMarquee(
                 {
                   default: () => [
                     h(ui.Text, { text: props.label, variant: 'heading' }),
-                    h(ui.Button, {
-                      text: requested.value && !props.paused ? props.pauseLabel : props.playLabel,
-                      variant: 'ghost',
-                      size: 'sm',
-                      disabled: environment.value.reduced || !props.items.length,
-                      onClick: () => {
-                        const next = !requested.value || props.paused
-                        requested.value = next
-                        failed.value = false
-                        emit('update:paused', !next)
+                    h(
+                      ui.Button,
+                      {
+                        text: requested.value && !props.paused ? props.pauseLabel : props.playLabel,
+                        variant: 'ghost',
+                        size: 'sm',
+                        disabled: environment.value.reduced || !props.items.length,
+                        onClick: () => {
+                          const next = !requested.value || props.paused
+                          requested.value = next
+                          failed.value = false
+                          emit('update:paused', !next)
+                        },
                       },
-                    }),
+                      ui.Icon
+                        ? {
+                            leading: () => h(Glyph, { playing: requested.value && !props.paused }),
+                          }
+                        : undefined,
+                    ),
                   ],
                 },
               ),
@@ -157,6 +182,7 @@ export function createMarquee(
                 ui.MarqueeHost,
                 {
                   moving: moving.value,
+                  fade: props.fade && moving.value,
                   onEnvironment: (value: typeof environment.value) => {
                     environment.value = value
                   },

@@ -1,8 +1,15 @@
 import { defineComponent, h, mergeProps, ref, watch } from 'vue'
 import { finiteRange, positiveSize } from '@getcortexlabs/mavis-core'
-import { imageCompareProps, usePartition, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import {
+  imageCompareProps,
+  useCompareHandle,
+  usePartition,
+  useMavisTheme,
+} from '@getcortexlabs/mavis-core/vue'
 import { useAnimatedNumber } from '../animated-number.js'
 import { usePartitionPointer } from '../partition-pointer.js'
+import { useCompareHint } from '../compare-hint.js'
+import { useMotionSurface } from '../use-motion-surface.js'
 import { MImage } from './MImage.js'
 
 export const MImageCompare = defineComponent({
@@ -38,8 +45,29 @@ export const MImageCompare = defineComponent({
       () => props.orientation,
       () => state.cancel(),
     )
+    const handle = useCompareHandle(() => state.dragging.value, vertical)
+    const handleMotion = useMotionSurface(() => handle.surface)
+    const hint = useCompareHint()
+    const loaded = new Set<string>()
+    let hinted = false
+    function loadedImage(side: string) {
+      loaded.add(side)
+      if (!props.hint || hinted || loaded.size < 2 || props.disabled || state.dragging.value) return
+      hinted = true
+      hint.play(root.value)
+    }
+    watch(
+      () => [props.before, props.after],
+      () => loaded.clear(),
+    )
+    watch(
+      () => state.dragging.value || props.disabled,
+      (busy) => {
+        if (busy) hint.stop()
+      },
+    )
     return () => {
-      const ratio = finiteRange(shown.value, 0, 100)
+      const ratio = finiteRange(shown.value + hint.offset.value, 0, 100)
       const labelStyle = {
         position: 'absolute' as const,
         top: '14px',
@@ -76,6 +104,7 @@ export const MImageCompare = defineComponent({
                 alt: props.afterLabel,
                 aspectRatio: props.aspectRatio,
                 radius: 'none',
+                onLoad: () => loadedImage('after'),
               }),
               h(
                 'div',
@@ -94,6 +123,7 @@ export const MImageCompare = defineComponent({
                     alt: props.beforeLabel,
                     aspectRatio: props.aspectRatio,
                     radius: 'none',
+                    onLoad: () => loadedImage('before'),
                   }),
                 ],
               ),
@@ -138,12 +168,13 @@ export const MImageCompare = defineComponent({
                   h(
                     'span',
                     {
+                      ...handleMotion,
+                      class: 'm-image-compare-handle',
                       'aria-hidden': 'true',
                       style: {
                         position: 'absolute',
-                        left: '50%',
-                        top: '50%',
-                        transform: 'translate(-50%,-50%)',
+                        left: 'calc(50% - 21px)',
+                        top: 'calc(50% - 21px)',
                         width: '42px',
                         height: '42px',
                         borderRadius: '50%',
@@ -190,18 +221,21 @@ export const MImageCompare = defineComponent({
                   }
                   if (!delta && !['Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) return
                   event.preventDefault()
-                  state.update(
+                  hint.stop()
+                  const before = state.canonical.value
+                  const target =
                     event.key === 'Home'
                       ? 0
                       : event.key === 'End'
                         ? 100
-                        : state.canonical.value +
+                        : before +
                           (delta
                             ? delta * props.step * (event.shiftKey ? 10 : 1)
                             : event.key === 'PageUp'
                               ? 10
-                              : -10),
-                  )
+                              : -10)
+                  state.update(target)
+                  handle.nudge(target - before)
                 },
               }),
             ],

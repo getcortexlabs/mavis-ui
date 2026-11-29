@@ -120,4 +120,29 @@ describe('discovery SSR', () => {
     expect(a).toContain('aria-valuenow="20"')
     expect(a).toContain('<table')
   })
+  it('passes only calendar options to the inner calendar and keeps application attributes on the root', async () => {
+    const app = createSSRApp({
+      render: () =>
+        h(MCalendar, {
+          id: 'trip',
+          label: 'Trip dates',
+          mode: 'range',
+          modelValue: { start: null, end: null },
+          initialMonth: '2026-11',
+          invalidRangeLabel: 'Not available',
+          'data-testid': 'calendar',
+        }),
+    })
+    app.use(createMavis())
+    const html = await renderToString(app)
+    expect(html.match(/id="trip"/g)).toHaveLength(1)
+    expect(html).not.toMatch(/\slabel="/)
+    expect(html).not.toMatch(/\smode="/)
+    expect(html).not.toMatch(/initialmonth=|initial-month=/i)
+    expect(html).not.toMatch(/invalidrangelabel=|invalid-range-label=/i)
+    expect(html).not.toMatch(/modelvalue=|model-value=/i)
+    expect(html).toMatch(
+      /<div[^>]*id="trip"[^>]*data-testid="calendar"|<div[^>]*data-testid="calendar"[^>]*id="trip"/,
+    )
+  })
 })

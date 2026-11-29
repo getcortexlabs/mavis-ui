@@ -15,7 +15,7 @@ function fixture(platform: 'web' | 'native', multiple = true) {
   const animated = ref(true)
   const selected = ref<string[]>([])
   const expanded = ref<string[]>([])
-  const Row = defineComponent({
+  const Box = defineComponent({
     props: { motionSurface: Object as PropType<MotionSurface> },
     setup(props, { slots }) {
       let release: (() => void) | undefined
@@ -38,6 +38,11 @@ function fixture(platform: 'web' | 'native', multiple = true) {
           })
       })
       onBeforeUnmount(() => release?.())
+      return () => h('box', {}, slots.default?.())
+    },
+  })
+  const Row = defineComponent({
+    setup(_, { slots }) {
       return () => h('row', {}, slots.default?.())
     },
   })
@@ -47,7 +52,7 @@ function fixture(platform: 'web' | 'native', multiple = true) {
     },
   })
   const Button = defineComponent({
-    props: { text: String, disabled: Boolean },
+    props: { text: String, disabled: Boolean, accessibilityLabel: String },
     emits: ['click'],
     setup(props, { emit }) {
       return () =>
@@ -58,7 +63,7 @@ function fixture(platform: 'web' | 'native', multiple = true) {
               if (!props.disabled) emit('click')
             },
           },
-          props.text,
+          props.text ?? props.accessibilityLabel,
         )
     },
   })
@@ -100,10 +105,11 @@ function fixture(platform: 'web' | 'native', multiple = true) {
       Button,
       Checkbox,
       Popover,
-      Box: Plain,
+      Box,
+      Icon: Plain,
       Text: Plain,
       Input: Plain,
-    } as unknown as AdvancedUI,
+    } as unknown as AdvancedUI & { Icon: typeof Plain },
     platform,
   )
   const root = node('root')
@@ -160,7 +166,7 @@ describe.each(['web', 'native'] as const)('TreeSelect stable option boxes (%s)',
     const f = fixture(platform)
     await f.click('trigger')
     const reference = f.control('choice', 'Reference')
-    await f.click('button', '+')
+    await f.click('button', 'Expand: Guides')
     const entries = f.motions.length
     expect(entries).toBe(4)
     expect(f.control('choice', 'Reference')).toBe(reference)
@@ -170,8 +176,9 @@ describe.each(['web', 'native'] as const)('TreeSelect stable option boxes (%s)',
     await f.click('choice', 'Themes')
     expect(f.selected.value).toEqual(['install', 'theme'])
     expect(f.motions).toHaveLength(entries)
+    // New rows settle into their final boxes from just under the row that revealed them.
     expect(f.motions.map((motion) => motion.frames)).toEqual(
-      Array(entries).fill({ opacity: [0, 1] }),
+      Array(entries).fill({ opacity: [0, 1], y: [-6, 0] }),
     )
     f.app.unmount()
     for (const motion of f.motions) expect(motion.stop).toHaveBeenCalledOnce()
@@ -180,7 +187,7 @@ describe.each(['web', 'native'] as const)('TreeSelect stable option boxes (%s)',
   it('commits a single choice while entry is active and releases the closing rows', async () => {
     const f = fixture(platform, false)
     await f.click('trigger')
-    await f.click('button', '+')
+    await f.click('button', 'Expand: Guides')
     await f.click('button', 'Themes')
     expect(f.selected.value).toEqual(['theme'])
     expect(f.control('trigger').text).toBe('Themes')
@@ -195,8 +202,11 @@ describe.each(['web', 'native'] as const)('TreeSelect stable option boxes (%s)',
     f.animated.value = false
     await nextTick()
     for (const motion of f.motions) expect(motion.stop).toHaveBeenCalledOnce()
-    expect(f.writes).toEqual([{ opacity: 1 }, { opacity: 1 }])
-    await f.click('button', '+')
+    expect(f.writes).toEqual([
+      { opacity: 1, y: 0 },
+      { opacity: 1, y: 0 },
+    ])
+    await f.click('button', 'Expand: Guides')
     expect(f.motions).toHaveLength(2)
     await f.click('choice', 'Themes')
     expect(f.selected.value).toEqual(['theme'])

@@ -108,4 +108,4 @@ The custom domain is declared in `docs/public/CNAME`.
 
 Built by [Cortex Labs](https://getcortexlabs.com/).
 
-The source checkout requires Jolt **0.1.0-rc.18** for the experimental visual effects, retained collections, platform motion and sensor integrations. Keep the Mavis packages at the same version. Rebuild native applications after upgrading Jolt.
+The source checkout requires Jolt **0.1.0-rc.18.2** for the experimental visual effects, retained collections, platform motion and sensor integrations. Keep the Mavis packages at the same version. Rebuild native applications after upgrading Jolt.

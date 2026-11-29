@@ -1,10 +1,12 @@
 import type { WebRuntime } from '@rafaelaugusto/jolt/web'
 import {
+  attachMotionGesture,
   mapMotionItems,
   type MotionRegionAdapter,
   type MotionSurfaceAdapter,
 } from '@getcortexlabs/mavis-core/experimental'
 import { webScrollElement } from './scroll-motion.js'
+import { relateWebGestures } from './gesture-relate.js'
 
 export function webCollectionMotion(
   runtime: WebRuntime,
@@ -80,7 +82,7 @@ export function webCollectionMotion(
       }
     },
     reorder(options) {
-      const { container, scroll, items, accessibility, ...rest } = options
+      const { container, scroll, items, accessibility, gesture, ...rest } = options
       const read = () => mapMotionItems(items(), resolve)
       const control = runtime.reorder(resolve(container), {
         ...rest,
@@ -89,6 +91,9 @@ export function webCollectionMotion(
         handle: (row) => read().find((item) => item.target === row)?.handle ?? row,
         accessibility: { label: accessibility?.label, announcement: accessibility?.announcement },
       })
+      const detach = gesture
+        ? attachMotionGesture(gesture, { gesture: control, relate: relateWebGestures })
+        : () => {}
       return {
         get activeKey() {
           return control.activeKey
@@ -100,7 +105,10 @@ export function webCollectionMotion(
         cancel: () => control.cancel(),
         pause: () => control.pause(),
         play: () => control.play(),
-        dispose: () => control.dispose(),
+        dispose() {
+          detach()
+          control.dispose()
+        },
       }
     },
   }

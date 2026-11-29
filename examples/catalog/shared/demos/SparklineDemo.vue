@@ -6,7 +6,8 @@ const { locale } = useCatalogLocale(() => props.lang)
 const t = (en: string, br: string) => ((props.lang ?? locale.value) === 'pt' ? br : en)
 const alternate = ref(false),
   gaps = ref(false),
-  animated = ref(true)
+  animated = ref(true),
+  marker = ref(true)
 const points = computed(() =>
   (alternate.value ? [14, 26, 18, 40, 36, 58, 72] : [12, 8, 24, 19, 38, 29, 48]).map(
     (value, i) => ({
@@ -36,6 +37,7 @@ const negative = computed(() =>
           :label="t('Conversations', 'Conversas')"
           :points="points"
           :animated="animated"
+          :marker="marker"
           :dataLabel="t('View data', 'Ver dados')" /></MCard
       ><MCard :grow="1" padding="lg" gap="md"
         ><MText :text="t('Above and below', 'Altos e baixos')" variant="heading" /><MText
@@ -45,6 +47,7 @@ const negative = computed(() =>
           :points="negative"
           color="#51847B"
           :animated="animated"
+          :marker="marker"
           :dataLabel="t('View data', 'Ver dados')" /></MCard></MStack
     ><MRow gap="sm" wrap
       ><MButton
@@ -53,6 +56,8 @@ const negative = computed(() =>
         v-model="gaps"
         :label="t('Missing reading', 'Leitura ausente')" /><MSwitch
         v-model="animated"
-        :label="t('Animate lines', 'Animar linhas')" /></MRow
+        :label="t('Animate lines', 'Animar linhas')" /><MSwitch
+        v-model="marker"
+        :label="t('Mark the latest', 'Marcar a última')" /></MRow
   ></MColumn>
 </template>

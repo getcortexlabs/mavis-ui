@@ -32,6 +32,8 @@ To populate the inbox from mobile push events, see [Push notifications with Nott
 
 `update:modelValue` → `MavisNotification[]`; `update:filter` → `all | unread`; `action` → notification ID.
 
+A bell beside the title swings when the unread count rises, and the count pill bumps. New messages arrive from above, dismissed ones slide out while the rest close the gap, and each unread message carries a dot that pops in and, after Mark all as read, goes out one after another. The count is read as text; the bell and dots are decoration.
+
 Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static presentation.
 
 <<< @/../examples/catalog/shared/demos/NotificationCenterDemo.vue

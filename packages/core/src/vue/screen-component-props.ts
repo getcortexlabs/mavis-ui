@@ -1,5 +1,6 @@
 import type { PropType } from '@vue/runtime-core'
 import type { ComposerAttachment, RefreshAction, SpeedDialAction } from '../screen-components.js'
+import type { MotionTextGradientOptions } from '../experimental-drawing.js'
 import { textProps, inputProps, buttonProps } from './props.js'
 
 const label = { type: String, required: true as const }
@@ -15,6 +16,10 @@ export const animatedTextProps = {
   animated: { type: Boolean, default: true },
   appear: { type: Boolean, default: true },
   replayKey: { type: [String, Number], default: 0 },
+  delay: { type: Number, default: 0 },
+  settle: Boolean,
+  /** Opt-in gradient fill clipped to the glyphs; a `sheen` sweeps once after the entrance. */
+  gradient: { type: Object as PropType<MotionTextGradientOptions>, default: undefined },
 }
 export const composerProps = {
   id: String,
@@ -38,6 +43,9 @@ export const composerProps = {
   keyboardOffset: { type: Number, default: 0 },
   /** Ctrl/Cmd+Enter only. Plain Enter always retains multiline editing. */
   shortcut: { type: Boolean, default: true },
+  /** Shows the characters left before `maxLength`. */
+  counter: Boolean,
+  counterLabel: { type: String, default: 'characters left' },
 }
 export const pinInputProps = {
   id: String,

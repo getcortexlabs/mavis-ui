@@ -32,6 +32,8 @@ Para alimentar a caixa de entrada com notificações push no app mobile, veja [N
 
 `update:modelValue` → `MavisNotification[]`; `update:filter` → `all | unread`; `action` → notification ID.
 
+Um sino ao lado do título balança quando a contagem de não lidas sobe, e a pílula da contagem pulsa. Mensagens novas chegam de cima, as dispensadas deslizam para fora enquanto as outras fecham o espaço, e cada mensagem não lida tem um ponto que surge com um pop e, depois de Marcar todas como lidas, se apaga uma após a outra. A contagem é lida como texto; sino e pontos são decoração.
+
 O movimento usa Jolt e respeita movimento reduzido. Use `:animated="false"` para apresentação estática.
 
 <<< @/../examples/catalog/shared/demos/NotificationCenterDemo.vue

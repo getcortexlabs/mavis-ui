@@ -13,6 +13,7 @@ import { resolvePerspective } from '@getcortexlabs/mavis-core/experimental'
 import { boxStyle, webAttrs } from '../style.js'
 import { useMotionRegion } from '../motion-region.js'
 import { useMotionSurface } from '../use-motion-surface.js'
+import { useSharedTag } from '../shared-navigation.js'
 
 export type { Align, Justify } from '@getcortexlabs/mavis-core/vue'
 
@@ -73,6 +74,10 @@ export const MBox = defineComponent({
   setup(props, { attrs, slots }) {
     const region = useMotionRegion(() => props.motionRegion)
     const surface = useMotionSurface(() => props.motionSurface)
+    const shared = useSharedTag(
+      () => props.sharedTag,
+      () => props.motionSurface,
+    )
     const { theme } = useMavisTheme()
     const shrink = useLayoutShrink()
     return () =>
@@ -81,6 +86,7 @@ export const MBox = defineComponent({
         mergeProps(
           {
             class: 'm-box',
+            ...(props.sharedTag ? { 'data-mavis-shared-tag': props.sharedTag } : {}),
             style: {
               ...boxStyle(theme.value, props, shrink.value),
               display: 'grid',
@@ -92,6 +98,7 @@ export const MBox = defineComponent({
           webAttrs({ ...attrs, ...viewAttrs(props) }),
           region,
           surface,
+          shared,
         ),
         slots.default?.(),
       )

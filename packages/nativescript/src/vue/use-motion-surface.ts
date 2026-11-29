@@ -14,7 +14,7 @@ export function useMotionSurface(
   watch(surface, binding.refresh, { flush: 'post' })
   if (perspective) watch(perspective, binding.refreshPerspective, { flush: 'post' })
   watch(enabled, binding.refreshEnabled, { flush: 'sync' })
-  onBeforeUnmount(binding.onUnloaded)
+  onBeforeUnmount(binding.dispose)
   return {
     allowsActivation: binding.allowsActivation,
     onLoaded: binding.onLoaded,

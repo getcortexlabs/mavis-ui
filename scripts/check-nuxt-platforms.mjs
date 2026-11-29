@@ -41,7 +41,7 @@ export async function checkNuxtPlatforms(origin, mode) {
       await expect(page.locator('#passage-detail')).toBeVisible()
       await page.locator('#platform-field').click()
       await page.locator('#field-drop').click()
-      await expect(page.locator('#field-status')).toHaveText('completed')
+      await expect(page.locator('#field-status')).toHaveText('Landed')
       await page.locator('#platform-active').click()
       await page.locator('#platform-active').click()
       await expect(page.locator('#field-drop')).toBeEnabled()

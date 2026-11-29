@@ -136,8 +136,10 @@ export * from './discovery.js'
 
 export * from './wayfinding.js'
 export * from './chart.js'
+export * from './chart-motion.js'
 
 export * from './interactive.js'
+export * from './gesture-motion.js'
 
 export * from './number-flow-format.js'
 

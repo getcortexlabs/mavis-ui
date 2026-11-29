@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { node, renderer } from './renderer.js'
 const native = vi.hoisted(() => ({ ios: false }))
+vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ sharedNavigation: vi.fn() }))
 vi.mock('@nativescript/core', () => ({
   get isIOS() {
     return native.ios

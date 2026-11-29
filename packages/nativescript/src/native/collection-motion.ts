@@ -2,10 +2,12 @@ import { LayoutBase, isIOS, type View } from '@nativescript/core'
 import { scrollHeader, type MotionScope } from '@rafaelaugusto/jolt'
 import { reorder, type Reorder } from '@rafaelaugusto/jolt/reorder'
 import {
+  attachMotionGesture,
   mapMotionItems,
   type MotionRegionAdapter,
   type MotionSurfaceAdapter,
 } from '@getcortexlabs/mavis-core/experimental'
+import { relateNativeGestures } from './gesture-relate.js'
 import { nativeScrollElement } from './scroll-motion.js'
 
 const headerInsets = new WeakMap<LayoutBase, { previous: boolean; owners: number }>()
@@ -111,11 +113,12 @@ export function nativeCollectionMotion(
       }
     },
     reorder(options) {
-      const { container, items, scroll, accessibility, ...rest } = options
+      const { container, items, scroll, accessibility, gesture, ...rest } = options
       const layout = resolve(container)
       if (!(layout instanceof LayoutBase))
         throw new TypeError('Use a layout motion surface for retained rows.')
-      let control: Reorder<string> | undefined
+      let control: Reorder<string> | undefined,
+        detach = () => {}
       let disposed = false,
         paused = false,
         queued = false
@@ -128,6 +131,8 @@ export function nativeCollectionMotion(
           items: () => mapMotionItems(items(), resolve),
           accessibility: { moveUp: accessibility?.moveUp, moveDown: accessibility?.moveDown },
         })
+        if (gesture)
+          detach = attachMotionGesture(gesture, { gesture: control, relate: relateNativeGestures })
         if (paused) control.pause()
       }
       // `loaded` precedes native layout. Wait for that lifecycle boundary once;
@@ -159,6 +164,7 @@ export function nativeCollectionMotion(
         dispose() {
           disposed = true
           layout.off('layoutChanged', laidOut)
+          detach()
           control?.dispose()
           control = undefined
         },

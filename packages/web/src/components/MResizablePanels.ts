@@ -1,7 +1,13 @@
 import { computed, defineComponent, h, mergeProps, ref, useId, watch } from 'vue'
 import { panelValue, positiveSize } from '@getcortexlabs/mavis-core'
-import { resizablePanelsProps, usePartition, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import {
+  resizablePanelsProps,
+  useCompareHandle,
+  usePartition,
+  useMavisTheme,
+} from '@getcortexlabs/mavis-core/vue'
 import { useAnimatedNumber } from '../animated-number.js'
+import { useMotionSurface } from '../use-motion-surface.js'
 import { usePartitionPointer } from '../partition-pointer.js'
 import { MButton } from './MButton.js'
 
@@ -34,13 +40,18 @@ export const MResizablePanels = defineComponent({
       () => state.dragging.value,
     )
     const vertical = () => props.orientation === 'vertical'
+    const grip = useCompareHandle(() => state.dragging.value, vertical)
+    const gripMotion = useMotionSurface(() => grip.surface)
+    const visual = (delta: number) => (!vertical() && props.direction === 'rtl' ? -delta : delta)
     function finish() {
       state.end()
       const closest = props.snap
         .filter((point) => Number.isFinite(point) && point >= props.min && point <= props.max)
         .sort((a, b) => Math.abs(a - value.value) - Math.abs(b - value.value))[0]
-      if (closest !== undefined && Math.abs(closest - value.value) <= 3)
+      if (closest !== undefined && Math.abs(closest - value.value) <= 3) {
+        if (closest !== value.value) grip.nudge(visual(closest - value.value))
         emit('update:modelValue', closest)
+      }
       emit(
         'resize',
         closest !== undefined && Math.abs(closest - value.value) <= 3 ? closest : value.value,
@@ -168,17 +179,23 @@ export const MResizablePanels = defineComponent({
                     if (delta) next = value.value + delta * props.step * (event.shiftKey ? 5 : 1)
                     if (next !== undefined) {
                       event.preventDefault()
+                      const before = value.value
                       state.update(next)
+                      grip.nudge(visual(Math.sign(next - before)))
                     }
                   },
                 },
                 h('span', {
+                  ...gripMotion,
                   'aria-hidden': 'true',
                   style: {
+                    display: 'block',
                     width: vertical() ? '28px' : '4px',
                     height: vertical() ? '4px' : '28px',
                     borderRadius: '4px',
-                    background: theme.value.colors.muted,
+                    background: state.dragging.value
+                      ? theme.value.colors.primary
+                      : theme.value.colors.muted,
                   },
                 }),
               ),

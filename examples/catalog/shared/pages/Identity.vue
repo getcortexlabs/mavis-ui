@@ -37,7 +37,7 @@ async function choose(id: string) {
     <m-column padding="lg" gap="xl">
       <m-row justify="between" gap="sm">
         <m-link
-          href="/showcase"
+          :href="navigation.href('/showcase')"
           :navigate="
             () => {
               navigation.back('/showcase')

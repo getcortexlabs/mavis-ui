@@ -22,9 +22,12 @@ Included in Mavis 0.1.0-rc.11.1 for Vue + Vite, Nuxt and NativeScript iOS/Androi
 | `itemLabel`                                              | `(item: T) => string`                | Accessible row name; defaults to its key.           |
 | `height / disabled`                                      | `number / boolean`                   | `360 / false`. Bounded scrolling viewport.          |
 | `handleLabel / moveUpLabel / moveDownLabel / emptyLabel` | `string`                             | Localizable controls.                               |
+| `gesture` | `MotionGesture` | Experimental. Receives the handle long press, for [gesture relations](/guide/platform-motion#gesture-relations). |
 
 Drag the dedicated handle. Jolt owns lifting, neighboring item placement, edge scrolling and cancellation; the app accepts the new order through `v-model`. Move buttons provide the same operation without dragging. `reorder` emits `{ key, beforeKey, fromIndex, toIndex }` after a valid move. Unknown identities and unchanged moves do not commit. The input array is never mutated.
 
 The default slot receives `{ item, index, itemKey }`; stateful children stay keyed while moving. An `empty` slot replaces the empty message. Changing data or disabling cancels the current gesture. All rows are mounted: this is intended for editable playlists, priorities and steps, not a virtualized large dataset or cross-column Kanban.
+
+A moved row lights up where it lands and fades back, whether it moved by drag, by the move buttons or by keyboard. Rows added after the first render glow once as they arrive, in sequence. The glow is a decorative layer behind the row's content and only changes opacity, so it also plays with reduced motion. On NativeScript a drop adds a light haptic.
 
 <<< @/../examples/catalog/shared/demos/SortableListDemo.vue

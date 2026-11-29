@@ -3,11 +3,17 @@ import type {
   WebMotionScope,
   WebReadableValue,
   WebColorValue,
+  WebGradientBindings,
+  WebGradientOptions,
+  WebGradientValues,
 } from '@rafaelaugusto/jolt/web'
+import { onDetachedRevive } from './detached-effects.js'
 import { webSurfaceEffects } from './surface-effects.js'
+import { webGlyphEffects } from './glyph-effects.js'
 import {
   mapGradientBindings,
   type MotionVisualAdapter,
+  type MotionGlyphAdapter,
   type MotionCircular,
   type MotionPlayback,
 } from '@getcortexlabs/mavis-core/experimental'
@@ -27,7 +33,7 @@ export function webVisualEffects(
   target: HTMLElement,
   sources: WeakMap<object, WebReadableValue>,
   plainText: () => boolean,
-): MotionVisualAdapter {
+): MotionVisualAdapter & MotionGlyphAdapter {
   const text = () => {
     if (!plainText())
       throw new TypeError(
@@ -37,37 +43,85 @@ export function webVisualEffects(
   }
   return {
     ...webSurfaceEffects(owner, target),
+    ...webGlyphEffects(owner, target, text),
     supports: (effect) =>
-      effect === 'text'
+      effect === 'text' || effect === 'textGradient'
         ? plainText()
         : effect === 'image' || effect === 'liquid'
           ? target.tagName === 'IMG'
           : effect === 'shadow'
             ? singleShadow(target)
-            : true,
+            : effect === 'glass'
+              ? backdropFilter(target)
+              : true,
     gradient(options) {
-      const paint = owner.gradient(target, options)
+      let paint = owner.gradient(target, options)
+      let held = false,
+        ended = false
+      const latest: WebGradientValues = {}
+      const links = new Set<{ values: WebGradientBindings; dispose: () => void }>()
+      const remember = (values: WebGradientValues) => {
+        Object.assign(latest, values)
+        if (values.center) latest.center = { ...latest.center, ...values.center }
+      }
+      const rebuild = () => {
+        if (ended || !paint.disposed || !target.isConnected) return false
+        paint = owner.gradient(target, {
+          ...options,
+          ...latest,
+          center: { ...options.center, ...latest.center },
+        } as WebGradientOptions)
+        for (const link of links) link.dispose = paint.bind(link.values)
+        return true
+      }
+      const forget = onDetachedRevive(target, () => {
+        if (rebuild() && held) paint.suspend()
+      })
       return {
         type: paint.type,
         get suspended() {
-          return paint.suspended
+          return held
         },
-        animate: (values, options) => paint.animate(values, options),
-        set: (values) => paint.set(values),
+        animate: (values, options) => {
+          remember(values)
+          return paint.animate(values, options)
+        },
+        set: (values) => {
+          remember(values)
+          paint.set(values)
+        },
         stop: () => paint.stop(),
-        suspend: () => paint.suspend(),
-        resume: () => paint.resume(),
+        suspend: () => {
+          held = true
+          paint.suspend()
+        },
+        resume: () => {
+          held = false
+          if (!rebuild()) paint.resume()
+        },
         bind(values) {
-          const dispose = paint.bind(
-            mapGradientBindings(
+          const link = {
+            values: mapGradientBindings(
               values,
               (value) => sources.get(value) ?? (value as WebReadableValue),
               (value) => value as WebColorValue,
-            ),
-          )
-          return { dispose }
+            ) as WebGradientBindings,
+            dispose: () => {},
+          }
+          link.dispose = paint.bind(link.values)
+          links.add(link)
+          return {
+            dispose() {
+              links.delete(link)
+              link.dispose()
+            },
+          }
         },
-        dispose: () => paint.dispose(),
+        dispose: () => {
+          ended = true
+          forget()
+          paint.dispose()
+        },
       }
     },
     shimmer(options) {
@@ -151,4 +205,12 @@ export function webVisualEffects(
       return control
     },
   }
+}
+
+function backdropFilter(target: HTMLElement) {
+  const css = target.ownerDocument.defaultView?.CSS
+  return Boolean(
+    css?.supports('backdrop-filter', 'blur(1px)') ||
+    css?.supports('-webkit-backdrop-filter', 'blur(1px)'),
+  )
 }

@@ -86,6 +86,7 @@ function theme(prefix, pt = false) {
           { text: 'Atlas', link: `${prefix}/showcase/atlas` },
           { text: 'Lustre', link: `${prefix}/showcase/lustre` },
           { text: 'Current', link: `${prefix}/showcase/current` },
+          { text: 'Field', link: `${prefix}/showcase/field` },
           {
             text: pt ? 'Controles de veículo' : 'Vehicle controls',
             link: `${prefix}/showcase/vehicle`,

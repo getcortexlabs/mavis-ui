@@ -1,4 +1,9 @@
-import type { MotionBinding, MotionSurface, MotionScrollSource } from './experimental.js'
+import type {
+  MotionBinding,
+  MotionGesture,
+  MotionSurface,
+  MotionScrollSource,
+} from './experimental.js'
 
 export interface MotionCollectionItem<T = MotionSurface> {
   key: string
@@ -53,6 +58,8 @@ export interface MotionReorderOptions<T = MotionSurface, S = MotionScrollSource>
   onCancel?: (event: { key: string; reason: string }) => void
   longPress?: number
   edge?: { size?: number; speed?: number }
+  /** A slot from createMotionGesture() that receives the long-press recognizer while it is mounted. */
+  gesture?: MotionGesture
   accessibility?: {
     moveUp?: string
     moveDown?: string

@@ -5,29 +5,60 @@ import {
   mergeProps,
   onScopeDispose,
   type Component,
+  type PropType,
 } from '@vue/runtime-core'
+import { dialOrder } from '../gesture-motion.js'
 import { createMotionSurface } from '../experimental.js'
 import { uniqueActions, type SpeedDialAction } from '../screen-components.js'
 import { speedDialProps } from './screen-component-props.js'
 import type { ChoiceValue } from '../choice.js'
 import { useMavisTheme } from './theme.js'
-import { componentMotion } from '../motion.js'
+import { componentMotion, momentStagger } from '../motion.js'
 
-export function createSpeedDial(ui: { Popover: Component; Column: Component; Button: Component }) {
+export function createSpeedDial(ui: {
+  Popover: Component
+  Column: Component
+  Box: Component
+  Button: Component
+}) {
   const Action = defineComponent({
-    props: { index: { type: Number, required: true }, direction: String },
+    props: {
+      index: { type: Number, required: true },
+      count: { type: Number, required: true },
+      direction: String as PropType<'up' | 'down'>,
+    },
     setup(props, { slots }) {
       const { theme } = useMavisTheme()
       const surface = markRaw(createMotionSurface())
       onScopeDispose(
         surface.use((owner) => {
-          owner.animate(
-            { opacity: [0, 1], y: [props.direction === 'up' ? 12 : -12, 0], scale: [0.94, 1] },
-            { ...componentMotion(theme.value, 'overlay'), delay: props.index * 35 },
-          )
+          const motion = theme.value.motion
+          const rank = dialOrder(props.index, props.count, props.direction)
+          const delay = momentStagger(theme.value, rank)
+          // The first action receives focus as the panel opens, so it only fades in.
+          const playback =
+            props.index === 0
+              ? owner.animate(
+                  { opacity: [0, 1] },
+                  { ...componentMotion(theme.value, 'overlay'), ...(delay ? { delay } : {}) },
+                )
+              : owner.animate(
+                  {
+                    opacity: [0, 1],
+                    y: [(props.direction === 'up' ? 1 : -1) * (14 + rank * 6), 0],
+                    scale: [0.7, 1],
+                  },
+                  {
+                    type: 'spring',
+                    duration: motion.releaseDuration,
+                    bounce: Math.min(0.5, motion.releaseBounce * 1.2),
+                    ...(delay ? { delay } : {}),
+                  },
+                )
+          return () => playback.stop()
         }),
       )
-      return () => h(ui.Column, { motionSurface: surface }, slots)
+      return () => h(ui.Box, { motionSurface: surface }, slots)
     },
   })
   return defineComponent({
@@ -70,6 +101,7 @@ export function createSpeedDial(ui: { Popover: Component; Column: Component; But
                         {
                           key: `${typeof action.value}:${action.value}`,
                           index,
+                          count: props.actions.length,
                           direction: props.direction,
                         },
                         {

@@ -20,6 +20,7 @@ const router = createRouter({
     { path: '/checks/portable/:view?', component: () => import('./PlatformMotionHost.vue') },
     { path: '/checks/navigation', component: () => import('./NavigationCheck.vue') },
     { path: '/checks/reduced-motion', component: () => import('./ReducedMotionCheck.vue') },
+    { path: '/checks/header-reduced', component: () => import('./HeaderReducedCheck.vue') },
     { path: '/checks/preference-race', component: () => import('./PreferenceRaceCheck.vue') },
     {
       path: '/checks/forms',
@@ -56,8 +57,17 @@ app.provide(
   catalogKey,
   createCatalog({
     push: (path) => router.push(path),
-    back: (fallback = '/') =>
-      window.history.state?.back ? router.back() : router.replace(fallback),
+    href: (path) => router.resolve(path).href,
+    back: (fallback = '/') => {
+      if (!window.history.state?.back) return router.replace(fallback)
+      return new Promise<void>((resolve) => {
+        const stop = router.afterEach(() => {
+          stop()
+          resolve()
+        })
+        router.back()
+      })
+    },
   }),
 )
 app.use(router)

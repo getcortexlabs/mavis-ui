@@ -50,6 +50,9 @@ async function send(message: ComposerMessage) {
       v-model:attachments="attachments"
       :label="t('Your message', 'Sua mensagem')"
       :placeholder="t('Add a thought…', 'Compartilhe uma ideia…')"
+      :maxLength="140"
+      counter
+      :counterLabel="t('characters left', 'caracteres restantes')"
       :loading="loading"
       :attachLabel="t('Add attachment', 'Adicionar anexo')"
       :removeLabel="t('Remove attachment', 'Remover anexo')"

@@ -1,4 +1,6 @@
 import { createWebRuntime, type WebBottomSheet } from '@rafaelaugusto/jolt/web'
+import { attachMotionGesture, type MotionGesture } from '@getcortexlabs/mavis-core/experimental'
+import { relateWebGestures } from './gesture-relate.js'
 
 /** Jolt owns snap geometry, keyboard placement, gestures and nested-scroll handoff. */
 export function sheetMotion(
@@ -8,6 +10,7 @@ export function sheetMotion(
   options: () => { dismissible: boolean; fullscreen: boolean; label: string },
   closed: () => void,
   swiped: () => void,
+  gesture: () => MotionGesture | undefined = () => undefined,
 ) {
   const runtime = createWebRuntime(panel.ownerDocument)
   const content = panel.querySelector<HTMLElement>('.m-sheet-content')!
@@ -17,6 +20,15 @@ export function sheetMotion(
     open = true,
     settledClosed = false
   let configuration = ''
+  let detach = () => {}
+  const connect = () => {
+    detach()
+    const slot = gesture()
+    detach =
+      slot && sheet
+        ? attachMotionGesture(slot, { gesture: sheet, relate: relateWebGestures })
+        : () => {}
+  }
   const attach = () => {
     const settings = options()
     configuration = JSON.stringify(settings)
@@ -39,6 +51,7 @@ export function sheetMotion(
       },
     })
     dialog.dataset.motion = 'jolt-bottom-sheet'
+    connect()
   }
   try {
     attach()
@@ -63,6 +76,9 @@ export function sheetMotion(
       if (!sheet || !options().dismissible || settledClosed) closed()
       else sheet.dismiss()
     },
+    regesture() {
+      if (!disposed) connect()
+    },
     refresh() {
       if (disposed || !sheet || !open) return
       if (JSON.stringify(options()) !== configuration) {
@@ -73,6 +89,7 @@ export function sheetMotion(
     dispose() {
       if (disposed) return
       disposed = true
+      detach()
       sheet?.dispose()
       runtime.dispose()
       delete dialog.dataset.motion

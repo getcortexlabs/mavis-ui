@@ -6,9 +6,9 @@ import {
   useLayoutShrink,
   motionBoxProps,
 } from '@getcortexlabs/mavis-core/vue'
-import { defineComponent, h, mergeProps, provide, registerElement } from 'nativescript-vue'
+import { defineComponent, h, mergeProps, provide, registerElement, watch } from 'nativescript-vue'
 import { resolveSpace } from '@getcortexlabs/mavis-core'
-import { resolvePerspective } from '@getcortexlabs/mavis-core/experimental'
+import { checkSharedTag, resolvePerspective } from '@getcortexlabs/mavis-core/experimental'
 import { boxStyle } from '../props.js'
 import { MavisFlexLayout } from '../../native/flex-layout'
 import { MavisBox } from '../../native/box'
@@ -96,12 +96,25 @@ export const MBox = defineComponent({
     const { theme } = useMavisTheme()
     const nativeAttrs = useNativeViewAttrs(props)
     const shrink = useLayoutShrink()
+    watch(
+      () => props.sharedTag,
+      (tag) => {
+        if (tag === undefined) return
+        checkSharedTag(tag)
+        if (props.motionSurface)
+          throw new TypeError(
+            'Put sharedTag on an MBox without motionSurface; wrap the animated one.',
+          )
+      },
+      { immediate: true },
+    )
     return () =>
       h(
         'MavisBox',
         mergeProps(
           overlay(attrs),
           { style: boxStyle(theme.value, props, shrink.value) },
+          props.sharedTag ? { sharedTransitionTag: props.sharedTag } : {},
           nativeAttrs(),
           attrs,
           region,

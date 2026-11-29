@@ -36,7 +36,7 @@ export const dashboardEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Columns stack on narrow containers and sit side by side from 760px/DIP. Drag the handle to reorder or transfer; arrow keys on that handle, the move menu and up/down buttons offer alternatives. Full columns reject incoming cards, including while filtering. External model/filter changes cancel an active drag; rejected controlled updates keep the original model. Cards are not virtualized (maximum 500 cards / 12 columns). Dragging runs on Jolt drop zones: only the handle starts it, so the rest of the card keeps its controls and touch scrolling. A gap shows where the card will land, and a card released up to 60px/DIP below a column still drops into it. A release anywhere else, Escape, scrolling, a window that loses focus or a locked board returns the card. Dragging is limited to visible drop targets: use the menu for distant columns. On the Web a pointer drag needs a place on the page without transforms: inside an ancestor that keeps one, the arrow keys on the handle, the menu and the buttons still move cards. The `card` slot receives `{ card, column }`; the app owns persistence, editing and navigation.',
+      'Columns stack on narrow containers and sit side by side from 760px/DIP. Drag the handle to reorder or transfer; arrow keys on that handle, the move menu and up/down buttons offer alternatives. Full columns reject incoming cards, including while filtering. External model/filter changes cancel an active drag; rejected controlled updates keep the original model. Cards are not virtualized (maximum 500 cards / 12 columns). Dragging runs on Jolt drop zones: only the handle starts it, so the rest of the card keeps its controls and touch scrolling. A gap shows where the card will land, and a card released up to 60px/DIP below a column still drops into it. A release anywhere else, Escape, scrolling, a window that loses focus or a locked board returns the card. Dragging is limited to visible drop targets: use the menu for distant columns. On the Web a pointer drag needs a place on the page without transforms: inside an ancestor that keeps one, the arrow keys on the handle, the menu and the buttons still move cards. Each column title sits beside a count pill that bumps when the count changes and shakes while a card hovers a column that is full. The held card leans into a sideways move; a card that lands, by drag, keyboard or menu, gives a small bump; the drop gap pops open; cards added after mount arrive from above. Reduced motion or animated=false keeps all of it still. The `card` slot receives `{ card, column }`; the app owns persistence, editing and navigation.',
   },
   'donut-chart': {
     usage: '<MDonutChart v-model="selected" :segments="segments" label="Hours" animateNumber />',
@@ -74,7 +74,7 @@ export const dashboardEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Legend buttons expose exact values and rounded percentages immediately; the decorative ring interpolates with Jolt. Stable IDs preserve segment identity. All-zero input shows an empty track, never an invalid division. Empty arrays are valid. The center shows the selected value or total. SVG SSR remains readable before enhancement; native rendering uses Jolt shape layers. Reduced motion settles immediately.',
+      'Legend buttons expose exact values and rounded percentages immediately. The first time the chart is on screen, the ring closes around in one sweep; afterwards data changes interpolate. Pointing at a slice or focusing its legend button brings it forward and quiets the rest, with its value in the center; clicking or tapping the ring selects, and the selected slice pulls out slightly. Stable IDs preserve segment identity. All-zero input shows an empty track, never an invalid division. Empty arrays are valid. The center shows the previewed or selected value, or the total. SVG SSR remains readable before enhancement; native rendering uses Jolt shape layers. Reduced motion settles immediately.',
   },
   sparkline: {
     usage: '<MSparkline :points="points" label="Conversations" :height="64" />',
@@ -105,6 +105,12 @@ export const dashboardEnglishReferences: Record<string, ComponentReference> = {
         description: 'Jolt line presentation and permanently expanded data.',
       },
       {
+        name: 'marker',
+        type: 'boolean',
+        defaultValue: 'true',
+        description: 'A dot on the latest reading; it pops in when the line finishes drawing.',
+      },
+      {
         name: 'formatValue / dataLabel / emptyLabel',
         type: 'function / string / string',
         defaultValue: 'default / View data / No data',
@@ -112,7 +118,7 @@ export const dashboardEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Compact presentation reuses the chart domain and null conventions. Null creates a gap; it never becomes zero. Compatible paths interpolate, while changed point/gap topology settles to the new path. A summary and expandable data list remain canonical and accessible; neither requires a hover gesture. All-null and empty input show the empty summary. One point remains visible. No axes or heavy chart controls are added.',
+      'Compact presentation reuses the chart domain and null conventions. The first time it is on screen the line draws itself to the latest reading, then the marker pops; this happens once. Null creates a gap; it never becomes zero. Compatible paths interpolate, while changed point/gap topology settles to the new path. A summary and expandable data list remain canonical and accessible; neither requires a hover gesture. All-null and empty input show the empty summary. One point remains visible. No axes or heavy chart controls are added.',
   },
   'gradient-background': {
     usage:
@@ -254,7 +260,7 @@ export const dashboardReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'As colunas empilham em contêineres estreitos e ficam lado a lado a partir de 760px/DIP. Arraste a alça para ordenar ou transferir; setas do teclado na alça, menu e botões de subir/descer oferecem alternativas. Colunas cheias rejeitam entradas, inclusive ao filtrar. Mudanças externas no modelo/filtro cancelam o arraste; atualizações controladas rejeitadas mantêm o modelo original. Sem virtualização (até 500 cartões / 12 colunas). O arraste usa os drop zones do Jolt: só a alça o inicia, então o resto do cartão mantém seus controles e a rolagem por toque. Um vão mostra onde o cartão vai cair, e um cartão solto até 60px/DIP abaixo de uma coluna ainda entra nela. Soltar em qualquer outro lugar, Escape, rolagem, a janela perder o foco ou travar o quadro devolvem o cartão. O arraste usa destinos visíveis: use o menu para colunas distantes. Na Web o arraste por ponteiro precisa de um lugar da página sem transformações: dentro de um ancestral que mantém uma, as setas na alça, o menu e os botões continuam movendo cartões. O slot `card` recebe `{ card, column }`; persistência, edição e navegação pertencem ao app.',
+      'As colunas empilham em contêineres estreitos e ficam lado a lado a partir de 760px/DIP. Arraste a alça para ordenar ou transferir; setas do teclado na alça, menu e botões de subir/descer oferecem alternativas. Colunas cheias rejeitam entradas, inclusive ao filtrar. Mudanças externas no modelo/filtro cancelam o arraste; atualizações controladas rejeitadas mantêm o modelo original. Sem virtualização (até 500 cartões / 12 colunas). O arraste usa os drop zones do Jolt: só a alça o inicia, então o resto do cartão mantém seus controles e a rolagem por toque. Um vão mostra onde o cartão vai cair, e um cartão solto até 60px/DIP abaixo de uma coluna ainda entra nela. Soltar em qualquer outro lugar, Escape, rolagem, a janela perder o foco ou travar o quadro devolvem o cartão. O arraste usa destinos visíveis: use o menu para colunas distantes. Na Web o arraste por ponteiro precisa de um lugar da página sem transformações: dentro de um ancestral que mantém uma, as setas na alça, o menu e os botões continuam movendo cartões. O título de cada coluna fica ao lado de uma pílula de contagem que pulsa quando a contagem muda e balança enquanto um cartão passa sobre uma coluna cheia. O cartão seguro se inclina no movimento lateral; um cartão que chega ao destino, por arraste, teclado ou menu, dá um pequeno pulo; o vão de destino se abre com um pop; cartões adicionados depois da montagem chegam de cima. Movimento reduzido ou animated=false mantêm tudo parado. O slot `card` recebe `{ card, column }`; persistência, edição e navegação pertencem ao app.',
   },
   'donut-chart': {
     usage: '<MDonutChart v-model="selected" :segments="segments" label="Hours" animateNumber />',
@@ -292,7 +298,7 @@ export const dashboardReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Botões da legenda mostram valores exatos e percentuais arredondados imediatamente; o anel decorativo interpola com Jolt. IDs estáveis preservam a identidade dos segmentos. Valores todos zero mostram uma trilha vazia, sem divisão inválida. Arrays vazios são válidos. O centro mostra o valor selecionado ou total. O SVG SSR é legível antes da ativação; no nativo, o desenho usa camadas Jolt. Movimento reduzido aplica o resultado imediatamente.',
+      'Botões da legenda mostram valores exatos e percentuais arredondados imediatamente. Na primeira vez que o gráfico aparece, o anel se fecha num só giro; depois disso, as mudanças de dados interpolam. Apontar uma fatia ou focar o botão dela na legenda traz essa fatia para frente e atenua as demais, com o valor no centro; clicar ou tocar no anel seleciona, e a fatia escolhida se afasta um pouco. IDs estáveis preservam a identidade dos segmentos. Valores todos zero mostram uma trilha vazia, sem divisão inválida. Arrays vazios são válidos. O centro mostra o valor em destaque ou selecionado, ou o total. O SVG SSR é legível antes da ativação; no nativo, o desenho usa camadas Jolt. Movimento reduzido aplica o resultado imediatamente.',
   },
   sparkline: {
     usage: '<MSparkline :points="points" label="Conversations" :height="64" />',
@@ -323,6 +329,13 @@ export const dashboardReferences: Record<string, ComponentReference> = {
         description: 'Apresentação da linha por Jolt e dados sempre expandidos.',
       },
       {
+        name: 'marker',
+        type: 'boolean',
+        defaultValue: 'true',
+        description:
+          'Um ponto na leitura mais recente; surge quando a linha termina de se desenhar.',
+      },
+      {
         name: 'formatValue / dataLabel / emptyLabel',
         type: 'function / string / string',
         defaultValue: 'default / View data / No data',
@@ -330,7 +343,7 @@ export const dashboardReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'A apresentação compacta reutiliza o domínio e as convenções de null dos gráficos. Null cria uma lacuna; não vira zero. Caminhos compatíveis interpolam; mudanças na quantidade de pontos/lacunas aplicam o novo caminho. Resumo e lista expansível de dados permanecem canônicos e acessíveis, sem depender de hover. Dados vazios ou todos null mostram o resumo vazio. Um único ponto permanece visível. Sem eixos ou controles pesados.',
+      'A apresentação compacta reutiliza o domínio e as convenções de null dos gráficos. Na primeira vez que aparece, a linha se desenha até a leitura mais recente e o marcador surge; isso acontece uma vez só. Null cria uma lacuna; não vira zero. Caminhos compatíveis interpolam; mudanças na quantidade de pontos/lacunas aplicam o novo caminho. Resumo e lista expansível de dados permanecem canônicos e acessíveis, sem depender de hover. Dados vazios ou todos null mostram o resumo vazio. Um único ponto permanece visível. Sem eixos ou controles pesados.',
   },
   'gradient-background': {
     usage:

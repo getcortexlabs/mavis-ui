@@ -1,13 +1,17 @@
 import { inject, ref, type InjectionKey } from 'vue'
 
+type RouteOptions = Readonly<{ animated: false }>
 interface Navigation {
-  push(path: string): unknown
-  back(fallback?: string): unknown
+  /** Native routers take `options`; Web routers ignore it. */
+  push(path: string, options?: RouteOptions): unknown
+  back(fallback?: string, options?: RouteOptions): unknown
+  /** The link address for an in-app path; hash routers add their prefix here. */
+  href?(path: string): string
 }
 
 export function createCatalog(navigation: Navigation) {
   return {
-    navigation,
+    navigation: { ...navigation, href: navigation.href ?? ((path: string) => path) },
     memberName: ref('Alex'),
     locked: ref(true),
     climate: ref(true),

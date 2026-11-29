@@ -27,4 +27,6 @@ Drag to pan, pinch to zoom, or use the named direction buttons, zoom slider and 
 
 Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static presentation.
 
+The rule-of-thirds guides stay faint at rest and brighten while you drag or pinch, then fade back after you let go. The direction buttons, zoom slider, rotate and reset light them briefly too, and with `animated` the photo springs to the new crop. The guides are decorative and hidden from assistive technology.
+
 <<< @/../examples/catalog/shared/demos/ImageCropperDemo.vue

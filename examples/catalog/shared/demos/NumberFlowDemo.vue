@@ -38,6 +38,7 @@ function refund() {
       :label="t('Revenue', 'Receita')"
       :locale="pt ? 'pt-BR' : 'en-US'"
       :format="{ style: 'currency', currency }"
+      trend
     />
     <MSeparator />
     <MRow gap="xl" align="center" wrap
@@ -48,6 +49,8 @@ function refund() {
           tone="muted" /><MNumberFlow
           :value="orders"
           variant="title"
+          :bounce="0.35"
+          trend
           :label="t('Orders', 'Pedidos')" /></MColumn
       ><MColumn gap="xs"
         ><MText

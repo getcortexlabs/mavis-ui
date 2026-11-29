@@ -7,8 +7,13 @@ const pt = computed(() => (props.lang ?? locale.value) === 'pt')
 const t = (en: string, br: string) => (pt.value ? br : en)
 import type { RangeValue } from '@getcortexlabs/mavis-core'
 const range = ref<RangeValue>([200, 650])
+const nights = ref<RangeValue>([3, 6])
 const disabled = ref(false)
 const format = (value: number) => `${pt.value ? 'R$' : '$'} ${value}`
+const night = (value: number) =>
+  pt.value
+    ? `${value} ${value === 1 ? 'noite' : 'noites'}`
+    : `${value} ${value === 1 ? 'night' : 'nights'}`
 </script>
 
 <template>
@@ -29,6 +34,17 @@ const format = (value: number) => `${pt.value ? 'R$' : '$'} ${value}`
       :step="25"
       :label="t('Nightly budget', 'Orçamento por noite')"
       :formatValue="format"
+      :disabled="disabled"
+    />
+    <MRangeSlider
+      v-model="nights"
+      :min="1"
+      :max="14"
+      ticks
+      :label="t('Length of stay', 'Duração da estadia')"
+      :lowerLabel="t('Shortest', 'Mais curta')"
+      :upperLabel="t('Longest', 'Mais longa')"
+      :formatValue="night"
       :disabled="disabled"
     />
     <MSwitch v-model="disabled" :label="t('Lock budget', 'Fixar orçamento')" />

@@ -1,0 +1,179 @@
+import { markRaw, nextTick, onScopeDispose, watch } from '@vue/runtime-core'
+import { createMotionSurface, type MotionBlur, type MotionPlayback } from '../experimental.js'
+import { componentMotion } from '../motion.js'
+import type { MavisTheme } from '../theme/types.js'
+import { useMavisTheme } from './theme.js'
+
+export type ImageReveal = 'fade' | 'settle' | 'none'
+export const imageReveals: readonly ImageReveal[] = ['fade', 'settle', 'none']
+
+/** The motion of a decoded photo settling into its frame. */
+export function imageRevealMotion(theme: Readonly<MavisTheme>, reveal: ImageReveal) {
+  const motion = theme.motion
+  if (reveal === 'none') return undefined
+  if (reveal === 'fade')
+    return {
+      keyframes: { opacity: [0, 1] },
+      transition: componentMotion(theme as MavisTheme, 'overlay'),
+    }
+  return {
+    keyframes: { opacity: [0, 1], scale: [1.06, 1] },
+    transition: {
+      type: 'spring' as const,
+      duration: motion.enterDuration * 3.6,
+      bounce: Math.min(0.12, motion.releaseBounce * 0.3),
+    },
+    blur: { from: 1, duration: motion.enterDuration * 2.6 },
+  }
+}
+
+/**
+ * The reveal of an MImage. It plays whenever a decoded image binds the surface: on first load and
+ * after a new source decodes. With `blur`, a renderer that blurs content (the Web filter) also
+ * sharpens the photo; native material blur is tinted and is not used.
+ */
+export function useImageReveal(reveal: () => ImageReveal, blur: boolean) {
+  const { theme } = useMavisTheme()
+  const surface = markRaw(createMotionSurface())
+  onScopeDispose(
+    surface.use((owner) => {
+      const recipe = imageRevealMotion(theme.value, reveal())
+      if (!recipe) {
+        owner.set({ opacity: 1, scale: 1 })
+        return
+      }
+      const playback = owner.animate(recipe.keyframes, recipe.transition)
+      let sharpen: MotionBlur | undefined
+      const fade = 'blur' in recipe ? recipe.blur : undefined
+      if (fade && blur && owner.supports('blur')) {
+        try {
+          const effect = owner.blur({ amount: fade.from, radius: 14 })
+          sharpen = effect
+          void effect
+            .animate(0, { type: 'tween', duration: fade.duration, ease: 'easeOut' })
+            .finished.then(() => {
+              if (!effect.disposed) effect.dispose()
+            })
+        } catch {
+          sharpen = undefined
+        }
+      }
+      return () => {
+        playback.stop()
+        if (sharpen && !sharpen.disposed) sharpen.dispose()
+      }
+    }),
+  )
+  return surface
+}
+
+/**
+ * The handle of a comparison divider. Holding it lifts and stretches it along the divider; a
+ * keyboard step nudges it toward the side it moves to. Both are decoration only.
+ */
+export function useCompareHandle(held: () => boolean, vertical: () => boolean) {
+  const { theme } = useMavisTheme()
+  const surface = markRaw(createMotionSurface())
+  let rest: MotionPlayback | undefined, nudge: MotionPlayback | undefined
+  const pose = () =>
+    held()
+      ? vertical()
+        ? { scaleX: 1.2, scaleY: 0.9 }
+        : { scaleX: 0.9, scaleY: 1.2 }
+      : { scaleX: 1, scaleY: 1 }
+  onScopeDispose(
+    surface.use((owner) => {
+      owner.set({ ...pose(), x: 0, y: 0 })
+      return () => {
+        rest?.stop()
+        nudge?.stop()
+      }
+    }),
+  )
+  watch(
+    () => [held(), vertical()],
+    () =>
+      void nextTick(() => {
+        if (!surface.available) return
+        const motion = theme.value.motion
+        rest = surface.animate(pose(), {
+          type: 'spring',
+          duration: motion.releaseDuration,
+          bounce: held()
+            ? Math.min(0.4, motion.releaseBounce)
+            : Math.min(0.5, motion.releaseBounce * 1.2),
+        })
+      }),
+    { flush: 'post' },
+  )
+  return {
+    surface,
+    nudge(direction: number) {
+      if (!surface.available || !direction) return
+      const motion = theme.value.motion
+      const travel = motion.enterOffset * 0.6 * Math.sign(direction)
+      nudge = surface.animate(vertical() ? { y: [0, travel, 0] } : { x: [0, travel, 0] }, {
+        type: 'tween',
+        duration: motion.releaseDuration * 0.6,
+        ease: 'easeOut',
+      })
+    },
+  }
+}
+
+/** Keyframes of the one-time comparison hint, as offsets in percent of the frame. */
+export function compareHintFrames(): readonly number[] {
+  return [0, 7, -5, 2, 0]
+}
+
+/**
+ * The thirds of a crop frame. They glow while the photo is being adjusted and settle back to a
+ * faint guide afterwards. `animated: false` switches at once.
+ */
+export function useCropGrid(active: () => boolean, animated: () => boolean) {
+  const { theme } = useMavisTheme()
+  const surface = markRaw(createMotionSurface())
+  let playback: MotionPlayback | undefined
+  const read = () => ({ opacity: active() ? 1 : 0.35 })
+  onScopeDispose(
+    surface.use((owner) => {
+      owner.set(read())
+      return () => playback?.stop()
+    }),
+  )
+  watch(
+    active,
+    (value) =>
+      void nextTick(() => {
+        if (!surface.available || active() !== value) return
+        if (!animated()) {
+          playback?.stop()
+          surface.set(read())
+          return
+        }
+        playback = surface.animate(read(), {
+          type: 'tween',
+          duration: theme.value.motion.enterDuration * (value ? 1 : 3),
+          ease: 'easeOut',
+        })
+      }),
+    { flush: 'post' },
+  )
+  return surface
+}
+
+/** The entrance of a carousel slide: it travels further after a faster swipe and gains depth. */
+export function slideEntrance(
+  theme: Readonly<MavisTheme>,
+  side: number,
+  velocity = 0,
+): {
+  keyframes: Record<string, readonly number[]>
+  transition: ReturnType<typeof componentMotion>
+} {
+  const travel = Math.min(140, 48 + Math.abs(velocity) * 0.05)
+  return {
+    keyframes: { x: [side * travel, 0], opacity: [0.55, 1], scale: [0.94, 1] },
+    transition: componentMotion(theme as MavisTheme, 'layout'),
+  }
+}

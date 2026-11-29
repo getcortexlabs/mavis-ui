@@ -29,7 +29,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Type or paste comma-separated tags. Enter commits the draft. Repeated tags are ignored.',
+      'Type or paste comma-separated tags. Enter commits the draft. Repeated tags are ignored. New tags pop in and removed tags shrink away. Typing a tag that is already there shakes the existing one; at the limit, all of them shake. The editor never moves.',
   },
   'avatar-group': {
     usage: '<MAvatarGroup :members="contributors" :maxVisible="3" size="lg" />',
@@ -60,9 +60,15 @@ export const englishReferences: Record<string, ComponentReference> = {
         defaultValue: 'false',
         description: 'Show the cancel action.',
       },
+      {
+        name: 'searching',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: 'A search in progress, reported by the app.',
+      },
     ],
     behavior:
-      'The Search key submits the query. Clear empties the editor and restores focus. Cancel blurs the editor and notifies the app.',
+      'The Search key submits the query. Clear empties the editor and restores focus. Cancel blurs the editor and notifies the app. The search icon reacts to typing and pulses while searching is set; Clear and Cancel arrive and leave with motion, and the field itself never moves.',
   },
   'command-palette': {
     usage:
@@ -120,7 +126,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Search ignores accents and matches all space-separated terms against labels, descriptions, groups and keywords. Arrow keys move from search to enabled actions; Home/End work inside results, Enter selects, Escape closes. The Web shortcut is opt-in, ignores editable targets, composition and other dialogs, and is released on unmount. Native uses a Sheet with search and explicit actions. The application executes commands and owns async work; selection closes the palette. Item shortcut strings are hints, not registered hotkeys.',
+      'Search ignores accents and matches all space-separated terms against labels, descriptions, groups and keywords. Arrow keys move from search to enabled actions; Home/End work inside results, Enter selects, Escape closes. The Web shortcut is opt-in, ignores editable targets, composition and other dialogs, and is released on unmount. Native uses a Sheet with search and explicit actions. The application executes commands and owns async work; selection closes the palette. Item shortcut strings are hints, not registered hotkeys. Results arrive in a short cascade, a highlight glides to the action that runs next, and an empty search answers with an icon that shakes.',
   },
   'navigation-rail': {
     usage:
@@ -166,7 +172,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Links use the installed Mavis navigation adapter or an item navigate callback. Web retains href and browser link behavior. Current state is controlled by the application rather than optimistic clicks. Compact buttons keep accessible names and badge context. Jolt animates current-item signals and button feedback; the application chooses when to collapse for its layout.',
+      'Links use the installed Mavis navigation adapter or an item navigate callback. Web retains href and browser link behavior. Current state is controlled by the application rather than optimistic clicks. Compact buttons keep accessible names and badge context. A highlight glides to the current destination and its icon bumps; on expand the group headings slide in one after another. The application chooses when to collapse for its layout.',
   },
   breadcrumb: {
     usage: '<MBreadcrumb :items="path" :maxItems="3" label="Breadcrumb" />',
@@ -200,7 +206,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'The last entry is text with current-page semantics. Ancestors are real MLink destinations. Expansion shows the entire path without a second navigation model, and resets when path identities change. Long paths wrap on narrow screens. Separators are decorative.',
+      'The last entry is text with current-page semantics. Ancestors are real MLink destinations. Expansion shows the entire path without a second navigation model, and resets when path identities change. Long paths wrap on narrow screens. Separators are decorative. New crumbs arrive in turn from the end, leaving ones shrink away, and an accent grows under the current page.',
   },
   tooltip: {
     usage:
@@ -267,7 +273,7 @@ export const englishReferences: Record<string, ComponentReference> = {
     ],
     events: [],
     behavior:
-      'A chronological list in application order, with themed connectors, state icons and Jolt entry/indicator motion. No autonomous progress or timer is inferred. Time is already formatted by the application; use formatDateTime for locale/timezone-aware timestamps. Keep stable keys when replacing or reordering data. Reduced motion follows the Mavis motion context.',
+      'A chronological list in application order, with themed connectors, state icons and Jolt entry/indicator motion. No autonomous progress or timer is inferred. Time is already formatted by the application; use formatDateTime for locale/timezone-aware timestamps. Keep stable keys when replacing or reordering data. Reduced motion follows the Mavis motion context. Each entry arrives once as it scrolls into view; the connector draws toward a new step and a ring ripples from the icon when a step becomes current. Reduced motion shows everything at once.',
   },
   chart: {
     usage:
@@ -374,9 +380,15 @@ export const englishReferences: Record<string, ComponentReference> = {
         defaultValue: 'false',
         description: 'Prevent changes; loading presents a progress indicator.',
       },
+      {
+        name: 'selectionLabel',
+        type: '(count) => string',
+        defaultValue: '—',
+        description: 'Words for how many rows are selected, shown beside the title.',
+      },
     ],
     behavior:
-      'The table receives the current page. Sorting, filtering, requests and pagination belong to the application; place MPagination in footer. Slots cell and cell:key receive item, itemKey, column, value and index; actions and empty are also available. Web uses an HTML table with headers and aria-sort. Native columns scroll horizontally and cells retain their column labels. Numeric and string identities remain distinct. This is not an editable grid or virtualized list: paginate large datasets.',
+      'The table receives the current page. Sorting, filtering, requests and pagination belong to the application; place MPagination in footer. Slots cell and cell:key receive item, itemKey, column, value and index; actions and empty are also available. Web uses an HTML table with headers and aria-sort. Native columns scroll horizontally and cells retain their column labels. Numeric and string identities remain distinct. This is not an editable grid or virtualized list: paginate large datasets. A new sort moves each row to its place; the arrow flips with a spring and pops in on the column that became the key. On Web a selected row fades its background in, and the selectionLabel count bumps on every change.',
   },
   carousel: {
     usage:
@@ -408,7 +420,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Buttons, indicators, Web arrow keys and horizontal swipe change slides. Jolt animates entry and respects reduced motion. There is no autoplay. Only the active slide is mounted; keep drafts in the application by key. The slot receives item, index and itemKey. Web controls inside a slide do not start swipes, and vertical scrolling remains available. Give slides stable geometry to avoid layout jumps. Indicators are intended for small collections such as onboarding and featured stories.',
+      'Buttons, indicators, Web arrow keys and horizontal swipe change slides. Jolt animates entry and respects reduced motion. There is no autoplay. Only the active slide is mounted; keep drafts in the application by key. The slot receives item, index and itemKey. Web controls inside a slide do not start swipes, and vertical scrolling remains available. Give slides stable geometry to avoid layout jumps. Indicators are intended for small collections such as onboarding and featured stories. The next slide arrives with a little depth and from further away after a fast flick; without `loop`, the ends resist and spring back, and the counter rolls in the direction of travel.',
   },
   'range-slider': {
     usage: '<MRangeSlider v-model="budget" :min="0" :max="1000" :step="25" label="Budget" />',
@@ -443,9 +455,15 @@ export const englishReferences: Record<string, ComponentReference> = {
         defaultValue: 'false',
         description: 'Prevents changes.',
       },
+      {
+        name: 'showValue / ticks',
+        type: 'boolean',
+        defaultValue: 'true / false',
+        description: 'Web: a bubble above the handle in use and step marks.',
+      },
     ],
     behavior:
-      'On Web, two range inputs share the track while keeping independent focus and identity, even when they overlap. Native 48-DIP touch handles respond to pan; labelled MNumberInput fields provide precise editing, keyboard and assistive access. Jolt animates native handle feedback. The numeric track runs left to right. Values snap and clamp; nonfinite values, invalid bounds and reversed pairs are rejected.',
+      'On Web, two range inputs share the track while keeping independent focus and identity, even when they overlap. Native 48-DIP touch handles respond to pan; labelled MNumberInput fields provide precise editing, keyboard and assistive access. Jolt animates native handle feedback. The numeric track runs left to right. Values snap and clamp; nonfinite values, invalid bounds and reversed pairs are rejected. On Web the handle in use grows and a bubble shows its value through formatValue; the chosen band thickens while a handle is held. ticks marks each step when there are at most twenty.',
   },
   calendar: {
     usage:
@@ -558,7 +576,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Keys are unique across the entire tree; cycles and depth over 100 are rejected. hasChildren with absent children emits load when expanded. The application fetches children, updates nodes and controls loadingKeys; use [] for an empty result. Requests, errors and cancellation belong to the application. Web provides roving tabindex, arrow navigation, Home/End, initial-letter search and Enter/Space; expansion arrows follow the left/right tree convention. Native exposes explicit expand/select actions. MReveal/Jolt animates expansion with reduced-motion support. Cascading selection and virtualization are not part of this version.',
+      'Keys are unique across the entire tree; cycles and depth over 100 are rejected. hasChildren with absent children emits load when expanded. The application fetches children, updates nodes and controls loadingKeys; use [] for an empty result. Requests, errors and cancellation belong to the application. Web provides roving tabindex, arrow navigation, Home/End, initial-letter search and Enter/Space; expansion arrows follow the left/right tree convention. Native exposes explicit expand/select actions. MReveal/Jolt animates expansion with reduced-motion support. Cascading selection and virtualization are not part of this version. Children that appear when a branch opens or loads arrive one after another; the chevron turns with a spring and the selected node shows a check that pops in. A child that receives keyboard focus settles at once.',
   },
   popover: {
     usage: '<MPopover v-model:open="open" label="Filters" triggerLabel="Filters">…</MPopover>',
@@ -659,9 +677,21 @@ export const englishReferences: Record<string, ComponentReference> = {
         defaultValue: '—',
         description: 'Overrides the installed navigation back handler.',
       },
+      {
+        name: 'condensed / motionScroll',
+        type: 'boolean / MotionScrollSource',
+        defaultValue: '—',
+        description: 'Condenses the bar from app state or from the scroll of a Screen.',
+      },
+      {
+        name: 'condenseDistance',
+        type: 'number',
+        defaultValue: '64',
+        description: 'Scroll distance over which the bar condenses.',
+      },
     ],
     behavior:
-      'A screen header with leading and actions slots. The back action awaits the app navigation handler and emits back on completion or error on failure. Install navigation once with createRouterNavigation for Vue Router, Nuxt or vue-router-ns, or pass navigateBack. This component does not create a native Page, router, sticky positioning or a second safe-area inset. Native MScreen owns its safe area. Place a header outside scrollable content (or use the existing retained-header recipe) when it must remain visible. The title wraps rather than clipping enlarged text.',
+      'A screen header with leading and actions slots. The back action awaits the app navigation handler and emits back on completion or error on failure. Install navigation once with createRouterNavigation for Vue Router, Nuxt or vue-router-ns, or pass navigateBack. This component does not create a native Page, router, sticky positioning or a second safe-area inset. Native MScreen owns its safe area. Place a header outside scrollable content (or use the existing retained-header recipe) when it must remain visible. The title wraps rather than clipping enlarged text. Condensed, the bar keeps its height: the title shrinks toward its leading edge, the subtitle fades and a soft shadow appears.',
   },
   'tab-bar': {
     usage: '<MTabBar :modelValue="currentRoute" :items="destinations" label="Main navigation" />',
@@ -760,7 +790,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'The editor displays h:mm AM/PM for en-US and HH:mm for pt-BR unless hourCycle is explicit. Incomplete text remains visible without replacing the last valid model. validityChange reports empty, valid, incomplete, invalid, range or step; use it to block application submission while a draft is invalid. update:draft, focus and blur are shared events; public handles provide focus()/blur(). Picker changes are provisional until Apply; Cancel leaves the model unchanged. Web uses labeled hour/minute/period controls; iOS and Android use the system TimePicker in MSheet. Bounds and interval are validated before confirmation; native wheels may show a value that cannot be confirmed. required disables Clear; business validation remains app-owned. Localize action, field and error labels.\n\nA time alone is not an instant: there is no timezone or automatic DST conversion on this component. Combine a civil date, time and explicit timezone in your domain before producing an instant, and use the existing formatDateTime helper to display that instant. formatTime, parseTime and validateTime perform deterministic time-only formatting and validation on all renderers, including SSR. Overnight min/max ranges are rejected.',
+      'The editor displays h:mm AM/PM for en-US and HH:mm for pt-BR unless hourCycle is explicit. Incomplete text remains visible without replacing the last valid model. validityChange reports empty, valid, incomplete, invalid, range or step; use it to block application submission while a draft is invalid. update:draft, focus and blur are shared events; public handles provide focus()/blur(). Picker changes are provisional until Apply; Cancel leaves the model unchanged. Web uses labeled hour/minute/period controls; iOS and Android use the system TimePicker in MSheet. Bounds and interval are validated before confirmation; native wheels may show a value that cannot be confirmed. required disables Clear; business validation remains app-owned. Localize action, field and error labels.\n\nA time alone is not an instant: there is no timezone or automatic DST conversion on this component. Combine a civil date, time and explicit timezone in your domain before producing an instant, and use the existing formatDateTime helper to display that instant. formatTime, parseTime and validateTime perform deterministic time-only formatting and validation on all renderers, including SSR. Overnight min/max ranges are rejected.\n\nIn the sheet, a large readout shows the provisional time: hour, minutes and period roll up when moving forward and down when moving back. A glyph beside it shows the part of the day (night until 05:00, dawn, day from 08:00, dusk from 17:00, night from 20:00) and pops when it changes. All of it is decorative and hidden from accessibility; the controls stay exact. A refused time shakes the field once.',
   },
   'virtual-list': {
     usage:
@@ -920,7 +950,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Local search in a Sheet on both renderers. Every selected value must exist in options; filtering keeps selections. Remote pagination and virtualization are outside this control. Update options and selection consistently.',
+      'Local search in a Sheet on both renderers. Every selected value must exist in options; filtering keeps selections. Remote pagination and virtualization are outside this control. Update options and selection consistently. A chosen value pops in as a chip; on removal the chip leaves at once while a copy shrinks and its neighbours close the gap.',
     events: [
       {
         name: 'update:modelValue',
@@ -967,6 +997,20 @@ export const englishReferences: Record<string, ComponentReference> = {
         type: 'string',
         defaultValue: '—',
         description: 'Loading and error copy.',
+      },
+      {
+        name: 'reveal',
+        type: 'fade | settle | none',
+        defaultValue: 'fade',
+        description:
+          'How a decoded photo appears. settle eases it in from a slight zoom, sharpens it on the Web, shimmers while loading and brings in the fallback gently.',
+      },
+      {
+        name: 'zoom / gesture',
+        type: 'number / MotionGesture',
+        defaultValue: '1 / —',
+        description:
+          'Largest pinch or double-tap scale, up to 8. Above 1 the photo owns its transform. gesture receives its pan and pinch for gesture relations.',
       },
     ],
     behavior:
@@ -2937,9 +2981,16 @@ export const englishReferences: Record<string, ComponentReference> = {
         defaultValue: 'none',
         description: 'Identifies the rendered icon.',
       },
+      {
+        name: 'systemName / motionSurface / replace',
+        type: 'string / MotionSurface / boolean',
+        defaultValue: 'none / none / false',
+        description:
+          'iOS SF Symbol artwork; an experimental surface for effects; with replace, changing name plays the symbol replacement.',
+      },
     ],
     behavior:
-      'Renders a glyph from the bundled Lucide font. Natively, copy fonts/lucide.ttf into the app fonts directory; Web style.css loads the font. Icons keep their size within Rows and align beside text. Pair with meaningful text; use label only for an icon standing alone.',
+      "Renders a glyph from the bundled Lucide font. Natively, copy fonts/lucide.ttf into the app fonts directory; Web style.css loads the font. Icons keep their size within Rows and align beside text. Pair with meaningful text; use label only for an icon standing alone. With motionSurface and replace, a change of name plays Jolt's symbol replacement: a decorative layer on Web, the SF Symbol transition on iOS and an immediate swap on Android. The name and label change at once and the artwork always ends on the current name, also under reduced motion.",
   },
   row: {
     usage:
@@ -3029,9 +3080,16 @@ export const englishReferences: Record<string, ComponentReference> = {
         defaultValue: 'transparent',
         description: 'Optional background color.',
       },
+      {
+        name: 'sharedTag',
+        type: 'string (experimental)',
+        defaultValue: '—',
+        description:
+          'Shared navigation identity: the same tag on the source and destination screens makes the picture travel between routes.',
+      },
     ],
     behavior:
-      'All children occupy the same area; later children appear above earlier ones. Use Row/Column inside each layer to arrange content.',
+      'All children occupy the same area; later children appear above earlier ones. Use Row/Column inside each layer to arrange content. With sharedTag, useSharedNavigation() flies a copy of the box to the same tag on the next route, on the Web and on phones; see Voyage in the Showcase.',
     layout: true,
   },
   screen: {

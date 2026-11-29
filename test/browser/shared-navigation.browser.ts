@@ -1,0 +1,171 @@
+import { expect, test, type Page } from '@playwright/test'
+
+function watchErrors(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  return errors
+}
+const stage = (page: Page) =>
+  page.evaluate(() => document.querySelector('[data-jolt-shared-stage]')?.childElementCount ?? 0)
+
+test('a shared screen flies its picture into the next route and back', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.goto('/playground/#/showcase/voyage?lang=en')
+  const card = page.locator('#voyage-card-valley')
+  await expect(card).toBeVisible()
+  await card.click()
+  await expect.poll(() => stage(page), { timeout: 2000 }).toBeGreaterThan(0)
+  await expect(page.getByRole('heading', { name: 'Misty Valley' })).toBeVisible()
+  await expect(page.locator('#voyage-status')).toHaveText('completed · committed')
+  expect(await stage(page)).toBe(0)
+  expect(
+    await page
+      .locator('[data-mavis-shared-tag="voyage-valley"]')
+      .evaluate((element) => getComputedStyle(element).opacity),
+  ).toBe('1')
+  await page.locator('#voyage-back').click()
+  await expect(page.locator('#voyage-card-valley')).toBeVisible()
+  await expect(page.locator('#voyage-status')).toHaveText('completed · committed')
+  await expect(page).toHaveURL(/#\/showcase\/voyage\?lang=en$|#\/showcase\/voyage$/)
+  expect(errors).toEqual([])
+})
+
+test('refusals, rejections and timeouts never claim a committed route', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.goto('/playground/#/checks/shared-navigation')
+  const result = page.locator('#check-result')
+  await page.locator('#check-refuse').click()
+  await expect(result).toHaveText(/not-committed/)
+  await expect(page.locator('#check-calls')).toHaveText('1')
+  await expect(page.locator('h1')).toHaveText('Shared navigation check')
+
+  await page.locator('#check-reject').click()
+  await expect(result).toHaveText('failed · navigation-error · not-committed')
+  await expect(page.locator('#check-calls')).toHaveText('2')
+
+  await page.locator('#check-hang').click()
+  await expect(result).toHaveText('unavailable · navigation-timeout · not-committed', {
+    timeout: 6000,
+  })
+  expect(await stage(page)).toBe(0)
+  await expect(page.locator('[data-mavis-shared-tag="check-card"]')).toHaveCSS('opacity', '1')
+  expect(errors).toEqual([])
+})
+
+test('a second request while flying is busy and does not run its route', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.goto('/playground/#/checks/shared-navigation')
+  await page.locator('#check-twice').click()
+  await expect(page.locator('h1')).toHaveText('Destination')
+  await expect(page.locator('#check-result')).toHaveText('completed · committed')
+  await page.locator('#check-back').click()
+  await expect(page.locator('#check-second')).toHaveText('unavailable · busy · not-committed')
+  await expect(page.locator('#check-calls')).toHaveText('1')
+  expect(errors).toEqual([])
+})
+
+test('cancelling ends only the flight; a route replaced mid-flight leaves nothing behind', async ({
+  page,
+}) => {
+  const errors = watchErrors(page)
+  await page.goto('/playground/#/checks/shared-navigation')
+  await page.locator('#check-ok').waitFor()
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('#check-ok')!.click()
+    document.querySelector<HTMLElement>('#check-cancel')!.click()
+  })
+  await expect(page.locator('#check-result')).toHaveText('cancelled · cancelled · committed')
+  await expect(page.locator('h1')).toHaveText('Destination')
+  expect(await stage(page)).toBe(0)
+  await expect(page.locator('[data-mavis-shared-tag="check-card"]')).toHaveCSS('opacity', '1')
+  await page.locator('#check-back').click()
+  await expect(page.locator('h1')).toHaveText('Shared navigation check')
+  await expect(page.locator('#check-calls')).toHaveText('1')
+
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('#check-ok')!.click()
+    location.hash = '#/showcase'
+  })
+  await expect(page.locator('#showcase-voyage')).toBeVisible()
+  await expect.poll(() => stage(page), { timeout: 6000 }).toBe(0)
+  await page.locator('#showcase-voyage').click()
+  await page.locator('#voyage-card-coast').click()
+  await expect(page.getByRole('heading', { name: /Costa Serena|Quiet Coast/ })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('reduced motion routes at once with an intact destination', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/playground/#/showcase/voyage?lang=pt')
+  await page.locator('#voyage-card-dune').click()
+  await expect(page.getByRole('heading', { name: 'Duna Dourada' })).toBeVisible()
+  await expect(page.locator('#voyage-status')).toHaveText(/committed$/)
+  await expect(page.locator('#voyage-status')).not.toHaveText(/not-committed/)
+  expect(await stage(page)).toBe(0)
+  await expect(page.locator('[data-mavis-shared-tag="voyage-dune"]')).toHaveCSS('opacity', '1')
+  expect(errors).toEqual([])
+})
+
+test('catalog links open their hash address on a modified click and route in-app on a plain click', async ({
+  page,
+}) => {
+  const errors = watchErrors(page)
+  await page.goto('/playground/#/showcase/voyage?lang=en')
+  const card = page.locator('#voyage-card-valley')
+  await expect(card).toHaveAttribute('href', '#/showcase/voyage/valley')
+  const outcome = await card.evaluate((element) => {
+    let prevented: boolean | undefined
+    const listener = (event: MouseEvent) => {
+      prevented = event.defaultPrevented
+      event.preventDefault()
+    }
+    document.addEventListener('click', listener)
+    element.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true, ctrlKey: true }),
+    )
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 1 }))
+    document.removeEventListener('click', listener)
+    return { prevented, href: (element as HTMLAnchorElement).href }
+  })
+  expect(outcome.prevented).toBe(false)
+  expect(new URL(outcome.href).hash).toBe('#/showcase/voyage/valley')
+  await expect(page).toHaveURL(/#\/showcase\/voyage(\?lang=en)?$/)
+  await card.click()
+  await expect(page).toHaveURL(/#\/showcase\/voyage\/valley$/)
+  expect(errors).toEqual([])
+})
+
+test('a KeepAlive swap or teardown during a flight leaves no layer or stale callback', async ({
+  page,
+}) => {
+  const errors = watchErrors(page)
+  await page.goto('/playground/#/checks/shared-navigation-keepalive')
+  const result = page.locator('#kept-result')
+  await page.locator('#kept-swap').click()
+  await expect(result).toHaveText('completed · committed')
+  await expect(page.locator('#kept-second')).toHaveCSS('opacity', '1')
+  await page.locator('#kept-swap').click()
+  await expect(result).toHaveText('completed · committed')
+  await expect(page.locator('#kept-first')).toHaveCSS('opacity', '1')
+  await expect(page.locator('#kept-calls')).toHaveText('2')
+  expect(await stage(page)).toBe(0)
+
+  await page.locator('#kept-drop').click()
+  await expect(result).not.toHaveText('flying', { timeout: 6000 })
+  await expect.poll(() => stage(page), { timeout: 6000 }).toBe(0)
+  await expect(page.locator('#kept-calls')).toHaveText('3')
+  await page.locator('#kept-restore').click()
+  await expect(page.locator('#kept-first')).toHaveCSS('opacity', '1')
+  await page.locator('#kept-swap').click()
+  await expect(result).toHaveText('completed · committed')
+  await expect(page.locator('#kept-second')).toHaveCSS('opacity', '1')
+  await expect(page.locator('#kept-calls')).toHaveText('4')
+  await page.waitForTimeout(3500)
+  await expect(page.locator('#kept-calls')).toHaveText('4')
+  expect(await stage(page)).toBe(0)
+  expect(errors).toEqual([])
+})

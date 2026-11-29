@@ -31,6 +31,7 @@ const vertical = ref(false)
       :beforeLabel="t('Mountains', 'Montanhas')"
       :afterLabel="t('Coast', 'Litoral')"
       :orientation="vertical ? 'vertical' : 'horizontal'"
+      hint
     />
     <MRow gap="sm" wrap
       ><MButton

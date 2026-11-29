@@ -8,7 +8,8 @@ const t = (en: string, br: string) => (pt.value ? br : en)
 const take = ref(0),
   replay = ref(0),
   letters = ref(false),
-  animated = ref(true)
+  animated = ref(true),
+  settle = ref(true)
 const phrase = computed(() =>
   t(
     ['Make room for wonder.', 'Follow the unexpected.', 'Let curiosity lead.'][take.value % 3]!,
@@ -29,11 +30,19 @@ const phrase = computed(() =>
         :by="letters ? 'letter' : 'word'"
         :replayKey="replay"
         :animated="animated"
-        :stagger="letters ? 18 : 65" /><MText
+        :settle="settle"
+        :stagger="letters ? 18 : 65" /><MAnimatedText
+        id="animated-caption"
         :text="
           t('A little movement. A different feeling.', 'Um pouco de movimento. Outra sensação.')
         "
+        variant="body"
         tone="muted"
+        :replayKey="`${take}:${replay}`"
+        :animated="animated"
+        :delay="letters ? 520 : 360"
+        :distance="8"
+        :stagger="30"
     /></MCard>
     <MRow gap="sm" wrap
       ><MButton :text="t('Next phrase', 'Próxima frase')" @click="take++" /><MButton
@@ -44,7 +53,9 @@ const phrase = computed(() =>
     <MRow gap="md" wrap
       ><MSwitch v-model="letters" :label="t('Animate letters', 'Animar letras')" /><MSwitch
         v-model="animated"
-        :label="t('Animation enabled', 'Animação habilitada')"
+        :label="t('Animation enabled', 'Animação habilitada')" /><MSwitch
+        v-model="settle"
+        :label="t('Land with a lift', 'Pousar com um impulso')"
     /></MRow>
   </MColumn>
 </template>

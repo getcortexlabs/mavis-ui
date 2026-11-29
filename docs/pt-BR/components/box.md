@@ -24,19 +24,19 @@ A alpha.8 adiciona `motionSurface` experimental para efeitos e alvos de coleçõ
 
 ## API
 
-| Propriedade       | Tipo              | Padrão | Uso                                                                                                                                   |
-| ----------------- | ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `radius`          | token / number    | `none` | Cantos da área.                                                                                                                       |
-| `backgroundColor` | string            | `—`    | Cor de fundo opcional.                                                                                                                |
-| `perspective`     | número            | `—`    | Distância de projeção para `rotateX`/`rotateY` dos filhos diretos. Veja [trajetórias, profundidade e sombras](../guide/motion-depth). |
-| `width / height`  | number / auto / % | `auto` | Dimensões da área.                                                                                                                    |
+| Propriedade       | Tipo              | Padrão | Uso                                                                                                                                                                                                                            |
+| ----------------- | ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `radius`          | token / number    | `none` | Cantos da área.                                                                                                                                                                                                                |
+| `backgroundColor` | string            | `—`    | Cor de fundo opcional.                                                                                                                                                                                                         |
+| `perspective`     | número            | `—`    | Distância de projeção para `rotateX`/`rotateY` dos filhos diretos. Veja [trajetórias, profundidade e sombras](../guide/motion-depth).                                                                                          |
+| `sharedTag`       | string            | `—`    | Experimental. Identidade para a [navegação compartilhada](../guide/platform-motion#navegacao-compartilhada-entre-rotas): uma por tela, uma letra e até 99 letras, dígitos, `_`, `.` ou `-`. Não use junto com `motionSurface`. |
+| `width / height`  | number / auto / % | `auto` | Dimensões da área.                                                                                                                                                                                                             |
 
 Todos os filhos compartilham a mesma área; o último filho é desenhado por cima. Use Row e Column dentro de cada camada para posicionar seu conteúdo. Box não fornece um sistema de linhas e colunas de tabela.
 
 Sem `height`, Box assume a altura da camada mais alta, permitindo um fundo atrás de controles com a altura do conteúdo. Com `height` explícito, ou quando uma Row o estica, camadas sem tamanho próprio preenchem o Box. Uma camada com `width` ou `height` próprios começa no canto superior esquerdo da área de conteúdo, dentro do padding; porcentagens usam essa área. Um `GridLayout` do NativeScript sem `rows` preenche a altura disponível; defina `rows="auto"` ou use Box.
 
 Um Text diretamente dentro de Box começa no topo da camada. Para centralizar o texto verticalmente, coloque-o numa Column com `justify="center"`; use Row ou Column para posicionar controles dentro de uma camada.
-
 
 ### Propriedades de composição
 

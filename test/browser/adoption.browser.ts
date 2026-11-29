@@ -171,6 +171,7 @@ test('keeps the calendar centered in localized date editors through help, errors
   const opener = page.getByRole('button', { name: 'Escolher data: Data local', exact: true })
   await expect(input).toHaveValue('03/11/2026')
   await expect(page.locator('#adoption-instant')).toHaveText('02/11/2026')
+  // The field shakes once when its error appears; measure after it settles.
   const aligned = async () => {
     const field = (await input.boundingBox())!,
       button = (await opener.boundingBox())!
@@ -180,16 +181,16 @@ test('keeps the calendar centered in localized date editors through help, errors
   }
   for (const width of [320, 1000]) {
     await page.setViewportSize({ width, height: 900 })
-    await aligned()
+    await expect(aligned).toPass({ timeout: 3000 })
     await page.getByRole('button', { name: 'Toggle date error' }).click()
-    await aligned()
+    await expect(aligned).toPass({ timeout: 3000 })
   }
   await input
     .locator('..')
     .locator('..')
     .screenshot({ path: info.outputPath('localized-date-field.png') })
   await input.evaluate((el) => el.style.setProperty('--m-input-font-size', '32px'))
-  await aligned()
+  await expect(aligned).toPass({ timeout: 3000 })
   await input.fill('04/11/')
   await expect(page.locator('#adoption-date-value')).toHaveText('2026-11-03')
   await input.fill('04/11/2026')

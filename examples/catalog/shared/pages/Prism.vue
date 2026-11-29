@@ -4,6 +4,7 @@ import {
   createMotionSurface,
   type MotionSurface,
   type MotionBlur,
+  type MotionGlass,
   type MotionShape,
   type MotionLiquid,
   type MotionImagePlayback,
@@ -25,12 +26,18 @@ const sky = surface(),
   glass = surface(),
   outline = surface(),
   photo = surface(),
+  pane = surface(),
   icon = surface()
 const mounted = ref(true),
   edition = ref(0),
   snow = ref(true),
   softened = ref(false),
-  diamond = ref(false)
+  diamond = ref(false),
+  frosted = ref(true),
+  glassBackend = ref(''),
+  glassSupported = ref(false),
+  wishes = ref(0),
+  celebrated = ref(0)
 const src = ref(formaImage),
   ready = ref(false),
   liquidSupported = ref(false),
@@ -41,6 +48,7 @@ const flowing = ref(false),
   status = ref('ready'),
   error = ref('')
 let blur: MotionBlur | undefined,
+  glassPanel: MotionGlass | undefined,
   shape: MotionShape | undefined,
   pixels: MotionSurface | undefined,
   liquid: MotionLiquid | undefined,
@@ -82,6 +90,21 @@ const stop = [
       blur = undefined
     }
   }),
+  pane.use((motion) => {
+    glassSupported.value = motion.supports('glass')
+    glassPanel = motion.glass({
+      amount: frosted.value ? 0.85 : 0.25,
+      radius: 22,
+      tint: 'rgba(24, 20, 48, 0.36)',
+      fallbackColor: '#221C3D',
+    })
+    readGlass()
+    return () => {
+      glassPanel = undefined
+      glassBackend.value = ''
+      glassSupported.value = false
+    }
+  }),
   outline.use((motion) => {
     shape = motion.shape({
       d: paths[diamond.value ? 1 : 0]!,
@@ -109,6 +132,23 @@ const stop = [
     symbolSupported.value = motion.supports('symbol')
   }),
 ]
+function readGlass() {
+  const snapshot = glassPanel?.snapshot()
+  glassBackend.value = snapshot
+    ? snapshot.reason
+      ? `${snapshot.backend} · ${snapshot.reason}`
+      : snapshot.backend
+    : ''
+}
+function frost() {
+  frosted.value = !frosted.value
+  glassPanel?.animate(frosted.value ? 0.85 : 0.25, { type: 'spring', duration: 650, bounce: 0 })
+  readGlass()
+}
+function celebrate() {
+  celebrated.value++
+  burst?.()
+}
 function soften() {
   softened.value = !softened.value
   blur?.animate(softened.value ? 0.7 : 0, { type: 'spring', duration: 700, bounce: 0 })
@@ -200,17 +240,36 @@ onBeforeUnmount(() => stop.forEach((off) => off()))
           :height="200"
           radius="lg"
           backgroundColor="#231B40"
-          :accessibilityHidden="true"
         >
-          <m-column padding="lg" justify="center" :height="200"
+          <m-column padding="lg" justify="center" gap="xs" :height="200"
             ><m-text variant="title" :style="{ color: '#ffffff' }">PRISM / 01</m-text
             ><m-text :style="{ color: '#D5CCE5' }">{{
               pt ? 'Um instante para celebrar.' : 'A moment to celebrate.'
-            }}</m-text></m-column
+            }}</m-text
+            ><m-row
+              ><m-button id="prism-wish" size="sm" variant="secondary" @click="wishes++">{{
+                wishes
+                  ? pt
+                    ? `${wishes} ${wishes === 1 ? 'pedido feito' : 'pedidos feitos'}`
+                    : `${wishes} ${wishes === 1 ? 'wish' : 'wishes'} made`
+                  : pt
+                    ? 'Fazer um pedido'
+                    : 'Make a wish'
+              }}</m-button></m-row
+            ></m-column
           >
         </m-box>
+        <m-text id="prism-celebrated" variant="caption" tone="muted">{{
+          celebrated
+            ? pt
+              ? `Celebrado ${celebrated}×`
+              : `Celebrated ${celebrated}×`
+            : pt
+              ? 'Pronto para celebrar'
+              : 'Ready to celebrate'
+        }}</m-text>
         <m-row wrap gap="sm"
-          ><m-button id="prism-confetti" @click="burst?.()">{{
+          ><m-button id="prism-confetti" @click="celebrate">{{
             pt ? 'Celebrar' : 'Celebrate'
           }}</m-button
           ><m-button id="prism-particles" variant="secondary" @click="snow = !snow">{{
@@ -238,6 +297,35 @@ onBeforeUnmount(() => stop.forEach((off) => off()))
           <m-button id="prism-soften" variant="secondary" @click="soften">{{
             softened ? (pt ? 'Revelar' : 'Reveal') : pt ? 'Suavizar' : 'Soften'
           }}</m-button>
+        </m-card>
+        <m-card gap="md">
+          <m-box id="prism-glass-scene" radius="lg">
+            <m-image
+              :src="formaImage"
+              :alt="pt ? 'Estudo de cor atrás do vidro' : 'Color study behind the glass'"
+              :aspectRatio="4 / 3"
+              radius="lg"
+            />
+            <m-column justify="end" padding="md">
+              <m-box id="prism-glass" :motionSurface="pane" radius="lg">
+                <m-box v-if="!glassSupported" radius="lg" backgroundColor="#221C3D" />
+                <m-column gap="xs" padding="md">
+                  <m-text variant="overline" :style="{ color: '#E9BF74' }">PRISM / 03</m-text>
+                  <m-text variant="heading" :style="{ color: '#ffffff' }">{{
+                    pt ? 'Através do vidro.' : 'Through the glass.'
+                  }}</m-text>
+                  <m-row
+                    ><m-button id="prism-frost" size="sm" variant="secondary" @click="frost">{{
+                      frosted ? (pt ? 'Clarear' : 'Clear up') : pt ? 'Embaçar' : 'Frost'
+                    }}</m-button></m-row
+                  >
+                </m-column>
+              </m-box>
+            </m-column>
+          </m-box>
+          <m-text id="prism-glass-backend" variant="caption" tone="muted">{{
+            glassBackend || (pt ? 'Preparando o vidro' : 'Preparing the glass')
+          }}</m-text>
         </m-card>
         <m-card gap="md">
           <m-box

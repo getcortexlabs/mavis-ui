@@ -9,6 +9,14 @@ for (const width of [390, 1100]) {
       await expect(chart.getByText(label, { exact: true })).toBeVisible()
     const days = chart.locator('button[aria-pressed]')
     await expect(days).toHaveCount(91)
+    // The first sight lights the cells up in a wave; measure the settled calendar.
+    await expect
+      .poll(() =>
+        days.evaluateAll((elements) =>
+          elements.every((el) => el.getBoundingClientRect().width === 28),
+        ),
+      )
+      .toBe(true)
     const bounds = await days.evaluateAll((elements) =>
       elements.map((el) => {
         const rect = el.getBoundingClientRect()

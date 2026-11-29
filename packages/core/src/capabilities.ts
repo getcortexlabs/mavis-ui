@@ -146,7 +146,7 @@ const nativeFoundation = {
     streaming: 'unsupported',
     rsc: 'unsupported',
   },
-  motion: { engine: 'jolt', minimum: '0.1.0-rc.18', start: 'native-loaded' },
+  motion: { engine: 'jolt', minimum: '0.1.0-rc.18.2', start: 'native-loaded' },
   lifecycle: { unload: 'release-native-resources', reload: 'reattach', dispose: 'final' },
   compatibility: {
     node: '22.23.3',
@@ -154,7 +154,7 @@ const nativeFoundation = {
     nativeCore: '9.1.4',
     ios: '9.1.0',
     android: '9.1.1',
-    jolt: '0.1.0-rc.18',
+    jolt: '0.1.0-rc.18.2',
     peerOverrides: 'examples/native-adapters/package.json',
     upstreamIssue: 'https://github.com/rafaelaugustos/jolt/issues/517',
   },
@@ -173,7 +173,7 @@ export const targetCapabilities = {
   developmentMotion: {
     availability: 'published',
     joltCommit: null,
-    publishedJoltRelease: '0.1.0-rc.18',
+    publishedJoltRelease: '0.1.0-rc.18.2',
     features: {
       gradient: ['web', 'ios', 'android'],
       loadingEffects: ['web', 'ios'],
@@ -181,6 +181,14 @@ export const targetCapabilities = {
       circularVisibility: ['web', 'ios'],
       retainedScrollHeader: ['web', 'ios', 'android'],
       retainedReorder: ['web', 'ios', 'android'],
+      gravity: ['web', 'ios', 'android'],
+      hapticRequests: ['web', 'ios', 'android'],
+      sensors: ['web', 'ios', 'android'],
+      magneticField: ['ios', 'android'],
+      manualSensorReplay: ['web', 'ios', 'android'],
+      sharedNavigation: ['web', 'ios', 'android'],
+      gestureRelations: ['web', 'ios', 'android'],
+      interactiveDialog: ['web'],
     },
   },
   targets: [
@@ -199,7 +207,7 @@ export const targetCapabilities = {
         streaming: 'unverified',
         rsc: 'unsupported',
       },
-      motion: { engine: 'jolt', minimum: '0.1.0-rc.18', start: 'client-mount' },
+      motion: { engine: 'jolt', minimum: '0.1.0-rc.18.2', start: 'client-mount' },
       ssr: {
         availability: '0.1.0-alpha.5',
         host: 'nuxt',
@@ -242,7 +250,7 @@ export const targetCapabilities = {
         streaming: 'unsupported',
         rsc: 'unsupported',
       },
-      motion: { engine: 'jolt', minimum: '0.1.0-rc.18', start: 'native-loaded' },
+      motion: { engine: 'jolt', minimum: '0.1.0-rc.18.2', start: 'native-loaded' },
     },
     ...(
       [

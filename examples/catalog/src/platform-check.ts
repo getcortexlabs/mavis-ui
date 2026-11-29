@@ -169,18 +169,31 @@ async function run() {
     Math.abs(position('field-ball').y - gravityHeld.y) < 1,
   )
   tap('field-toss')
-  await until(() => text('field-status') === 'completed', 'gravity landing')
+  await until(() => /^(Landed|Pousou)$/.test(text('field-status')), 'gravity landing')
   record('gravity reaches a native landing', position('field-ball'), position('field-ball').y > 150)
+  tap('field-feel-medium')
+  await until(() => !!find('field-felt'), 'native haptic outcome')
+  record(
+    'native haptic reports an impact request without claiming output',
+    text('field-felt'),
+    /^(Native impact|Impacto nativo) · /.test(text('field-felt')),
+  )
   tap('field-enable')
   await until(
-    () => text('field-permission').includes('not-required'),
+    () => /No prompt needed|Sem pedido necessário/.test(text('field-permission')),
     'native sensor permission result',
   )
   record(
     'native sensor permission does not imply hardware availability',
-    text('field-sensor-status'),
-    !['error', 'disposed'].includes(text('field-sensor-status')),
+    text('field-kind-rotation'),
+    !/^(Error|Erro|Released|Liberado)$/.test(text('field-kind-rotation')),
   )
+  tap('field-replay')
+  await until(
+    () => /sample, not this device|amostra, não este aparelho/.test(text('field-source')),
+    'native synthetic tilt',
+  )
+  record('native replay is labelled as synthetic', text('field-source'), true)
   tap('field-remount')
   await delay(250)
   record(

@@ -6,6 +6,7 @@ import {
   getCurrentInstance,
   nextTick,
   h,
+  inject,
   mergeProps,
   onBeforeUnmount,
   onMounted,
@@ -20,6 +21,7 @@ import {
   inputEmits,
   useMavisTheme,
   useLayoutShrink,
+  inputDecorationKey,
 } from '@getcortexlabs/mavis-core/vue'
 import {
   fontFamily,
@@ -52,6 +54,7 @@ const Input = defineComponent({
     const { theme } = useMavisTheme()
     const helper = useComponentContent(() => props.error || props.helperText, false)
     const helperMotion = useMotionSurface(() => helper)
+    const decoration = inject(inputDecorationKey, undefined)
     const shrink = useLayoutShrink()
     const generatedId = `m-input-${useId()}`
     const editor = ref<HTMLInputElement | HTMLTextAreaElement>()
@@ -73,11 +76,6 @@ const Input = defineComponent({
     function labelPose(): FloatingLabelPose {
       const tokens = theme.value.components.input
       const value = hydrationEdit() ?? props.modelValue
-      const trailing = props.trailingAction
-        ? Math.max(inputActionSize + 12, tokens.paddingX) - tokens.paddingX
-        : props.trailingIcon
-          ? iconSizes.md + 10
-          : 0
       return floatingLabelPose({
         raised: focused.value || value !== '',
         fieldHeight:
@@ -86,7 +84,7 @@ const Input = defineComponent({
         fontSize: tokens.fontSize ?? theme.value.typography.body.fontSize,
         raisedFontSize: theme.value.typography.caption.fontSize,
         lineHeight: tokens.lineHeight,
-        inset: rtl.value ? trailing : props.icon ? iconSizes.md + 10 : 0,
+        inset: props.icon ? iconSizes.md + 10 : 0,
         multiline: props.multiline,
         paddingY: tokens.paddingY,
         border: 1,
@@ -273,21 +271,29 @@ const Input = defineComponent({
             },
         props.label,
       )
-      const icon = (name: typeof props.icon, trailing: boolean) =>
-        name
-          ? h(MIcon, {
-              name,
-              size: 'md',
-              tone: props.error ? 'danger' : 'muted',
-              style: {
-                position: 'absolute',
-                [trailing ? 'right' : 'left']: `var(--m-input-padding-x, ${tokens.paddingX}px)`,
-                top: props.multiline ? `var(--m-input-padding-y, ${tokens.paddingY}px)` : '50%',
-                transform: props.multiline ? undefined : 'translateY(-50%)',
-                pointerEvents: 'none',
-              },
-            })
-          : null
+      const icon = (name: typeof props.icon, trailing: boolean) => {
+        if (!name) return null
+        // A lent surface owns the icon's transform, so the icon is centred by its offset instead.
+        const lent = trailing ? undefined : decoration?.icon
+        return h(MIcon, {
+          name,
+          size: 'md',
+          tone: props.error ? 'danger' : 'muted',
+          motionSurface: lent,
+          style: {
+            position: 'absolute',
+            [trailing ? 'insetInlineEnd' : 'insetInlineStart']:
+              `var(--m-input-padding-x, ${tokens.paddingX}px)`,
+            top: props.multiline
+              ? `var(--m-input-padding-y, ${tokens.paddingY}px)`
+              : lent
+                ? `calc(50% - ${iconSizes.md / 2}px)`
+                : '50%',
+            transform: props.multiline || lent ? undefined : 'translateY(-50%)',
+            pointerEvents: 'none',
+          },
+        })
+      }
       return h(
         'div',
         mergeProps(
@@ -356,10 +362,10 @@ const Input = defineComponent({
                     margin: 0,
                     paddingTop: `var(--m-input-padding-y, ${tokens.paddingY}px)`,
                     paddingBottom: `var(--m-input-padding-y, ${tokens.paddingY}px)`,
-                    paddingLeft: props.icon
+                    paddingInlineStart: props.icon
                       ? `calc(var(--m-input-padding-x, ${tokens.paddingX}px) + ${iconSizes.md + 10}px)`
                       : `var(--m-input-padding-x, ${tokens.paddingX}px)`,
-                    paddingRight: action
+                    paddingInlineEnd: action
                       ? `max(var(--m-input-padding-x, ${tokens.paddingX}px), ${inputActionSize + 12}px)`
                       : props.trailingIcon
                         ? `calc(var(--m-input-padding-x, ${tokens.paddingX}px) + ${iconSizes.md + 10}px)`
@@ -431,10 +437,11 @@ const Input = defineComponent({
                     icon: action.icon,
                     accessibilityLabel: action.label,
                     variant: 'ghost',
+                    motionSurface: decoration?.action,
                     disabled: props.disabled || props.readonly || action.disabled,
                     style: {
                       position: 'absolute',
-                      right: '4px',
+                      insetInlineEnd: '4px',
                       // Positioning must not overwrite the Button's Jolt-owned transform on updates.
                       top: props.multiline ? '4px' : `calc(50% - ${inputActionSize / 2}px)`,
                       height: `${inputActionSize}px`,

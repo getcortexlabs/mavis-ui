@@ -5,7 +5,7 @@ description: Gradients, loading, text, circular visibility and retained collecti
 
 # Visual motion and collections
 
-**Experimental in Mavis 0.1.0-rc.12.** The adapters in the source checkout require [Jolt 0.1.0-rc.18](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.18). Keep all Mavis packages at the same version and rebuild native applications after upgrading. The source templates pin Mavis RC.16 and Jolt RC.18. The optional `@rafaelaugusto/jolt-native` plugin is not required by these integrations.
+**Experimental in Mavis 0.1.0-rc.12.** The adapters in the source checkout require [Jolt 0.1.0-rc.18.2](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.18.2). Keep all Mavis packages at the same version and rebuild native applications after upgrading. The source templates pin Mavis RC.16 and Jolt RC.18. The optional `@rafaelaugusto/jolt-native` plugin is not required by these integrations.
 
 | Capability                              | Web          | iOS          | Android                                      |
 | --------------------------------------- | ------------ | ------------ | -------------------------------------------- |
@@ -38,6 +38,8 @@ const remove = card.use((motion) => {
 The resource exposes `set`, `animate`, `bind`, `stop`, `suspend`, `resume` and `dispose`. Colour and geometry bindings borrow values from the same presentation, including child scopes. Disposing a binding leaves its sources alive; disposing a source removes dependent bindings. Component press and application transforms keep their own ownership.
 
 Use two to eight colours. An animation keeps the colour count; replace the resource to change the gradient type or count. Stops and centres use unit coordinates, radius is a multiple of the shorter side, and angles are degrees. Native `set` can change the count, but that is outside this shared subset. Invalid values reject through Jolt. A later application background write remains application-owned; do not have two owners continuously write the same gradient property.
+
+The gradient follows the surface's presentation: mount or load creates it, ref replacement, KeepAlive deactivation and navigation dispose it, and reactivation runs the setup again. Jolt suspends it while the document is hidden or the app is in the background and settles it under reduced motion; Mavis adds no frame clock. On an interactive MCard the gradient replaces only the background image: press feedback, the authored `backgroundColor` underneath and application transforms keep working, as [Lustre](../showcase/lustre)'s card shows. Do not also write `backgroundImage` on that surface.
 
 Native gradient bindings require values/mappings with a calculable playback track. For shared spring motion, use `animateValue(position, destination, { type: 'spring' })`; a live follower created by `springValue()` is rejected by the native backend.
 

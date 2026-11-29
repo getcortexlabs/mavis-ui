@@ -1,5 +1,6 @@
 import type { PropType } from '@vue/runtime-core'
 import type { KanbanCard, KanbanColumn, DonutSegment, SparklinePoint } from '../dashboard.js'
+import type { MotionOptions } from '../experimental.js'
 const label = { type: String, required: true as const }
 const animated = { type: Boolean, default: true }
 const colors = {
@@ -43,6 +44,7 @@ export const sparklineProps = {
   height: { type: Number, default: 64 },
   color: String,
   animated,
+  marker: { type: Boolean, default: true },
   showData: Boolean,
   dataLabel: { type: String, default: 'View data' },
   emptyLabel: { type: String, default: 'No data' },
@@ -92,4 +94,8 @@ export const dashboardShapeProps = {
   start: { type: Number, default: 0 },
   end: { type: Number, default: 1 },
   animated,
+  revealed: { type: Boolean, default: true },
+  entrance: Object as PropType<MotionOptions>,
+  quiet: Boolean,
+  pull: { type: Array as unknown as PropType<readonly [number, number]>, default: () => [0, 0] },
 }

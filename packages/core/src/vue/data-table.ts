@@ -18,6 +18,9 @@ import {
 } from '../discovery.js'
 import { dataTableProps } from './discovery-props.js'
 import { useMavisTheme } from './theme.js'
+import { useComponentMoment } from './component-motion.js'
+import { createSortIcon } from './collection-motion.js'
+import { pill } from './pill.js'
 
 export function createDataTable(
   ui: {
@@ -27,16 +30,19 @@ export function createDataTable(
     Button: Component
     Checkbox: Component
     Progress: Component
+    Box: Component
+    Icon: Component
     table: (
       columns: readonly DataColumn[],
       header: VNodeChild[],
-      rows: { key: string; cells: VNodeChild[]; selected: boolean }[],
+      rows: { key: string; cells: VNodeChild[]; selected: boolean; tint?: string }[],
       label: string,
       busy: boolean,
     ) => VNodeChild
   },
   platform: 'web' | 'native',
 ) {
+  const SortIcon = createSortIcon(ui)
   return defineComponent({
     name: 'MDataTable',
     inheritAttrs: false,
@@ -52,6 +58,10 @@ export function createDataTable(
         keys.value.filter((_, index) => !props.rowDisabled?.(props.items[index]!)),
       )
       const selectedIds = computed(() => new Set(props.selected.map(choiceKey)))
+      const count = computed(
+        () => selectable.value.filter((key) => selectedIds.value.has(choiceKey(key))).length,
+      )
+      const tally = useComponentMoment(() => count.value, 'bump')
       function select(page: readonly ChoiceValue[], checked: boolean) {
         if (!props.disabled && !props.loading)
           emit('update:selected', selectPage(props.selected, page, checked))
@@ -63,25 +73,28 @@ export function createDataTable(
           !props.columns.some((column) => column.key === props.sort!.key && column.sortable)
         )
           throw new RangeError('Sort must identify a sortable column.')
-        const count = selectable.value.filter((key) => selectedIds.value.has(choiceKey(key))).length
+        const total = count.value
         const headers = props.columns.map((column) =>
           column.sortable
-            ? h(ui.Button, {
-                text: column.label,
-                variant: 'ghost',
-                disabled: props.disabled || props.loading,
-                icon:
-                  props.sort?.key !== column.key
-                    ? 'arrow-up-down'
-                    : props.sort.direction === 'ascending'
-                      ? 'arrow-up'
-                      : 'arrow-down',
-                accessibilityLabel: `${column.label}${platform === 'native' && props.sort?.key === column.key ? `, ${props.sort.direction}` : ''}`,
-                onClick: () => {
-                  if (!props.disabled && !props.loading)
-                    emit('update:sort', nextDataSort(props.sort, column.key))
+            ? h(
+                ui.Button,
+                {
+                  text: column.label,
+                  variant: 'ghost',
+                  disabled: props.disabled || props.loading,
+                  accessibilityLabel: `${column.label}${platform === 'native' && props.sort?.key === column.key ? `, ${props.sort.direction}` : ''}`,
+                  onClick: () => {
+                    if (!props.disabled && !props.loading)
+                      emit('update:sort', nextDataSort(props.sort, column.key))
+                  },
                 },
-              })
+                {
+                  leading: () =>
+                    h(SortIcon, {
+                      direction: props.sort?.key === column.key ? props.sort.direction : undefined,
+                    }),
+                },
+              )
             : h(ui.Text, { text: column.label, weight: '600', variant: 'caption' }),
         )
         const columns = props.columns.map((column) => ({
@@ -102,8 +115,8 @@ export function createDataTable(
           headers.unshift(
             h(ui.Checkbox, {
               label: props.selectAllLabel,
-              modelValue: count > 0 && count === selectable.value.length,
-              indeterminate: count > 0 && count < selectable.value.length,
+              modelValue: total > 0 && total === selectable.value.length,
+              indeterminate: total > 0 && total < selectable.value.length,
               disabled: props.disabled || props.loading || !selectable.value.length,
               'onUpdate:modelValue': (value: boolean) => select(selectable.value, value),
               ...(platform === 'web' ? { class: 'm-data-table-selection' } : {}),
@@ -138,7 +151,13 @@ export function createDataTable(
                 ...(platform === 'web' ? { class: 'm-data-table-selection' } : {}),
               }),
             )
-          return { key: choiceKey(key), cells, selected: selectedIds.value.has(choiceKey(key)) }
+          const selected = selectedIds.value.has(choiceKey(key))
+          return {
+            key: choiceKey(key),
+            cells,
+            selected,
+            tint: selected ? theme.value.colors.primarySoft : undefined,
+          }
         })
         return h(
           ui.Column,
@@ -157,7 +176,16 @@ export function createDataTable(
           ),
           () => [
             h(ui.Row, { justify: 'between', gap: 'md', wrap: true }, () => [
-              h(ui.Text, { as: 'h2', variant: 'heading', text: props.label }),
+              h(ui.Row, { gap: 'sm', wrap: true }, () => [
+                h(ui.Text, { as: 'h2', variant: 'heading', text: props.label }),
+                props.selectable && props.selectionLabel
+                  ? pill(ui, platform === 'native', theme.value, {
+                      text: props.selectionLabel(total),
+                      surface: tally.surface,
+                      class: 'm-data-table-tally',
+                    })
+                  : null,
+              ]),
               slots.actions?.(),
             ]),
             h(

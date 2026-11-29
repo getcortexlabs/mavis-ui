@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '../reduced-reading.js'
 import {
   defineComponent,
   h,
@@ -28,6 +29,7 @@ import { followReducedMotion } from '../reduced-motion.js'
 import { MStack } from './MStack.js'
 import { MCard } from './MCard.js'
 import { MText } from './MText.js'
+import { MIcon } from './MIcon.js'
 import { MInput } from './MInput.js'
 import { MImage } from './MImage.js'
 import { MButton } from './MButton.js'
@@ -35,6 +37,7 @@ import { MSlider } from './MSlider.js'
 import { MCheckbox } from './MCheckbox.js'
 import { MNumberFlow } from './interactive.js'
 import { MPopover } from './MPopover.js'
+import { ChartSight } from './ChartSight.js'
 
 const GaugeFallback = defineComponent({
   props: {
@@ -43,6 +46,10 @@ const GaugeFallback = defineComponent({
     strokeWidth: Number,
     color: String,
     track: String,
+    bands: {
+      type: Array as PropType<readonly { start: number; end: number; color: string }[]>,
+      default: () => [],
+    },
     hidden: Boolean,
   },
   setup(props) {
@@ -64,6 +71,17 @@ const GaugeFallback = defineComponent({
             'stroke-width': props.strokeWidth,
             'stroke-linecap': 'round',
           }),
+          ...props.bands.map((band, index) =>
+            h('path', {
+              key: index,
+              d: props.geometry.path,
+              fill: 'none',
+              stroke: band.color,
+              'stroke-width': props.strokeWidth,
+              pathLength: 1,
+              'stroke-dasharray': `0 ${band.start} ${band.end - band.start} 1`,
+            }),
+          ),
           h('path', {
             d: props.geometry.path,
             fill: 'none',
@@ -141,11 +159,12 @@ const TargetHost = defineComponent({
     return () => h('div', mergeProps(attrs, { ref: root }), slots.default?.())
   },
 })
+const edgeFade = 'linear-gradient(to right, transparent, #000 7%, #000 93%, transparent)'
 const MarqueeHost = defineComponent({
   inheritAttrs: false,
   props: marqueeHostProps,
   emits: ['environment'],
-  setup(_props, { attrs, slots, emit }) {
+  setup(props, { attrs, slots, emit }) {
     const root = ref<HTMLElement>()
     const context = useMotionContext()
     let follow: ReturnType<typeof followReducedMotion> | undefined,
@@ -192,7 +211,12 @@ const MarqueeHost = defineComponent({
         'div',
         mergeProps(attrs, {
           ref: root,
-          style: { overflow: 'hidden', minWidth: 0, width: '100%' },
+          style: {
+            overflow: 'hidden',
+            minWidth: 0,
+            width: '100%',
+            ...(props.fade ? { maskImage: edgeFade, WebkitMaskImage: edgeFade } : {}),
+          },
           onMouseenter: () => {
             hovered = true
             update()
@@ -230,12 +254,13 @@ const ui = {
   NumberFlow: MNumberFlow,
   GaugeFallback,
   MarqueeHost,
+  Sight: ChartSight,
 }
 export const MColorPicker = createColorPicker(ui, 'web')
 export const MGauge = createGauge(ui, 'web')
 export const MSwipeDeck = createSwipeDeck(ui, 'web')
-export const MTransferList = createTransferList(ui, 'web')
-export const MMarquee = createMarquee(ui, 'web')
+export const MTransferList = createTransferList({ ...ui, reduced: prefersReducedMotion }, 'web')
+export const MMarquee = createMarquee({ ...ui, Icon: MIcon }, 'web')
 export const { MTour, MTourTarget } = createTour(
   { ...ui, Popover: MPopover, Host: TourHost, TargetHost },
   'web',

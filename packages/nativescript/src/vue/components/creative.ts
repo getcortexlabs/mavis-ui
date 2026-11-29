@@ -33,6 +33,7 @@ import { MBox, MColumn, MRow } from './layout.js'
 import { MStack } from './MStack.js'
 import { MCard } from './MCard.js'
 import { MText } from './MText.js'
+import { MIcon } from './MIcon.js'
 import { MInput } from './MInput.js'
 import { MImage } from './MImage.js'
 import { MButton } from './MButton.js'
@@ -40,6 +41,7 @@ import { MSlider } from './MSlider.js'
 import { MCheckbox } from './MCheckbox.js'
 import { MNumberFlow } from './interactive.js'
 import { MPopover } from './MPopover.js'
+import { ChartSight } from './ChartSight.js'
 
 const GaugeFallback = defineComponent({
   props: {
@@ -48,6 +50,7 @@ const GaugeFallback = defineComponent({
     strokeWidth: Number,
     color: String,
     track: String,
+    bands: Array,
     hidden: Boolean,
   },
   setup() {
@@ -234,12 +237,13 @@ const ui = {
   NumberFlow: MNumberFlow,
   GaugeFallback,
   MarqueeHost,
+  Sight: ChartSight,
 }
 export const MColorPicker = createColorPicker(ui, 'native')
 export const MGauge = createGauge(ui, 'native')
 export const MSwipeDeck = createSwipeDeck(ui, 'native')
-export const MTransferList = createTransferList(ui, 'native')
-export const MMarquee = createMarquee(ui, 'native')
+export const MTransferList = createTransferList({ ...ui, reduced: () => reducedMotion() }, 'native')
+export const MMarquee = createMarquee({ ...ui, Icon: MIcon }, 'native')
 export const { MTour, MTourTarget } = createTour(
   { ...ui, Popover: MPopover, Host: TourHost, TargetHost },
   'native',

@@ -2,10 +2,14 @@ import { Utils, isAndroid, type EventData, type View } from '@nativescript/core'
 import { animate, set, onReducedMotion } from '@rafaelaugusto/jolt'
 import {
   bindMotionSurface,
+  motionSurfaceLifetime,
+  suspendMotionSurface,
+  resumeMotionSurface,
   motionChannels,
   motionKeyframes,
   type MotionFrames,
   type MotionSurface,
+  type MotionSurfaceAdapter,
 } from '@getcortexlabs/mavis-core/experimental'
 import { nativeContinuousSurface } from './motion-surface.js'
 import { nativeMotionOwner } from './motion-owner.js'
@@ -20,6 +24,8 @@ export function createNativeMotionSurface(
 ) {
   let view: View | undefined
   let unbind: (() => void) | undefined
+  let bound: { view: View; surface: MotionSurface } | undefined
+  let away = false
   let offPreference: (() => void) | undefined
   let continuous: ReturnType<typeof nativeContinuousSurface> | undefined
   const active = new Map<ReturnType<typeof animate>, MotionFrames>()
@@ -45,6 +51,8 @@ export function createNativeMotionSurface(
   const release = () => {
     unbind?.()
     unbind = undefined
+    bound = undefined
+    away = false
     continuous = undefined
     offPreference?.()
     offPreference = undefined
@@ -72,29 +80,34 @@ export function createNativeMotionSurface(
     }
     clearLayout()
     continuous = nativeContinuousSurface(target, enabled, plainText)
+    const retained = motionSurfaceLifetime(reference) === 'retained'
     unbind = bindMotionSurface(
       reference,
-      nativeMotionOwner(
-        {
-          ...continuous.adapter,
-          animate(values, options) {
-            continuous?.interrupt(motionChannels(values))
-            const handle = animate(target, motionKeyframes(values), options)
-            takeShadow(target, values)
-            active.set(handle, values)
-            void handle.finished.then(() => active.delete(handle))
-            return handle
+      retainedShapes(
+        nativeMotionOwner(
+          {
+            ...continuous.adapter,
+            animate(values, options) {
+              continuous?.interrupt(motionChannels(values))
+              const handle = animate(target, motionKeyframes(values), options)
+              takeShadow(target, values)
+              active.set(handle, values)
+              void handle.finished.then(() => active.delete(handle))
+              return handle
+            },
+            set: (values) => {
+              continuous?.interrupt(Object.keys(values))
+              const handle = animate(target, values, { duration: 0 })
+              takeShadow(target, values)
+              return handle
+            },
           },
-          set: (values) => {
-            continuous?.interrupt(Object.keys(values))
-            const handle = animate(target, values, { duration: 0 })
-            takeShadow(target, values)
-            return handle
-          },
-        },
-        target,
+          target,
+        ),
+        retained,
       ),
     )
+    if (retained) bound = { view: target, surface: reference }
     project()
     offPreference = onReducedMotion((reduced) => {
       if (!reduced) return
@@ -126,6 +139,17 @@ export function createNativeMotionSurface(
   }
   const unloaded = () => {
     clearLayout()
+    if (bound && bound.view === view && !away) {
+      // A covered page or a KeepAlive cache: keep the drawing, pause it until the view returns.
+      away = true
+      suspendMotionSurface(bound.surface)
+      return
+    }
+    release()
+    view = undefined
+  }
+  const disposed = () => {
+    clearLayout()
     release()
     view = undefined
   }
@@ -136,8 +160,32 @@ export function createNativeMotionSurface(
     allowsActivation: () => continuous?.allowsActivation() ?? true,
     onLoaded(event: EventData) {
       view = event.object as View
+      if (away && bound?.view === view && bound.surface === surface()) {
+        away = false
+        resumeMotionSurface(bound.surface)
+        return
+      }
       bind()
     },
     onUnloaded: unloaded,
+    dispose: disposed,
+  }
+}
+
+/** A retained shape or drawing pauses across a temporary native detach instead of stopping. */
+function retainedShapes(adapter: MotionSurfaceAdapter, retained: boolean): MotionSurfaceAdapter {
+  if (!retained) return adapter
+  const { shape, drawing, use } = adapter
+  return {
+    ...adapter,
+    ...(shape && {
+      shape: (options) => shape({ ...options, unload: 'pause' } as typeof options),
+    }),
+    ...(drawing && {
+      drawing: (options) => drawing({ ...options, unload: 'pause' } as typeof options),
+    }),
+    ...(use && {
+      use: (setup) => use((child) => setup(retainedShapes(child, true))),
+    }),
   }
 }

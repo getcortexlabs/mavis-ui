@@ -11,6 +11,7 @@ import { useScrollMotion } from '../use-scroll-motion.js'
 import { useMotionSurface } from '../use-motion-surface.js'
 import { MBox, MColumn, MRow } from './layout.js'
 import { MText } from './MText.js'
+import { MIcon } from './MIcon.js'
 import { MButton } from './MButton.js'
 import { MMenu } from './navigation.js'
 
@@ -31,7 +32,10 @@ const SortableBody = defineComponent({
   },
 })
 const ui = { Box: MBox, Column: MColumn, Row: MRow, Text: MText, Button: MButton, Menu: MMenu }
-export const MNumberFlow = createNumberFlow(MText, 'native', numberFlowFormatter)
+export const MNumberFlow = createNumberFlow(MText, 'native', numberFlowFormatter, {
+  Row: MRow,
+  Icon: MIcon,
+})
 export const MSortableList = createSortableList(
   { ...ui, Scroll: SortableScroll, ListBody: SortableBody },
   'native',

@@ -1,7 +1,12 @@
 import { computed, defineComponent, h, mergeProps, ref, watch } from 'nativescript-vue'
 import type { EventData, PanGestureEventData, View } from '@nativescript/core'
 import { panelValue, positiveSize } from '@getcortexlabs/mavis-core'
-import { resizablePanelsProps, usePartition, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import {
+  resizablePanelsProps,
+  useCompareHandle,
+  usePartition,
+  useMavisTheme,
+} from '@getcortexlabs/mavis-core/vue'
 import { useAnimatedNumber } from '../animated-number.js'
 import { MColumn, MRow, MBox } from './layout.js'
 import { MSlider } from './MSlider.js'
@@ -36,13 +41,22 @@ export const MResizablePanels = defineComponent({
       () => state.dragging.value,
     )
     const vertical = () => props.orientation === 'vertical'
+    const grip = useCompareHandle(() => state.dragging.value, vertical)
+    const visual = (delta: number) => (!vertical() && props.direction === 'rtl' ? -delta : delta)
+    function step(delta: number) {
+      const before = value.value
+      state.update(before + delta)
+      grip.nudge(visual(Math.sign(delta)))
+    }
     function finish() {
       state.end()
       const closest = props.snap
         .filter((p) => Number.isFinite(p) && p >= props.min && p <= props.max)
         .sort((a, b) => Math.abs(a - value.value) - Math.abs(b - value.value))[0]
-      if (closest !== undefined && Math.abs(closest - value.value) <= 3)
+      if (closest !== undefined && Math.abs(closest - value.value) <= 3) {
+        if (closest !== value.value) grip.nudge(visual(closest - value.value))
         emit('update:modelValue', closest)
+      }
       emit(
         'resize',
         closest !== undefined && Math.abs(closest - value.value) <= 3 ? closest : value.value,
@@ -122,10 +136,13 @@ export const MResizablePanels = defineComponent({
               },
               () =>
                 h(MBox, {
+                  motionSurface: grip.surface,
                   width: vertical() ? 28 : 4,
                   height: vertical() ? 4 : 28,
                   radius: 'full',
-                  backgroundColor: theme.value.colors.muted,
+                  backgroundColor: state.dragging.value
+                    ? theme.value.colors.primary
+                    : theme.value.colors.muted,
                   horizontalAlignment: 'center',
                   verticalAlignment: 'middle',
                 }),
@@ -156,14 +173,14 @@ export const MResizablePanels = defineComponent({
             variant: 'ghost',
             accessibilityLabel: `${props.primaryLabel}: −${props.step}%`,
             disabled: props.disabled || value.value <= props.min,
-            onClick: () => state.update(value.value - props.step),
+            onClick: () => step(-props.step),
           }),
           h(MButton, {
             text: '+',
             variant: 'ghost',
             accessibilityLabel: `${props.primaryLabel}: +${props.step}%`,
             disabled: props.disabled || value.value >= props.max,
-            onClick: () => state.update(value.value + props.step),
+            onClick: () => step(props.step),
           }),
           props.collapsible
             ? h(MButton, {

@@ -9,7 +9,10 @@ const animated = ref(true)
 import { civilDate, type SchedulerEvent } from '@getcortexlabs/mavis-core'
 const date = ref(civilDate('2026-11-02')),
   single = ref(true),
-  last = ref('')
+  last = ref(''),
+  now = ref(Date.parse('2026-11-02T16:20:00Z'))
+const tick = setInterval(() => (now.value += 60000), 10000)
+onBeforeUnmount(() => clearInterval(tick))
 const events = ref<SchedulerEvent[]>([
   {
     id: 'walk',
@@ -55,6 +58,7 @@ const events = ref<SchedulerEvent[]>([
       :startHour="8"
       :endHour="16"
       :dayWidth="280"
+      :now="now"
       :animated="animated"
       :label="t('A week at the studio', 'Uma semana no estúdio')"
       :previousLabel="t('Previous', 'Anterior')"

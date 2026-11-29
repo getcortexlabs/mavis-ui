@@ -228,7 +228,7 @@ async function run() {
     text('kanban-order').startsWith('identity:ideas'),
   )
 
-  const heading = withText('Ideas · 2')!.getLocationInWindow()
+  const heading = withText('Ideas')!.getLocationInWindow()
   const out = await drag('Botanical identity', {
     x: center(card('Botanical identity')).x,
     y: heading.y - 40,

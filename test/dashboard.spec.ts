@@ -108,7 +108,8 @@ describe('dashboard contracts', () => {
 describe('dashboard server rendering', () => {
   it('keeps filtered capacity and keyboard alternatives in the board', async () => {
     const html = await render(MKanban, { label: 'Studio', columns, modelValue: cards, query: 'A' })
-    expect(html).toContain('Making · 2 / 2')
+    expect(html).toContain('>Making<')
+    expect(html).toContain('>2 / 2<')
     expect(html).toContain('Column full')
     expect(html).toContain('Move card: A')
   })

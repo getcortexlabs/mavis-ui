@@ -15,6 +15,7 @@ import { MCheckbox } from './MCheckbox.js'
 import { MProgress } from './MProgress.js'
 import { MReveal } from './MReveal.js'
 import { DateCalendar } from './DateCalendar.js'
+import { reducedMotion } from '@rafaelaugusto/jolt'
 const ui = {
   Row: MRow,
   Column: MColumn,
@@ -29,7 +30,7 @@ const ui = {
   Calendar: DateCalendar,
 }
 export const { MCalendar, MRating } = createDiscoveryControls(ui, 'native')
-export const MTreeView = createTreeView(ui, 'native')
+export const MTreeView = createTreeView({ ...ui, reduced: () => reducedMotion() }, 'native')
 export const MCarousel = createCarousel(
   {
     ...ui,
@@ -67,6 +68,8 @@ export const MDataTable = createDataTable(
                   columns: columns.map((column) => column.width ?? 160).join(','),
                   rows: 'auto',
                   padding: 8,
+                  borderRadius: 12,
+                  backgroundColor: row.tint ?? 'transparent',
                 },
                 row.cells.map((content, index) =>
                   h('StackLayout', { col: index, padding: 8, verticalAlignment: 'middle' }, [

@@ -24,6 +24,7 @@ import {
 } from '../experimental.js'
 import { sortableListProps } from './interactive-props.js'
 import { useMavisTheme } from './theme.js'
+import { momentStagger } from '../motion.js'
 
 export const sortableScrollProps = {
   source: {
@@ -61,8 +62,29 @@ export function createSortableList(
       const scroll = markRaw(createMotionScrollSource())
       const rows = new Map<
         string,
-        { target: MotionSurface; handle: MotionSurface; release: () => void }
+        {
+          target: MotionSurface
+          handle: MotionSurface
+          landing: MotionSurface
+          release: () => void
+        }
       >()
+      let seeded = false
+      const arrivals: string[] = []
+      function flash(id: string, delay = 0, haptic = false) {
+        const landing = rows.get(id)?.landing
+        if (!landing?.available) return
+        landing.animate(
+          { opacity: [0, 1, 0] },
+          {
+            type: 'tween',
+            duration: theme.value.motion.releaseDuration * 2,
+            ease: 'easeOut',
+            ...(delay ? { delay } : {}),
+            ...(haptic && platform === 'native' ? { haptic: 'light' as const } : {}),
+          },
+        )
+      }
       const announcement = ref('')
       let control: MotionReorder | undefined
       let afterDrop = false
@@ -80,9 +102,11 @@ export function createSortableList(
         if (key === undefined || beforeKey === undefined) return
         const result = moveItem(props.modelValue, props.itemKey, key, beforeKey)
         if (!result) return
+        const dropped = afterDrop
         emit('update:modelValue', result.items)
         emit('reorder', result.move)
         void nextTick(() => {
+          flash(id, 0, dropped)
           const index = keys.value.indexOf(key)
           if (index >= 0)
             announcement.value = `${labelAt(index)} · ${index + 1} / ${keys.value.length}`
@@ -106,6 +130,7 @@ export function createSortableList(
             control = region.reorder({
               container,
               scroll,
+              gesture: props.gesture,
               items: () =>
                 keys.value.map((key) => ({ key: choiceKey(key), ...rows.get(choiceKey(key))! })),
               onCommit: (move) => {
@@ -131,21 +156,40 @@ export function createSortableList(
           }),
         )
       watch(
+        () => props.gesture,
+        () => {
+          dispose()
+          schedule()
+        },
+      )
+      watch(
         keys,
         (next) => {
           for (const key of next) {
             const id = choiceKey(key)
             if (rows.has(id)) continue
             const target = markRaw(createMotionSurface()),
-              handle = markRaw(createMotionSurface())
+              handle = markRaw(createMotionSurface()),
+              landing = markRaw(createMotionSurface())
             const a = target.onAvailable(schedule),
-              b = handle.onAvailable(schedule)
+              b = handle.onAvailable(schedule),
+              c = landing.use((owner) => {
+                owner.set({ opacity: 0 })
+                const order = arrivals.indexOf(id)
+                if (order >= 0) {
+                  arrivals.splice(order, 1)
+                  flash(id, momentStagger(theme.value, order))
+                }
+              })
+            if (seeded) arrivals.push(id)
             rows.set(id, {
               target,
               handle,
+              landing,
               release: () => {
                 a()
                 b()
+                c()
               },
             })
           }
@@ -154,6 +198,7 @@ export function createSortableList(
               row.release()
               rows.delete(id)
             }
+          seeded = true
           schedule()
         },
         { immediate: true, flush: 'sync' },
@@ -246,44 +291,78 @@ export function createSortableList(
                                 }
                               : { marginBottom: 8 }),
                           },
-                          () =>
-                            h(ui.Row, { gap: 'sm', align: 'center' }, () => [
-                              h(ui.Button, {
-                                text: '⋮⋮',
-                                variant: 'ghost',
-                                reorderHandle: true,
-                                ...(platform === 'web' ? { 'data-sort-handle': '' } : {}),
-                                motionSurface: row.handle,
-                                disabled: props.disabled,
-                                accessibilityLabel: `${props.handleLabel}: ${label}`,
-                              }),
-                              h(
-                                ui.Column,
-                                { grow: 1, shrink: 1 },
-                                () =>
-                                  slots.default?.({
-                                    item: props.modelValue[index],
-                                    index,
-                                    itemKey: key,
-                                  }) ?? h(ui.Text, { text: label }),
-                              ),
-                              h(ui.Column, { gap: 'xs' }, () => [
+                          () => [
+                            h(ui.Box, {
+                              motionSurface: row.landing,
+                              radius: 'md',
+                              backgroundColor: theme.value.colors.primarySoft,
+                              accessibilityHidden: true,
+                              ...(platform === 'web'
+                                ? {
+                                    'aria-hidden': 'true',
+                                    style: {
+                                      gridArea: '1 / 1',
+                                      alignSelf: 'stretch',
+                                      margin: '-8px',
+                                      pointerEvents: 'none',
+                                      boxShadow: `inset 3px 0 0 ${theme.value.colors.primary}`,
+                                    },
+                                  }
+                                : {
+                                    margin: -8,
+                                    borderLeftWidth: 3,
+                                    borderColor: theme.value.colors.primary,
+                                    isUserInteractionEnabled: false,
+                                  }),
+                            }),
+                            h(
+                              ui.Row,
+                              {
+                                gap: 'sm',
+                                align: 'center',
+                                ...(platform === 'web'
+                                  ? { style: { position: 'relative', zIndex: 1 } }
+                                  : {}),
+                              },
+                              () => [
                                 h(ui.Button, {
-                                  icon: 'chevron-up',
+                                  text: '⋮⋮',
                                   variant: 'ghost',
-                                  disabled: props.disabled || index === 0,
-                                  accessibilityLabel: `${props.moveUpLabel}: ${label}`,
-                                  onClick: () => move(index, -1),
+                                  reorderHandle: true,
+                                  ...(platform === 'web' ? { 'data-sort-handle': '' } : {}),
+                                  motionSurface: row.handle,
+                                  disabled: props.disabled,
+                                  accessibilityLabel: `${props.handleLabel}: ${label}`,
                                 }),
-                                h(ui.Button, {
-                                  icon: 'chevron-down',
-                                  variant: 'ghost',
-                                  disabled: props.disabled || index === keys.value.length - 1,
-                                  accessibilityLabel: `${props.moveDownLabel}: ${label}`,
-                                  onClick: () => move(index, 1),
-                                }),
-                              ]),
-                            ]),
+                                h(
+                                  ui.Column,
+                                  { grow: 1, shrink: 1 },
+                                  () =>
+                                    slots.default?.({
+                                      item: props.modelValue[index],
+                                      index,
+                                      itemKey: key,
+                                    }) ?? h(ui.Text, { text: label }),
+                                ),
+                                h(ui.Column, { gap: 'xs' }, () => [
+                                  h(ui.Button, {
+                                    icon: 'chevron-up',
+                                    variant: 'ghost',
+                                    disabled: props.disabled || index === 0,
+                                    accessibilityLabel: `${props.moveUpLabel}: ${label}`,
+                                    onClick: () => move(index, -1),
+                                  }),
+                                  h(ui.Button, {
+                                    icon: 'chevron-down',
+                                    variant: 'ghost',
+                                    disabled: props.disabled || index === keys.value.length - 1,
+                                    accessibilityLabel: `${props.moveDownLabel}: ${label}`,
+                                    onClick: () => move(index, 1),
+                                  }),
+                                ]),
+                              ],
+                            ),
+                          ],
                         )
                       })
                     : (slots.empty?.() ?? h(ui.Text, { text: props.emptyLabel, tone: 'muted' })),

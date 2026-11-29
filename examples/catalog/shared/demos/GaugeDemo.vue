@@ -8,7 +8,17 @@ const t = (en: string, br: string) => (pt.value ? br : en)
 const value = ref(72),
   semi = ref(true),
   animated = ref(true),
-  animateNumber = ref(true)
+  animateNumber = ref(true),
+  zoned = ref(true)
+const zones = computed(() =>
+  zoned.value
+    ? [
+        { from: 50, tone: 'success' as const, label: t('Balanced', 'Equilibrado') },
+        { from: 80, tone: 'warning' as const, label: t('Stretched', 'No limite') },
+        { from: 95, tone: 'danger' as const, label: t('Overbooked', 'Sobrecarregado') },
+      ]
+    : [],
+)
 </script>
 <template>
   <MColumn gap="lg"
@@ -24,20 +34,26 @@ const value = ref(72),
         suffix="%"
         :semi="semi"
         :animated="animated"
-        :animateNumber="animateNumber" /><MSlider
-        v-model="value"
-        :label="t('Balance', 'Equilíbrio')" /><MRow gap="sm" wrap
+        :animateNumber="animateNumber"
+        :zones="zones" /><MSlider v-model="value" :label="t('Balance', 'Equilíbrio')" /><MRow
+        gap="sm"
+        wrap
         ><MButton
           :text="t('Slow day', 'Dia tranquilo')"
           variant="secondary"
           @click="value = 24" /><MButton
           :text="t('In the flow', 'No ritmo')"
-          @click="value = 92" /></MRow></MCard
+          variant="secondary"
+          @click="value = 68" /><MButton
+          :text="t('Say yes to everything', 'Dizer sim a tudo')"
+          @click="value = 98" /></MRow></MCard
     ><MRow gap="md" wrap
       ><MSwitch v-model="semi" :label="t('Half circle', 'Semicírculo')" /><MSwitch
         v-model="animated"
         :label="t('Animate arc', 'Animar arco')" /><MSwitch
         v-model="animateNumber"
-        :label="t('Animate number', 'Animar número')" /></MRow
+        :label="t('Animate number', 'Animar número')" /><MSwitch
+        v-model="zoned"
+        :label="t('Show zones', 'Mostrar zonas')" /></MRow
   ></MColumn>
 </template>

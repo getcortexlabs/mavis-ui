@@ -25,6 +25,7 @@ Included in RC.12.1 for Vue + Vite, Nuxt and NativeScript.
 | `modelValue / date / timeZone`        | SchedulerEvent[] / CivilDate / string | required            | Stable id/title and start/end epoch milliseconds; explicit IANA zone. Up to 500 events, maximum duration 31 days. |
 | `days / startHour / endHour`          | 1\|7 / number / number                | 7 / 8 / 19          | Day/week view and ordered whole-hour bounds 0–24.                                                                 |
 | `slotMinutes / hourHeight / dayWidth` | number                                | 15 / 80 / 180       | A 5–60 minute divisor of one hour; height 48–180 and width 140–500px/DIP.                                         |
+| `now`                                 | number \| null                        | null                | The current instant in epoch milliseconds. Marks a line on its day; the app updates it as time passes.            |
 | `disambiguation`                      | reject \| earlier \| later            | reject              | Repeated local times require explicit choice; nonexistent times are rejected.                                     |
 | `animated / disabled`                 | boolean                               | true / false        | Jolt layout and editing lock. Events may be disabled individually.                                                |
 | `label / id`                          | string                                | required / optional | Accessible component name and optional stable ID.                                                                 |
@@ -32,6 +33,8 @@ Included in RC.12.1 for Vue + Vite, Nuxt and NativeScript.
 Overlapping events occupy separate lanes; multi-day events are clipped into daily segments. A text list exposes every event, including short/clipped entries, with zone offsets to distinguish repeated times. Select an event to move it by a slot/day or resize using explicit buttons. Large single-day segments expose move/resize gesture handles; short segments use the same explicit controls. Dragging is bounded to the visible day/hour range and snaps to slotMinutes. External model/date/zone changes cancel drafts. Moving preserves elapsed duration; resizing resolves the new wall time in the chosen zone. Intl is used on Web; native formatters on iOS/Android. Reduced motion disables decorative settling. No recurrence, resources, remote persistence, calendar sync or automatic conflict resolution is included.
 
 `update:modelValue` → `SchedulerEvent[]`; `update:date` → `CivilDate`; `change` → `{id,start,end,kind}`; `select` → event ID; `error` → message.
+
+Paging to another range brings its days and events in from the side they came from. A held event lifts slightly, a changed or selected event gives a small bump, and a refused change shakes the event and its message. With `now`, a line marks the current time on its day and its dot sends out a ripple each minute; the line is decoration and lets pointers through.
 
 Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static presentation.
 

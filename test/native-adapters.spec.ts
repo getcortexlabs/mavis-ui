@@ -66,6 +66,7 @@ const native = vi.hoisted(() => {
   }
 })
 vi.mock('@nativescript/core', () => native)
+vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ sharedNavigation: vi.fn() }))
 const resources = vi.hoisted(() => ({ press: 0, region: 0, surface: 0 }))
 vi.mock('../packages/nativescript/src/native/press.js', () => ({
   attachPressFeedback: () => {
@@ -93,6 +94,12 @@ vi.mock('../packages/nativescript/src/native/motion-binding.js', () => ({
         }
       },
       onUnloaded() {
+        if (loaded) {
+          loaded = false
+          resources.surface--
+        }
+      },
+      dispose() {
         if (loaded) {
           loaded = false
           resources.surface--

@@ -1,7 +1,11 @@
 import { onBeforeUnmount, shallowRef, watch, type Ref, type VNode } from 'vue'
 import type { WebRuntime } from '@rafaelaugusto/jolt/web'
 import { pressMotion, type MotionTheme, type MavisTheme } from '@getcortexlabs/mavis-core'
-import { bindMotionSurface, type MotionSurface } from '@getcortexlabs/mavis-core/experimental'
+import {
+  bindMotionSurface,
+  motionCleanupError,
+  type MotionSurface,
+} from '@getcortexlabs/mavis-core/experimental'
 import { webMotionSurface } from './motion-surface.js'
 import { useMotionContext } from './motion-context.js'
 import { useConnectedMotion } from './connected-motion.js'
@@ -269,7 +273,7 @@ export function usePressFeedback(
         errors.push(error)
       }
     }
-    if (errors.length) throw new AggregateError(errors, 'Web motion presentation cleanup failed.')
+    if (errors.length) throw motionCleanupError(errors, 'Web motion presentation cleanup failed.')
   }
   const bind = () => {
     unbind?.()

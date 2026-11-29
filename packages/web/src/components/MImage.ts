@@ -1,12 +1,29 @@
-import { markRaw, onScopeDispose } from 'vue'
-import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
-import { componentMotion } from '@getcortexlabs/mavis-core'
-import { defineComponent, h, mergeProps, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { imageProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
-import { resolveRadius, resolveDimension } from '@getcortexlabs/mavis-core'
+import {
+  defineComponent,
+  h,
+  mergeProps,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue'
+import { imageProps, useImageReveal, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import {
+  checkPhotoZoom,
+  momentMotion,
+  resolveRadius,
+  resolveDimension,
+} from '@getcortexlabs/mavis-core'
 import { boxStyle, webAttrs, length } from '../style.js'
 import { useMotionSurface } from '../use-motion-surface.js'
 import { registerMotionImage } from '../image-effects.js'
+import { useMotionContext } from '../motion-context.js'
+import { useConnectedMotion } from '../connected-motion.js'
+import { relateWebGestures } from '../gesture-relate.js'
+import { attachMotionGesture } from '@getcortexlabs/mavis-core/experimental'
+import { LoadingDecoration } from './LoadingDecoration.js'
+import { ArrivingContent } from './ArrivingContent.js'
 
 export const MImage = defineComponent({
   name: 'MImage',
@@ -19,21 +36,46 @@ export const MImage = defineComponent({
   },
   setup(props, { attrs, emit }) {
     const { theme } = useMavisTheme()
-    const reveal = markRaw(createMotionSurface())
-    onScopeDispose(
-      reveal.use((owner) => {
-        owner.animate({ opacity: [0, 1] }, componentMotion(theme.value, 'overlay'))
-      }),
-    )
+    const reveal = useImageReveal(() => props.reveal, true)
     const status = ref<'loading' | 'ready' | 'error'>('loading')
     let generation = 0,
       alive = true
     let currentImage: HTMLImageElement | undefined,
       releaseImage: (() => void) | undefined,
       committing: string | undefined
+    const zooms = () => props.zoom > 1
     const motion = useMotionSurface(() =>
-      status.value === 'ready' ? (props.motionSurface ?? reveal) : undefined,
+      status.value === 'ready' && !zooms() ? (props.motionSurface ?? reveal) : undefined,
     )
+    const photo = shallowRef<HTMLImageElement>()
+    const syncPhoto = () => {
+      photo.value = status.value === 'ready' && zooms() ? currentImage : undefined
+    }
+    watch(status, syncPhoto, { flush: 'post' })
+    watch(
+      () => [props.zoom, props.gesture],
+      () => {
+        photo.value = undefined
+        void nextTick(syncPhoto)
+      },
+    )
+    useConnectedMotion(photo, useMotionContext(), (runtime, target) => {
+      const image = target as HTMLImageElement
+      const zoom = runtime.zoomable(image, {
+        viewport: image.parentElement!,
+        scale: [1, props.zoom],
+        doubleTap: Math.min(2.5, props.zoom),
+        dismiss: false,
+      })
+      const slot = props.gesture
+      const detach = slot
+        ? attachMotionGesture(slot, { gesture: zoom, relate: relateWebGestures })
+        : () => {}
+      return () => {
+        detach()
+        zoom.dispose()
+      }
+    })
     watch(
       () => [props.src, props.srcset, props.sizes] as const,
       (selection, previous) => {
@@ -58,6 +100,7 @@ export const MImage = defineComponent({
     return () => {
       if (!Number.isFinite(props.aspectRatio) || props.aspectRatio <= 0)
         throw new RangeError('aspectRatio must be finite and positive.')
+      checkPhotoZoom(props.zoom, props.motionSurface)
       const current = generation,
         src = props.src
       const settle = (success: boolean, candidate?: string) => {
@@ -150,6 +193,7 @@ export const MImage = defineComponent({
                   }
                 },
                 onVnodeBeforeUnmount: () => {
+                  if (photo.value === currentImage) photo.value = undefined
                   motion.onVnodeBeforeUnmount()
                   releaseImage?.()
                   releaseImage = undefined
@@ -163,6 +207,16 @@ export const MImage = defineComponent({
                   objectFit: props.fit,
                   opacity: status.value === 'ready' ? 1 : 0,
                 },
+              })
+            : null,
+          status.value === 'loading' && props.reveal === 'settle'
+            ? h(LoadingDecoration, {
+                kind: 'shimmer',
+                width: '100%',
+                height: '100%',
+                radius: 'none',
+                class: 'm-image-shimmer',
+                style: { position: 'absolute', inset: 0 },
               })
             : null,
           status.value !== 'ready'
@@ -182,7 +236,15 @@ export const MImage = defineComponent({
                     textAlign: 'center',
                   },
                 },
-                status.value === 'error' ? props.errorLabel : props.loadingLabel,
+                status.value === 'error' && props.reveal === 'settle'
+                  ? h(
+                      ArrivingContent,
+                      { key: `error:${current}`, arrival: momentMotion(theme.value, 'arrive') },
+                      () => props.errorLabel,
+                    )
+                  : status.value === 'error'
+                    ? props.errorLabel
+                    : props.loadingLabel,
               )
             : null,
         ],

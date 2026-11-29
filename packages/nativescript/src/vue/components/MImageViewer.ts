@@ -12,7 +12,7 @@ import {
   watch,
 } from 'nativescript-vue'
 import { isAndroid, type EventData, type Image, type View } from '@nativescript/core'
-import { zoomable, type Zoomable } from '@rafaelaugusto/jolt'
+import { animate, reducedMotion, zoomable, type Zoomable } from '@rafaelaugusto/jolt'
 import { sharedLayout, type SharedLayout } from '@rafaelaugusto/jolt/shared-layout'
 import {
   choiceKey,
@@ -62,7 +62,11 @@ export const MImageViewer = defineComponent({
     let viewport: View | undefined,
       photo: Image | undefined,
       panel: View | undefined,
-      opener: View | undefined
+      backdrop: View | undefined,
+      chrome: View | undefined,
+      opener: View | undefined,
+      sliding: ReturnType<typeof animate> | undefined,
+      slideFrom = 0
     let shared: SharedLayout | undefined, zoom: Zoomable | undefined
     let detachPhoto = () => {},
       offBack = () => {},
@@ -100,19 +104,26 @@ export const MImageViewer = defineComponent({
         !photo.imageSource ||
         !viewport?.isLoaded ||
         flying ||
+        sliding ||
         zoom
       )
         return
       const owner = ++zoomRevision
       zoom = zoomable(photo, {
         viewport,
+        ...(backdrop?.isLoaded ? { backdrop } : {}),
+        ...(chrome?.isLoaded ? { chrome } : {}),
         scale: [1, props.maxZoom],
         doubleTap: Math.min(2.5, props.maxZoom),
         dismiss: 'vertical',
         onSettled(state) {
           if (owner !== zoomRevision) return
           scale.value = state.scale
-          if (pendingClose && state.scale <= 1.001) finishClose()
+          // Close after Jolt finishes its own zoom call; disposing inside it fails.
+          if (pendingClose && state.scale <= 1.001)
+            void Promise.resolve().then(() => {
+              if (owner === zoomRevision && pendingClose) finishClose()
+            })
         },
         onDismiss(intent) {
           if (owner !== zoomRevision || !requested.value || intent.state.scale > 1.001) {
@@ -141,12 +152,36 @@ export const MImageViewer = defineComponent({
       if (isAndroid) view.android?.performAccessibilityAction(64, null)
       else notifyAccessibilityLayout(view)
     }
+    function stopSlide() {
+      const playback = sliding
+      sliding = undefined
+      playback?.stop()
+    }
+    // A gallery page arrives from the side it was asked from; zoom waits until it rests.
+    function slide() {
+      const side = slideFrom
+      slideFrom = 0
+      stopSlide()
+      if (!side || !viewport?.isLoaded || reducedMotion()) return
+      const playback = animate(
+        viewport,
+        { x: [side * 56, 0], opacity: [0, 1] },
+        { type: 'spring', duration: 380, bounce: 0.08 },
+      )
+      sliding = playback
+      void playback.finished.then(() => {
+        if (sliding !== playback) return
+        sliding = undefined
+        startZoom()
+      })
+    }
     function finishClose() {
       if (requested.value || !presented.value) {
         pendingClose = false
         return
       }
       pendingClose = false
+      stopSlide()
       releaseZoom()
       releaseBack()
       const token = ++generation
@@ -185,6 +220,9 @@ export const MImageViewer = defineComponent({
           releaseZoom()
           flying = false
           ready.value = failed.value = false
+          const from = props.images.findIndex((image) => image.key === displayed.value?.key)
+          const to = props.images.findIndex((image) => image.key === selected.value?.key)
+          slideFrom = from < 0 || to < 0 || from === to ? 0 : to > from ? 1 : -1
           displayed.value = selected.value
         }
         return
@@ -259,7 +297,6 @@ export const MImageViewer = defineComponent({
             'GridLayout',
             {
               rows: 'auto,*,auto',
-              backgroundColor: theme.value.colors.background,
               paddingTop: insets.value.top,
               paddingRight: insets.value.right,
               paddingBottom: insets.value.bottom,
@@ -281,13 +318,43 @@ export const MImageViewer = defineComponent({
               onUnloaded: () => {
                 if (panel) setModal(panel, false)
                 panel = undefined
+                stopSlide()
                 releaseZoom()
               },
             },
             [
+              h('GridLayout', {
+                key: 'backdrop',
+                row: 0,
+                rowSpan: 3,
+                marginTop: -insets.value.top,
+                marginRight: -insets.value.right,
+                marginBottom: -insets.value.bottom,
+                marginLeft: -insets.value.left,
+                backgroundColor: theme.value.colors.background,
+                accessibilityHidden: true,
+                isUserInteractionEnabled: false,
+                onLoaded: (event: EventData) => {
+                  backdrop = event.object as View
+                },
+                onUnloaded: () => {
+                  backdrop = undefined
+                },
+              }),
               h(
                 MRow,
-                { row: 0, justify: 'between', gap: 'md', paddingBottom: theme.value.space.sm },
+                {
+                  row: 0,
+                  justify: 'between',
+                  gap: 'md',
+                  paddingBottom: theme.value.space.sm,
+                  onLoaded: (event: EventData) => {
+                    chrome = event.object as View
+                  },
+                  onUnloaded: () => {
+                    chrome = undefined
+                  },
+                },
                 () => [
                   h(MText, {
                     text: `${index + 1} / ${props.images.length} · ${image.alt}`,
@@ -312,6 +379,7 @@ export const MImageViewer = defineComponent({
                     startZoom()
                   },
                   onUnloaded: () => {
+                    stopSlide()
                     viewport = undefined
                     releaseZoom()
                   },
@@ -325,6 +393,7 @@ export const MImageViewer = defineComponent({
                     onLoaded: (event: EventData) => {
                       photo = event.object as Image
                       attachImage(photo)
+                      slide()
                       startZoom()
                     },
                     onLayoutChanged: () => {

@@ -1,6 +1,7 @@
 vi.mock('../packages/nativescript/src/vue/use-motion-region.ts', () => ({
   useMotionRegion: () => ({}),
 }))
+vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ sharedNavigation: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/shared-layout', () => ({ sharedLayout: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/web/vue', () => ({
   useWebMotion: () => ({ transition: {}, use: () => () => {} }),

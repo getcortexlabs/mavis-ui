@@ -13,6 +13,14 @@ test('command palette filters, handles keyboard, skips disabled actions and rest
   await expect(search).toBeFocused()
   // Audit the open palette as well as the closed preview.
   await expect(dialog.locator('.m-sheet-panel')).toHaveCSS('opacity', '1')
+  // Results arrive in a short cascade; contrast is measured once they have settled.
+  await expect
+    .poll(() =>
+      dialog
+        .locator('.m-command-results > *')
+        .evaluateAll((rows) => rows.every((row) => getComputedStyle(row).opacity === '1')),
+    )
+    .toBe(true)
   const audit = await new AxeBuilder({ page }).include('dialog[open]').analyze()
   expect(audit.violations).toEqual([])
   await search.press('ArrowDown')
@@ -69,10 +77,13 @@ test('breadcrumb expands hidden ancestors and keeps the current page unlinked', 
   await expect(nav.getByRole('link', { name: 'Projects', exact: true })).toHaveCount(0)
   await nav.getByRole('button', { name: 'Show full path' }).click()
   await expect(nav.getByRole('link', { name: 'Projects', exact: true })).toBeFocused()
-  await nav.getByRole('link', { name: 'Projects', exact: true }).click()
-  await expect(page.locator('#breadcrumb-value')).toHaveText('/projects')
   await expect(nav.locator('[aria-current="page"]')).toHaveText('Color stories')
   await expect(nav.getByRole('link', { name: 'Color stories', exact: true })).toHaveCount(0)
+  // The demo app follows the route: the chosen ancestor becomes the current page.
+  await nav.getByRole('link', { name: 'Projects', exact: true }).click()
+  await expect(page.locator('#breadcrumb-value')).toHaveText('/projects')
+  await expect(nav.locator('[aria-current="page"]')).toHaveText('Projects')
+  await expect(nav.getByRole('link', { name: 'Projects', exact: true })).toHaveCount(0)
 })
 
 test('tooltip remains hoverable, dismisses with Escape and leaves focus on its trigger', async ({

@@ -28,4 +28,6 @@ Disponível no Mavis 0.1.0-rc.12 para Vue + Vite, Nuxt e NativeScript. Mantenha 
 
 Ações rápidas controladas usando o ciclo de vida de Popover. Cada ação tem value único, label, icon e disabled opcionais. A seleção emite select(value, action) e solicita fechamento. A operação pertence à aplicação. Jolt anima o painel e a entrada sequencial; teclado e foco continuam sob responsabilidade de Popover. Escape, clique externo e Voltar nativo seguem as regras da camada existente. direction escolhe abertura preferencial para cima/baixo; na Web, ajusta ao viewport. No nativo, usa a camada de popover existente.
 
+As ações se abrem a partir do acionador: a mais próxima chega primeiro e cada uma das seguintes percorre um pouco mais com uma mola. A primeira ação, que recebe o foco quando o painel abre, apenas aparece em fade, para que o controle focado nunca se mova.
+
 <<< @/../examples/catalog/shared/demos/SpeedDialDemo.vue

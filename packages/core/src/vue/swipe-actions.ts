@@ -9,8 +9,10 @@ import {
   watch,
   type Component,
 } from '@vue/runtime-core'
-import { componentMotion } from '../motion.js'
-import { createMotionSurface } from '../experimental.js'
+import { componentMotion, momentStagger } from '../motion.js'
+import { attachMotionDrag, createMotionSurface, type MotionSurface } from '../experimental.js'
+import { swipeReveal, swipeRevealPose } from '../gesture-motion.js'
+import { useComponentMoment } from './component-motion.js'
 import { choiceKey } from '../choice.js'
 import {
   positiveSize,
@@ -33,6 +35,23 @@ export function createSwipeActions(
   },
   platform: 'web' | 'native',
 ) {
+  const ActionBeat = defineComponent({
+    name: 'MSwipeActionBeat',
+    props: { open: Boolean, index: { type: Number, default: 0 } },
+    setup(props, { slots }) {
+      const { theme } = useMavisTheme()
+      const { surface, play } = useComponentMoment()
+      watch(
+        () => props.open,
+        (open, was) => {
+          if (open && !was)
+            void nextTick(() => play('bump', momentStagger(theme.value, props.index)))
+        },
+        { flush: 'post' },
+      )
+      return () => h(ui.Box, { motionSurface: surface }, () => slots.default?.())
+    },
+  })
   return defineComponent({
     name: 'MSwipeActions',
     inheritAttrs: false,
@@ -44,7 +63,35 @@ export function createSwipeActions(
     setup(props, { attrs, slots, emit }) {
       const { theme } = useMavisTheme()
       const surface = markRaw(createMotionSurface())
+      const groups: Record<'start' | 'end', MotionSurface> = {
+        start: markRaw(createMotionSurface()),
+        end: markRaw(createMotionSurface()),
+      }
       const menuOpen = ref(false)
+      const widths = () => ({
+        start: props.start.length * props.actionWidth,
+        end: props.end.length * props.actionWidth,
+      })
+      const uncover = (x: number) => {
+        const { start, end } = widths()
+        const amount = swipeReveal(x, start, end, direction())
+        for (const side of ['start', 'end'] as const)
+          if (groups[side].available) groups[side].set(swipeRevealPose(amount[side]))
+      }
+      const reveal = () => {
+        for (const side of ['start', 'end'] as const)
+          if (groups[side].available)
+            groups[side].animate(
+              swipeRevealPose(!props.disabled && props.modelValue === side ? 1 : 0),
+              componentMotion(theme.value, 'selection'),
+            )
+      }
+      for (const side of ['start', 'end'] as const)
+        onScopeDispose(
+          groups[side].use((owner) => {
+            owner.set(swipeRevealPose(!props.disabled && props.modelValue === side ? 1 : 0))
+          }),
+        )
       const direction = () => (props.direction === 'rtl' ? -1 : 1)
       const offset = () =>
         props.disabled
@@ -56,7 +103,14 @@ export function createSwipeActions(
               : 0
       const settle = () => {
         if (surface.available)
-          surface.animate({ x: offset() }, componentMotion(theme.value, 'selection'))
+          surface.animate(
+            { x: offset() },
+            {
+              ...componentMotion(theme.value, 'selection'),
+              ...(platform === 'native' && props.modelValue ? { haptic: 'light' as const } : {}),
+            },
+          )
+        reveal()
       }
       const select = (side: SwipeSide) => {
         if (props.disabled) return
@@ -73,10 +127,12 @@ export function createSwipeActions(
               props.actionWidth,
               props.direction,
               props.disabled,
+              props.gesture,
             ],
             () => {
               release()
               owner.set({ x: offset() })
+              uncover(offset())
               if (props.disabled) return
               const start = props.start.length * positiveSize(props.actionWidth, 'actionWidth'),
                 end = props.end.length * props.actionWidth
@@ -86,10 +142,15 @@ export function createSwipeActions(
                   left: direction() === 1 ? -end : -start,
                   right: direction() === 1 ? start : end,
                 },
+                onMove: (event) => uncover(event.x),
                 onRelease: (event) =>
                   select(swipeDestination(event.x, event.velocityX, start, end, direction())),
               })
-              release = () => control.dispose()
+              const detach = attachMotionDrag(props.gesture, control)
+              release = () => {
+                detach()
+                control.dispose()
+              }
             },
             { immediate: true },
           )
@@ -107,10 +168,9 @@ export function createSwipeActions(
       }
       const actions = (side: 'start' | 'end') =>
         h(
-          ui.Row,
+          ui.Box,
           {
-            gap: 'none',
-            justify: side === 'start' ? 'start' : 'end',
+            motionSurface: groups[side],
             ...(platform === 'web'
               ? {
                   inert: props.disabled || props.modelValue !== side ? true : undefined,
@@ -127,16 +187,26 @@ export function createSwipeActions(
                 }),
           },
           () =>
-            props[side].map((action) =>
-              h(ui.Button, {
-                key: choiceKey(action.value),
-                text: action.label,
-                icon: action.icon,
-                width: props.actionWidth,
-                variant: 'secondary',
-                disabled: props.disabled || action.disabled,
-                onClick: () => run(action),
-              }),
+            h(ui.Row, { gap: 'none', justify: side === 'start' ? 'start' : 'end' }, () =>
+              props[side].map((action, index) =>
+                h(
+                  ActionBeat,
+                  {
+                    key: choiceKey(action.value),
+                    open: !props.disabled && props.modelValue === side,
+                    index: side === 'start' ? props.start.length - 1 - index : index,
+                  },
+                  () =>
+                    h(ui.Button, {
+                      text: action.label,
+                      icon: action.icon,
+                      width: props.actionWidth,
+                      variant: 'secondary',
+                      disabled: props.disabled || action.disabled,
+                      onClick: () => run(action),
+                    }),
+                ),
+              ),
             ),
         )
       return () => {
@@ -184,6 +254,7 @@ export function createSwipeActions(
                             gridArea: '1 / 1',
                             zIndex: 1,
                             touchAction: 'pan-y',
+                            userSelect: 'none',
                             minWidth: 0,
                             border: `1px solid ${theme.value.colors.border}`,
                           },

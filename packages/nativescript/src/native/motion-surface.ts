@@ -4,6 +4,8 @@ import { nativeSectionScroll } from './section-scroll.js'
 import { nativeVisualEffects } from './visual-effects.js'
 import { watchPointerAvailability } from './pointer-availability.js'
 import { sensor } from '@rafaelaugusto/jolt/sensors'
+import { replaySensor } from '@rafaelaugusto/jolt/testing'
+import { nativeHaptic } from './haptic.js'
 import type { View, EventData, TouchGestureEventData } from '@nativescript/core'
 import {
   animate,
@@ -23,6 +25,8 @@ import type {
   MotionSurfaceAdapter,
   MotionValueAdapter,
 } from '@getcortexlabs/mavis-core/experimental'
+
+import { relateNativeGestures as relateGestures } from './gesture-relate.js'
 
 export function nativeContinuousSurface(
   target: View,
@@ -56,9 +60,11 @@ export function nativeContinuousSurface(
     | 'scrollSection'
     | 'pointerFollow'
     | 'sensor'
+    | 'haptic'
   > &
     import('@getcortexlabs/mavis-core/experimental').MotionVisualAdapter = {
     ...nativeVisualEffects(target, sources, colorSources, plainText),
+    haptic: (style) => nativeHaptic(target, style),
     sensor(kind, options) {
       const input = sensor(kind, options)
       const wrap = (source: DerivedValue) => {
@@ -95,7 +101,25 @@ export function nativeContinuousSurface(
           if (input.kind === 'rotation') input.recenter()
         },
         requestPermission: async () => 'not-required' as const,
-        snapshot: () => ({ ...input.snapshot(), backend: 'native' as const }),
+        snapshot: () => {
+          const {
+            error,
+            sampleSource,
+            frames: _frames,
+            callbacks: _callbacks,
+            processingMs: _ms,
+            interval: _interval,
+            ...snapshot
+          } = input.snapshot()
+          const replaying = sampleSource === 'replay' || snapshot.status === 'replaying'
+          return {
+            ...snapshot,
+            backend: replaying ? ('replay' as const) : ('native' as const),
+            sampleSource: sampleSource === 'device-event' ? ('device' as const) : sampleSource,
+            ...(error ? { reason: error } : {}),
+          }
+        },
+        replay: (samples, replayOptions) => replaySensor(input, samples, replayOptions),
         dispose: () => input.dispose(),
       }
     },
@@ -281,12 +305,13 @@ export function nativeContinuousSurface(
       )
       return { dispose }
     },
-    drag(options) {
+    drag({ fromPress: _fromPress, ...options }) {
       let paused = false
       const gesture = drag(target, {
         ...options,
-        onMove: () => {
+        onMove: (event) => {
           suppressUntil = Date.now() + 500
+          options.onMove?.(event)
         },
         onRelease: (event) => {
           suppressUntil = Date.now() + 500
@@ -301,6 +326,8 @@ export function nativeContinuousSurface(
       }
       target.on('touch', touch)
       return {
+        gesture,
+        relate: relateGestures,
         get dragging() {
           return gesture.dragging
         },

@@ -122,9 +122,11 @@ export function createDashboardEffects(ui: DashboardUI, platform: 'web' | 'nativ
                 ...(platform === 'web'
                   ? {
                       class: 'm-gradient-background',
+                      // Vue rewrites every inline style key on each patch; Jolt's gradient owns
+                      // background-image, so the static fallback reaches it through a variable.
                       style: {
                         overflow: 'hidden',
-                        backgroundImage: `linear-gradient(${props.angle}deg, ${props.colors.join(', ')})`,
+                        '--m-gradient-fallback': `linear-gradient(${props.angle}deg, ${props.colors.join(', ')})`,
                       },
                     }
                   : { clipToBounds: true }),

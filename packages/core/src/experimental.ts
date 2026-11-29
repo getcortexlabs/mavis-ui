@@ -5,14 +5,28 @@ import {
   type MotionValueOptions,
   type MotionDecayOptions,
 } from './experimental-playback.js'
+import { motionCleanupError } from './motion-errors.js'
 import { validateSectionScroll, type SectionScrollOptions } from './section-scroll.js'
 export { sectionScrollRange } from './section-scroll.js'
+export { motionCleanupError } from './motion-errors.js'
 export type { SectionScrollOptions, ScrollEdge } from './section-scroll.js'
 export * from './experimental-playback.js'
 export * from './experimental-effects.js'
 export * from './experimental-collections.js'
 export * from './experimental-surfaces.js'
 export * from './experimental-platforms.js'
+export * from './experimental-drawing.js'
+export * from './shared-navigation.js'
+export * from './gesture-relations.js'
+import type { MotionGestureRelate } from './gesture-relations.js'
+import {
+  checkMotionDrawing,
+  type MotionGlyphSurface,
+  type MotionGlyphAdapter,
+  type MotionSurfaceLifetime,
+  type MotionSurfaceOptions,
+  type MotionTextGradient,
+} from './experimental-drawing.js'
 export {
   motionPath,
   motionChannels,
@@ -44,6 +58,19 @@ import {
 } from './experimental-regions.js'
 export * from './experimental-regions.js'
 export * from './experimental-sensors.js'
+export * from './experimental-haptics.js'
+import {
+  assertMotionHapticStyle,
+  type MotionHapticResult,
+  type MotionHapticStyle,
+} from './experimental-haptics.js'
+import {
+  assertMotionSensorKind,
+  checkMotionSensorSamples,
+  motionSensorUnits,
+  type MotionSensorReplay,
+  type MotionSensorStatus,
+} from './experimental-sensors.js'
 import type {
   MotionSensor,
   MotionSensorKind,
@@ -101,8 +128,10 @@ export interface MotionPlayback {
   readonly finished: Promise<boolean>
   stop(): void
 }
-export interface MotionSurface extends MotionVisualSurface {
+export interface MotionSurface extends MotionVisualSurface, MotionGlyphSurface {
   sensor(kind: MotionSensorKind, options?: MotionSensorOptions): MotionSensor
+  /** Opt-in impact feedback on its own, outside an animation. See MotionHapticResult. */
+  haptic(style: MotionHapticStyle): MotionHapticResult
   readonly available: boolean
   animate(values: MotionFrames, options?: MotionOptions): MotionControlledPlayback
   set(values: MotionPoseValues): MotionPlayback
@@ -200,7 +229,21 @@ export interface MotionDragOptions {
   axis: 'x' | 'y'
   bounds?: { left?: number; right?: number; top?: number; bottom?: number }
   snap?: { x?: readonly number[]; y?: readonly number[] }
+  /** Resist beyond `bounds` and spring back instead of stopping hard. */
+  rubberband?: boolean
   friction?: number
+  /**
+   * Lets a drag start on a button or link inside the dragged element once the pointer passes
+   * the movement slop; that press is cancelled and its click is not delivered. A tap and
+   * keyboard activation still reach the control, and editable fields never start a drag.
+   * NativeScript already admits these presses.
+   */
+  fromPress?: boolean
+  /**
+   * Each input move while the drag is active. Use it only to set decoration on other surfaces;
+   * it runs once per pointer or pan event, so it must not change application state.
+   */
+  onMove?: (event: { x: number; y: number; velocityX: number; velocityY: number }) => void
   onRelease?: (event: { x: number; y: number; velocityX: number; velocityY: number }) => void
 }
 export interface MotionDrag extends MotionBinding {
@@ -217,9 +260,15 @@ export type MotionSpringAdapter = Pick<
   MotionSpring,
   'get' | 'getVelocity' | 'dispose' | 'moving' | 'paused' | 'pause' | 'resume'
 >
-export type MotionDragAdapter = Omit<MotionDrag, 'disposed'>
-export interface MotionSurfaceAdapter extends Partial<MotionVisualAdapter> {
+export type MotionDragAdapter = Omit<MotionDrag, 'disposed'> & {
+  /** Opaque recognizer owner and the renderer's relation factory, for `relateMotionGestures`. */
+  gesture?: object
+  relate?: MotionGestureRelate
+}
+export interface MotionSurfaceAdapter
+  extends Partial<MotionVisualAdapter>, Partial<MotionGlyphAdapter> {
   sensor?(kind: MotionSensorKind, options?: MotionSensorOptions): MotionSensorAdapter
+  haptic?(style: MotionHapticStyle): MotionHapticResult
   /** The renderer borrows its host runtime and owns only this child's resources. */
   use?(setup: (adapter: MotionSurfaceAdapter) => () => void): () => void
   pointerFollow?(region: MotionRegionAdapter, options: MotionPointerOptions): MotionPointerAdapter
@@ -413,6 +462,25 @@ type Binding = {
   cleanup: Set<() => void>
   valid: boolean
   context: object
+  children: Set<MotionSurface>
+}
+function glassAmount(amount: number) {
+  if (!Number.isFinite(amount) || amount < 0 || amount > 1)
+    throw new RangeError('Glass amount must be between 0 and 1.')
+}
+function glassOptions(options: import('./experimental-surfaces.js').MotionGlassOptions = {}) {
+  for (const key of Object.keys(options))
+    if (!['amount', 'radius', 'tint', 'fallbackColor'].includes(key))
+      throw new TypeError(`Unknown glass option "${key}".`)
+  if (options.amount !== undefined) glassAmount(options.amount)
+  if (
+    options.radius !== undefined &&
+    (!Number.isFinite(options.radius) || options.radius < 1 || options.radius > 64)
+  )
+    throw new RangeError('Glass radius must be between 1 and 64.')
+  for (const key of ['tint', 'fallbackColor'] as const)
+    if (options[key] !== undefined && (typeof options[key] !== 'string' || !options[key]!.trim()))
+      throw new TypeError(`Glass ${key} must be a CSS colour string.`)
 }
 const bindings = new WeakMap<MotionSurface, Binding | undefined>()
 /** Renderer bridge; the identity has no platform object in it. */
@@ -433,6 +501,19 @@ type ValueState = {
 const values = new WeakMap<MotionReadable | MotionColor, ValueState>()
 const dependencies = new WeakMap<Resource, Set<Set<Resource>>>()
 const playbackOwners = new WeakMap<MotionPlayback, Binding>()
+const rawResources = new WeakMap<object, object>()
+const disposeHooks = new WeakMap<object, Set<() => void>>()
+/** Renderer side: the adapter object behind a public motion resource. */
+export function motionResourceAdapter<T extends object>(handle: object): T | undefined {
+  return rawResources.get(handle) as T | undefined
+}
+/** Runs once when the public resource is disposed, including with its presentation. */
+export function onMotionResourceDispose(handle: object, release: () => void): () => void {
+  let hooks = disposeHooks.get(handle)
+  if (!hooks) disposeHooks.set(handle, (hooks = new Set()))
+  hooks.add(release)
+  return () => hooks!.delete(release)
+}
 function depend(parent: ValueState, resource: Resource) {
   parent.dependents.add(resource)
   let groups = dependencies.get(resource)
@@ -454,6 +535,15 @@ function own<T extends Resource>(binding: Binding, raw: T): T & MotionBinding {
           dependencies.delete(handle)
           const state = values.get(handle as unknown as MotionReadable)
           const errors: unknown[] = []
+          const hooks = disposeHooks.get(handle)
+          disposeHooks.delete(handle)
+          for (const release of hooks ?? []) {
+            try {
+              release()
+            } catch (error) {
+              errors.push(error)
+            }
+          }
           for (const dependent of state?.dependents ?? []) {
             try {
               dependent.dispose()
@@ -467,7 +557,7 @@ function own<T extends Resource>(binding: Binding, raw: T): T & MotionBinding {
           } catch (error) {
             errors.push(error)
           }
-          if (errors.length) throw new AggregateError(errors, 'Motion resource cleanup failed.')
+          if (errors.length) throw motionCleanupError(errors, 'Motion resource cleanup failed.')
         }
       if (disposed || !binding.valid) throw new Error('This motion resource is disposed.')
       const value = Reflect.get(target, key, target)
@@ -479,6 +569,7 @@ function own<T extends Resource>(binding: Binding, raw: T): T & MotionBinding {
         : value
     },
   }) as T & MotionBinding
+  rawResources.set(handle, raw)
   binding.resources.add(handle)
   return handle
 }
@@ -635,7 +726,14 @@ function ownValue<T extends Pick<MotionReadable, 'get' | 'dispose'>>(
   return value as T & MotionReadable
 }
 
-export function createMotionSurface(): MotionSurface {
+export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionSurface {
+  if (
+    Object.keys(options).some((key) => key !== 'lifetime') ||
+    (options.lifetime !== undefined &&
+      options.lifetime !== 'presentation' &&
+      options.lifetime !== 'retained')
+  )
+    throw new TypeError("A surface lifetime is 'presentation' or 'retained'.")
   // Validate the portable gravity contract before a renderer relinquishes scroll ownership.
   // Trajectory compilation, velocity inheritance and playback remain entirely in Jolt.
   const gravityFrames = (frames: readonly unknown[], options?: MotionOptions) => {
@@ -744,6 +842,25 @@ export function createMotionSurface(): MotionSurface {
         dispose: () => raw.dispose(),
       })
     },
+    glass(options) {
+      glassOptions(options)
+      const binding = current()
+      if (!binding.adapter.glass) throw new Error('Glass is unavailable.')
+      const raw = binding.adapter.glass(options)
+      return own(binding, {
+        animate: (amount: number, timing?: MotionOptions) => {
+          glassAmount(amount)
+          return run(() => raw.animate(amount, timing))
+        },
+        set: (amount: number) => {
+          glassAmount(amount)
+          raw.set(amount)
+        },
+        stop: () => raw.stop(),
+        snapshot: () => raw.snapshot(),
+        dispose: () => raw.dispose(),
+      })
+    },
     shape(options) {
       const binding = current()
       if (!binding.adapter.shape) throw new Error('Shapes are unavailable.')
@@ -755,6 +872,58 @@ export function createMotionSurface(): MotionSurface {
         ) => run(() => raw.animate(values, timing)),
         set: (values: import('./experimental-surfaces.js').MotionShapeValues) => raw.set(values),
         stop: () => raw.stop(),
+        get suspended() {
+          return raw.suspended
+        },
+        suspend: () => raw.suspend(),
+        resume: () => raw.resume(),
+        dispose: () => raw.dispose(),
+      })
+    },
+    gradientText(options) {
+      const binding = current()
+      if (!binding.adapter.gradientText) throw new Error('Text gradients are unavailable.')
+      if (
+        !Array.isArray(options?.colors) ||
+        options.colors.length < 2 ||
+        options.colors.length > 8 ||
+        options.colors.some((color) => typeof color !== 'string')
+      )
+        throw new TypeError('A text gradient needs two to eight colors.')
+      const raw = binding.adapter.gradientText(options)
+      return own<Omit<MotionTextGradient, 'disposed'>>(binding, {
+        supported: raw.supported,
+        get suspended() {
+          return raw.suspended
+        },
+        play: (timing) => run(() => raw.play(timing)),
+        stop: () => raw.stop(),
+        suspend: () => raw.suspend(),
+        resume: () => raw.resume(),
+        refresh: () => raw.refresh(),
+        dispose: () => raw.dispose(),
+      })
+    },
+    drawing(options) {
+      const binding = current()
+      if (!binding.adapter.drawing) throw new Error('Drawings are unavailable.')
+      checkMotionDrawing(options)
+      const raw = binding.adapter.drawing(options)
+      return own(binding, {
+        get suspended() {
+          return raw.suspended
+        },
+        set(values: import('./experimental-drawing.js').MotionDrawingValues) {
+          checkMotionDrawing(values)
+          raw.set(values)
+        },
+        update(items: readonly import('./experimental-drawing.js').MotionDrawingItem[]) {
+          checkMotionDrawing({ items })
+          raw.update(items)
+        },
+        snapshot: () => raw.snapshot(),
+        suspend: () => raw.suspend(),
+        resume: () => raw.resume(),
         dispose: () => raw.dispose(),
       })
     },
@@ -881,16 +1050,19 @@ export function createMotionSurface(): MotionSurface {
         const start = (adapter: MotionSurfaceAdapter) => {
           const child = createMotionSurface()
           const unbind = bindMotionSurface(child, adapter, binding.context)
+          binding.children.add(child)
           let cleanup: void | (() => void)
           try {
             cleanup = setup(child)
             if (cleanup !== undefined && typeof cleanup !== 'function')
               throw new TypeError('Motion setup must return a cleanup function, not a promise.')
           } catch (error) {
+            binding.children.delete(child)
             unbind()
             throw error
           }
           return () => {
+            binding.children.delete(child)
             try {
               cleanup?.()
             } finally {
@@ -901,10 +1073,28 @@ export function createMotionSurface(): MotionSurface {
         return binding.adapter.use?.(start) ?? start(binding.adapter)
       })
     },
+    haptic(style) {
+      assertMotionHapticStyle(style)
+      const binding = current()
+      return binding.adapter.haptic?.(style) ?? { backend: 'none', status: 'unavailable' }
+    },
     sensor(kind, options) {
+      assertMotionSensorKind(kind)
       const binding = current()
       if (!binding.adapter.sensor) throw new Error('Sensor input is unavailable.')
-      const raw = binding.adapter.sensor(kind, options)
+      const replays = new Set<MotionSensorReplay>()
+      let disposed = false,
+        reported: MotionSensorStatus | undefined
+      // A renderer can call a synthetic replay "active"; applications are told it is a replay.
+      const shown = (status: MotionSensorStatus): MotionSensorStatus =>
+        disposed ? 'disposed' : replays.size && status === 'active' ? 'replaying' : status
+      const report = (status: MotionSensorStatus) => {
+        const next = shown(status)
+        if (next === reported) return
+        reported = next
+        options?.onStatus?.(next)
+      }
+      const raw = binding.adapter.sensor(kind, { ...options, onStatus: report })
       const values: MotionReadable[] = []
       const wrap = (value: Pick<MotionValueAdapter, 'get' | 'dispose'>) => {
         const result = ownValue(binding, value, false)
@@ -920,18 +1110,18 @@ export function createMotionSurface(): MotionSurface {
         z: wrap(raw.quaternion.z),
         w: wrap(raw.quaternion.w),
       }
-      let disposed = false
       const assert = () => {
         if (disposed || !binding.valid) throw new Error('Sensor presentation is disposed.')
       }
-      return own(binding, {
+      const control: Omit<MotionSensor, 'disposed'> = {
         kind: raw.kind,
+        unit: motionSensorUnits[raw.kind],
         x,
         y,
         z,
         quaternion,
         get status() {
-          return disposed ? ('disposed' as const) : raw.status
+          return shown(raw.status)
         },
         get available() {
           return !disposed && raw.available
@@ -956,13 +1146,43 @@ export function createMotionSurface(): MotionSurface {
           const result = await raw.requestPermission()
           return disposed || !binding.valid ? ('unavailable' as const) : result
         },
-        snapshot: () => raw.snapshot(),
+        snapshot: () => {
+          const snapshot = raw.snapshot()
+          return {
+            ...snapshot,
+            status: shown(snapshot.status),
+            unit: motionSensorUnits[raw.kind],
+            sampleSource:
+              snapshot.sampleSource ??
+              (snapshot.backend === 'replay'
+                ? ('replay' as const)
+                : snapshot.samples > 0
+                  ? ('device' as const)
+                  : ('none' as const)),
+          }
+        },
+        replay(samples, options) {
+          assert()
+          checkMotionSensorSamples(raw.kind, samples, options)
+          const handle = raw.replay(samples, options)
+          replays.add(handle)
+          report(raw.status)
+          const forget = () => {
+            replays.delete(handle)
+            if (!disposed) report(raw.status)
+          }
+          void handle.finished.then(forget, forget)
+          return handle
+        },
         dispose() {
           disposed = true
+          for (const replay of replays) replay.stop()
+          replays.clear()
           for (const value of values) value.dispose()
           raw.dispose()
         },
-      })
+      }
+      return own(binding, control)
     },
     pointerFollow(region, options = {}) {
       const binding = current()
@@ -1037,7 +1257,7 @@ export function createMotionSurface(): MotionSurface {
             }
           }
           cleanup = undefined
-          if (errors.length) throw new AggregateError(errors, 'Motion setup cleanup failed.')
+          if (errors.length) throw motionCleanupError(errors, 'Motion setup cleanup failed.')
         }
         binding.cleanup.add(cleanup)
         return cleanup
@@ -1181,7 +1401,64 @@ export function createMotionSurface(): MotionSurface {
   }
   bindings.set(surface, undefined)
   setups.set(surface, new Set())
+  lifetimes.set(surface, options.lifetime ?? 'presentation')
+  replacements.set(surface, (effect) =>
+    run((adapter) => {
+      if (!adapter.symbolEffect) throw new Error('Icon effects are unavailable.')
+      return adapter.symbolEffect(effect as never)
+    }),
+  )
   return surface
+}
+
+const lifetimes = new WeakMap<MotionSurface, MotionSurfaceLifetime>()
+const replacements = new WeakMap<MotionSurface, (effect: object) => MotionControlledPlayback>()
+/**
+ * Renderer bridge for MIcon: plays a symbol replacement whose artwork the renderer built
+ * (a detached icon element on Web, a `sys://` symbol on iOS). The icon name stays app-owned.
+ */
+export function replaceMotionSymbol(
+  surface: MotionSurface,
+  effect: { replace: unknown },
+): MotionControlledPlayback {
+  const replace = replacements.get(surface)
+  if (!replace) throw new TypeError('Use createMotionSurface() to declare a surface.')
+  return replace(effect)
+}
+/** Renderer bridge: whether a cached view keeps this surface's resources. */
+export function motionSurfaceLifetime(surface: MotionSurface): MotionSurfaceLifetime {
+  return lifetimes.get(surface) ?? 'presentation'
+}
+type Suspendable = { suspended: boolean; suspend(): void; resume(): void }
+const held = new WeakMap<object, Set<Suspendable>>()
+const suspendable = (resource: object): resource is Suspendable =>
+  typeof (resource as Partial<Suspendable>).suspend === 'function' &&
+  typeof (resource as Partial<Suspendable>).resume === 'function'
+/**
+ * Renderer bridge for a retained surface whose view left (KeepAlive, a covered page).
+ * Pauses its live resources; one the application had already paused stays paused.
+ */
+export function suspendMotionSurface(surface: MotionSurface) {
+  const binding = bindings.get(surface)
+  if (!binding?.valid) return
+  const paused = held.get(binding) ?? new Set<Suspendable>()
+  held.set(binding, paused)
+  for (const resource of binding.resources)
+    if (suspendable(resource) && !resource.suspended) {
+      resource.suspend()
+      paused.add(resource)
+    }
+  for (const child of binding.children) suspendMotionSurface(child)
+}
+/** Resumes only what suspendMotionSurface paused, and only while it is still alive. */
+export function resumeMotionSurface(surface: MotionSurface) {
+  const binding = bindings.get(surface)
+  if (!binding?.valid) return
+  const paused = held.get(binding)
+  held.delete(binding)
+  for (const resource of paused ?? [])
+    if (binding.resources.has(resource as never)) resource.resume()
+  for (const child of binding.children) resumeMotionSurface(child)
 }
 
 /** Renderer-only binding. Replacement invalidates old handles before exposing the new surface. */
@@ -1218,7 +1495,7 @@ export function bindMotionSurface(
       }
     }
     binding.resources.clear()
-    if (errors.length) throw new AggregateError(errors, 'Motion cleanup failed.')
+    if (errors.length) throw motionCleanupError(errors, 'Motion cleanup failed.')
   }
   const previous = bindings.get(surface)
   if (previous) invalidate(previous)
@@ -1229,6 +1506,7 @@ export function bindMotionSurface(
     cleanup: new Set(),
     valid: true,
     context,
+    children: new Set(),
   }
   bindings.set(surface, binding)
   try {

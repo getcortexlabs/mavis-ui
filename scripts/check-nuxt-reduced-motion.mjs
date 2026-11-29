@@ -52,6 +52,8 @@ export async function checkNuxtReducedMotion(origin, mode) {
         })
         return read()
       }
+      // A chart enters the first time it is seen; bring the animated one into view first.
+      await page.locator('#open').scrollIntoViewIfNeeded()
       // Hydration attaches the regions; the first settled read follows it.
       await settled()
       let step = await after()

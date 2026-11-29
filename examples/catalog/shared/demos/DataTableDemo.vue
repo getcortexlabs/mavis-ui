@@ -54,6 +54,12 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * 3, page.v
       v-model:selected="selected"
       selectable
       :rowLabel="(item) => String(item.name)"
+      :selectionLabel="
+        (count) =>
+          count
+            ? t(`${count} selected`, `${count} ${count === 1 ? 'selecionada' : 'selecionadas'}`)
+            : t('None selected', 'Nenhuma selecionada')
+      "
     >
       <template #cell="{ column, value }"
         ><MBadge v-if="column.key === 'kind'" :text="String(value)" tone="primary" /><MText

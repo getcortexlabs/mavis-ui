@@ -20,6 +20,7 @@ vi.mock('@rafaelaugusto/jolt', () => ({
   stop: engine.stop,
 }))
 vi.mock('@rafaelaugusto/jolt/sensors', () => ({ sensor: vi.fn() }))
+vi.mock('@rafaelaugusto/jolt/testing', () => ({ replaySensor: vi.fn() }))
 vi.mock('../packages/nativescript/src/native/scroll-motion.js', () => ({
   nativeScrollMotion: vi.fn(),
 }))

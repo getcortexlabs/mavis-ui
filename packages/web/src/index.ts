@@ -70,9 +70,16 @@ import { MChip } from './components/MChip.js'
 import { MEmptyState } from './components/MEmptyState.js'
 import type { App, Component } from 'vue'
 import { createMavisServices, type MavisServiceOptions } from './services.js'
+import { createWebSharedNavigation } from './shared-navigation.js'
+import type { SharedNavigationOptions } from '@getcortexlabs/mavis-core/experimental'
 export { createMavisServices } from './services.js'
 export type { MavisServiceOptions, MavisIconOptions } from './services.js'
-import { MThemeProvider, MSpan, MPlatform } from '@getcortexlabs/mavis-core/vue'
+import {
+  MThemeProvider,
+  MSpan,
+  MPlatform,
+  sharedNavigationKey,
+} from '@getcortexlabs/mavis-core/vue'
 import { MScreen } from './components/MScreen.js'
 import { MBox, MRow, MColumn } from './components/layout.js'
 import { MCard } from './components/MCard.js'
@@ -225,14 +232,33 @@ export type {
 export type { Align, Justify } from './components/layout.js'
 export * from '@getcortexlabs/mavis-core'
 
-export type MavisOptions = MavisServiceOptions & { components?: false | Record<string, Component> }
+export type MavisOptions = MavisServiceOptions & {
+  components?: false | Record<string, Component>
+  /** Experimental Jolt flights between `sharedTag` boxes on two routes. */
+  sharedNavigation?: SharedNavigationOptions
+}
+
+/**
+ * Jolt flights between `sharedTag` boxes, for apps that install `createMavisServices` instead of
+ * `createMavis`. Without it, `useSharedNavigation()` still routes, without a flight.
+ */
+export function createMavisSharedNavigation(options: SharedNavigationOptions = {}) {
+  return {
+    install(app: App) {
+      const shared = createWebSharedNavigation(options)
+      app.provide(sharedNavigationKey, shared)
+      app.onUnmount(() => shared.dispose())
+    },
+  }
+}
 
 /** Create one plugin per application; `system` appearance follows `prefers-color-scheme`. */
 export function createMavis(options: MavisOptions = {}) {
   return {
     install(app: App) {
-      const { components, ...services } = options
+      const { components, sharedNavigation, ...services } = options
       createMavisServices(services).install(app)
+      createMavisSharedNavigation(sharedNavigation).install(app)
       if (components === false) return
       for (const [name, component] of Object.entries(
         components ?? {

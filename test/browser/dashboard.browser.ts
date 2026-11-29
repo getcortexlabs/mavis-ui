@@ -31,6 +31,27 @@ test('board transfers preserve hidden cards, capacity and focus', async ({ page 
   await page.getByRole('textbox', { name: 'Filter projects' }).fill('')
   await expect(page.locator('[data-kanban-card]')).toHaveCount(4)
 })
+test('board columns open in their wide layout instead of flying from the stacked one', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 })
+  await page.addInitScript(() => {
+    const moved: string[] = []
+    Object.assign(window, { moved })
+    const start = performance.now()
+    const sample = () => {
+      for (const column of document.querySelectorAll('[data-kanban-column]'))
+        if (!new DOMMatrixReadOnly(getComputedStyle(column).transform).isIdentity)
+          moved.push(column.getAttribute('data-kanban-column')!)
+      if (performance.now() - start < 1500) requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
+  await page.goto(preview('kanban'))
+  await expect(page.locator('[data-kanban-column]')).toHaveCount(3)
+  await page.waitForTimeout(1500)
+  expect(await page.evaluate(() => (window as unknown as { moved: string[] }).moved)).toEqual([])
+})
 test('board drag tracks continuously, commits across columns and cancels with Escape', async ({
   page,
 }) => {
@@ -112,14 +133,28 @@ test('sparkline disclosure retains gaps and updates accessible values', async ({
   }
 })
 test('gradient palettes and motion controls preserve an editor', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
   await page.goto(preview('gradient-background'))
   const editor = page.getByRole('textbox', { name: 'A thought to keep' })
   await editor.fill('Keep the draft')
+  const gradient = page.locator('#studio-gradient')
+  for (let round = 0; round < 2; round++) {
+    await page.getByRole('button', { name: 'Change atmosphere' }).click()
+    await page.getByRole('switch', { name: 'Continuous motion' }).click()
+    await page.waitForTimeout(300)
+    await page.getByRole('switch', { name: 'Continuous motion' }).click()
+  }
   await page.getByRole('button', { name: 'Change atmosphere' }).click()
-  await page.getByRole('switch', { name: 'Continuous motion' }).click()
-  await page.getByRole('switch', { name: 'Continuous motion' }).click()
   await expect(editor).toHaveValue('Keep the draft')
-  await expect(page.locator('#studio-gradient')).toHaveCSS('background-image', /38, 56, 72/)
+  await expect(gradient).toHaveCSS('background-image', /^linear-gradient\([^)]*rgb\(38, 56, 72\)/)
+  await page.getByRole('switch', { name: 'Animate palette' }).click()
+  await page.getByRole('button', { name: 'Change atmosphere' }).click()
+  await expect(gradient).toHaveCSS('background-image', /^linear-gradient\([^)]*rgb\(50, 36, 60\)/)
+  expect(errors).toEqual([])
 })
 test('particle emission is opt-in, bounded and released on pause', async ({ page }) => {
   await page.goto(preview('particle-field'))

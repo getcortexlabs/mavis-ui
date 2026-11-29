@@ -52,6 +52,7 @@ function start() {
       :backLabel="t('Back', 'Voltar')"
       :skipLabel="t('End tour', 'Encerrar tour')"
       :finishLabel="t('Finish', 'Concluir')"
+      spotlight
       @finish="finished = $event"
       ><MColumn gap="lg"
         ><MTourTarget name="name"

@@ -71,6 +71,7 @@ module.exports = (env) => {
       '@rafaelaugusto/jolt/vue',
       '@rafaelaugusto/jolt/bottom-sheet',
       '@rafaelaugusto/jolt/reorder',
+      '@rafaelaugusto/jolt/shared-navigation',
     ]) {
       config.resolve.alias.set(`${name}$`, require.resolve(name))
     }

@@ -12,8 +12,9 @@ import {
 } from '@vue/runtime-core'
 import { choiceKey, type ChoiceValue } from '../choice.js'
 import { collectionKeys } from '../discovery.js'
-import { componentMotion } from '../motion.js'
-import { createMotionSurface } from '../experimental.js'
+import { attachMotionDrag, createMotionSurface, type MotionDrag } from '../experimental.js'
+import { useRollingMotion } from './date-calendar.js'
+import { slideEntrance } from './media-motion.js'
 import { carouselProps } from './discovery-props.js'
 import { useMavisTheme } from './theme.js'
 
@@ -48,37 +49,79 @@ export function createCarousel(
       const direction = ref(1)
       const surface = markRaw(createMotionSurface())
       const readingDirection = ref(1)
-      let first = true
+      const counter = useRollingMotion(
+        () => index.value,
+        (value, previous) => value > previous,
+      )
+      let first = true,
+        flick = 0
       onScopeDispose(
         surface.use((motion) => {
-          if (!first)
-            motion.animate(
-              { x: [direction.value * readingDirection.value * 48, 0], opacity: [0.7, 1] },
-              componentMotion(theme.value, 'layout'),
+          if (!first) {
+            const { keyframes, transition } = slideEntrance(
+              theme.value,
+              direction.value * readingDirection.value,
+              flick,
             )
+            motion.animate(keyframes, transition)
+          }
           first = false
-          const drag = motion.drag({
-            axis: 'x',
-            snap: { x: [0] },
-            onRelease: ({ x, velocityX }) => {
-              if (props.disabled) return
-              const projected = x + velocityX * 0.12
-              if (Math.abs(x) >= 40 || (Math.abs(x) >= 8 && Math.abs(projected) >= 60))
-                move((projected < 0 ? 1 : -1) * readingDirection.value)
-            },
-          })
-          const stop = watch(
-            () => props.disabled || keys.value.length < 2,
-            (disabled) => {
-              if (disabled) {
-                drag.cancel()
-                drag.pause()
-                motion.set({ x: 0 })
-              } else drag.resume()
-            },
-            { immediate: true },
+          flick = 0
+          let drag: MotionDrag | undefined,
+            detach = () => {}
+          // The edge without a destination resists instead of travelling freely.
+          const edges = () => {
+            const count = keys.value.length
+            if (props.loop || count < 2) return undefined
+            const backward = readingDirection.value > 0 ? 'right' : 'left'
+            const forward = readingDirection.value > 0 ? 'left' : 'right'
+            return {
+              ...(index.value === 0 ? { [backward]: 0 } : {}),
+              ...(index.value === count - 1 ? { [forward]: 0 } : {}),
+            }
+          }
+          const arm = () => {
+            detach()
+            drag?.dispose()
+            const bounds = edges()
+            drag = motion.drag({
+              axis: 'x',
+              snap: { x: [0] },
+              // Slides are often pressable cards; a swipe may start on them.
+              fromPress: true,
+              ...(bounds && Object.keys(bounds).length ? { bounds, rubberband: true } : {}),
+              onRelease: ({ x, velocityX }) => {
+                if (props.disabled) return
+                const projected = x + velocityX * 0.12
+                if (Math.abs(x) >= 40 || (Math.abs(x) >= 8 && Math.abs(projected) >= 60)) {
+                  flick = velocityX
+                  move((projected < 0 ? 1 : -1) * readingDirection.value)
+                }
+              },
+            })
+            detach = attachMotionDrag(props.gesture, drag)
+            pause()
+          }
+          const pause = () => {
+            if (!drag) return
+            if (props.disabled || keys.value.length < 2) {
+              drag.cancel()
+              drag.pause()
+              motion.set({ x: 0 })
+            } else drag.resume()
+          }
+          arm()
+          const stopArming = watch(
+            () => [readingDirection.value, props.loop, keys.value.length, props.gesture],
+            arm,
           )
-          return stop
+          const stopPausing = watch(() => props.disabled || keys.value.length < 2, pause)
+          return () => {
+            stopArming()
+            stopPausing()
+            detach()
+            drag?.dispose()
+          }
         }),
       )
       function choose(next: number) {
@@ -116,14 +159,16 @@ export function createCarousel(
           () => [
             h(ui.Row, { justify: 'between', gap: 'md', wrap: true }, () => [
               h(ui.Text, { as: 'h2', text: props.label, variant: 'heading' }),
-              h(ui.Text, {
-                text: keys.value.length ? `${index.value + 1} / ${keys.value.length}` : '0 / 0',
-                tone: 'muted',
-                variant: 'caption',
-                ...(platform === 'web'
-                  ? { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }
-                  : { accessibilityLiveRegion: 'polite' }),
-              }),
+              h(ui.Box, { motionSurface: counter }, () =>
+                h(ui.Text, {
+                  text: keys.value.length ? `${index.value + 1} / ${keys.value.length}` : '0 / 0',
+                  tone: 'muted',
+                  variant: 'caption',
+                  ...(platform === 'web'
+                    ? { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }
+                    : { accessibilityLiveRegion: 'polite' }),
+                }),
+              ),
             ]),
             keys.value.length
               ? h(

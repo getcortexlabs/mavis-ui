@@ -175,6 +175,72 @@ test('PinInput pops each digit, greets a full code with a wave and shakes on an 
   expect(failures).toEqual([])
 })
 
+test('Input icons, trailing action, padding and resting label follow the writing direction', async ({
+  page,
+}) => {
+  const failures = errors(page)
+  await page.goto('/playground/#/preview/input?lang=pt')
+  await page.waitForLoadState('networkidle')
+  const sides = async () => {
+    const password = page.locator('.m-input-field', {
+      has: page.getByLabel('Senha', { exact: true }),
+    })
+    const editor = (await password.locator('.m-input-editor').boundingBox())!
+    const lock = (await password.locator('.m-icon').first().boundingBox())!
+    const action = (await password.getByRole('button').boundingBox())!
+    const padding = await password.locator('.m-input-editor').evaluate((node) => {
+      const style = getComputedStyle(node)
+      return { left: parseFloat(style.paddingLeft), right: parseFloat(style.paddingRight) }
+    })
+    const city = page.locator('.m-input-field', { has: page.locator('#demo-city') })
+    const pin = (await city.locator('.m-icon').first().boundingBox())!
+    const label = (await city.locator('.m-input-float').boundingBox())!
+    const middle = editor.x + editor.width / 2
+    return { middle, lock, action, padding, pin, label }
+  }
+  const ltr = await sides()
+  expect(ltr.lock.x + ltr.lock.width).toBeLessThan(ltr.middle)
+  expect(ltr.action.x).toBeGreaterThan(ltr.middle)
+  expect(ltr.padding.left).toBeLessThan(ltr.padding.right)
+  expect(ltr.label.x).toBeGreaterThanOrEqual(ltr.pin.x + ltr.pin.width)
+
+  await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'))
+  const rtl = await sides()
+  expect(rtl.lock.x).toBeGreaterThan(rtl.middle)
+  expect(rtl.action.x + rtl.action.width).toBeLessThan(rtl.middle)
+  expect(rtl.padding.right).toBeCloseTo(ltr.padding.left, 0)
+  expect(rtl.padding.left).toBeCloseTo(ltr.padding.right, 0)
+  expect(rtl.label.x + rtl.label.width).toBeLessThanOrEqual(rtl.pin.x)
+  expect(failures).toEqual([])
+})
+
+for (const theme of ['mavis', 'midnight']) {
+  test(`PinInput editor text, caret and selection stay invisible in ${theme}`, async ({ page }) => {
+    const failures = errors(page)
+    await page.goto(
+      `/playground/#/preview/pin-input?lang=pt${theme === 'midnight' ? '&theme=midnight' : ''}`,
+    )
+    await page.waitForLoadState('networkidle')
+    const editor = page.getByLabel('Código de verificação', { exact: true })
+    const field = page.locator('.m-pin-field').first()
+    const digits = field.locator('.m-pin-cell > .m-text')
+    await editor.focus()
+    await page.keyboard.type('123456')
+    await expect(digits).toHaveText(['1', '2', '3', '4', '5', '6'])
+    await expect
+      .poll(() => field.evaluate((node) => node.getAnimations({ subtree: true }).length))
+      .toBe(0)
+    await editor.evaluate((node: HTMLInputElement) => node.select())
+    await expect(editor).toBeFocused()
+    const shown = await field.screenshot({ animations: 'disabled', caret: 'initial' })
+    await editor.evaluate((node) => node.style.setProperty('opacity', '0'))
+    const hidden = await field.screenshot({ animations: 'disabled', caret: 'initial' })
+    await expect(editor).toBeFocused()
+    expect(shown.equals(hidden)).toBe(true)
+    expect(failures).toEqual([])
+  })
+}
+
 test('Select turns its chevron, lets the options arrive in turn and pops the chosen check', async ({
   page,
 }) => {

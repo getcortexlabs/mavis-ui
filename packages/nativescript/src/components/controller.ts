@@ -27,7 +27,7 @@ import {
   floatingLabelOffset,
   type MavisTheme,
 } from '@getcortexlabs/mavis-core'
-import { resolvePerspective } from '@getcortexlabs/mavis-core/experimental'
+import { checkSharedTag, resolvePerspective } from '@getcortexlabs/mavis-core/experimental'
 import { MavisButton } from '../native/button'
 import { MavisTextField } from '../native/text-field'
 import { MavisTextView } from '../native/text-view'
@@ -146,6 +146,17 @@ export class NativeComponentController {
       throw new TypeError(
         'Native foundation MButton supports loading text; loadingIndicator must be none',
       )
+    if (this.name === 'MBox') {
+      const tag = (next as MBoxProps).sharedTag
+      if (tag !== undefined) {
+        checkSharedTag(tag)
+        if ((next as MBoxProps).motionSurface)
+          throw new TypeError(
+            'Put sharedTag on an MBox without motionSurface; wrap the animated one.',
+          )
+      }
+      this.view.sharedTransitionTag = tag as string
+    }
     this.props = next
     this.ready = true
     if (this.name === 'MInput' && (this.props.disabled || this.props.readonly)) this.blur()
@@ -201,6 +212,7 @@ export class NativeComponentController {
   dispose() {
     if (this.disposed) return
     this.unload()
+    this.motion.dispose()
     this.disposed = true
     for (const off of this.subscriptions.splice(0)) off()
     for (const off of this.editorSubscriptions.splice(0)) off()

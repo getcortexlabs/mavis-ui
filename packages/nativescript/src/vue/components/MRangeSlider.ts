@@ -28,6 +28,8 @@ export const MRangeSlider = defineComponent({
         'feedback',
       ),
     )
+    // The chosen interval thickens while a handle is held.
+    const band = useComponentState(() => ({ scaleY: active.value === null ? 1 : 1.75 }), 'feedback')
     watch(
       () => props.disabled || props.readonly,
       (blocked) => {
@@ -70,12 +72,13 @@ export const MRangeSlider = defineComponent({
               backgroundColor: theme.value.colors.border,
               accessibilityHidden: true,
             }),
-            h('StackLayout', {
+            h(MBox, {
               left: 24 + position(pair.value[0]),
               top: 25,
               width: position(pair.value[1]) - position(pair.value[0]),
               height: 6,
-              borderRadius: 3,
+              radius: 'full',
+              motionSurface: band,
               backgroundColor: theme.value.colors.primary,
               accessibilityHidden: true,
             }),

@@ -5,7 +5,6 @@ import { componentMotion } from '@getcortexlabs/mavis-core'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 
 export function useComponentWidth(read: () => number) {
-  const initial = read()
   const { theme } = useMavisTheme()
   let view: View | undefined
   let playback: ReturnType<typeof animateSize> | undefined
@@ -23,8 +22,11 @@ export function useComponentWidth(read: () => number) {
     { flush: 'post' },
   )
   onScopeDispose(release)
+  // A parent render reapplies this width: keep it the current target, not the first one.
   return {
-    width: initial,
+    get width() {
+      return read()
+    },
     onLoaded: (event: EventData) => {
       view = event.object as View
       view.width = read()

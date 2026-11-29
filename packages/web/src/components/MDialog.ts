@@ -11,11 +11,8 @@ import {
   useId,
   watch,
 } from 'vue'
-import {
-  createWebRuntime,
-  type WebRuntime,
-  type WebInteractiveModal,
-} from '@rafaelaugusto/jolt/web'
+import type { WebInteractiveModal } from '@rafaelaugusto/jolt/web'
+import { useMotionContext, type WebMotionContext } from '../motion-context.js'
 import {
   useButtonAction,
   dialogProps,
@@ -78,14 +75,18 @@ export const MDialog = defineComponent({
     let opener: HTMLElement | undefined
     let overflow: string | undefined
     let outside = false
-    let motion: WebInteractiveModal | undefined, runtime: WebRuntime | undefined
+    const context = useMotionContext()
+    let motion: WebInteractiveModal | undefined,
+      lease: ReturnType<WebMotionContext['acquire']> | undefined,
+      owned: HTMLDialogElement | undefined
     let entered: (() => void) | undefined, left: (() => void) | undefined
     const releaseMotion = () => {
       const control = motion
       motion = undefined
       control?.dispose()
-      runtime?.dispose()
-      runtime = undefined
+      if (owned?.isConnected) lease?.runtime.release(owned)
+      lease?.release()
+      lease = owned = undefined
       entered?.()
       entered = undefined
       left?.()
@@ -112,8 +113,9 @@ export const MDialog = defineComponent({
       document.body.style.overflow = 'hidden'
       if (props.interactive) {
         entered = done
-        runtime = createWebRuntime(dialog.ownerDocument)
-        motion = runtime.interactiveModal(dialog, {
+        lease = context.acquire(dialog.ownerDocument)
+        owned = dialog
+        motion = lease.runtime.interactiveModal(dialog, {
           handle: dialog.querySelector<HTMLElement>('.m-dialog-title')!,
           canBegin: () => props.open && props.dismissible && !props.loading,
           onState(value) {

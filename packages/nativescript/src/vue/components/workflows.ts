@@ -33,6 +33,11 @@ function preserveFocus(instance: unknown, currentId: string) {
   }
 }
 
+function holdsFocus(instance: unknown) {
+  const root = (instance as { $el?: { nativeView?: View } } | undefined)?.$el?.nativeView
+  return !!root && !!focused(root)
+}
+
 export const { MFormGroup, MFormErrors, MSteps, MPagination } = createWorkflows(
   {
     Column: MColumn,
@@ -42,6 +47,7 @@ export const { MFormGroup, MFormErrors, MSteps, MPagination } = createWorkflows(
     Box: MBox,
     Icon: MIcon,
     preserveFocus,
+    holdsFocus,
   },
   'native',
 )

@@ -10,6 +10,7 @@ const selection = ref<ChartSelection | null>(null)
 const hidden = ref<ChoiceValue[]>([])
 const mode = ref<ChoiceValue>('line')
 const nextWeek = ref(false)
+const animated = ref(true)
 const categories = computed(() =>
   (pt.value
     ? ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
@@ -67,13 +68,17 @@ const series = computed<ChartSeries[]>(() => [
       :clearLabel="t('Clear selection', 'Limpar seleção')"
       :missingLabel="t('No value', 'Sem valor')"
       :emptyLabel="t('No chart data', 'Sem dados no gráfico')"
+      :animated="animated"
     />
-    <MButton
-      :text="t('Another week', 'Outra semana')"
-      icon="arrow-right"
-      variant="ghost"
-      @click="nextWeek = !nextWeek"
-    />
+    <MRow justify="between" align="center" gap="sm" wrap>
+      <MButton
+        :text="t('Another week', 'Outra semana')"
+        icon="arrow-right"
+        variant="ghost"
+        @click="nextWeek = !nextWeek"
+      />
+      <MSwitch v-model="animated" :label="t('Animate', 'Animar')" />
+    </MRow>
     <MText
       id="chart-value"
       :text="selection ? `${selection.category}/${selection.series}` : '—'"

@@ -161,6 +161,8 @@ Os adaptadores acompanham alterações de layout e delegam a animação numéric
 
 O checkout atual também aceita `execution: 'auto' | 'scheduler'` no movimento por seção. `scheduler` força o caminho JavaScript do Jolt nos dois renderers; `auto` seleciona o backend suportado. Um canal assumido por uma animação posterior continua com ela quando a geometria da seção muda. <a href="/playground/#/checks/scroll-execution">Compare execução automática e fallback</a>.
 
+A seção é uma `MotionRegion`, não um elemento, então o mesmo código compartilhado roda nos dois renderers: a Web mede pelo DOM e o NativeScript pelo layout, em DIPs. Várias ligações podem ler a mesma fonte do `MScreen` ao mesmo tempo, por exemplo uma arte ligada à seção e uma barra de progresso da página; cada uma é resolvida depois da montagem, mede de novo quando o conteúdo acima ou a própria seção muda de tamanho e libera seus observadores junto com a superfície, a seção, a fonte ou a rota. Os dois renderers seguem só a rolagem vertical, e uma seção fixa (sticky) ou transformada não serve de âncora estável. <a href="/playground/#/checks/scroll-keyboard">Abra a verificação de rolagem e teclado</a>.
+
 ## Declarar transições de navegação uma vez
 
 Compartilhe uma política na aplicação:

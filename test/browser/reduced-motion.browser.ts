@@ -54,6 +54,8 @@ const open = async (page: Page, reducedMotion: 'reduce' | 'no-preference') => {
   })
   await page.emulateMedia({ reducedMotion })
   await page.goto('/playground/#/checks/reduced-motion')
+  // A chart that may animate draws itself the first time it is seen.
+  await page.locator('#open .m-chart-plot').scrollIntoViewIfNeeded()
   await expect(page.locator('#open .m-chart-plot rect').first()).toBeVisible()
   // A busy browser may hold the same intermediate chart frame for 120 ms.
   // Both regions start with the same data; wait for the animated one to reach
@@ -173,6 +175,7 @@ test('marquees follow the region, and policies survive remounting and KeepAlive'
     await page.getByRole('button', { name: 'Unmount', exact: true }).click()
     await expect(page.locator('#open')).toHaveCount(0)
     await page.getByRole('button', { name: 'Mount', exact: true }).click()
+    await page.locator('#open .m-chart-plot').scrollIntoViewIfNeeded()
     await expect(page.locator('#open .m-chart-plot rect').first()).toBeVisible()
   }
   // Kept alive and brought back while the system preference flips back and forth.

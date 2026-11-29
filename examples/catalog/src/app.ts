@@ -89,7 +89,10 @@ app
   )
   .provide(
     catalogKey,
-    createCatalog({ push: (path) => router.push(path), back: () => router.back() }),
+    createCatalog({
+      push: (path, options) => router.push(path, options),
+      back: (_fallback, options) => router.back(options),
+    }),
   )
   .use(router)
   .start()

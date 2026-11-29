@@ -29,7 +29,8 @@ The item slot receives { item, index, width }. Each item is measured and placed 
 
 `item` slot → `{ item, index, width }`.
 
-Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static presentation.
+The first time the collection is on screen, tiles rise in reading order, top to bottom, once; tiles added later arrive the same way. A tile that receives focus settles at once, and server-rendered markup starts drawn.
 
+Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static presentation.
 
 <<< @/../examples/catalog/shared/demos/MasonryDemo.vue

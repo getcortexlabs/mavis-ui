@@ -9,6 +9,7 @@ import {
   type MotionStateTransition,
   type MotionStatesAdapter,
 } from './experimental-playback.js'
+import { motionCleanupError } from './motion-errors.js'
 import type { MotionPlayback } from './experimental.js'
 import type {
   MotionKeyboardState,
@@ -551,7 +552,7 @@ export function createMotionRegion(): MotionRegion {
               errors.push(error)
             }
           }
-          if (errors.length) throw new AggregateError(errors, 'Motion region setup cleanup failed.')
+          if (errors.length) throw motionCleanupError(errors, 'Motion region setup cleanup failed.')
         }
         return cleanup
       }
@@ -792,7 +793,7 @@ export function bindMotionRegion(region: MotionRegion, adapter: MotionRegionAdap
       }
     state.cleanup.clear()
     state.resources.clear()
-    if (errors.length) throw new AggregateError(errors, 'Motion region cleanup failed.')
+    if (errors.length) throw motionCleanupError(errors, 'Motion region cleanup failed.')
   }
   if (entry.state) clear(entry.state)
   const state: RegionState = { adapter, valid: true, resources: new Set(), cleanup: new Set() }

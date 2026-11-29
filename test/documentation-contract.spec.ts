@@ -11,6 +11,31 @@ const slug = (name: string) =>
   name.slice(1).replace(/[A-Z]/g, (letter, index) => `${index ? '-' : ''}${letter.toLowerCase()}`)
 const docsSlug = (name: string) => (name === 'MRadioGroup' ? 'radio' : slug(name))
 const normalize = (value: string) => value.replace(/^['"]|['"]$/g, '')
+const code = (cell: string | undefined) => /^`([^`]+)`$/.exec(cell ?? '')?.[1]
+
+function apiRows(markdown: string) {
+  const rows: { names: string[]; cells: string[] }[] = []
+  for (const line of markdown.split('\n')) {
+    const row = line.trim()
+    if (!row.startsWith('|') || !row.endsWith('|')) continue
+    const cells = row
+      .slice(1, -1)
+      .split(/(?<!\\)\|/)
+      .map((cell) => cell.trim())
+    const name = code(cells[0])
+    if (name) rows.push({ names: name.split(/\s*\/\s*/), cells })
+  }
+  return rows
+}
+function apiSection(markdown: string) {
+  return /^## API\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(markdown)?.[1] ?? ''
+}
+function unknownProps(props: Record<string, unknown>, markdown: string) {
+  return apiRows(apiSection(markdown))
+    .flatMap((row) => row.names)
+    .map((name) => (name === 'v-model' ? 'modelValue' : name))
+    .filter((name) => !(name in props))
+}
 
 describe('published references and source contracts', () => {
   it('covers every registered component in the catalog and both reference languages', () => {
@@ -47,15 +72,37 @@ describe('published references and source contracts', () => {
       }
       for (const locale of ['', 'pt-BR/']) {
         const page = source(`docs/${locale}components/${id}.md`)
-        for (const row of page.matchAll(/^\| `([^`]+)` \| [^|]* \| `([^`]+)` \|/gm)) {
-          const field = fields[row[1]!]
-          if (field?.default !== undefined && typeof field.default !== 'object')
-            expect(normalize(row[2]!), `${locale}${id}.${row[1]}`).toBe(String(field.default))
+        for (const row of apiRows(page)) {
+          const value = code(row.cells[2])
+          const field = row.names.length === 1 ? fields[row.names[0]!] : undefined
+          if (value && field?.default !== undefined && typeof field.default !== 'object')
+            expect(normalize(value), `${locale}${id}.${row.names[0]}`).toBe(String(field.default))
         }
+        expect(
+          unknownProps(fields, page),
+          `${locale}${id} documents props it does not have`,
+        ).toEqual([])
         expect(source(`docs/${locale}guide/component-contract.md`)).toContain(
           `<ContractReference name="${name}"`,
         )
       }
+    }
+  })
+
+  it('reads aligned and compact tables alike and reports a prop missing from the source', () => {
+    const aligned = [
+      '| Prop       | Type    | Default | Purpose        |',
+      '| ---------- | ------- | ------- | -------------- |',
+      '| `variant`  | string  | `ghost` | Appearance.    |',
+      '| `disabled` | boolean | `false` | Blocks input.  |',
+    ].join('\n')
+    const compact = aligned.replace(/ {2,}/g, ' ')
+    for (const table of [aligned, compact]) {
+      expect(apiRows(table).map((row) => [row.names[0], code(row.cells[2])])).toEqual([
+        ['variant', 'ghost'],
+        ['disabled', 'false'],
+      ])
+      expect(unknownProps({ variant: {} }, `## API\n\n${table}\n`)).toEqual(['disabled'])
     }
   })
 

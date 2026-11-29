@@ -51,6 +51,8 @@ export const MImageViewer = defineComponent({
       scale = ref(1)
     const dialog = ref<HTMLDialogElement>(),
       viewport = ref<HTMLElement>(),
+      backdrop = ref<HTMLElement>(),
+      chrome = ref<HTMLElement>(),
       photo = ref<HTMLImageElement>()
     const thumbs = new Map<string, HTMLImageElement>(),
       triggers = new Map<string, HTMLButtonElement>()
@@ -59,6 +61,7 @@ export const MImageViewer = defineComponent({
       zoom: WebZoomable | undefined
     let generation = 0,
       flying = false,
+      sliding: { stop(): void } | undefined,
       pendingClose = false
     let detachPhoto = () => {},
       opener: HTMLElement | undefined,
@@ -86,12 +89,15 @@ export const MImageViewer = defineComponent({
         !viewport.value ||
         !loaded.value ||
         flying ||
+        sliding ||
         zoom
       )
         return
       const owner = ++zoomRevision
       zoom = lease.runtime.zoomable(photo.value, {
         viewport: viewport.value,
+        backdrop: backdrop.value,
+        chrome: chrome.value,
         scale: [1, Math.max(1, props.maxZoom)],
         doubleTap: Math.min(2.5, props.maxZoom),
         dismiss: 'vertical',
@@ -136,12 +142,48 @@ export const MImageViewer = defineComponent({
         target.focus({ preventScroll: true })
       opener = undefined
     }
+    function stopSlide() {
+      sliding?.stop()
+      sliding = undefined
+    }
+    // A gallery page arrives from the side it was asked from; zoom waits until it rests.
+    function slide(side: number) {
+      stopSlide()
+      const target = photo.value
+      if (!lease || !target?.isConnected || !side || lease.runtime.reducedMotion()) return false
+      const runtime = lease.runtime
+      const playback = runtime.animate(
+        target,
+        { x: [side * 56, 0], opacity: [0, 1] },
+        { type: 'spring', duration: 380, bounce: 0.08 },
+      )
+      // Shared layout and zoom take the photo over only once it rests.
+      const settle = () => {
+        if (target.isConnected) runtime.release(target)
+        if (target === photo.value && presented.value) attachImage(target)
+      }
+      const current = {
+        stop() {
+          playback.stop()
+          settle()
+        },
+      }
+      sliding = current
+      void playback.finished.then(() => {
+        if (sliding !== current) return
+        sliding = undefined
+        settle()
+        startZoom()
+      })
+      return true
+    }
     function finishClose() {
       if (!presented.value || requested.value) {
         pendingClose = false
         return
       }
       pendingClose = false
+      stopSlide()
       releaseZoom()
       const token = ++generation
       flying = false
@@ -180,9 +222,14 @@ export const MImageViewer = defineComponent({
           releaseZoom()
           flying = false
           loaded.value = failed.value = false
+          const from = props.images.findIndex((image) => image.key === displayed.value?.key)
+          const to = props.images.findIndex((image) => image.key === selected.value?.key)
+          const rtl =
+            !!viewport.value && getComputedStyle(viewport.value).direction === 'rtl' ? -1 : 1
           displayed.value = selected.value
           void nextTick(() => {
-            attachImage(photo.value)
+            if (!slide(from < 0 || to < 0 || from === to ? 0 : (to > from ? 1 : -1) * rtl))
+              attachImage(photo.value)
             if (photo.value?.complete && photo.value.naturalWidth) {
               loaded.value = true
               startZoom()
@@ -239,7 +286,7 @@ export const MImageViewer = defineComponent({
       if (event.altKey || event.ctrlKey || event.metaKey) return
       if (event.key === 'Tab' && dialog.value) {
         const buttons = [
-          ...dialog.value.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
+          ...dialog.value.querySelectorAll<HTMLElement>('button:not(:disabled), [tabindex="0"]'),
         ]
         const first = buttons[0],
           last = buttons[buttons.length - 1]
@@ -270,6 +317,7 @@ export const MImageViewer = defineComponent({
     }
     function cleanup() {
       ++generation
+      stopSlide()
       pendingClose = flying = false
       releaseZoom()
       detachPhoto()
@@ -399,17 +447,28 @@ export const MImageViewer = defineComponent({
                   'max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))',
                 margin: 0,
                 border: 0,
-                background: theme.value.colors.background,
+                background: 'transparent',
                 color: theme.value.colors.text,
                 overflow: 'hidden',
               },
             },
             presented.value && displayed.value
               ? [
+                  h('div', {
+                    ref: backdrop,
+                    class: 'm-image-viewer-backdrop',
+                    'aria-hidden': 'true',
+                    style: {
+                      position: 'absolute',
+                      inset: 0,
+                      background: theme.value.colors.background,
+                    },
+                  }),
                   h(
                     'div',
                     {
                       style: {
+                        position: 'relative',
                         display: 'grid',
                         gridTemplateRows: 'auto minmax(0,1fr) auto',
                         gap: '12px',
@@ -420,25 +479,107 @@ export const MImageViewer = defineComponent({
                       h(
                         'div',
                         {
+                          ref: chrome,
+                          class: 'm-image-viewer-chrome',
                           style: {
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
+                            gridRow: '1 / 4',
+                            gridColumn: '1',
+                            display: 'grid',
+                            gridTemplateRows: ['auto minmax(0,1fr) auto', 'subgrid'],
                             gap: '12px',
+                            minHeight: 0,
                           },
                         },
                         [
                           h(
-                            'span',
-                            { role: 'status', 'aria-live': 'polite' },
-                            `${index + 1} / ${props.images.length} · ${displayed.value.alt}`,
+                            'div',
+                            {
+                              style: {
+                                gridRow: '1',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                gap: '12px',
+                              },
+                            },
+                            [
+                              h(
+                                'span',
+                                { role: 'status', 'aria-live': 'polite' },
+                                `${index + 1} / ${props.images.length} · ${displayed.value.alt}`,
+                              ),
+                              h(MButton, {
+                                'data-viewer-close': '',
+                                text: props.closeLabel,
+                                variant: 'secondary',
+                                onClick: () => request('button'),
+                              }),
+                            ],
                           ),
-                          h(MButton, {
-                            'data-viewer-close': '',
-                            text: props.closeLabel,
-                            variant: 'secondary',
-                            onClick: () => request('button'),
-                          }),
+                          h(
+                            'div',
+                            {
+                              style: {
+                                gridRow: '3',
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                gap: '8px',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              },
+                            },
+                            [
+                              h(MButton, {
+                                icon: 'chevron-left',
+                                accessibilityLabel: props.previousLabel,
+                                variant: 'secondary',
+                                disabled: index <= 0,
+                                onClick: () => move(-1),
+                              }),
+                              h(MButton, {
+                                icon: 'zoom-out',
+                                accessibilityLabel: props.zoomOutLabel,
+                                variant: 'ghost',
+                                disabled: !zoomReady.value || scale.value <= 1,
+                                onClick: () => zoomBy(-0.5),
+                              }),
+                              h(MButton, {
+                                text: `${Math.round(scale.value * 100)}%`,
+                                accessibilityLabel: `${Math.round(scale.value * 100)}% · ${props.resetLabel}`,
+                                variant: 'ghost',
+                                disabled: !zoomReady.value,
+                                onClick: () => zoom?.reset(),
+                              }),
+                              h(MButton, {
+                                icon: 'zoom-in',
+                                accessibilityLabel: props.zoomInLabel,
+                                variant: 'ghost',
+                                disabled: !zoomReady.value || scale.value >= props.maxZoom,
+                                onClick: () => zoomBy(0.5),
+                              }),
+                              h(MButton, {
+                                icon: 'chevron-right',
+                                accessibilityLabel: props.nextLabel,
+                                variant: 'secondary',
+                                disabled: index >= props.images.length - 1,
+                                onClick: () => move(1),
+                              }),
+                              displayed.value.caption
+                                ? h(
+                                    'p',
+                                    {
+                                      style: {
+                                        flexBasis: '100%',
+                                        textAlign: 'center',
+                                        margin: 0,
+                                        color: theme.value.colors.muted,
+                                      },
+                                    },
+                                    displayed.value.caption,
+                                  )
+                                : null,
+                            ],
+                          ),
                         ],
                       ),
                       h(
@@ -448,6 +589,9 @@ export const MImageViewer = defineComponent({
                           tabindex: 0,
                           'aria-label': displayed.value.alt,
                           style: {
+                            gridRow: '2',
+                            gridColumn: '1',
+                            zIndex: 1,
                             position: 'relative',
                             minHeight: 0,
                             overflow: 'hidden',
@@ -489,69 +633,6 @@ export const MImageViewer = defineComponent({
                                 'p',
                                 { role: 'status', style: { position: 'absolute' } },
                                 props.errorLabel,
-                              )
-                            : null,
-                        ],
-                      ),
-                      h(
-                        'div',
-                        {
-                          style: {
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: '8px',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          },
-                        },
-                        [
-                          h(MButton, {
-                            icon: 'chevron-left',
-                            accessibilityLabel: props.previousLabel,
-                            variant: 'secondary',
-                            disabled: index <= 0,
-                            onClick: () => move(-1),
-                          }),
-                          h(MButton, {
-                            icon: 'zoom-out',
-                            accessibilityLabel: props.zoomOutLabel,
-                            variant: 'ghost',
-                            disabled: !zoomReady.value || scale.value <= 1,
-                            onClick: () => zoomBy(-0.5),
-                          }),
-                          h(MButton, {
-                            text: `${Math.round(scale.value * 100)}%`,
-                            accessibilityLabel: `${Math.round(scale.value * 100)}% · ${props.resetLabel}`,
-                            variant: 'ghost',
-                            disabled: !zoomReady.value,
-                            onClick: () => zoom?.reset(),
-                          }),
-                          h(MButton, {
-                            icon: 'zoom-in',
-                            accessibilityLabel: props.zoomInLabel,
-                            variant: 'ghost',
-                            disabled: !zoomReady.value || scale.value >= props.maxZoom,
-                            onClick: () => zoomBy(0.5),
-                          }),
-                          h(MButton, {
-                            icon: 'chevron-right',
-                            accessibilityLabel: props.nextLabel,
-                            variant: 'secondary',
-                            disabled: index >= props.images.length - 1,
-                            onClick: () => move(1),
-                          }),
-                          displayed.value.caption
-                            ? h(
-                                'p',
-                                {
-                                  style: {
-                                    flexBasis: '100%',
-                                    textAlign: 'center',
-                                    margin: 0,
-                                    color: theme.value.colors.muted,
-                                  },
-                                },
-                                displayed.value.caption,
                               )
                             : null,
                         ],

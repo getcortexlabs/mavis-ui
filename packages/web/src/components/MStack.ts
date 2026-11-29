@@ -1,5 +1,5 @@
 import { useMotionRegion } from '../motion-region.js'
-import { computed, defineComponent, h, mergeProps, provide, shallowRef } from 'vue'
+import { computed, defineComponent, h, mergeProps, provide, shallowRef, watch } from 'vue'
 import { resolveSpace, stackLayout } from '@getcortexlabs/mavis-core'
 import {
   stackProps,
@@ -48,7 +48,20 @@ export const MStack = defineComponent({
         width.value,
       ),
     )
-    const automatic = useComponentLayout(() => JSON.stringify(layout.value), false)
+    let measured = false
+    watch(
+      width,
+      () => {
+        measured = width.value !== undefined
+      },
+      { flush: 'post' },
+    )
+    const automatic = useComponentLayout(
+      () => JSON.stringify(layout.value),
+      false,
+      // Establish the initial responsive layout before capturing animated changes.
+      () => props.responsive === undefined || measured,
+    )
     const motion = useMotionRegion(() => props.motionRegion ?? automatic)
     const direction = computed(() => layout.value.direction ?? props.direction)
     provide(layoutDirection, direction)

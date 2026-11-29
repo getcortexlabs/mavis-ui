@@ -41,6 +41,7 @@ import { MText } from './MText.js'
 import { MButton } from './MButton.js'
 import { MNumberFlow } from './interactive.js'
 import { MMenu } from './navigation.js'
+import { ChartSight } from './ChartSight.js'
 
 const Fallback = defineComponent({
   setup: () => () => h('GridLayout', { accessible: false, isUserInteractionEnabled: false }),
@@ -172,8 +173,20 @@ const Drag = defineComponent({
     function rest(animated: boolean) {
       if (!surface.available) return
       if (animated && props.animated)
-        surface.animate({ x: 0, y: 0, scale: 1 }, { type: 'spring', duration: 280, bounce: 0.12 })
-      else surface.set({ x: 0, y: 0, scale: 1 })
+        surface.animate(
+          { x: 0, y: 0, scale: 1, rotate: 0 },
+          { type: 'spring', duration: 280, bounce: 0.12 },
+        )
+      else surface.set({ x: 0, y: 0, scale: 1, rotate: 0 })
+    }
+    let lean: number | undefined
+    function tilt(x: number) {
+      const previous = lean
+      lean = x
+      if (previous === undefined || !surface.available || !props.animated) return
+      if (reducedMotion()) return
+      const angle = Math.max(-5, Math.min(5, (x - previous) * 0.6))
+      surface.animate({ rotate: angle }, { type: 'spring', duration: 320, bounce: 0.2 })
     }
     function cancel() {
       end(true)
@@ -216,7 +229,9 @@ const Drag = defineComponent({
             Application.on(Application.suspendEvent, cancel)
             if (view) view.style.zIndex = 20
             if (surface.available) surface.set({ scale: 1.02 })
+            lean = undefined
           }
+          tilt(bounds.x)
           registry.move(id, bounds)
         },
         onLeave: () => registry.leave(),
@@ -230,7 +245,10 @@ const Drag = defineComponent({
           registry.finish(props.cardId)
           if (!surface.available) return
           if (props.animated)
-            surface.animate({ scale: 1 }, { type: 'spring', duration: 280, bounce: 0.12 })
+            surface.animate(
+              { scale: 1, rotate: 0 },
+              { type: 'spring', duration: 280, bounce: 0.12 },
+            )
           else
             void Promise.resolve().then(() => {
               zones?.cancel()
@@ -362,6 +380,7 @@ const ui = {
   Shape: createDashboardShape(MBox, Fallback, 'native'),
   Environment,
   Plot,
+  Sight: ChartSight,
 }
 export const MDonutChart = createDonutChart(ui, 'native')
 export const MSparkline = createSparkline(ui, 'native')

@@ -3,7 +3,7 @@ import type { ChoiceValue } from '../choice.js'
 import type { VirtualItemKey } from '../collections.js'
 import type { SwipeAction, SwipeSide, ViewerImage } from '../interactive.js'
 import type { NumberFlowFormat } from '../number-flow-format.js'
-import { textProps } from './props.js'
+import { gestureProp, textProps } from './props.js'
 
 const label = { type: String, required: true as const }
 export const numberFlowProps = {
@@ -18,6 +18,9 @@ export const numberFlowProps = {
   duration: { type: Number, default: 650 },
   animated: { type: Boolean, default: true },
   announce: Boolean,
+  direction: { type: String as PropType<'auto' | 'up' | 'down'>, default: 'auto' },
+  bounce: Number,
+  trend: Boolean,
 }
 export const sortableListProps = {
   id: String,
@@ -31,9 +34,11 @@ export const sortableListProps = {
   moveUpLabel: { type: String, default: 'Move up' },
   moveDownLabel: { type: String, default: 'Move down' },
   emptyLabel: { type: String, default: 'No items' },
+  gesture: gestureProp,
 }
 export const swipeActionsProps = {
   label,
+  gesture: gestureProp,
   modelValue: { type: String as PropType<SwipeSide>, default: null },
   start: { type: Array as PropType<readonly SwipeAction[]>, default: () => [] },
   end: { type: Array as PropType<readonly SwipeAction[]>, default: () => [] },
@@ -72,6 +77,8 @@ export const imageCompareProps = {
   aspectRatio: { type: Number, default: 1.5 },
   orientation: { type: String as PropType<'horizontal' | 'vertical'>, default: 'horizontal' },
   disabled: Boolean,
+  /** Sways the divider once after both images load, to show that it can move. */
+  hint: Boolean,
 }
 export const imageViewerProps = {
   label,

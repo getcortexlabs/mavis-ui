@@ -2,7 +2,7 @@ import type { PropType } from '@vue/runtime-core'
 import type { ChoiceOption, ChoiceValue } from '../choice.js'
 import type { NumberLocale } from '../number-input.js'
 import type { MotionSurface } from '../experimental.js'
-import { inputProps, boxProps } from './props.js'
+import { inputProps, boxProps, gestureProp } from './props.js'
 
 const field = {
   id: inputProps.id,
@@ -64,4 +64,14 @@ export const imageProps = {
   radius: { ...boxProps.radius, default: 'md' },
   loadingLabel: { type: String, default: 'Loading image' },
   errorLabel: { type: String, default: 'Image unavailable' },
+  /** How a decoded photo appears. `settle` also shimmers while loading. */
+  reveal: {
+    type: String as PropType<'fade' | 'settle' | 'none'>,
+    default: 'fade',
+    validator: (value: string) => ['fade', 'settle', 'none'].includes(value),
+  },
+  /** Largest pinch or double-tap scale of a loaded photo. 1 keeps it still; up to 8. */
+  zoom: { type: Number, default: 1 },
+  /** Experimental. Receives the photo's pan and pinch recognizers while `zoom` is above 1. */
+  gesture: gestureProp,
 }

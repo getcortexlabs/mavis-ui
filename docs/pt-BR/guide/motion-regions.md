@@ -94,6 +94,10 @@ O [Afterglow](../showcase/afterglow) preserva o controle interativo real ao muda
 
 No nativo, `execution: 'lifecycle-only'` informa os recursos da região. Não promete telemetria dos canais Web nem instala o inspector nativo global do Jolt. Ao descartar o diagnóstico, a coleta para e permanece um snapshot final independente. Compare o host ativo antes/depois de remover uma interação. Um snapshot descartado registra o fim da observação, não garante que todo runtime da aplicação tenha parado.
 
+### Conflitos de superfície
+
+Na Web, quando algo fora do Jolt escreve uma propriedade que pertence a uma superfície de movimento (um `opacity` inline, uma transição CSS, outra animação), a próxima chamada que confere a posse, como `animate` ou `set`, lança um `WebSurfaceConflictError`. O Mavis mantém os detalhes do Jolt — `element` (um seletor como `div#card`, nunca o nó) e, para cada mudança, `property`, `previous` e `current` — e explica a correção em termos do Mavis: chame `surface.refresh()` depois de uma mudança intencional de tamanho ou de pivô; para outras propriedades, mova o estilo para um elemento externo ou descarte a reprodução e as ligações da superfície, aplique o estilo e comece de novo. O erro original do Jolt continua em `cause`. Use `isSurfaceConflict(error)` de `@getcortexlabs/mavis-web/experimental` para reconhecê-lo. Um conflito encontrado durante um quadro já em execução é informado pelo navegador como erro não tratado, com o texto do Jolt; o Mavis nunca o esconde. Falhas de limpeza são reunidas em um `AggregateError` cuja mensagem cita cada falha.
+
 O painel de diagnóstico do Afterglow só aparece em `/checks/lifecycles`. O showcase normal apresenta apenas controles do produto.
 
 ## Sheets dentro de conteúdo animado

@@ -29,7 +29,8 @@ O slot item recebe { item, index, width }. Cada item é medido e colocado na col
 
 `item` slot → `{ item, index, width }`.
 
-O movimento usa Jolt e respeita movimento reduzido. Use `:animated="false"` para apresentação estática.
+Na primeira vez que a coleção aparece na tela, os itens sobem em ordem de leitura, de cima para baixo, uma única vez; itens adicionados depois chegam do mesmo jeito. Um item que recebe foco assenta na hora, e o HTML vindo do servidor já aparece desenhado.
 
+O movimento usa Jolt e respeita movimento reduzido. Use `:animated="false"` para apresentação estática.
 
 <<< @/../examples/catalog/shared/demos/MasonryDemo.vue

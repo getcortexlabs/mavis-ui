@@ -33,6 +33,7 @@ Values and handlers in this snippet belong to your component. The full example b
 | `closeLabel` | string | `Close` | Accessible name of the close button. |
 | `padding` | token \| number | `lg` | Inner spacing of the panel. |
 | `gap`, `align` | Column props | `none`, `stretch` | Apply to the content column. |
+| `gesture` | `MotionGesture` | — | Experimental. A slot from `createMotionGesture()` that receives the sheet drag, for [gesture relations](/guide/platform-motion#gesture-relations). |
 
 | Event | Payload | When |
 | --- | --- | --- |

@@ -5,12 +5,42 @@ import {
   markRaw,
   mergeProps,
   onScopeDispose,
+  ref,
   watch,
   type Component,
+  type PropType,
 } from '@vue/runtime-core'
 import { createMotionSurface, type MotionPlayback } from '../experimental.js'
 import { resolveNumberFlowFormat, type NumberFlowFormat } from '../number-flow-format.js'
 import { numberFlowProps } from './interactive-props.js'
+import { useComponentMoment } from './component-motion.js'
+
+export interface NumberFlowParts {
+  Row: Component
+  Icon: Component
+}
+
+const directions = ['auto', 'up', 'down']
+
+function createTrendMark(parts: NumberFlowParts) {
+  return defineComponent({
+    name: 'MNumberFlowTrend',
+    props: {
+      trend: { type: String as PropType<'up' | 'down'>, required: true },
+      revision: { type: Number, required: true },
+    },
+    setup(props) {
+      const moment = useComponentMoment(() => props.revision, 'pop', { appear: 'pop' })
+      return () =>
+        h(parts.Icon, {
+          name: props.trend === 'up' ? 'trending-up' : 'trending-down',
+          size: 20,
+          tone: props.trend === 'up' ? 'success' : 'danger',
+          motionSurface: moment.surface,
+        })
+    },
+  })
+}
 
 export function createNumberFlow(
   Text: Component,
@@ -19,7 +49,9 @@ export function createNumberFlow(
     locale,
     options,
   ) => new Intl.NumberFormat(locale, options).format,
+  parts?: NumberFlowParts,
 ) {
+  const TrendMark = parts ? createTrendMark(parts) : undefined
   return defineComponent({
     name: 'MNumberFlow',
     inheritAttrs: false,
@@ -33,12 +65,25 @@ export function createNumberFlow(
         if (!Number.isFinite(props.duration) || props.duration <= 0)
           throw new RangeError('MNumberFlow duration must be positive.')
         if (!Number.isFinite(props.value)) throw new RangeError('MNumberFlow value must be finite.')
+        if (!directions.includes(props.direction))
+          throw new RangeError('MNumberFlow direction must be auto, up or down.')
+        if (
+          props.bounce !== undefined &&
+          (!Number.isFinite(props.bounce) || props.bounce < 0 || props.bounce > 1)
+        )
+          throw new RangeError('MNumberFlow bounce must be between 0 and 1.')
         return format.value(props.value)
       })
+      const trend = ref<'up' | 'down'>()
+      const revision = ref(0)
       let playback: MotionPlayback | undefined
       watch(
         () => [props.value, format.value] as const,
-        () => {
+        ([value], [previous]) => {
+          if (value !== previous) {
+            trend.value = value > previous ? 'up' : 'down'
+            revision.value++
+          }
           if (!props.animated) playback?.stop()
           if (surface.available && props.animated)
             playback = surface.rollTo(props.value, {
@@ -46,6 +91,8 @@ export function createNumberFlow(
               duration: props.duration,
               stagger: 24,
               tabular: true,
+              direction: props.direction,
+              ...(props.bounce === undefined ? {} : { bounce: props.bounce }),
             })
         },
         { flush: 'pre' },
@@ -57,8 +104,8 @@ export function createNumberFlow(
         },
       )
       onScopeDispose(() => playback?.stop())
-      return () =>
-        h(
+      return () => {
+        const number = h(
           Text,
           mergeProps(attrs, {
             id: props.id,
@@ -78,6 +125,22 @@ export function createNumberFlow(
               : { accessibilityLiveRegion: props.announce ? 'polite' : 'none' }),
           }),
         )
+        if (!props.trend || !parts || !TrendMark) return number
+        return h(
+          parts.Row,
+          {
+            gap: 'xs',
+            align: 'center',
+            ...(platform === 'web' ? { class: 'm-number-flow-trend' } : {}),
+          },
+          () => [
+            number,
+            trend.value
+              ? h(TrendMark, { key: trend.value, trend: trend.value, revision: revision.value })
+              : null,
+          ],
+        )
+      }
     },
   })
 }
