@@ -114,18 +114,18 @@ try {
   throw error
 } finally {
   try {
-    logs()
+    // Preserve the required video before optional log collection uses the transport.
+    await stopRecording?.()
   } catch (error) {
-    // Device logs are diagnostic; a collection failure must not skip video finalization.
-    console.warn(`Could not collect native device logs: ${error.message}`)
-    writeFileSync(resolve(output, 'log-collection-error.txt'), String(error.stack ?? error))
+    if (!acceptanceFailure) throw error
+    console.warn(`Could not finalize native recording: ${error.message}`)
+    writeFileSync(resolve(output, 'recording-error.txt'), String(error.stack ?? error))
   } finally {
     try {
-      await stopRecording?.()
+      logs()
     } catch (error) {
-      if (!acceptanceFailure) throw error
-      console.warn(`Could not finalize native recording: ${error.message}`)
-      writeFileSync(resolve(output, 'recording-error.txt'), String(error.stack ?? error))
+      console.warn(`Could not collect native device logs: ${error.message}`)
+      writeFileSync(resolve(output, 'log-collection-error.txt'), String(error.stack ?? error))
     } finally {
       if (booted) run('xcrun', ['simctl', 'shutdown', device])
     }

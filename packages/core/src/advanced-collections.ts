@@ -163,7 +163,7 @@ export function heatmapColor(value: number | null, max: number, colors: readonly
     throw new TypeError('Heatmap colors require 2–8 six-digit HEX values.')
   if (value === null) return 'transparent'
   return colors[
-    Math.min(colors.length - 1, Math.floor((max ? value / max : 0) * (colors.length - 1)))
+    Math.min(colors.length - 1, Math.ceil((max ? value / max : 0) * (colors.length - 1)))
   ]!
 }
 export interface MavisNotification {

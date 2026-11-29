@@ -28,7 +28,7 @@ const state = reactive({
 <template>
   <MColumn id="page" gap="lg">
     <MColumn :height="520">
-      <MBox id="cell" :width="128" :height="298" backgroundColor="#FFF4D6">
+      <MBox id="cell" :width="170" :height="298" backgroundColor="#FFF4D6">
         <MColumn>
           <MHeatmap
             label="Days"

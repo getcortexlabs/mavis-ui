@@ -62,8 +62,28 @@ for (let attempt = 0; attempt < 90; attempt++) {
   if (report.done) break
 }
 if (report?.done) writeFileSync(resolve(output, 'report.json'), JSON.stringify(report, null, 2))
-collectLogs()
-await stopRecording()
-if (!report?.done) throw new Error('Reduced-motion preference probe did not complete')
-console.log(JSON.stringify(report, null, 2))
-if (report.failures.length) process.exitCode = 1
+let acceptanceError
+try {
+  if (!report?.done) throw new Error('Reduced-motion preference probe did not complete')
+  console.log(JSON.stringify(report, null, 2))
+  if (report.failures.length) throw new Error(report.failures.join('\n'))
+} catch (error) {
+  acceptanceError = error
+  throw error
+} finally {
+  try {
+    // Diagnostic collection must not interrupt the required video capture.
+    await stopRecording()
+  } catch (error) {
+    if (!acceptanceError) throw error
+    console.warn(`Could not finalize native recording: ${error.message}`)
+    writeFileSync(resolve(output, 'recording-error.txt'), String(error.stack ?? error))
+  } finally {
+    try {
+      collectLogs()
+    } catch (error) {
+      console.warn(`Could not collect native logs: ${error.message}`)
+      writeFileSync(resolve(output, 'log-collection-error.txt'), String(error.stack ?? error))
+    }
+  }
+}

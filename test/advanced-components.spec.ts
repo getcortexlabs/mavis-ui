@@ -12,6 +12,7 @@ import {
   updateNotifications,
 } from '../packages/core/src/advanced-collections'
 import { civilDate } from '../packages/core/src/date'
+import { mavis, midnight } from '../packages/core/src/theme/themes'
 import {
   fitImageCrop,
   moveImageCrop,
@@ -109,6 +110,15 @@ describe('advanced shared contracts', () => {
     expect(() => heatmapCalendar(day, civilDate('2028-01-01'), [])).toThrow(/366/)
     expect(() => heatmapCalendar(day, day, [{ date: day, value: -1 }])).toThrow()
   })
+  it('reserves the first heatmap color for zero, including a two-color scale', () => {
+    const colors = ['#ffffff', '#dddddd', '#999999', '#555555', '#000000']
+    expect([null, 0, 0.01, 2.5, 5, 7.5, 10].map((v) => heatmapColor(v, 10, colors))).toEqual([
+      'transparent',
+      ...colors.slice(0, 2),
+      ...colors.slice(1),
+    ])
+    expect(heatmapColor(1, 100, ['#ffffff', '#000000'])).toBe('#000000')
+  })
   it('crop pans, clamps, zooms and rotates in source pixels without changing output aspect', () => {
     const source = { width: 800, height: 400 },
       crop = fitImageCrop(source, 1)
@@ -197,6 +207,39 @@ describe('advanced shared contracts', () => {
 })
 
 describe('advanced SSR rendering', () => {
+  it('uses themed heatmap colors, explicit palettes and localized calendar axes', async () => {
+    const render = (theme: typeof mavis, colors?: string[]) =>
+      renderToString(
+        createSSRApp(() =>
+          h(web.MThemeProvider, { theme }, () =>
+            h(web.MHeatmap, {
+              start: civilDate('2026-09-30'),
+              end: civilDate('2026-10-02'),
+              values: [
+                { date: civilDate('2026-09-30'), value: 0 },
+                { date: civilDate('2026-10-01'), value: 9 },
+              ],
+              label: 'Activity',
+              locale: 'pt-BR',
+              colors,
+            }),
+          ),
+        ),
+      )
+    for (const theme of [mavis, midnight]) {
+      const html = await render(theme)
+      expect(html).toContain(`background-color:${theme.colors.elevated.toUpperCase()}`)
+      expect(html).toContain(`background-color:${theme.colors.primary.toUpperCase()}`)
+      expect(html).toContain('>out<')
+      expect(html).not.toContain('>set<') // Same column: avoid colliding month labels.
+      expect(html).toContain('>seg<')
+      expect(html).toContain('>dom<')
+      expect(html).toContain('2026-10-02: No data')
+    }
+    const explicit = await render(midnight, ['#112233', '#DDEEFF'])
+    expect(explicit).toContain('background-color:#112233')
+    expect(explicit).toContain('background-color:#DDEEFF')
+  })
   it('renders all six without DOM/native APIs or lost content', async () => {
     const app = createSSRApp({
       render: () =>

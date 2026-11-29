@@ -22,8 +22,11 @@ Carregue o CSS Web em `nuxt.config.ts`; ele inclui a fonte de ícones. Fontes pe
 ```ts
 export default defineNuxtConfig({
   css: ['@getcortexlabs/mavis-web/style.css'],
+  vite: { ssr: { noExternal: ['unctx'] } },
 })
 ```
+
+Com Nuxt 4.6.3 e Vite 8, mantenha `unctx` no bundle SSR para que as transformações assíncronas e os imports do runtime Nuxt resolvam o módulo de forma consistente. Isso evita `INVALID_EXTERNAL_ID` / `EXTERNAL_MODULES_CANNOT_BE_TRANSFORMED_TO_MODULES` em `nuxt build` e `nuxt generate`. O template Nuxt da CLI inclui essa configuração.
 
 Crie `app/plugins/mavis.ts`. O plugin executa para cada aplicação/requisição Nuxt, mantendo temas e filas de Toast por aplicação, sem singleton mutável do processo.
 

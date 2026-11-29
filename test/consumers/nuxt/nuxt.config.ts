@@ -54,5 +54,9 @@ export default defineNuxtConfig({
       ignore: [/^\/(?:saved|failure|pending|controls|components|dates|workflows)?$/],
     },
   },
-  vite: { define: { __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: true } },
+  vite: {
+    define: { __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: true },
+    // Nuxt's async transforms and runtime must resolve unctx the same way in Vite 8.
+    ssr: { noExternal: ['unctx'] },
+  },
 })
