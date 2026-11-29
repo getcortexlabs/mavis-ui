@@ -58,6 +58,42 @@ test('steps retain drafts, validate transitions and reveal unvisited fields befo
   await expect(finish).toBeFocused()
 })
 
+test('steps mark completed work and fill the connector up to the current step', async ({
+  page,
+}) => {
+  await page.goto('/playground/#/checks/workflows')
+  const journey = page.locator('#registration-demo')
+  const marks = journey.locator('.m-step-mark')
+  const progress = journey.locator('.m-step-progress')
+  await expect(marks).toHaveCount(3)
+  await expect(progress).toHaveCount(2)
+  await expect(marks.nth(0)).toHaveText('1')
+  await expect(progress.nth(0)).toHaveCSS('opacity', '0')
+  await journey.getByRole('button', { name: 'Finish demonstration', exact: true }).click()
+  await expect(marks.nth(0)).toHaveAttribute('data-state', 'error')
+  await expect(marks.nth(0)).not.toHaveText('1')
+  await journey.getByRole('textbox', { name: 'Gathering name', exact: true }).fill('A shared table')
+  await journey.getByRole('textbox', { name: 'Gathering date', exact: true }).fill('2026-11-21')
+  await journey.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(journey.getByRole('button', { name: /^2\. Place/ })).toHaveAttribute(
+    'aria-current',
+    'step',
+  )
+  await expect(marks.nth(0)).toHaveAttribute('data-state', 'complete')
+  await expect(progress.nth(0)).toHaveCSS('opacity', '1')
+  await expect
+    .poll(async () => {
+      const fill = (await progress.nth(0).boundingBox())!
+      const first = (await marks.nth(0).boundingBox())!
+      const second = (await marks.nth(1).boundingBox())!
+      return fill.x > first.x + first.width && fill.x + fill.width < second.x && fill.width > 20
+    })
+    .toBe(true)
+  await expect(progress.nth(1)).toHaveCSS('opacity', '0')
+  await journey.getByRole('button', { name: /^1\. Gathering/ }).click()
+  await expect(progress.nth(0)).toHaveCSS('opacity', '0')
+})
+
 test('pagination handles last pages, filtering and empty results while retaining controls', async ({
   page,
 }) => {

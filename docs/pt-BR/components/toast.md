@@ -45,6 +45,8 @@ Chame `useToast()` no setup Vue. Cada chamada cria sua própria fila, limpa junt
 | --- | --- | --- | --- |
 | `controller` | `ToastController` | obrigatório | Fila retornada por `useToast()`. Um host por controller local. |
 | `closeLabel` | `string` | `Dismiss notification` | Nome acessível do botão de fechar. Traduza no app. |
+| `countdown` | `boolean` | `false` | Uma linha fina que esvazia com o tempo real restante e para sempre que o tempo para. Na fila do app, use `createMavis({ toast: { countdown: true } })`. |
+| `swipeable` | `boolean` | `true` | Arrastar para o lado dispensa o aviso; um arrasto curto volta ao lugar. |
 
 O host aparece no topo da área visível. Não recebe slots de conteúdo nem props de layout. O NativeScript o mantém dentro da área segura da Screen; a Web respeita o inset seguro do documento. Não altera o teclado nem o foco atual. Não há fundo bloqueando a tela, contenção de foco ou tratamento do botão voltar do router.
 
@@ -74,6 +76,10 @@ No nativo, o botão de fechar permanece acessível e textos longos podem rolar. 
 Para filas locais, desmontar o host limpa sua fila. O unload durante a navegação nativa também limpa, inclusive quando o router retém a página; chamadas enquanto ela está fora da tela são ignoradas e o retorno aceita novos avisos. O NativeScript também descarrega views quando o app vai para segundo plano; nesse caso, a fila permanece pausada até a página carregar novamente. Um escopo Vue destruído rejeita chamadas assíncronas tardias. Trocar o controller do host libera a fila anterior. Use o escopo de aplicação para entregar avisos entre rotas.
 
 Use `duration: 0` quando a mensagem precisar continuar disponível. Mantenha validações ou orientações importantes na própria tela: o toast é feedback passageiro, não o único registro de um erro. Ações como Desfazer, helpers de promises, swipe, templates livres e notificações do sistema operacional estão fora desta versão.
+
+## Movimento
+
+O aviso desce do topo com uma mola e o ícone do tom dá um pop. Arrastar pausa o tempo, como o hover; soltar depois de uma distância curta, ou com velocidade suficiente, leva o aviso para fora seguindo o gesto e o dispensa. O botão de fechar e Escape continuam sendo o caminho de teclado e leitor de tela. Com movimento reduzido, a chegada e a contagem ficam imediatas e paradas.
 
 ## Exemplo completo
 

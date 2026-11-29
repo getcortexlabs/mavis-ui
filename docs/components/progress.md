@@ -31,6 +31,7 @@ Available in `0.1.0-alpha.4`.
 | `indeterminateLabel` | `string` | `Loading` | Nonempty accessible description for indeterminate work; translate in the app. |
 | `size` | `sm \| md \| lg` | `md` | Track heights of 4, 8 and 12 DIP/px. |
 | `tone` | `primary \| accent \| success \| warning \| danger` | `primary` | Themed fill color. |
+| `celebrate` | `boolean` | `false` | A confetti burst when a known value reaches `max`. Skipped under reduced motion and in the background. |
 | `width / grow / shrink` | dimension / number / number | `auto / 0 / context` | Layout participation, as in Box. |
 | `id / accessibilityHidden` | string / boolean | — / false | Optional identifier and accessibility exclusion. |
 
@@ -45,6 +46,10 @@ Indeterminate mode moves a 32% segment within the track in a 1.6-second cycle: J
 The native element exposes a progress-bar role and a percentage or indeterminate description. Web uses `role=progressbar`, min/max and the current value; indeterminate mode omits `aria-valuenow`. Supply a concise label. There is no circular variant, task service or estimated completion time.
 
 [Library](../showcase/library) demonstrates preparation, progress, cancellation and retry using local timers, without transferring files.
+
+## Expressive motion
+
+Known values follow with a short spring that stays clipped by the track, while `aria-valuenow` changes at once. Reaching `max` gives the track a quick pulse, plus a haptic and confetti with `celebrate`. The indeterminate segment squashes against each wall and stretches while it crosses the middle.
 
 ## Full example
 

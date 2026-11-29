@@ -22,6 +22,9 @@ import {
   resolveSpace,
   nonNegative,
   validateInput,
+  componentMotion,
+  floatingLabelPose,
+  floatingLabelOffset,
   type MavisTheme,
 } from '@getcortexlabs/mavis-core'
 import { resolvePerspective } from '@getcortexlabs/mavis-core/experimental'
@@ -33,6 +36,7 @@ import { createNativeMotionSurface } from '../native/motion-binding.js'
 import { attachNativeMotionRegion } from '../native/motion-region.js'
 import { nativeDestination, navigateNative } from '../native/navigation.js'
 import { keepEditingOn } from '../native/input-action'
+import { moveFloatingLabel } from '../native/floating-label'
 import { MavisThemeScope } from './theme.js'
 import {
   normalizeComponentProps,
@@ -78,6 +82,9 @@ export class NativeComponentController {
   private focusFeedback?: ReturnType<typeof setTimeout>
   private editor?: TextField | TextView
   private title?: Label
+  private titleRaised?: boolean
+  private titlePlaced = false
+  private titleMotion?: ReturnType<typeof moveFloatingLabel>
   private message?: Label
   private leading?: Label
   private trailing?: Label
@@ -186,6 +193,9 @@ export class NativeComponentController {
     clearTimeout(this.focusFeedback)
     this.focusFeedback = undefined
     this.focused = false
+    this.titleMotion?.stop()
+    this.titleMotion = undefined
+    this.titlePlaced = false
   }
 
   dispose() {
@@ -362,6 +372,86 @@ export class NativeComponentController {
       })
   }
 
+  /** Laid out at rest over the editor; Jolt carries it into the border while focused or filled. */
+  private paintFloatingLabel(theme: MavisTheme, props: Required<MInputProps>) {
+    const title = this.title!
+    if (!props.floatingLabel) {
+      if (this.titleRaised === undefined) return
+      this.titleMotion?.stop()
+      this.titleMotion = undefined
+      this.titleRaised = undefined
+      this.titlePlaced = false
+      GridLayout.setRow(title, 0)
+      moveFloatingLabel(title, { x: 0, y: 0, scale: 1 })
+      return
+    }
+    const tokens = theme.components.input
+    const fontSize = tokens.fontSize ?? theme.typography.body.fontSize
+    const raised = this.focused || props.modelValue !== ''
+    GridLayout.setRow(title, 1)
+    title.isUserInteractionEnabled = false
+    title.textWrap = false
+    title.originX = 0
+    title.originY = 0.5
+    style(title, {
+      fontSize,
+      fontFamily: fontFamily(
+        tokens.fontFamily ?? theme.typography.body.fontFamily,
+        isAndroid ? 'android' : 'ios',
+      ),
+      fontWeight: raised ? '600' : tokens.fontWeight,
+      lineHeight: 0,
+      color: props.error
+        ? theme.colors.danger
+        : this.focused
+          ? theme.colors.primary
+          : theme.colors.muted,
+      backgroundColor: props.readonly ? theme.colors.elevated : theme.colors.surface,
+      horizontalAlignment: 'left',
+      verticalAlignment: props.multiline ? 'top' : 'middle',
+      marginTop: theme.space.sm + (props.multiline ? 2 + tokens.paddingY : 0),
+      marginLeft: tokens.paddingX - 4 + (props.icon ? iconSizes.md + 10 : 0),
+      marginRight: tokens.paddingX,
+      paddingLeft: 4,
+      paddingRight: 4,
+    })
+    const measured = this.editor?.getActualSize().height
+    const line = title.getActualSize().height
+    const geometry = (up: boolean) => ({
+      raised: up,
+      fieldHeight:
+        measured ||
+        Math.max(theme.control.md.height, props.trailingAction ? inputActionSize + 8 : 0),
+      fontSize,
+      raisedFontSize: theme.typography.caption.fontSize,
+      lineHeight: (line || fontSize * tokens.lineHeight) / fontSize,
+      inset: props.icon ? iconSizes.md + 10 : 0,
+      multiline: props.multiline,
+      paddingY: tokens.paddingY,
+      border: 2,
+    })
+    const offset = floatingLabelOffset(
+      floatingLabelPose(geometry(false)),
+      floatingLabelPose(geometry(raised)),
+    )
+    const place = () => void moveFloatingLabel(title, offset)
+    if (raised === this.titleRaised && this.titlePlaced) {
+      if (!this.titleMotion) place()
+      return
+    }
+    const first = !this.titlePlaced
+    this.titleRaised = raised
+    this.titlePlaced = this.loaded
+    this.titleMotion?.stop()
+    this.titleMotion = undefined
+    if (first || !this.loaded || !title.isLoaded) return place()
+    const motion = moveFloatingLabel(title, offset, componentMotion(theme, 'selection'))
+    this.titleMotion = motion
+    void motion?.finished.then(() => {
+      if (this.titleMotion === motion) this.titleMotion = undefined
+    })
+  }
+
   private paintInput(theme: MavisTheme) {
     const props = this.props as Required<MInputProps>
     const root = this.view as GridLayout
@@ -383,6 +473,7 @@ export class NativeComponentController {
     const message = props.error || props.helperText
     this.title.text = props.label
     style(this.title, { ...nativeTextStyle(theme, { variant: 'caption' }), fontWeight: '600' })
+    this.paintFloatingLabel(theme, props)
     this.message!.text = message
     this.message!.visibility = message ? 'visible' : 'collapse'
     style(this.message!, {
@@ -466,6 +557,7 @@ export class NativeComponentController {
       borderWidth: 2,
       borderRadius: resolveRadius(theme, tokens.radius),
     })
+    if (props.floatingLabel && !(this.focused || props.modelValue !== '')) editor.hint = ''
     const icon = (key: 'leading' | 'trailing', name: MInputProps['icon']) => {
       let view = this[key]
       if (!view && name) {

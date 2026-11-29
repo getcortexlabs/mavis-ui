@@ -27,8 +27,13 @@ Values and handlers in this snippet belong to your component. The full example b
 | `step` | number | `1` | Step greater than zero. |
 | `label` | string | `required` | Accessible control name. |
 | `disabled` | boolean | `false` | Prevents interaction. |
+| `showValue` | boolean | `true` | Web: shows the value in a bubble above the thumb while it is being changed. |
+| `formatValue` | `(value: number) => string` | `—` | Words for the value, used by the bubble and as the accessible value text on every target. |
+| `ticks` | boolean | `false` | Web: marks each step on the track when the range has at most twenty steps. |
 
 `update:modelValue` emits the numeric value snapped to a step. `min` must be less than `max`; all values must be finite. External values are clamped and snapped for display without automatically rewriting application state. When the range is not divisible by the step, the final step reaches `max`. On the Web, arrow keys, Home and End operate the control.
+
+While a Web slider is dragged or moved by keyboard, its thumb grows and a bubble with the current value springs up above it, leaning against the direction of travel and settling when the movement stops. The bubble is decoration: the range input keeps the value text, the focus ring and the hit target, and `showValue="false"` removes it. NativeScript uses the platform slider, where the bubble and ticks are not drawn; `formatValue` still provides its accessibility value.
 
 ## Full example
 

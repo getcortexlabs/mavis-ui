@@ -1,3 +1,5 @@
+import type { IconName } from './icon.js'
+
 /** Serializable metadata only. Local handles and previews never enter this descriptor. */
 export interface FileItem {
   readonly id: string
@@ -143,6 +145,99 @@ export function acceptsFile(file: Pick<FileItem, 'name' | 'type'>, accept: reado
     if (value.endsWith('/*')) return Boolean(type?.startsWith(value.slice(0, -1)))
     return type === value
   })
+}
+
+export type FileKind =
+  'image' | 'video' | 'audio' | 'document' | 'sheet' | 'archive' | 'code' | 'file'
+const kindsByExtension: Readonly<Record<string, FileKind>> = {
+  png: 'image',
+  jpg: 'image',
+  jpeg: 'image',
+  gif: 'image',
+  webp: 'image',
+  avif: 'image',
+  heic: 'image',
+  svg: 'image',
+  bmp: 'image',
+  mp4: 'video',
+  mov: 'video',
+  webm: 'video',
+  mkv: 'video',
+  avi: 'video',
+  mp3: 'audio',
+  wav: 'audio',
+  m4a: 'audio',
+  ogg: 'audio',
+  flac: 'audio',
+  aac: 'audio',
+  pdf: 'document',
+  doc: 'document',
+  docx: 'document',
+  txt: 'document',
+  md: 'document',
+  rtf: 'document',
+  odt: 'document',
+  pages: 'document',
+  csv: 'sheet',
+  xls: 'sheet',
+  xlsx: 'sheet',
+  ods: 'sheet',
+  numbers: 'sheet',
+  zip: 'archive',
+  rar: 'archive',
+  '7z': 'archive',
+  tar: 'archive',
+  gz: 'archive',
+  js: 'code',
+  ts: 'code',
+  json: 'code',
+  html: 'code',
+  css: 'code',
+  xml: 'code',
+  vue: 'code',
+  py: 'code',
+  swift: 'code',
+  kt: 'code',
+}
+/** A coarse family for artwork only. Never use it to accept or reject a file. */
+export function fileKind(file: Pick<FileItem, 'name' | 'type'>): FileKind {
+  const type = file.type?.toLowerCase() ?? ''
+  for (const family of ['image', 'video', 'audio'] as const)
+    if (type.startsWith(`${family}/`)) return family
+  const extension = /\.([a-z0-9]+)$/.exec(file.name.toLowerCase())?.[1]
+  const known = extension ? kindsByExtension[extension] : undefined
+  if (known) return known
+  if (type === 'application/pdf' || type.startsWith('text/')) return 'document'
+  return 'file'
+}
+export const fileKindIcons = Object.freeze({
+  image: 'file-image',
+  video: 'file-play',
+  audio: 'file-music',
+  document: 'file-text',
+  sheet: 'file-spreadsheet',
+  archive: 'file-archive',
+  code: 'file-code',
+  file: 'file',
+} as const satisfies Record<FileKind, IconName>)
+
+/** Binary units with at most one decimal. Pass the decimal separator of the interface language. */
+export function fileSizeText(bytes: number, decimal = '.') {
+  if (!Number.isFinite(bytes) || bytes < 0)
+    throw new RangeError('File size must be finite and nonnegative')
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit++
+  }
+  let rounded = unit === 0 || value >= 9.95 ? Math.round(value) : Math.round(value * 10) / 10
+  if (rounded >= 1024 && unit < units.length - 1) {
+    rounded = 1
+    unit++
+  }
+  return `${String(rounded).replace('.', decimal)} ${units[unit]}`
 }
 
 /** Pure controller: no DOM, native APIs, timers, request globals, or automatic transfers. */

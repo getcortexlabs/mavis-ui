@@ -1,6 +1,13 @@
-import { defineComponent, h, mergeProps } from 'nativescript-vue'
-import { badgeProps, useMavisTheme, useComponentContent } from '@getcortexlabs/mavis-core/vue'
+import { defineComponent, h, mergeProps, watch } from 'nativescript-vue'
+import {
+  badgeProps,
+  useMavisTheme,
+  useMomentPresence,
+  useMotionLoop,
+} from '@getcortexlabs/mavis-core/vue'
 import { badgeColors } from '@getcortexlabs/mavis-core'
+import { useMotionEnvironment } from '../use-motion-environment.js'
+import { MBox } from './layout.js'
 import { MText } from './MText.js'
 
 export const MBadge = defineComponent({
@@ -9,19 +16,35 @@ export const MBadge = defineComponent({
   props: badgeProps,
   setup(props, { attrs }) {
     const { theme } = useMavisTheme()
-    const content = useComponentContent(() => props.text, false)
-    return () =>
-      h(
+    const presence = useMomentPresence(() => props.visible, { appear: () => props.appear })
+    const environment = useMotionEnvironment()
+    const ring = useMotionLoop(
+      () => props.pulse && props.visible && !environment.state.reduced && !environment.state.paused,
+      () => ({
+        frames: { scale: [1, 1.35], opacity: [0.55, 0] },
+        options: { type: 'tween', duration: 1800, ease: 'easeOut' },
+        rest: { scale: 1, opacity: 0 },
+      }),
+    )
+    watch(
+      () => props.text,
+      () => presence.play('bump'),
+      { flush: 'post' },
+    )
+    return () => {
+      if (!presence.present.value) return null
+      const colors = badgeColors(theme.value.colors, props.tone)
+      const label = h(
         MText,
-        mergeProps(attrs, {
+        mergeProps(props.pulse ? {} : attrs, {
           id: props.id,
           text: String(props.text),
-          motionSurface: content,
+          motionSurface: presence.surface,
           variant: 'caption',
           accessibilityLabel: props.accessibilityLabel,
           accessibilityHidden: props.accessibilityHidden,
           style: {
-            ...badgeColors(theme.value.colors, props.tone),
+            ...colors,
             alignSelf: 'flex-start',
             fontSize: props.size === 'sm' ? 11 : 13,
             fontWeight: '600',
@@ -32,5 +55,28 @@ export const MBadge = defineComponent({
           },
         }),
       )
+      if (!props.pulse) return label
+      return h(
+        MBox,
+        mergeProps(attrs, {
+          clipToBounds: false,
+          style: { alignSelf: 'flex-start' },
+          ...environment.handlers,
+        }),
+        {
+          default: () => [
+            h(MBox, {
+              motionSurface: ring,
+              radius: 'full',
+              accessible: false,
+              accessibilityHidden: true,
+              isUserInteractionEnabled: false,
+              style: { borderWidth: 2, borderColor: colors.color, opacity: 0 },
+            }),
+            label,
+          ],
+        },
+      )
+    }
   },
 })

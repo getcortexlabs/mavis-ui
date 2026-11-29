@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { h, createSSRApp, ref, nextTick } from 'vue'
 import { renderToString } from '@vue/server-renderer'
+import { renderer, node, find, fire } from './renderer.js'
 import { MInput, createMavis } from '../packages/web/src/index.js'
 import { validateInput } from '../packages/core/src/input.js'
-import { renderer, node, find, fire } from './renderer.js'
 
 describe('text input contract', () => {
   it('requires a named action and separates it from the decorative trailing icon', () => {

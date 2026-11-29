@@ -80,8 +80,14 @@ test('indeterminate motion remains contained, pauses and respects reduced motion
     for (const sample of samples) {
       expect(sample.left).toBeGreaterThanOrEqual(-1)
       expect(sample.right).toBeGreaterThanOrEqual(-1)
-      expect(sample.ratio).toBeCloseTo(0.32, 2)
     }
+    // The segment squashes against each wall and stretches as it crosses the middle.
+    expect(samples.map((sample) => Number(sample.ratio.toFixed(2)))).toEqual([
+      0.16, 0.48, 0.16, 0.48, 0.16,
+    ])
+    expect(samples[0]!.left).toBeLessThanOrEqual(1)
+    expect(samples[2]!.right).toBeLessThanOrEqual(1)
+    expect(Math.abs(samples[1]!.left - samples[1]!.right)).toBeLessThanOrEqual(1)
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(fill).toHaveCSS('animation-name', 'none')

@@ -1,6 +1,7 @@
 import { useComponentLayout } from '@getcortexlabs/mavis-core/vue'
 import { useMotionRegion } from '../motion-region.js'
-import { useComponentTransition } from '../component-motion.js'
+import { useComponentTransition, useComponentPaint, useElementMoment } from '../component-motion.js'
+import { ArrivingContent } from './ArrivingContent.js'
 import {
   defineComponent,
   Teleport,
@@ -23,6 +24,9 @@ import {
   resolveRadius,
   resolveDimension,
   nonNegative,
+  momentMotion,
+  momentStagger,
+  focusRingPose,
   type InputHandle,
 } from '@getcortexlabs/mavis-core'
 import {
@@ -71,6 +75,15 @@ const Combobox = defineComponent({
     const root = ref<HTMLElement>()
     const editor = ref<HTMLInputElement>()
     const focused = ref(false)
+    const ring = ref<HTMLElement>()
+    const field = ref<HTMLElement>()
+    useComponentPaint(ring, () => focusRingPose(focused.value))
+    useElementMoment(
+      field,
+      () => props.error,
+      (error, previous) =>
+        error && !previous && !field.value?.contains(document.activeElement) ? 'shake' : false,
+    )
     const popup = ref<HTMLElement>()
     const popupHost = shallowRef<HTMLElement>()
     const placement = shallowRef<CSSProperties>({ visibility: 'hidden' })
@@ -296,7 +309,7 @@ const Combobox = defineComponent({
                   },
                   props.label,
                 ),
-                h('div', { style: { display: 'flex', position: 'relative' } }, [
+                h('div', { ref: field, style: { display: 'flex', position: 'relative' } }, [
                   h(
                     'input',
                     mergeProps(forwarded.editor, {
@@ -336,9 +349,6 @@ const Combobox = defineComponent({
                         border: `1px solid ${props.error ? colors.danger : focused.value ? colors.primary : colors.border}`,
                         borderRadius: `var(--m-input-radius, ${resolveRadius(theme.value, tokens.radius)}px)`,
                         outline: 'none',
-                        boxShadow: focused.value
-                          ? `0 0 0 2px ${props.error ? colors.danger : colors.primary}`
-                          : undefined,
                         color: colors.text,
                         backgroundColor: colors.surface,
                         opacity: props.disabled ? 0.5 : 1,
@@ -370,6 +380,15 @@ const Combobox = defineComponent({
                       },
                     }),
                   ),
+                  h('span', {
+                    ref: ring,
+                    class: 'm-input-ring',
+                    'aria-hidden': 'true',
+                    style: {
+                      borderColor: props.error ? colors.danger : colors.primary,
+                      borderRadius: `calc(var(--m-input-radius, ${resolveRadius(theme.value, tokens.radius)}px) + 2px)`,
+                    },
+                  }),
                   props.clearable && (props.query || props.modelValue !== null)
                     ? h(MButton, {
                         icon: 'x',
@@ -447,8 +466,11 @@ const Combobox = defineComponent({
                                         state.status === 'loading' || state.status === 'debouncing',
                                       style: { minHeight: 0 },
                                     },
-                                    state.options.map((option) => {
+                                    state.options.map((option, index) => {
                                       const key = choiceKey(option.value)
+                                      // Results arrive one after another inside rows that keep
+                                      // their roles; the rows themselves belong to the layout.
+                                      const delay = momentStagger(theme.value, index)
                                       const highlighted = combo.active.value === key
                                       const checked = props.modelValue === option.value
                                       return h(
@@ -489,15 +511,17 @@ const Combobox = defineComponent({
                                         },
                                         [
                                           h(
-                                            'div',
+                                            ArrivingContent,
                                             {
+                                              arrival: momentMotion(theme.value, 'arrive'),
+                                              delay,
                                               style: {
                                                 minWidth: 0,
                                                 flex: 1,
                                                 overflowWrap: 'break-word',
                                               },
                                             },
-                                            [
+                                            () => [
                                               h(MText, { text: option.label }),
                                               option.helperText
                                                 ? h(MText, {
@@ -509,7 +533,16 @@ const Combobox = defineComponent({
                                             ],
                                           ),
                                           checked
-                                            ? h(MIcon, { name: 'check', tone: 'primary' })
+                                            ? h(
+                                                ArrivingContent,
+                                                {
+                                                  key: 'check',
+                                                  arrival: momentMotion(theme.value, 'pop'),
+                                                  delay,
+                                                  style: { display: 'flex', flexShrink: 0 },
+                                                },
+                                                () => h(MIcon, { name: 'check', tone: 'primary' }),
+                                              )
                                             : null,
                                         ],
                                       )

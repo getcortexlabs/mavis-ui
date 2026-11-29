@@ -29,4 +29,8 @@ Available in Mavis alpha.11 for Vue Web and NativeScript. Keep core and renderer
 
 A single-level action menu built on Popover. `select(value, item)` emits only for an enabled action, then requests closure with reason `select`. String and numeric identities stay distinct. Web supports Enter/Space, Up/Down, Home/End, single-character typeahead and Escape with return focus. Disabled actions are skipped by arrow navigation. Groups are visual headings; separators are not actions. Native uses accessible Mavis buttons in an anchored layer. No submenu, checkbox/radio action state, or async transaction ownership is implied; keep long tasks and confirmations in the application.
 
+## Motion
+
+The menu grows out of its trigger like Popover, and its actions arrive one after another from the trigger's side, a few pixels each, so a long menu never waits for its tail. A chosen action bumps once and the menu holds for about a seventh of a second before it closes, long enough to see what was picked. `select` still fires immediately; only `update:open` and `close` wait. Reduced motion closes at once. Focus, typeahead and arrow keys work while the actions are still arriving.
+
 <<< @/../examples/catalog/shared/demos/MenuDemo.vue

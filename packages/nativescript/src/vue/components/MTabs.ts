@@ -13,9 +13,11 @@ import {
 import type { EventData, ScrollView, View } from '@nativescript/core'
 import { animate, onReducedMotion, set } from '@rafaelaugusto/jolt'
 import {
-  componentMotion,
   canChoose,
   choiceKey,
+  directionalArrival,
+  elasticSelection,
+  selectionDirection,
   tabFocusTarget,
   tabScrollOffset,
   validateTabs,
@@ -49,6 +51,8 @@ export const MTabs = defineComponent({
     })
     let scroll: ScrollView | undefined, row: View | undefined, indicator: View | undefined
     let motion: ReturnType<typeof animate> | undefined
+    let arrival: ReturnType<typeof animate> | undefined
+    let travel: -1 | 0 | 1 = 0
     let timer: ReturnType<typeof setTimeout> | undefined
     let reduced: (() => void) | undefined
     let previous: { key: string; x: number; width: number } | undefined
@@ -89,13 +93,17 @@ export const MTabs = defineComponent({
         indicator.width = 100
         indicator.originX = 0
         indicator.opacity = 1
-        if (previous && animateNext)
-          motion = animate(
-            indicator,
-            { x: point.x, scaleX: width / 100 },
-            componentMotion(theme.value, 'selection'),
-          )
-        else set(indicator, { x: point.x, scaleX: width / 100 })
+        if (previous && previous.key !== key && animateNext) {
+          const { keyframes, transition } = elasticSelection(theme.value, previous, {
+            x: point.x,
+            width,
+          })
+          motion = animate(indicator, keyframes, {
+            ...transition,
+            ease: [...transition.ease],
+            times: [...transition.times],
+          })
+        } else set(indicator, { x: point.x, scaleX: width / 100 })
       }
       previous = { key, x: point.x, width }
       animateNext = false
@@ -110,6 +118,9 @@ export const MTabs = defineComponent({
       timer = undefined
       motion?.stop()
       motion = undefined
+      arrival?.stop()
+      arrival = undefined
+      travel = 0
       reduced?.()
       reduced = undefined
       for (const dispose of observers.values()) dispose()
@@ -124,9 +135,32 @@ export const MTabs = defineComponent({
     onBeforeUnmount(release)
     watch(
       () => props.modelValue,
+      (next, before) => {
+        const rtl =
+          row?.android?.getLayoutDirection() === 1 ||
+          row?.ios?.effectiveUserInterfaceLayoutDirection === 1
+        const step = selectionDirection(
+          props.tabs.map((tab) => tab.value),
+          before,
+          next,
+        )
+        travel = (rtl ? -step : step) as -1 | 0 | 1
+      },
+      { flush: 'sync' },
+    )
+    watch(
+      () => props.modelValue,
       () => schedule(true),
       { flush: 'post' },
     )
+    function arrive(event: EventData) {
+      const direction = travel
+      travel = 0
+      if (!direction) return
+      const { keyframes, transition } = directionalArrival(theme.value, direction)
+      arrival?.stop()
+      arrival = animate(event.object as View, keyframes, transition)
+    }
     watch(
       () => [props.tabs, props.disabled],
       () => schedule(),
@@ -288,7 +322,11 @@ export const MTabs = defineComponent({
                     {
                       default: () =>
                         active?.value === tab.value
-                          ? h(MColumn, {}, { default: () => slots.default?.({ value: tab.value }) })
+                          ? h(
+                              MColumn,
+                              { onLoaded: arrive },
+                              { default: () => slots.default?.({ value: tab.value }) },
+                            )
                           : null,
                     },
                   ),
@@ -296,7 +334,7 @@ export const MTabs = defineComponent({
               : active
                 ? h(
                     MColumn,
-                    { key: choiceKey(active.value) },
+                    { key: choiceKey(active.value), onLoaded: arrive },
                     { default: () => slots.default?.({ value: active.value }) },
                   )
                 : null,

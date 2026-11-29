@@ -7,18 +7,25 @@ import {
   onDeactivated,
   onMounted,
   ref,
+  shallowRef,
   Teleport,
   Transition,
   watch,
+  type PropType,
 } from 'vue'
 import {
+  useAppToastHost,
   useButtonAction,
   toastProps,
   useMavisTheme,
+  useToastCountdown,
   useToastHost,
 } from '@getcortexlabs/mavis-core/vue'
-import type { IconName, ToastTone } from '@getcortexlabs/mavis-core'
-import { useComponentTransition } from '../component-motion.js'
+import type { IconName, ToastSnapshot, ToastTone } from '@getcortexlabs/mavis-core'
+import { useElementMoment } from '../component-motion.js'
+import { useMotionEnvironment } from '../motion-environment.js'
+import { useToastTransition } from '../toast-motion.js'
+import { useMotionSurface } from '../use-motion-surface.js'
 import { MIcon } from './MIcon.js'
 
 const icons: Record<ToastTone, IconName> = {
@@ -29,6 +36,57 @@ const icons: Record<ToastTone, IconName> = {
 }
 const tones = { success: 'success', error: 'danger', warning: 'warning', info: 'accent' } as const
 
+const ToastIcon = defineComponent({
+  props: { name: { type: String as PropType<IconName>, required: true }, tone: String },
+  setup(props) {
+    const element = ref<HTMLElement>()
+    const { theme } = useMavisTheme()
+    useElementMoment(
+      element,
+      () => props.name,
+      'bump',
+      'pop',
+      () => theme.value.motion.enterDuration / 2,
+    )
+    return () =>
+      h(
+        'div',
+        {
+          ref: element,
+          class: 'm-toast-icon',
+          style: { backgroundColor: theme.value.colors.elevated },
+        },
+        [h(MIcon, { name: props.name, tone: props.tone as 'accent' })],
+      )
+  },
+})
+
+const ToastCountdown = defineComponent({
+  props: {
+    clock: { type: Object as PropType<ToastSnapshot['clock']>, default: undefined },
+    duration: { type: Number, required: true },
+    color: { type: String, required: true },
+  },
+  setup(props) {
+    const element = shallowRef<HTMLElement>()
+    const environment = useMotionEnvironment(element)
+    const fill = useToastCountdown(
+      () => props.clock,
+      () => props.duration,
+      () => environment.reduced,
+    )
+    const motion = useMotionSurface(() => fill)
+    return () =>
+      h('div', { ref: element, class: 'm-toast-countdown', 'aria-hidden': 'true' }, [
+        h('div', {
+          ...motion,
+          class: 'm-toast-countdown-fill',
+          style: { backgroundColor: props.color, transformOrigin: '0px 0px' },
+        }),
+      ])
+  },
+})
+
 export const MToast = defineComponent({
   name: 'MToast',
   inheritAttrs: false,
@@ -36,8 +94,18 @@ export const MToast = defineComponent({
   setup(props) {
     useButtonAction()
     const { theme } = useMavisTheme()
-    const transition = useComponentTransition(-8)
     const host = useToastHost(() => props.controller)
+    const appToast = useAppToastHost()
+    const countdown = () =>
+      props.countdown ?? (appToast?.controller === props.controller ? appToast.countdown : false)
+    const transition = useToastTransition({
+      swipeable: () => props.swipeable,
+      onSwipe: () => {
+        const id = host.snapshot.value.message?.id
+        if (id !== undefined) props.controller.dismiss(id)
+      },
+      onDrag: (dragging) => host.pause('drag', dragging),
+    })
     const mounted = ref(false)
     const covered = ref(false)
     const top = ref(0)
@@ -159,6 +227,7 @@ export const MToast = defineComponent({
                   announcement.value = ''
                   host.pause('hover', false)
                   host.pause('focus', false)
+                  host.pause('drag', false)
                 },
                 onAfterLeave: (element: Element) => {
                   transition.onAfterLeave(element)
@@ -174,6 +243,7 @@ export const MToast = defineComponent({
                           key: message.id,
                           class: 'm-toast',
                           'data-tone': message.tone,
+                          'data-swipeable': props.swipeable || undefined,
                           style: {
                             backgroundColor: colors.surface,
                             color: colors.text,
@@ -203,11 +273,7 @@ export const MToast = defineComponent({
                           },
                         },
                         [
-                          h(
-                            'div',
-                            { class: 'm-toast-icon', style: { backgroundColor: colors.elevated } },
-                            [h(MIcon, { name: icons[message.tone], tone })],
-                          ),
+                          h(ToastIcon, { name: icons[message.tone], tone }),
                           h('div', { class: 'm-toast-copy' }, [
                             message.title
                               ? h('p', { class: 'm-toast-title' }, message.title)
@@ -232,6 +298,13 @@ export const MToast = defineComponent({
                             },
                             [h(MIcon, { name: 'x', tone: 'muted' })],
                           ),
+                          countdown() && message.duration
+                            ? h(ToastCountdown, {
+                                clock: host.snapshot.value.clock,
+                                duration: message.duration,
+                                color: colors[tone],
+                              })
+                            : null,
                         ],
                       )
                     : null,

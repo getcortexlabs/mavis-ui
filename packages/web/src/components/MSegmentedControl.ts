@@ -1,5 +1,5 @@
 import { fontFamily } from '@getcortexlabs/mavis-core'
-import { defineComponent, h, mergeProps, nextTick, onBeforeUnmount, watch } from 'vue'
+import { defineComponent, h, mergeProps, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import {
   canChoose,
   choiceKey,
@@ -14,7 +14,7 @@ import {
   segmentedEmits,
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
-import { useSelectionIndicator } from '../component-motion.js'
+import { useElasticIndicator } from '../selection-indicator.js'
 import { MColumn } from './layout.js'
 
 export const MSegmentedControl = defineComponent({
@@ -26,12 +26,75 @@ export const MSegmentedControl = defineComponent({
     useButtonAction()
     const { theme } = useMavisTheme()
     const controls = new Map<string, HTMLButtonElement>()
-    const indicator = useSelectionIndicator(() => controls.get(choiceKey(props.modelValue ?? '')))
+    const preview = ref<string>()
+    const indicator = useElasticIndicator(() =>
+      controls.get(preview.value ?? choiceKey(props.modelValue ?? '')),
+    )
     let alive = true
+    let drag: { pointer: number; start: number; active: boolean } | undefined
+    let settled = true
     onBeforeUnmount(() => {
       alive = false
+      drag = undefined
       controls.clear()
     })
+    function nearest(x: number) {
+      let found: SegmentedOption | undefined
+      let distance = Infinity
+      for (const option of props.options) {
+        const element = controls.get(choiceKey(option.value))
+        if (option.disabled || !element) continue
+        const bounds = element.getBoundingClientRect()
+        const gap = x < bounds.left ? bounds.left - x : x > bounds.right ? x - bounds.right : 0
+        if (gap < distance) {
+          found = option
+          distance = gap
+        }
+      }
+      return found
+    }
+    function release() {
+      drag = undefined
+      preview.value = undefined
+    }
+    function pointerdown(event: PointerEvent) {
+      const origin = (event.target as Element | null)?.closest<HTMLButtonElement>(
+        '.m-segmented-option',
+      )
+      if (props.disabled || !event.isPrimary || event.button !== 0 || !origin || origin.disabled)
+        return
+      drag = { pointer: event.pointerId, start: event.clientX, active: false }
+    }
+    function pointermove(event: PointerEvent) {
+      if (!drag || drag.pointer !== event.pointerId) return
+      if (!drag.active) {
+        if (Math.abs(event.clientX - drag.start) < 6) return
+        drag.active = true
+        ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+      }
+      const option = nearest(event.clientX)
+      preview.value = option && choiceKey(option.value)
+    }
+    function pointerup(event: PointerEvent) {
+      if (!drag || drag.pointer !== event.pointerId) return
+      const { active } = drag
+      const key = preview.value
+      drag = undefined
+      if (!active) return
+      settled = false
+      setTimeout(() => {
+        settled = true
+      })
+      const option = props.options.find((option) => choiceKey(option.value) === key)
+      const owned = [...controls.values()].includes(document.activeElement as HTMLButtonElement)
+      if (option) {
+        request(option)
+        if (owned) controls.get(key!)?.focus({ preventScroll: true })
+      }
+      void nextTick(() => {
+        if (!drag) preview.value = undefined
+      })
+    }
     watch(
       () => [props.options, props.disabled],
       () => {
@@ -101,24 +164,36 @@ export const MSegmentedControl = defineComponent({
               'div',
               {
                 class: 'm-segmented-track',
+                'data-dragging': preview.value === undefined ? undefined : '',
                 style: { gridTemplateColumns: `repeat(${Math.max(1, count)}, minmax(0, 1fr))` },
+                onPointerdown: pointerdown,
+                onPointermove: pointermove,
+                onPointerup: pointerup,
+                onPointercancel: release,
               },
               [
-                h('span', {
-                  class: 'm-segmented-marker',
-                  ref: indicator,
-                  'aria-hidden': 'true',
-                  style: {
-                    background: colors.primarySoft,
-                    visibility: index < 0 ? 'hidden' : 'visible',
-                    width: '100px',
-                    transformOrigin: '0px 0px',
-                    transition: 'none',
+                h(
+                  'span',
+                  {
+                    class: 'm-segmented-marker',
+                    ref: indicator,
+                    'aria-hidden': 'true',
+                    style: {
+                      visibility: index < 0 && preview.value === undefined ? 'hidden' : 'visible',
+                      width: '100px',
+                      transformOrigin: '0px 0px',
+                      transition: 'none',
+                    },
                   },
-                }),
+                  h('span', {
+                    class: 'm-segmented-fill',
+                    style: { background: colors.primarySoft },
+                  }),
+                ),
                 ...props.options.map((option) => {
                   const key = choiceKey(option.value),
                     selected = option.value === props.modelValue
+                  const marked = preview.value === undefined ? selected : preview.value === key
                   const disabled = props.disabled || option.disabled
                   return h(
                     'button',
@@ -135,12 +210,14 @@ export const MSegmentedControl = defineComponent({
                       tabindex: !disabled && option.value === tabValue ? 0 : -1,
                       'aria-checked': selected,
                       style: {
-                        color: selected ? colors.primary : colors.text,
+                        color: marked ? colors.primary : colors.text,
                         fontFamily: fontFamily(theme.value.typography.body.fontFamily, 'web'),
                         fontSize: `${typography.body.fontSize}px`,
                         opacity: option.disabled && !props.disabled ? 0.45 : 1,
                       },
-                      onClick: () => request(option),
+                      onClick: () => {
+                        if (settled) request(option)
+                      },
                       onKeydown: (event: KeyboardEvent) => keydown(event, option),
                     },
                     option.label,

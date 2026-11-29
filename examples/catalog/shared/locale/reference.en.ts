@@ -48,7 +48,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'The counter shows how many additional people belong to the group. Portraits fall back to initials.',
+      'The counter shows how many additional people belong to the group and bumps when that number changes. Portraits fall back to initials. On Web the stack opens slightly from its middle under the pointer.',
   },
   'search-bar': {
     usage: '<MSearchBar v-model="query" label="Find a photo" showCancel @submit="search" />',
@@ -866,7 +866,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Incomplete text stays in the editor without publishing an invalid number. Grouping, exponent notation and currency are not accepted. Uses JavaScript numbers, not a financial decimal type. Public focus() and blur() methods.',
+      'Incomplete text stays in the editor without publishing an invalid number. Grouping, exponent notation and currency are not accepted. Uses JavaScript numbers, not a financial decimal type. Public focus() and blur() methods. Each step bumps its button; an arrow key at a limit shakes the blocked button. The number in the editor changes at once, without animation.',
     events: [
       {
         name: 'update:modelValue',
@@ -1208,7 +1208,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Stale results are ignored; focus and IME stay in the editor. Supports one selection and one page of results.',
+      'Stale results are ignored; focus and IME stay in the editor. Supports one selection and one page of results. Results arrive one after another, the chosen check pops in and focus grows a ring around the field.',
   },
   'file-picker': {
     usage:
@@ -1406,7 +1406,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'The parent owns results and recovery when filtering makes the current page invalid. The recipe cancels stale requests and returns to the first page.',
+      'The parent owns results and recovery when filtering makes the current page invalid. A decorative bar travels to each accepted page and rides along when the window of pages shifts. The recipe cancels stale requests and returns to the first page.',
   },
   chip: {
     usage:
@@ -1468,7 +1468,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Selection and removal are sibling targets. Use a wrapping Row for collections. On Web, Tab reaches each action and Enter/Space activate it. The app owns collection updates and focus after removal. Press uses Jolt natively and CSS on Web, respecting reduced motion.',
+      'Selection and removal are sibling targets. Use a wrapping Row for collections. On Web, Tab reaches each action and Enter/Space activate it. The app owns collection updates and focus after removal. Press uses Jolt natively and CSS on Web, respecting reduced motion. The check pops in on selection and shrinks away before hiding; its room stays reserved. A list region in the parent lets a removed chip leave gracefully.',
   },
   'empty-state': {
     usage:
@@ -1683,7 +1683,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Leading/trailing slots hold compact content; no default slot. An interactive row without trailing content shows an arrow; do not nest controls in that mode. Informational rows preserve children and allow independent buttons. Natural height, themed surface, md padding/radius, no border. No virtualization, selection or built-in navigation.',
+      'Leading/trailing slots hold compact content; no default slot. An interactive row without trailing content shows an arrow; do not nest controls in that mode. Informational rows preserve children and allow independent buttons. Natural height, themed surface, md padding/radius, no border. The default arrow leans toward its destination on hover, keyboard focus and press. No virtualization, selection or built-in navigation.',
   },
   separator: {
     usage:
@@ -1771,7 +1771,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Center-cropped image, initials while loading/on error, and an icon without a name. Changing src restores fallback and ignores stale results. No upload, action or automatic retry. Visual dimensions stay fixed; provide an adjacent name for scalable text.',
+      'Center-cropped image, initials while loading/on error, and an icon without a name. A decoded photo fades in and settles from a slight zoom. Changing src restores fallback and ignores stale results. No upload, action or automatic retry. Visual dimensions stay fixed; provide an adjacent name for scalable text.',
   },
   badge: {
     usage:
@@ -2241,7 +2241,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Selection immediately closes the list; the parent keeps the final decision. Clear by assigning null. Live options never choose a replacement when removed, and disabled options cannot activate. Web uses a dialog/listbox with arrows, Home/End, typeahead, Enter/Space, Escape and focus return. Natively, declare in MScreen and integrate claimSystemBack with the router, as for Sheet. Local list without search or virtualization.',
+      'Selection immediately closes the list; the parent keeps the final decision. Clear by assigning null. Live options never choose a replacement when removed, and disabled options cannot activate. Web uses a dialog/listbox with arrows, Home/End, typeahead, Enter/Space, Escape and focus return. Natively, declare in MScreen and integrate claimSystemBack with the router, as for Sheet. Local list without search or virtualization. The chevron turns with a spring as it opens, options arrive one after another and the chosen check pops in.',
   },
   radio: {
     usage:
@@ -2432,6 +2432,13 @@ export const englishReferences: Record<string, ComponentReference> = {
         description: 'Visible label and editor name.',
       },
       {
+        name: 'floatingLabel',
+        type: 'boolean',
+        defaultValue: 'false',
+        description:
+          'The label rests inside the empty field and rises into its border on focus or once filled; the placeholder shows only while it is raised.',
+      },
+      {
         name: 'placeholder',
         type: 'string',
         defaultValue: "''",
@@ -2560,7 +2567,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Refs expose focus()/blur() through InputHandle, InstanceType or useTemplateRef. Web ARIA and editing listeners reach the editor; class/style remain on the container. Without @submit, Enter follows HTML forms; with @submit, the handler owns the action. Models control reset: handle @reset.prevent. The app owns validation/persistence. Do not reformat on every keystroke: that can interrupt composition/selection. Native readonly does not open the keyboard; selection/copy depend on the platform. Use within a scrolling Screen for keyboard handling.',
+      'Refs expose focus()/blur() through InputHandle, InstanceType or useTemplateRef. Web ARIA and editing listeners reach the editor; class/style remain on the container. Without @submit, Enter follows HTML forms; with @submit, the handler owns the action. Models control reset: handle @reset.prevent. The app owns validation/persistence. Do not reformat on every keystroke: that can interrupt composition/selection. Native readonly does not open the keyboard; selection/copy depend on the platform. Use within a scrolling Screen for keyboard handling. Focus grows a ring, help and errors arrive under the field, and a new error shakes the field once while it is not being edited; the text never animates.',
   },
   button: {
     usage: '<m-button variant="primary" @click="save">Save</m-button>',

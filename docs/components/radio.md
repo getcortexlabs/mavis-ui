@@ -70,9 +70,9 @@ The app owns required-field validation, persistence and submission. The group do
 
 The indicator, label and help share one touch target. Labels wrap and the circle keeps its size. Mavis and Midnight colors follow the active theme.
 
-Web uses native radio inputs inside a labelled radiogroup. Tab enters at the selected enabled option, or the first enabled option when needed. Arrow keys wrap through enabled choices and select them; Home/End go to the first/last enabled choice. Space selects the focused option. Tab leaves the group in one step. If every option is disabled, the group has no tab stop. CSS press feedback respects reduced motion.
+Web uses native radio inputs inside a labelled radiogroup. Tab enters at the selected enabled option, or the first enabled option when needed. Arrow keys wrap through enabled choices and select them; Home/End go to the first/last enabled choice. Space selects the focused option. Tab leaves the group in one step. If every option is disabled, the group has no tab stop. CSS press feedback respects reduced motion. The dot of a newly selected option pops in with the theme's spring and one ring leaves its circle, both through Jolt.
 
-NativeScript draws the themed circle above a native button input surface. Android exposes RadioButton and checked state, with a visible keyboard-focus outline. iOS exposes button/selected traits. Jolt handles press feedback; it is stopped and the mark restored on disable, unload and unmount. Native keyboard movement follows platform focus navigation; the Web arrow-key group behavior is implemented in the Web renderer. Dragging to scroll must not select an option.
+NativeScript draws the themed circle above a native button input surface. Android exposes RadioButton and checked state, with a visible keyboard-focus outline. iOS exposes button/selected traits. Jolt handles press feedback and pops the dot of an option selected after the group has loaded, with a light haptic; it is stopped and the mark restored on disable, unload and unmount. Native keyboard movement follows platform focus navigation; the Web arrow-key group behavior is implemented in the Web renderer. Dragging to scroll must not select an option.
 
 ## Full example
 

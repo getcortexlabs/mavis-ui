@@ -5,6 +5,7 @@ import {
   defineComponent,
   h,
   inject,
+  nextTick,
   onBeforeUnmount,
   ref,
   shallowRef,
@@ -13,7 +14,8 @@ import {
 } from 'nativescript-vue'
 import { Application, Utils, type EventData, type View } from '@nativescript/core'
 import { JoltTransition } from '@rafaelaugusto/jolt/vue'
-import { checkDialogLabels } from '@getcortexlabs/mavis-core'
+import { animate, drag, type Drag } from '@rafaelaugusto/jolt'
+import { checkDialogLabels, dialogSwipe, overlayMotion } from '@getcortexlabs/mavis-core'
 import {
   dialogProps,
   dialogEmits,
@@ -55,6 +57,43 @@ const DialogLayer = defineComponent({
     const padding = ref({ top: 24, right: 24, bottom: 24, left: 24 })
     let host: View | undefined
     let focus: ReturnType<typeof bindDialogFocus> | undefined
+    let gesture: Drag | undefined
+    let playback: ReturnType<typeof animate> | undefined
+    function arrive(view: View) {
+      playback?.stop()
+      const recipe = overlayMotion(theme.value)
+      playback = animate(
+        view,
+        { y: [theme.value.motion.enterOffset * 2, 0], scale: [recipe.from.scale, 1] },
+        recipe.enter,
+      )
+    }
+    function settle() {
+      gesture?.dispose()
+      gesture = undefined
+    }
+    // Opt-in: a downward drag on the title asks to dismiss, like the Web interactive modal.
+    function follow() {
+      settle()
+      const view = nativeViewOf(panel.value)
+      if (!props.interactive || !props.dismissible || props.loading) return
+      if (!view?.isLoaded || !title.value) return
+      gesture = drag(view, {
+        axis: 'y',
+        handle: title.value,
+        bounds: { top: 0 },
+        snap: [0],
+        onRelease: (event) => {
+          if (!dialogSwipe(event.y, event.velocityY)) return
+          event.animation.stop()
+          state.request('swipe')
+          void nextTick(() => {
+            if (!props.open || !view.isLoaded) return
+            playback = animate(view, { y: 0 }, overlayMotion(theme.value).enter)
+          })
+        },
+      })
+    }
     let releaseBack = () => {},
       releaseClaim = () => {}
     function size() {
@@ -72,6 +111,9 @@ const DialogLayer = defineComponent({
       available.value = Math.max(170, bounds.height - area.top - insets.bottom - 48)
     }
     function release() {
+      settle()
+      playback?.stop()
+      playback = undefined
       host?.off('layoutChanged', size)
       host = undefined
       releaseBack()
@@ -95,10 +137,18 @@ const DialogLayer = defineComponent({
         () => state.request('escape'),
       )
       focus.update(props.loading)
+      follow()
     }
     watch(
       () => props.loading,
       (loading) => focus?.update(loading),
+      { flush: 'post' },
+    )
+    watch(
+      () => [props.interactive, props.dismissible, props.loading],
+      () => {
+        if (focus) follow()
+      },
       { flush: 'post' },
     )
     onBeforeUnmount(release)
@@ -151,6 +201,7 @@ const DialogLayer = defineComponent({
                       {
                         ref: panel,
                         id: props.id,
+                        onLoaded: (event: EventData) => arrive(event.object as View),
                         rows: 'auto,auto',
                         marginTop: padding.value.top,
                         marginRight: padding.value.right,

@@ -99,6 +99,8 @@ vi.mock('@rafaelaugusto/jolt', () => ({
   animate: () => ({ stop() {} }),
   set() {},
   onReducedMotion: () => () => {},
+  reducedMotion: () => false,
+  drag: () => ({ dragging: false, cancel() {}, pause() {}, play() {}, dispose() {} }),
 }))
 vi.mock('@rafaelaugusto/jolt/vue', async () => ({
   JoltTransition: (await import('vue')).BaseTransition,
@@ -572,7 +574,12 @@ for (const [name, ui, tags] of [
       expect(recover).toHaveBeenCalledTimes(1)
       title.value = 'A new beginning'
       await settle()
-      if (!isNative) expect(find(root, 'h3').text).toBe('A new beginning')
+      if (!isNative) {
+        const heading = find(root, 'h3')
+        expect(heading.text || heading.children.map((child) => child.text).join('')).toBe(
+          'A new beginning',
+        )
+      }
     })
     it('keeps Accordion requests controlled and unmounts only closed bodies', async () => {
       const expanded = ref<ChoiceValue[]>([0]),
@@ -1484,7 +1491,39 @@ for (const [name, ui, tags] of [
     }
 
     if (isNative) {
-      it('lets Android finish focusing before painting the border and cancels stale feedback', async () => {
+      it('lays a floating label over the empty editor and keeps the placeholder for focus', async () => {
+        const value = ref('')
+        const root = mount({
+          render: () =>
+            h(ui.MInput, {
+              label: 'City',
+              floatingLabel: true,
+              placeholder: 'Where?',
+              icon: 'map-pin',
+              modelValue: value.value,
+            }),
+        })
+        const field = find(root, 'MavisTextField')
+        const walk = (node: TestNode): TestNode[] => [node, ...node.children.flatMap(walk)]
+        const labels = walk(root).filter(
+          (node) => node.tag === 'MavisLabel' && node.props.text === 'City',
+        )
+        expect(labels).toHaveLength(1)
+        expect(labels[0]!.props.row).toBe(1)
+        expect(labels[0]!.props.isUserInteractionEnabled).toBe(false)
+        expect(labels[0]!.props.accessibilityHidden).toBe(true)
+        expect(field.props.accessibilityLabel).toBe('City')
+        expect(field.props.hint).toBe('')
+        fire(field, 'onFocus')
+        await nextTick()
+        expect(field.props.hint).toBe('Where?')
+        fire(field, 'onBlur')
+        value.value = 'Recife'
+        await nextTick()
+        expect(field.props.hint).toBe('Where?')
+      })
+
+      it('lets Android finish focusing before painting the focus ring and cancels stale feedback', async () => {
         vi.useFakeTimers()
         try {
           const focus = vi.fn()
@@ -1493,6 +1532,8 @@ for (const [name, ui, tags] of [
             render: () => (visible.value ? h(ui.MInput, { label: 'Name', onFocus: focus }) : null),
           })
           const field = find(root, 'MavisTextField')
+          // The editor keeps its resting border; the focused one is a ring drawn over it.
+          const ring = () => find(root, 'MavisBox')
           let hasFocus = true
           Object.assign(field, {
             nativeView: { isLoaded: true, android: { hasFocus: () => hasFocus } },
@@ -1501,23 +1542,24 @@ for (const [name, ui, tags] of [
           fire(field, 'onFocus')
           expect(focus).toHaveBeenCalledOnce()
           await nextTick()
-          expect(style(field).borderColor).toBe(mavis.colors.border)
+          expect(style(ring()).borderColor).toBe(mavis.colors.border)
           vi.runAllTimers()
           await nextTick()
-          expect(style(field).borderColor).toBe(mavis.colors.primary)
+          expect(style(ring()).borderColor).toBe(mavis.colors.primary)
+          expect(style(field).borderColor).toBe(mavis.colors.border)
 
           fire(field, 'onBlur')
           fire(field, 'onFocus')
           fire(field, 'onBlur')
           vi.runAllTimers()
           await nextTick()
-          expect(style(field).borderColor).toBe(mavis.colors.border)
+          expect(style(ring()).borderColor).toBe(mavis.colors.border)
 
           fire(field, 'onFocus')
           hasFocus = false
           vi.runAllTimers()
           await nextTick()
-          expect(style(field).borderColor).toBe(mavis.colors.border)
+          expect(style(ring()).borderColor).toBe(mavis.colors.border)
 
           fire(field, 'onFocus')
           fire(field, 'onUnloaded')
@@ -1693,7 +1735,8 @@ for (const [name, ui, tags] of [
       loading.value = true
       setTheme(midnight)
       await nextTick()
-      expect(text(button)).toBe('Aguarde…')
+      // The Web label moves into its own element so loading can hand over to it.
+      expect(treeText(button).trim()).toBe('Aguarde…')
       expect(button.props[isNative ? 'isEnabled' : 'disabled']).toBe(false)
       if (!isNative) expect(button.props['aria-disabled']).toBe(true)
       expect(style(button).backgroundColor).toBe(midnight.colors.primary)

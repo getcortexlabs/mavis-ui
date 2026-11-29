@@ -97,14 +97,13 @@ const messages = computed(() =>
       >
     </m-row>
     <m-alert
-      v-if="visible"
+      v-model:open="visible"
       id="alert-example"
       v-bind="messages[tone]"
       :tone="tone"
       dismissible
       :closeLabel="t(pt ? 'Fechar aviso' : 'Dismiss notice')"
       :announce="announce"
-      @close="visible = false"
     >
       <template #actions>
         <m-button size="sm" variant="secondary" @click="actions++">{{
@@ -112,7 +111,7 @@ const messages = computed(() =>
         }}</m-button>
       </template>
     </m-alert>
-    <m-button v-else variant="secondary" @click="visible = true">{{
+    <m-button v-if="!visible" variant="secondary" @click="visible = true">{{
       t(pt ? 'Mostrar aviso' : 'Show notice')
     }}</m-button>
     <m-text variant="caption" tone="muted">{{

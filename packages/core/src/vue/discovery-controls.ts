@@ -1,13 +1,16 @@
-import { useComponentState } from './component-motion.js'
 import {
   computed,
   defineComponent,
   h,
+  markRaw,
   mergeProps,
+  onScopeDispose,
   ref,
   watch,
   type Component,
 } from '@vue/runtime-core'
+import { createMotionSurface, type MotionPlayback } from '../experimental.js'
+import { componentMotion, momentStagger } from '../motion.js'
 import { calendarProps, ratingProps } from './discovery-props.js'
 import { ratingValue } from '../discovery.js'
 import {
@@ -19,10 +22,12 @@ import {
   type DateRange,
 } from '../date.js'
 import { useMavisTheme } from './theme.js'
+import { useComponentMoment } from './component-motion.js'
 
 interface Primitives {
   Column: Component
   Row: Component
+  Box: Component
   Text: Component
   Button: Component
   Icon: Component
@@ -59,6 +64,8 @@ export function createDiscoveryControls(ui: Primitives, platform: 'web' | 'nativ
       )
       const active = ref<CivilDate>(initialCalendarDate(selected.value ?? range.value.start, props))
       const invalid = ref(false)
+      const refusals = ref(0)
+      const refusal = useComponentMoment(() => refusals.value, 'shake', { haptic: 'light' })
       watch(
         () => [props.modelValue, props.initialMonth],
         () => {
@@ -82,6 +89,7 @@ export function createDiscoveryControls(ui: Primitives, platform: 'web' | 'nativ
               : { start: range.value.start, end: date }
           if (!validateDateRangeDraft({ start: next.start, end: next.end }, props).valid) {
             invalid.value = true
+            refusals.value++
             emit('invalid')
           } else emit('update:modelValue', next)
         }
@@ -114,18 +122,21 @@ export function createDiscoveryControls(ui: Primitives, platform: 'web' | 'nativ
           ),
           () => [
             h(ui.Text, { as: 'h2', variant: 'heading', text: props.label }),
-            h(ui.Calendar, {
-              ...props,
-              autofocus: false,
-              activeDate: active.value,
-              selected: selected.value,
-              rangeStart: range.value.start,
-              rangeEnd: range.value.end,
-              'onUpdate:activeDate': (date: CivilDate) => {
-                active.value = date
-              },
-              onSelect: select,
-            }),
+            h(ui.Box, { motionSurface: refusal.surface }, () =>
+              h(ui.Calendar, {
+                ...props,
+                autofocus: false,
+                previewRange: props.mode === 'range',
+                activeDate: active.value,
+                selected: selected.value,
+                rangeStart: range.value.start,
+                rangeEnd: range.value.end,
+                'onUpdate:activeDate': (date: CivilDate) => {
+                  active.value = date
+                },
+                onSelect: select,
+              }),
+            ),
             invalid.value
               ? h(ui.Text, {
                   text: props.invalidRangeLabel,
@@ -142,15 +153,46 @@ export function createDiscoveryControls(ui: Primitives, platform: 'web' | 'nativ
     },
   })
   const RatingStar = defineComponent({
-    props: { filled: Boolean, half: Boolean, readonly: Boolean, disabled: Boolean, label: String },
+    props: {
+      index: { type: Number, default: 0 },
+      filled: Boolean,
+      half: Boolean,
+      readonly: Boolean,
+      disabled: Boolean,
+      label: String,
+    },
     emits: ['choose'],
     setup(props, { emit }) {
-      const motion = useComponentState(
-        () => ({
-          scale: props.filled || props.half ? 1 : 0.9,
-          rotate: props.filled || props.half ? 0 : -8,
+      const { theme } = useMavisTheme()
+      const motion = markRaw(createMotionSurface())
+      const lit = () => props.filled || props.half
+      const rest = () => ({ scale: lit() ? 1 : 0.9, rotate: lit() ? 0 : -8 })
+      let active: MotionPlayback | undefined
+      onScopeDispose(
+        motion.use((owner) => {
+          owner.set(rest())
+          return () => active?.stop()
         }),
-        'feedback',
+      )
+      // Stars that light together rise one after another, so a rating reads as a single gesture.
+      watch(
+        lit,
+        (on) => {
+          if (!motion.available) return
+          const { releaseDuration, pressScale } = theme.value.motion
+          active = on
+            ? motion.animate(
+                { scale: [0.9, 1 + (1 - pressScale) * 8, 1], rotate: [-8, 10, 0] },
+                {
+                  type: 'tween',
+                  duration: releaseDuration,
+                  ease: 'easeOut',
+                  delay: momentStagger(theme.value, props.index, 9),
+                },
+              )
+            : motion.animate(rest(), componentMotion(theme.value, 'feedback'))
+        },
+        { flush: 'post' },
       )
       return () =>
         props.readonly
@@ -205,6 +247,7 @@ export function createDiscoveryControls(ui: Primitives, platform: 'web' | 'nativ
                 const half = value.value > index && !filled
                 return h(RatingStar, {
                   key: index,
+                  index,
                   filled,
                   half,
                   readonly: props.readonly,

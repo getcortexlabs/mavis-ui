@@ -1,4 +1,4 @@
-import { ChoicePaintSurface } from './ChoicePaint.js'
+import { ChoiceMoment, ChoicePaintSurface } from './ChoicePaint.js'
 import { fontFamily } from '@getcortexlabs/mavis-core'
 import { computed, defineComponent, h, mergeProps, nextTick, onBeforeUnmount, useId } from 'vue'
 import { choiceKey, validateChoices, canChoose, type ChoiceOption } from '@getcortexlabs/mavis-core'
@@ -174,7 +174,14 @@ export const MRadioGroup = defineComponent({
                       class: 'm-radio-indicator',
                       paint: { borderColor: selected ? colors.primary : colors.muted },
                     },
-                    () => [h('span', { class: 'm-radio-dot' })],
+                    () => [
+                      h(ChoiceMoment, {
+                        class: 'm-choice-ring',
+                        active: selected,
+                        moment: 'ripple',
+                      }),
+                      h(ChoiceMoment, { class: 'm-radio-dot', active: selected, moment: 'pop' }),
+                    ],
                   ),
                   h(
                     'span',

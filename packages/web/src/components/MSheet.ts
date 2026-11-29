@@ -22,6 +22,7 @@ import {
 } from '@getcortexlabs/mavis-core/vue'
 import {
   checkSheetName,
+  sheetHandleMotion,
   resolveSpace,
   type SheetName,
   type SheetCloseReason,
@@ -31,6 +32,9 @@ import { MText } from './MText.js'
 import { MButton } from './MButton.js'
 
 import { sheetMotion } from '../sheet-motion.js'
+import { useConnectedMotion } from '../connected-motion.js'
+import { useMotionContext } from '../motion-context.js'
+import type { Keyframes, WebRuntime } from '@rafaelaugusto/jolt/web'
 
 const Sheet = defineComponent({
   name: 'MSheet',
@@ -52,6 +56,36 @@ const Sheet = defineComponent({
     let generation = 0
     let motion: ReturnType<typeof sheetMotion> | undefined
     const handle = ref<HTMLElement>()
+    const bar = ref<HTMLElement>()
+    let hold: ((held: boolean) => void) | undefined
+    useConnectedMotion(bar, useMotionContext(), (runtime, target) => {
+      let playback: ReturnType<WebRuntime['animate']> | undefined
+      runtime.set(target, { scaleX: 1 })
+      const geometry = runtime.observeGeometry(target)
+      hold = (held) => {
+        if (held && runtime.reducedMotion()) return
+        const { keyframes, transition } = sheetHandleMotion(theme.value, held)
+        playback = runtime.animate(target, keyframes as Keyframes, transition)
+      }
+      return () => {
+        hold = undefined
+        playback?.stop()
+        runtime.release(target)
+        geometry.dispose()
+      }
+    })
+    function grab(event: PointerEvent) {
+      if (!props.dismissible || event.button > 0) return
+      hold?.(true)
+      const owner = (event.currentTarget as HTMLElement).ownerDocument
+      const letGo = () => {
+        owner.removeEventListener('pointerup', letGo, true)
+        owner.removeEventListener('pointercancel', letGo, true)
+        hold?.(false)
+      }
+      owner.addEventListener('pointerup', letGo, true)
+      owner.addEventListener('pointercancel', letGo, true)
+    }
     let outside = false
     let attached = true
     let opener: HTMLElement | undefined
@@ -338,8 +372,9 @@ const Sheet = defineComponent({
                           ref: handle,
                           class: 'm-sheet-handle',
                           style: { display: props.dismissible ? undefined : 'none' },
+                          onPointerdown: grab,
                         },
-                        [h('span')],
+                        [h('span', { ref: bar })],
                       ),
                       header,
                       h(

@@ -1,3 +1,5 @@
+import type { MavisTheme } from './theme/types.js'
+
 export type ToastTone = 'success' | 'error' | 'warning' | 'info'
 
 export interface ToastOptions {
@@ -23,6 +25,36 @@ export interface ToastController {
 export interface ToastSnapshot {
   readonly message?: ToastMessage
   readonly visible: boolean
+  /** The presented message's real lifetime; absent before entry and for persistent messages. */
+  readonly clock?: { readonly remaining: number; readonly running: boolean }
+}
+
+/** Arrival from the top edge, the ordinary exit and the exit that follows a sideways swipe. */
+export function toastMotion(theme: Readonly<MavisTheme>) {
+  const { motion } = theme
+  return {
+    from: { opacity: 0, y: -motion.enterOffset * 3, scale: 0.96 },
+    enter: {
+      type: 'spring' as const,
+      duration: motion.releaseDuration,
+      bounce: Math.min(0.4, motion.releaseBounce * 0.85),
+    },
+    to: { opacity: 0, y: -motion.enterOffset * 1.5, scale: 0.97 },
+    leave: { type: 'tween' as const, duration: motion.exitDuration, ease: motion.ease },
+    away: (direction: number, width: number) => ({ opacity: 0, x: direction * (width + 48) }),
+    swipe: {
+      type: 'tween' as const,
+      duration: motion.exitDuration * 1.5,
+      ease: 'easeOut' as const,
+    },
+  }
+}
+
+/** The direction a released drag dismisses toward, or zero when the notification stays. */
+export function toastSwipe(x: number, velocity: number) {
+  if (!Number.isFinite(x) || !Number.isFinite(velocity)) return 0
+  if (Math.abs(x) < 72 && Math.abs(velocity) < 600) return 0
+  return Math.sign(Math.abs(x) >= 12 ? x : velocity) || 0
 }
 export interface ToastConnection {
   activate(): void
@@ -76,7 +108,21 @@ class ToastQueue {
   pauses = new Set<string>()
 
   publish() {
-    this.listener?.({ message: this.items[0], visible: this.active && !this.closing })
+    const item = this.items[0]
+    const running = this.timer !== undefined
+    this.listener?.({
+      message: item,
+      visible: this.active && !this.closing,
+      clock:
+        item?.duration && this.entered && this.active
+          ? {
+              remaining: running
+                ? Math.max(0, this.remaining - Math.max(0, Date.now() - this.started))
+                : this.remaining,
+              running,
+            }
+          : undefined,
+    })
   }
   stop() {
     if (this.timer === undefined) return
@@ -99,6 +145,7 @@ class ToastQueue {
     this.started = Date.now()
     this.timer = setTimeout(() => {
       this.timer = undefined
+      this.remaining = 0
       if (this.items[0]?.id === item.id) this.dismiss(item.id)
     }, this.remaining)
   }
@@ -200,8 +247,8 @@ export function connectToast(
       queue.listener = listener
       queue.pauses = new Set(pauses)
       queue.active = queue.accepting = true
-      queue.publish()
       queue.run()
+      queue.publish()
     },
     deactivate() {
       if (released) return
@@ -213,9 +260,11 @@ export function connectToast(
       if (paused) pauses.add(reason)
       else pauses.delete(reason)
       if (!owns()) return
+      const before = queue.timer !== undefined
       if (paused) queue.stop()
       queue.pauses = new Set(pauses)
       queue.run()
+      if (before !== (queue.timer !== undefined)) queue.publish()
     },
     begin(id) {
       if (current(id)) queue.presenting = true
@@ -224,6 +273,7 @@ export function connectToast(
       if (!current(id) || queue.closing) return
       queue.entered = true
       queue.run()
+      queue.publish()
     },
     left(id) {
       if (!current(id) || !queue.closing) return

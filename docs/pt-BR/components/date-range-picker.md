@@ -37,7 +37,7 @@ Valem as [opções e regras de Date Picker](./date-picker#api), exceto `name`. P
 
 `update:modelValue` emite `DateRange`; `update:draft` emite `{ start: string, end: string }`. `validityChange` usa `DateValidation` e acrescenta `partial`, `reversed` e `unavailable-range`. Vazio e parcial são válidos, mas incompletos; o app pode exigir ambos. `focus()` foca o início e `blur()` encerra edição em qualquer extremidade. Eventos `focus` e `blur` vêm dos editores.
 
-O destaque no calendário mostra um intervalo ordenado; não representa confirmação do host para um rascunho pendente. Selecionar no calendário altera a extremidade correspondente, executa a mesma validação da digitação e fecha aquele calendário. Escolher fim anterior ao início mantém ambos os rascunhos visíveis com erro e preserva o último modelo aceito.
+O destaque no calendário mostra um intervalo ordenado; não representa confirmação do host para um rascunho pendente. Selecionar no calendário altera a extremidade correspondente, executa a mesma validação da digitação e fecha aquele calendário. Escolher fim anterior ao início mantém ambos os rascunhos visíveis com erro e preserva o último modelo aceito. Ao escolher o fim na Web, passar o mouse ou mover o foco pelos dias mostra a prévia da faixa a partir do início. Uma extremidade recusada sacode o próprio campo uma vez.
 
 O componente guarda datas civis, não diárias, durações, agendamentos ou instantes. Conversão para instantes e interpretação dos limites inclusivos pertencem ao app. Os locales gregorianos incorporados são `en-US` e `pt-BR`; ambos usam `YYYY-MM-DD` por padrão na edição.
 

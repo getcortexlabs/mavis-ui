@@ -154,3 +154,53 @@ test('keeps Library bookmarks and filters outside the mounted panel', async ({ p
     'mixed',
   )
 })
+
+async function travel(page: import('@playwright/test').Page, name: string) {
+  return page.evaluate(async (name) => {
+    const marker = document.querySelector<HTMLElement>('.m-tabs-indicator')!
+    const tab = [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find(
+      (element) => element.textContent === name,
+    )!
+    tab.click()
+    let widest = 0
+    let shift = 0
+    const end = performance.now() + 700
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame)
+      widest = Math.max(widest, marker.getBoundingClientRect().width)
+      const content = document.querySelector<HTMLElement>('.m-tab-content')
+      const matrix = content && new DOMMatrixReadOnly(getComputedStyle(content).transform)
+      if (matrix && Math.abs(matrix.e) > Math.abs(shift)) shift = matrix.e
+    }
+    const content = document.querySelector<HTMLElement>('.m-tab-content')!
+    return {
+      widest,
+      shift,
+      rest: getComputedStyle(content).transform,
+      width: marker.getBoundingClientRect().width,
+    }
+  }, name)
+}
+
+test('stretches the indicator toward its destination and brings the panel in from that side', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const first = (await page.getByRole('tab', { name: 'Number zero' }).boundingBox())!
+  const second = (await page.getByRole('tab', { name: 'String zero' }).boundingBox())!
+  const forward = await travel(page, 'String zero')
+  expect(forward.widest).toBeGreaterThan(Math.max(first.width, second.width) + 8)
+  expect(forward.width).toBeCloseTo(second.width, 0)
+  expect(forward.shift).toBeGreaterThan(4)
+  expect(forward.rest).toBe('none')
+  const back = await travel(page, 'Number zero')
+  expect(back.widest).toBeGreaterThan(Math.max(first.width, second.width) + 8)
+  expect(back.shift).toBeLessThan(-4)
+  expect(back.rest).toBe('none')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const still = await travel(page, 'String zero')
+  expect(still.widest).toBeLessThan(Math.max(first.width, second.width) + 1)
+  expect(still.shift).toBe(0)
+  expect(errors).toEqual([])
+})

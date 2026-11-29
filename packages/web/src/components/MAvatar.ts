@@ -1,7 +1,7 @@
-import { useComponentPaint } from '../component-motion.js'
 import { fontFamily } from '@getcortexlabs/mavis-core'
 import { defineComponent, h, mergeProps, ref, watch } from 'vue'
-import { avatarProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { avatarProps, useAvatarPhoto, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { useMotionSurface } from '../use-motion-surface.js'
 import { avatarSizes, avatarInitials } from '@getcortexlabs/mavis-core'
 import { webAttrs } from '../style.js'
 import { MIcon } from './MIcon.js'
@@ -13,8 +13,8 @@ export const MAvatar = defineComponent({
   setup(props, { attrs }) {
     const { theme } = useMavisTheme()
     const ready = ref(false)
-    const photo = ref<HTMLElement>()
-    useComponentPaint(photo, () => ({ opacity: ready.value ? 1 : 0 }), 'overlay')
+    const photo = useAvatarPhoto(() => ready.value)
+    const motion = useMotionSurface(() => photo)
     let revision = 0
     watch(
       () => props.src,
@@ -68,13 +68,13 @@ export const MAvatar = defineComponent({
           ),
           props.src.trim()
             ? h('img', {
+                ...motion,
                 key: revision,
                 src: props.src.trim(),
                 alt: '',
                 'aria-hidden': 'true',
                 draggable: false,
                 ref: (element) => {
-                  photo.value = (element as HTMLImageElement) || undefined
                   const image = element as HTMLImageElement | null
                   if (current === revision && image?.complete) ready.value = image.naturalWidth > 0
                 },
@@ -86,8 +86,16 @@ export const MAvatar = defineComponent({
                   objectFit: 'cover',
                   visibility: ready.value ? 'visible' : 'hidden',
                 },
-                onLoad: () => {
-                  if (current === revision) ready.value = true
+                onLoad: (event: Event) => {
+                  const image = event?.target as HTMLImageElement | null
+                  const show = () => {
+                    if (current === revision && (!image || image.naturalWidth > 0))
+                      ready.value = true
+                  }
+                  // Reveal a decoded frame: a large photo can finish loading before it can paint.
+                  const decoding = image?.decode?.()
+                  if (decoding) void decoding.catch(() => {}).then(show)
+                  else show()
                 },
                 onError: () => {
                   if (current === revision) ready.value = false

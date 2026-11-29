@@ -73,7 +73,9 @@ Na Web, o cursor do teclado permanece numa opção habilitada; se ela desaparece
 
 **Web:** um botão abre um diálogo modal com listbox de seleção única. Tab chega ao campo; Enter, Espaço ou seta acima/abaixo abre a lista. O foco começa na seleção habilitada ou na primeira disponível. Acima/abaixo percorrem circularmente, pulando disabled; Home/End alcançam primeira/última; digitar letras move para um rótulo correspondente. Esses movimentos não alteram o valor. Enter/Espaço ou clique confirma. Escape, fechar e o fundo cancelam. Tab fica no diálogo enquanto aberto; fechar devolve foco ao campo. Seleção e cursor de teclado têm marcas visuais distintas.
 
-Os dois temas usam os mesmos tokens do Input. Rótulos longos quebram e a seta mantém seu lugar. O movimento nativo vem do Jolt; a Web usa CSS e respeita movimento reduzido. Não depende de Jolt Web.
+Os dois temas usam os mesmos tokens do Input. Rótulos longos quebram e a seta mantém seu lugar.
+
+**Movimento:** a seta do campo gira com uma mola quando a lista abre e volta quando ela fecha. As opções chegam uma após a outra enquanto a Sheet sobe, e o check da opção escolhida surge com um salto quando a linha dela assenta. Papéis, o cursor do teclado e o foco pertencem às linhas desde o primeiro quadro; só a apresentação se move, e o movimento reduzido a assenta na hora. O movimento passa pelo Jolt nas duas plataformas.
 
 O primeiro escopo é uma lista local, sem virtualização. A validação cobre listas vazias, com quatro e com 50 opções; 50 é um tamanho testado, não uma garantia de desempenho. Busca, carregamento remoto, seleção múltipla e templates de opção ficam para depois. Prefira [Radio](./radio) para poucas opções que devam ficar visíveis.
 

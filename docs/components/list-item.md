@@ -43,7 +43,7 @@ The app owns `openMember`. The row emits `click` without a payload; it does not 
 
 `leading` accepts an avatar or icon; `trailing`, compact information or a control. There is no default slot: title and description are props. An interactive row without `trailing` shows `chevron-right`; providing that slot replaces the arrow.
 
-**Interactive row:** one action, with focus and Enter/Space on Web and Jolt press feedback on native. Do not nest buttons, links or fields in its slots. The default accessible name combines title and description; supply `accessibilityLabel` when a Badge or other side element adds meaning. Native children are hidden as separate assistive targets.
+**Interactive row:** one action, with focus and Enter/Space on Web and Jolt press feedback on native. The default chevron leans toward where the row leads: on Web when the pointer rests on the row or the row has keyboard focus, further while it is pressed; on native while a finger holds the row. It settles back when the gesture ends; with reduced motion it moves without travelling. A `trailing` slot replaces the chevron and its motion. Do not nest buttons, links or fields in its slots. The default accessible name combines title and description; supply `accessibilityLabel` when a Badge or other side element adds meaning. Native children are hidden as separate assistive targets.
 
 **Informational row:** does not take focus or emit `click`. Children retain their own text and semantics. An independent button can go in `trailing`; `disabled` does not disable that control. The row is not automatically combined into one accessible element.
 

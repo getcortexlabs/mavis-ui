@@ -28,6 +28,9 @@ Available in `0.1.0-alpha.4`.
 | `text` | `string \| number` | required | Content; zero is displayed. |
 | `tone` | `neutral \| primary \| accent \| success \| warning \| danger` | `neutral` | Theme colors. |
 | `size` | `sm \| md` | `md` | Text and spacing scale. |
+| `visible` | `boolean` | `true` | `false` plays the exit and only then removes the badge from the layout; `true` pops it back. |
+| `appear` | `boolean` | `false` | Pops in when first presented. |
+| `pulse` | `boolean` | `false` | A decorative ring that keeps asking for attention. Stops under reduced motion and in the background. |
 | `accessibilityLabel` | `string` | — | Describes the count in context when needed. |
 | `accessibilityHidden` | `boolean` | `false` | Hides redundant information. |
 | `id` | `string` | — | Optional identifier. |
@@ -41,6 +44,10 @@ The app controls the value, translation, limits and formatting. `99+` is an app-
 `accessibilityLabel` can announce “3 unread ideas” while the count shows `3`. Web uses an image role with alternative text for that label; native exposes one named text element. Do not nest an interactive control inside a badge. For overlaid indicators, compose with Box and own the positioning in the app layout.
 
 [Profile](../showcase/profile) uses Badge for the category and form editing state.
+
+## Motion
+
+A changed `text` gives the badge a small bump while the new value is shown at once. Use `visible` instead of `v-if` to let a count pop in and shrink away. `pulse` is decoration only: pair it with a meaningful label or count. On NativeScript a pulsing badge sits inside a box that draws the ring, and attributes such as margins apply to that box.
 
 ## Full example
 

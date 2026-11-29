@@ -1,4 +1,4 @@
-import { useComponentContent } from '@getcortexlabs/mavis-core/vue'
+import { useComponentContent, useComponentState } from '@getcortexlabs/mavis-core/vue'
 import {
   defineComponent,
   h,
@@ -26,6 +26,9 @@ import {
   resolveDimension,
   iconSizes,
   inputActionSize,
+  floatingLabelPose,
+  floatingLabelOffset,
+  focusRingPose,
   type InputActionHandle,
 } from '@getcortexlabs/mavis-core'
 import { isAndroid } from '@nativescript/core'
@@ -35,6 +38,8 @@ import { MavisTextView } from '../../native/text-view'
 import { MText } from './MText.js'
 import { MIcon } from './MIcon.js'
 import { MButton } from './MButton.js'
+import { MBox } from './layout.js'
+import { useViewMoment } from '../use-moment.js'
 import { keepEditingOn } from '../../native/input-action'
 import { useNativeViewAttrs } from '../accessibility.js'
 import { notifyAccessibilityLayout } from '../../native/accessibility-layout'
@@ -57,6 +62,39 @@ const Input = defineComponent({
     const editor = shallowRef<{ nativeView: TextField | TextView }>()
     const actionButton = shallowRef<{ $el?: { nativeView?: View } }>()
     const focused = ref(false)
+    const editorHeight = ref<number>()
+    const labelHeight = ref<number>()
+    const ring = useComponentState(() => focusRingPose(focused.value))
+    function labelGeometry(raised: boolean) {
+      const tokens = theme.value.components.input
+      const fontSize = tokens.fontSize ?? theme.value.typography.body.fontSize
+      return {
+        raised,
+        fieldHeight:
+          editorHeight.value ??
+          Math.max(theme.value.control.md.height, props.trailingAction ? inputActionSize + 8 : 0),
+        fontSize,
+        raisedFontSize: theme.value.typography.caption.fontSize,
+        lineHeight: (labelHeight.value ?? fontSize * tokens.lineHeight) / fontSize,
+        inset: props.icon ? iconSizes.md + 10 : 0,
+        multiline: props.multiline,
+        paddingY: tokens.paddingY,
+        border: 2,
+      }
+    }
+    // The label is laid out at rest; Jolt carries it into the border and back.
+    const floating = useComponentState(() =>
+      floatingLabelOffset(
+        floatingLabelPose(labelGeometry(false)),
+        floatingLabelPose(labelGeometry(focused.value || props.modelValue !== '')),
+      ),
+    )
+    // A field that is being typed in never moves; its message and border still report the error.
+    const shake = useViewMoment(
+      () => props.error,
+      theme,
+      (error, previous) => (error && !previous && !focused.value ? 'shake' : false),
+    )
     let focusFeedback: ReturnType<typeof setTimeout> | undefined
     function cancelFocusFeedback() {
       clearTimeout(focusFeedback)
@@ -112,6 +150,8 @@ const Input = defineComponent({
       )
       const inset = tokens.paddingX + iconSizes.md + 10
       const action = props.trailingAction
+      const float = props.floatingLabel
+      const raised = focused.value || props.modelValue !== ''
       // Icons sit over the editor box and let touches through to it.
       const icon = (name: typeof props.icon, trailing: boolean) =>
         name
@@ -134,6 +174,7 @@ const Input = defineComponent({
         'GridLayout',
         mergeProps(
           {
+            ...shake.handlers,
             rows: 'auto,auto,auto',
             accessibilityHidden: nativeAttrs().accessibilityHidden,
             style: {
@@ -147,18 +188,20 @@ const Input = defineComponent({
           attrs,
         ),
         [
-          h(MText, {
-            text: props.label,
-            variant: 'caption',
-            accessibilityHidden: true,
-            style: { fontWeight: '600' },
-          }),
+          float
+            ? null
+            : h(MText, {
+                text: props.label,
+                variant: 'caption',
+                accessibilityHidden: true,
+                style: { fontWeight: '600' },
+              }),
           h(props.multiline ? 'MavisTextView' : 'MavisTextField', {
             ...nativeAttrs(),
             row: 1,
             ref: editor,
             text: props.modelValue,
-            hint: props.placeholder,
+            hint: float && !raised ? '' : props.placeholder,
             editable: !props.disabled && !props.readonly,
             isEnabled: !props.disabled,
             isUserInteractionEnabled: !props.disabled,
@@ -208,7 +251,7 @@ const Input = defineComponent({
               color: colors.text,
               placeholderColor: colors.muted,
               backgroundColor: props.readonly ? colors.elevated : colors.surface,
-              borderColor: border,
+              borderColor: props.error ? colors.danger : colors.border,
               borderWidth: 2,
               borderRadius: resolveRadius(theme.value, tokens.radius),
             },
@@ -239,6 +282,10 @@ const Input = defineComponent({
               cancelFocusFeedback()
               focused.value = false
             },
+            onLayoutChanged: (event: EventData) => {
+              const height = (event.object as View).getActualSize().height
+              if (height && height !== editorHeight.value) editorHeight.value = height
+            },
             onReturnPress: (event: EventData) => {
               const field = event.object as TextField
               if (props.multiline || props.disabled || props.readonly || field.ios?.markedTextRange)
@@ -246,6 +293,54 @@ const Input = defineComponent({
               emit('submit', field.text ?? '')
             },
           }),
+          // The focused border grows in over the editor's resting one.
+          h(MBox, {
+            row: 1,
+            motionSurface: ring,
+            isUserInteractionEnabled: false,
+            accessibilityHidden: true,
+            style: {
+              marginTop: space.sm,
+              borderColor: border,
+              borderWidth: 2,
+              borderRadius: resolveRadius(theme.value, tokens.radius),
+            },
+          }),
+          float
+            ? h(MText, {
+                row: 1,
+                text: props.label,
+                motionSurface: floating,
+                accessibilityHidden: true,
+                isUserInteractionEnabled: false,
+                originX: 0,
+                originY: 0.5,
+                wrap: false,
+                onLayoutChanged: (event: EventData) => {
+                  const height = (event.object as View).getActualSize().height
+                  if (height && height !== labelHeight.value) labelHeight.value = height
+                },
+                style: {
+                  horizontalAlignment: 'left',
+                  verticalAlignment: props.multiline ? 'top' : 'middle',
+                  marginTop: space.sm + (props.multiline ? 2 + tokens.paddingY : 0),
+                  marginLeft: tokens.paddingX - 4 + (props.icon ? iconSizes.md + 10 : 0),
+                  marginRight: tokens.paddingX,
+                  paddingLeft: 4,
+                  paddingRight: 4,
+                  fontSize,
+                  fontFamily: family,
+                  fontWeight: raised ? '600' : tokens.fontWeight,
+                  lineHeight: 0,
+                  color: props.error
+                    ? colors.danger
+                    : focused.value
+                      ? colors.primary
+                      : colors.muted,
+                  backgroundColor: props.readonly ? colors.elevated : colors.surface,
+                },
+              })
+            : null,
           icon(props.icon, false),
           icon(props.trailingIcon, true),
           action

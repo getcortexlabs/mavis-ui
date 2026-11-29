@@ -64,6 +64,10 @@ Alpha.4 adds experimental `motionSurface` for continuous values, spring follower
 
 On an interactive Web card, bind `:aria-pressed="selected"` to expose a toggle choice on the focusable button. Pair it with `accessibilityLabel` to give each choice a stable name.
 
+## Motion
+
+A plain card stays still. An interactive card (or one with `href`) answers the pointer on Web: a soft glare in the primary color follows the cursor, and the surface rises one elevation step on hover and on keyboard focus. Pressing sinks it with the shared press spring on both renderers; on touch screens that is the whole effect. The glare and the lifted shadow are decorative layers added on the first hover, so content, roles and an application `motionSurface` keep their own transforms. Forced colors hide them and reduced motion settles the press immediately.
+
 ## Navigation
 
 Set `href` to render a single Web anchor. `navigate`, `target` and `rel` follow the [Link contract](./link), including RouterLink/NuxtLink custom slots, modified clicks and native host routing. `error` reports rejected navigation. A linked card must not contain other controls.

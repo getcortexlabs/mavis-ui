@@ -91,6 +91,11 @@ export function civilWeekday(value: CivilDate): number {
   return (ordinal(value) + 1) % 7
 }
 
+/** Whole days from one civil date to another; negative when `to` comes first. */
+export function civilDaysBetween(from: CivilDate, to: CivilDate): number {
+  return ordinal(to) - ordinal(from)
+}
+
 /** Calendar navigation clamps at the supported years, never wrapping to another era. */
 export function addCivilDays(value: CivilDate, amount: number): CivilDate {
   if (!Number.isSafeInteger(amount)) throw new RangeError('Day offset must be an integer')
@@ -189,6 +194,7 @@ export const dateLocales = {
     next: 'Next month',
     clear: 'Clear dates',
     selected: 'Selected',
+    today: 'Today',
     close: 'Close',
     start: 'Start',
     end: 'End',
@@ -234,6 +240,7 @@ export const dateLocales = {
     next: 'Próximo mês',
     clear: 'Limpar datas',
     selected: 'Selecionada',
+    today: 'Hoje',
     close: 'Fechar',
     start: 'Início',
     end: 'Fim',

@@ -26,6 +26,7 @@ const selected = computed(() =>
       mode="range"
       :label="t('Your next escape', 'Sua próxima escapada')"
       initialMonth="2026-11"
+      today="2026-11-06"
       min="2026-11-01"
       max="2027-02-28"
       :unavailableDates="['2026-11-18']"

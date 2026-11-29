@@ -41,6 +41,10 @@ const native = vi.hoisted(() => {
     set(name: string, value: unknown) {
       ;(this as any)[name] = value
     }
+    isLoaded = true
+    getActualSize() {
+      return { width: 0, height: 0 }
+    }
     static setRow() {}
   }
   class TextField extends View {}
@@ -108,6 +112,19 @@ vi.mock('../packages/nativescript/src/native/motion-region.js', () => ({
 vi.mock('../packages/nativescript/src/native/input-action', () => ({
   keepEditingOn: () => () => {},
 }))
+const floats = vi.hoisted(
+  () => [] as { offset: { x: number; y: number; scale: number }; animated: boolean }[],
+)
+vi.mock('../packages/nativescript/src/native/floating-label', () => ({
+  moveFloatingLabel: (
+    _view: unknown,
+    offset: (typeof floats)[number]['offset'],
+    motion?: object,
+  ) => {
+    floats.push({ offset, animated: !!motion })
+    return motion ? { stop: () => {}, finished: Promise.resolve() } : undefined
+  },
+}))
 
 import {
   createMavis,
@@ -157,6 +174,35 @@ describe('direct NativeScript foundations', () => {
     expect(submitted).toHaveBeenCalledTimes(1)
     input.dispose()
     expect([...field.listeners.values()].every((set) => set.size === 0)).toBe(true)
+  })
+
+  it('raises a floating label with focus or a value and rests it again when empty', () => {
+    floats.length = 0
+    const input = createNativeComponent('MInput', {
+      label: 'City',
+      floatingLabel: true,
+      placeholder: 'Where?',
+    })
+    const field = editor(input.view) as InstanceType<typeof native.TextField> & { hint?: string }
+    load(input.view)
+    expect(floats.at(-1)).toEqual({ offset: { x: 0, y: 0, scale: 1 }, animated: false })
+    expect(field.hint).toBe('')
+    input.focus()
+    const raised = floats.at(-1)!
+    expect(raised.animated).toBe(true)
+    expect(raised.offset.y).toBeLessThan(0)
+    expect(raised.offset.scale).toBeLessThan(1)
+    expect(field.hint).toBe('Where?')
+    input.blur()
+    expect(floats.at(-1)).toEqual({ offset: { x: 0, y: 0, scale: 1 }, animated: true })
+    input.update({ label: 'City', floatingLabel: true, modelValue: 'Recife' })
+    expect(floats.at(-1)!.offset).toEqual(raised.offset)
+    unload(input.view)
+    load(input.view)
+    expect(floats.at(-1)!.animated).toBe(false)
+    input.update({ label: 'City' })
+    expect(floats.at(-1)).toEqual({ offset: { x: 0, y: 0, scale: 1 }, animated: false })
+    input.dispose()
   })
 
   it('separates focus intentions from views and cleans replaced editors', () => {

@@ -1,19 +1,41 @@
-import { useComponentPaint } from '../component-motion.js'
-import { defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref } from 'vue'
-import { progressProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { progressProps, useMavisTheme, useProgressCompletion } from '@getcortexlabs/mavis-core/vue'
 import {
   progressSizes,
   progressMotion,
   progressState,
+  progressTravel,
+  progressFollow,
   checkProgressLabels,
 } from '@getcortexlabs/mavis-core'
+import { useConnectedMotion } from '../connected-motion.js'
+import { useMotionContext } from '../motion-context.js'
+import { useMotionAllowed } from '../motion-environment.js'
 import { MBox } from './layout.js'
 
 const DeterminateFill = defineComponent({
   props: { ratio: { type: Number, required: true }, color: String },
   setup(props) {
     const element = ref<HTMLElement>()
-    useComponentPaint(element, () => ({ scaleX: Math.max(0.0001, props.ratio) }), 'data')
+    const { theme } = useMavisTheme()
+    const scale = () => ({ scaleX: Math.max(0.0001, props.ratio) })
+    useConnectedMotion(element, useMotionContext(), (runtime, target) => {
+      let playback = runtime.animate(target, scale(), { duration: 0 })
+      const geometry = runtime.observeGeometry(target)
+      const off = watch(
+        () => props.ratio,
+        () => {
+          playback = runtime.animate(target, scale(), progressFollow(theme.value))
+        },
+        { flush: 'post' },
+      )
+      return () => {
+        off()
+        playback.stop()
+        runtime.release(target)
+        geometry.dispose()
+      }
+    })
     return () =>
       h('div', {
         ref: element,
@@ -38,6 +60,18 @@ export const MProgress = defineComponent({
   setup(props, { attrs }) {
     const { theme } = useMavisTheme()
     const hidden = ref(false)
+    const allowed = useMotionAllowed()
+    const completion = useProgressCompletion(
+      () => !props.indeterminate && progressState(props.value, props.max).ratio >= 1,
+      {
+        celebrate: () => props.celebrate,
+        allowed,
+        colors: () => {
+          const { colors } = theme.value
+          return [colors[props.tone], colors.primary, colors.accent, colors.warning]
+        },
+      },
+    )
     function visibility() {
       hidden.value = document.hidden
     }
@@ -50,10 +84,11 @@ export const MProgress = defineComponent({
       if (typeof document !== 'undefined')
         document.removeEventListener('visibilitychange', visibility)
     })
+    const percent = (fraction: number) => `${(fraction / progressMotion.segment) * 100}%`
     return () => {
       checkProgressLabels(props.label, props.indeterminateLabel)
       const reading = progressState(props.value, props.max)
-      const fraction = props.indeterminate ? progressMotion.segment : reading.ratio
+      const travel = progressTravel()
       return h(
         MBox,
         mergeProps(
@@ -64,6 +99,7 @@ export const MProgress = defineComponent({
             shrink: props.shrink,
             radius: 'full',
             backgroundColor: theme.value.colors.border,
+            motionSurface: completion,
           },
           attrs,
           {
@@ -79,8 +115,11 @@ export const MProgress = defineComponent({
             'data-indeterminate': props.indeterminate,
             style: {
               '--m-progress-duration': `${progressMotion.duration}ms`,
-              '--m-progress-travel': `${((1 - progressMotion.segment) / progressMotion.segment) * 100}%`,
-              '--m-progress-rest': `${((1 - progressMotion.segment) / progressMotion.segment) * 50}%`,
+              '--m-progress-travel': percent(travel.end),
+              '--m-progress-middle': percent(travel.middle),
+              '--m-progress-rest': percent(travel.rest),
+              '--m-progress-squash': progressMotion.squash,
+              '--m-progress-stretch': progressMotion.stretch,
               overflow: 'hidden',
             },
           },
@@ -93,10 +132,11 @@ export const MProgress = defineComponent({
                   class: 'm-progress-fill',
                   'aria-hidden': 'true',
                   style: {
-                    width: `${fraction * 100}%`,
+                    width: `${progressMotion.segment * 100}%`,
                     height: '100%',
                     borderRadius: 'inherit',
                     backgroundColor: theme.value.colors[props.tone],
+                    transformOrigin: '0 50%',
                     animationPlayState: hidden.value ? 'paused' : 'running',
                   },
                 }),

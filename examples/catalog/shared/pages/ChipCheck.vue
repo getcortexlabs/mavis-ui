@@ -5,7 +5,8 @@ import ThemeSwitch from '../ThemeSwitch.vue'
 const { navigation } = useCatalog()
 const selected = ref(false),
   disabled = ref(false),
-  accept = ref(false)
+  accept = ref(false),
+  discovery = ref(false)
 const requests = ref(0),
   removals = ref(0)
 function request(value: boolean) {
@@ -37,6 +38,8 @@ function request(value: boolean) {
       <m-switch v-model="disabled" label="Desabilitar chip" />
       <m-row gap="sm" wrap>
         <m-chip
+          id="long-chip"
+          v-model="discovery"
           label="Uma descoberta que merece espaço mesmo com um título muito longo"
           selectable
         />

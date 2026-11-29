@@ -220,3 +220,65 @@ test('long labels and doubled text retain equal-width segments without clipping'
   )
   expect(await page.getByRole('main').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
+
+test('SegmentedControl selects by dragging across segments and returns when the parent refuses', async ({
+  page,
+}) => {
+  await page.goto('/playground/#/checks/disclosure')
+  const group = page.getByRole('radiogroup', { name: 'Test segments' })
+  const marker = group.locator('.m-segmented-marker')
+  const number = group.getByRole('radio', { name: 'Number zero', exact: true })
+  const last = group.getByRole('radio', { name: 'Last section', exact: true })
+  const from = (await number.boundingBox())!
+  const to = (await last.boundingBox())!
+  const y = from.y + from.height / 2
+  await page.mouse.move(from.x + from.width / 2, y)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, y, { steps: 8 })
+  await aligned(marker, last)
+  await expect(number).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('#selection')).toHaveText('number:0')
+  await page.mouse.up()
+  await expect(last).toHaveAttribute('aria-checked', 'true')
+  await aligned(marker, last)
+  await page.getByRole('switch', { name: 'Accept requests' }).click()
+  await page.mouse.move(to.x + to.width / 2, y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2, y, { steps: 8 })
+  await aligned(marker, number)
+  await page.mouse.up()
+  await expect(last).toHaveAttribute('aria-checked', 'true')
+  await aligned(marker, last)
+  await number.click()
+  await expect(last).toHaveAttribute('aria-checked', 'true')
+})
+
+test('Accordion turns its chevron and leaves the arrived body without a transform', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/playground/#/checks/disclosure')
+  const string = page.getByRole('button', { name: 'String zero', exact: true })
+  const turn = () =>
+    string.evaluate((element) => {
+      const icons = element.querySelectorAll('.m-icon')
+      return new DOMMatrixReadOnly(getComputedStyle(icons[icons.length - 1]!).transform).a
+    })
+  expect(await turn()).toBeCloseTo(1, 1)
+  await string.click()
+  await expect.poll(turn).toBeCloseTo(-1, 1)
+  const body = page.getByText('string body 0', { exact: true })
+  await expect(body).toBeVisible()
+  await expect
+    .poll(() =>
+      body.evaluate((element) => {
+        const wrapper = element.closest('[role="region"]')!.firstElementChild!
+        return getComputedStyle(wrapper).transform
+      }),
+    )
+    .toBe('none')
+  await string.click()
+  await expect.poll(turn).toBeCloseTo(1, 1)
+  expect(errors).toEqual([])
+})

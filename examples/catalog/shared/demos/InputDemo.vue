@@ -9,6 +9,7 @@ const props = withDefaults(defineProps<{ lang?: 'en' | 'pt' }>(), { lang: undefi
 
 const pt = computed(() => (props.lang ?? locale.value) === 'pt')
 const name = ref('Marina Costa')
+const city = ref('')
 const email = ref('marina@')
 const password = ref('mavis-demo')
 const passwordVisible = ref(false)
@@ -26,6 +27,7 @@ const error = computed(() =>
 
 function reset() {
   name.value = 'Marina Costa'
+  city.value = ''
   email.value = 'marina@'
   password.value = 'mavis-demo'
   passwordVisible.value = false
@@ -46,6 +48,17 @@ function reset() {
       autocapitalize="words"
       :helperText="t(pt ? 'Seu nome, do seu jeito.' : 'Your name, your way.')"
       @submit="submitted = $event"
+    />
+    <m-input
+      id="demo-city"
+      v-model="city"
+      floatingLabel
+      icon="map-pin"
+      :label="t(pt ? 'Cidade' : 'City')"
+      :placeholder="t(pt ? 'Onde você mora?' : 'Where do you live?')"
+      :helperText="
+        t(pt ? 'O rótulo sobe para a borda ao focar.' : 'The label rises into the border on focus.')
+      "
     />
     <m-input
       v-model="email"

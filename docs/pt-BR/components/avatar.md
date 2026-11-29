@@ -39,6 +39,8 @@ As iniciais usam a primeira letra da primeira e da última palavra; um nome de u
 
 ## Carregamento e composição
 
+A foto só aparece quando já pode ser pintada: na Web o componente espera a imagem ser decodificada e então a revela com um fade, saindo de um zoom leve até se acomodar no quadro. No NativeScript o mesmo assentamento acontece quando a imagem decodificada substitui as iniciais. Com movimento reduzido, fica o fade e sai o zoom.
+
 Trocar `src` volta imediatamente ao fallback. Resultados antigos são ignorados, inclusive após desmontar no nativo. Requisições nativas já iniciadas podem terminar em segundo plano: o componente não cancela a conexão, não define cache próprio e não redimensiona arquivos antes do download. Use imagens adequadas ao tamanho de exibição. Não há retry automático: altere `src` ou remonte o componente para tentar novamente.
 
 Sem nome nem `accessibilityLabel`, o avatar é decorativo. Imagem, iniciais e ícone internos não são anunciados separadamente. Não há slots, eventos, seletor de imagem, upload ou ação embutida. Para uma ação, componha o controle apropriado com um nome claro.

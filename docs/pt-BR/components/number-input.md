@@ -36,3 +36,7 @@ O editor aceita `.` dos teclados decimais nos dois idiomas; `pt-BR` também acei
 
 
 `update:modelValue` emite somente números válidos ou `null`; `update:draft` acompanha o texto. `validityChange` distingue `valid`, `empty`, `incomplete`, `invalid` e `range`. Use esse evento para impedir o envio enquanto houver um rascunho inválido: o modelo numérico ainda guarda o último valor válido. A prop `name` nomeia o campo no formulário Web. `focus()` e `blur()` encaminham ao editor, e os eventos `focus`/`blur` não carregam objetos de plataforma.
+
+## Movimento
+
+Cada passo dá um pulo no botão que o executou, seja por toque ou, na Web, por uma seta no editor. Uma seta em `min` ou `max` balança o botão cujo caminho está fechado, para o limite ser percebido sem mover o editor em que você digita. O número no editor nunca anima: é um valor editável e muda na hora. Com movimento reduzido, o pulo e o balanço ficam parados.

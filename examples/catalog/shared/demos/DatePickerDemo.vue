@@ -29,6 +29,7 @@ const date = ref<CivilDate | null>('2026-11-12')
       min="2026-11-01"
       max="2026-12-31"
       initialMonth="2026-11"
+      today="2026-11-06"
       :unavailableDates="['2026-11-15']"
       :helperText="
         t(

@@ -53,6 +53,8 @@ Values are strings or finite numbers; `0` and `'0'` are distinct. Duplicate item
 
 The default slot receives `{ item }`. A body mounts when opened and unmounts after the Reveal exit. Keep form values or data that must survive closing in the parent. Body controls are separate actions; headers cannot contain custom buttons. Titles and descriptions wrap naturally.
 
+The chevron turns with a spring and the item's icon bumps when it opens. The body arrives with a short lift after the height starts to grow; the arrival wrapper is released once it settles, so application content keeps no transform. Content already open at mount appears without motion. Web headers also get a hover surface and a slight press.
+
 Reveal uses Jolt `animateSize` on Web and NativeScript to animate between zero and intrinsic height, alongside opacity. It keeps closing content mounted but unavailable for interaction, reverses from the current size, and releases height to `auto` after opening. Content and parent-width changes then follow normal layout. Reduced motion settles the transition; unload/unmount cancels owned playback. See [Forma](../showcase/forma) for a dynamic body and editable draft.
 
 ## Keyboard and focus

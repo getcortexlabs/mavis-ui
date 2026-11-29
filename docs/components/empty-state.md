@@ -34,6 +34,7 @@ Available in `0.1.0-alpha.4`.
 | `tone` | primary / accent | primary | Illustration palette. |
 | `compact` | boolean | false | Smaller illustration, heading and spacing. |
 | `titleAs` | h1 / h2 / h3 / h4 / h5 / h6 | h2 | Web heading level; native remains a header. |
+| `animated` | boolean | true | The artwork's slow float and, on Web with a pointer, its depth. |
 | `width / grow / shrink` | dimension / number / number | auto / 0 / context | Layout participation. |
 | `id / accessibilityHidden` | string / boolean | — / false | Identifier and accessibility exclusion. |
 
@@ -46,6 +47,10 @@ Available in `0.1.0-alpha.4`.
 Text and layout grow naturally, including long translations and larger system text on native. Use compact inside smaller sections. The component does not fetch data, infer loading/error states, announce updates, move focus or start motion automatically. Use Skeleton for loading, Alert for inline messages, and app-owned focus or live feedback when a changing result needs it.
 
 [Library](../showcase/library) combines topic chips, search and empty saved readings with recovery actions.
+
+## Motion
+
+The empty state arrives in stages: the artwork pops, then the title, description and actions rise in order. The artwork floats slowly only while it is on screen, in the foreground and without reduced motion. On Web, a hovering pointer gives the icon and accent dot a little depth. Server-rendered content is not replayed on hydration.
 
 ## Full example
 

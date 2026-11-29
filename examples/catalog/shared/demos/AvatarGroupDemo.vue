@@ -8,6 +8,7 @@ const { locale } = useCatalogLocale(() => props.lang)
 const t = (en: string, pt: string) => ((props.lang ?? locale.value) === 'pt' ? pt : en)
 const { theme } = useMavisTheme()
 const expanded = ref(false)
+const guests = ref(0)
 const members = computed(() => [
   {
     id: 'marina',
@@ -19,6 +20,11 @@ const members = computed(() => [
   { id: 'luis', name: 'Luís Reis', role: t('Photographer', 'Fotógrafo') },
   { id: 'iman', name: 'Iman Noor', role: t('Producer', 'Produtora') },
   { id: 'jules', name: 'Jules Park', role: t('Writer', 'Redator') },
+  ...Array.from({ length: guests.value }, (_, index) => ({
+    id: `guest-${index + 1}`,
+    name: t(`Guest ${index + 1}`, `Convidado ${index + 1}`),
+    role: t('Guest contributor', 'Colaboração convidada'),
+  })),
 ])
 </script>
 <template>
@@ -34,15 +40,24 @@ const members = computed(() => [
       </MColumn>
       <MAvatarGroup :members="members" :maxVisible="expanded ? members.length : 3" size="lg" />
     </MColumn>
-    <MButton
-      variant="secondary"
-      :text="
-        expanded
-          ? t('Hide credits', 'Ocultar créditos')
-          : t('Show all 5 credits', 'Ver os 5 créditos')
-      "
-      @click="expanded = !expanded"
-    />
+    <MRow gap="sm" wrap>
+      <MButton
+        variant="secondary"
+        :text="
+          expanded
+            ? t('Hide credits', 'Ocultar créditos')
+            : t(`Show all ${members.length} credits`, `Ver os ${members.length} créditos`)
+        "
+        @click="expanded = !expanded"
+      />
+      <MButton
+        variant="ghost"
+        icon="user-plus"
+        :text="t('Invite a guest', 'Convidar alguém')"
+        :disabled="guests >= 4"
+        @click="guests++"
+      />
+    </MRow>
     <MColumn v-if="expanded" gap="md">
       <MRow v-for="person in members" :key="person.id" align="center" gap="md">
         <MAvatar :name="person.name" :src="person.src" size="sm" />

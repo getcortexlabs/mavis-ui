@@ -1,5 +1,5 @@
 import { useMotionSurface } from '../use-motion-surface.js'
-import { defineComponent, h } from 'nativescript-vue'
+import { defineComponent, h, type PropType } from 'nativescript-vue'
 import { calendarDayLabel } from '@getcortexlabs/mavis-core'
 import {
   dateCalendarProps,
@@ -7,7 +7,8 @@ import {
   useDateCalendar,
   useMavisTheme,
   useCalendarMotion,
-  useComponentState,
+  useCalendarDayMotion,
+  type CalendarDayTone,
 } from '@getcortexlabs/mavis-core/vue'
 import { MButton } from './MButton.js'
 import { MText } from './MText.js'
@@ -15,19 +16,20 @@ import { MColumn, MRow, MBox } from './layout.js'
 
 const CalendarDay = defineComponent({
   inheritAttrs: false,
-  props: { painted: Boolean },
+  props: {
+    tone: { type: String as PropType<CalendarDayTone>, default: 'none' },
+    delay: { type: Number, default: 0 },
+    today: Boolean,
+  },
   setup(props, { attrs }) {
     const { theme } = useMavisTheme()
-    const fill = useComponentState(() => ({
-      opacity: props.painted ? 1 : 0,
-      scale: props.painted ? 1 : 0.8,
-    }))
+    const fill = useCalendarDayMotion(() => ({ tone: props.tone, delay: props.delay }))
     return () =>
       h(MBox, { row: attrs.row, col: attrs.col }, () => [
         h(MBox, {
           width: '100%',
           height: '100%',
-          radius: 'sm',
+          radius: props.tone === 'band' || props.tone === 'preview' ? 'none' : 'sm',
           backgroundColor: theme.value.colors.primarySoft,
           motionSurface: fill,
           accessibilityHidden: true,
@@ -39,6 +41,19 @@ const CalendarDay = defineComponent({
           col: undefined,
           style: [attrs.style, { backgroundColor: 'transparent' }],
         }),
+        props.today
+          ? h(MBox, {
+              width: 5,
+              height: 5,
+              radius: 'full',
+              backgroundColor: theme.value.colors.primary,
+              verticalAlignment: 'bottom',
+              horizontalAlignment: 'center',
+              marginBottom: 7,
+              accessibilityHidden: true,
+              isUserInteractionEnabled: false,
+            })
+          : null,
       ])
   },
 })
@@ -52,7 +67,7 @@ export const DateCalendar = defineComponent({
     const { theme } = useMavisTheme()
     const calendar = useDateCalendar(props, (value) => emit('update:activeDate', value))
     const presentation = useCalendarMotion(() => props.activeDate)
-    const motion = useMotionSurface(() => presentation)
+    const motion = useMotionSurface(() => presentation.grid)
     return () => {
       const { colors, radius } = theme.value
       return h(
@@ -76,6 +91,7 @@ export const DateCalendar = defineComponent({
                     text: calendar.title.value,
                     weight: '600',
                     shrink: 1,
+                    motionSurface: presentation.title,
                     accessibilityLiveRegion: 'polite',
                   }),
                   h(MButton, {
@@ -118,15 +134,24 @@ export const DateCalendar = defineComponent({
                       date === props.selected ||
                       date === props.rangeStart ||
                       date === props.rangeEnd
+                    const tone = calendar.tone(date)
+                    const today = date === calendar.today.value
                     return h(CalendarDay, {
-                      painted: selected || calendar.inRange(date),
+                      tone,
+                      delay: tone === 'band' ? calendar.delay(date) : 0,
+                      today,
                       key: date,
                       row: Math.floor(index / 7) + 1,
                       col: index % 7,
                       text: String(Number(date.slice(8))),
                       variant: 'ghost',
                       accessibilityLabel: calendarDayLabel(date, props.locale),
-                      accessibilityValue: selected ? calendar.words.value.selected : '',
+                      accessibilityValue: [
+                        selected ? calendar.words.value.selected : '',
+                        today ? calendar.words.value.today : '',
+                      ]
+                        .filter(Boolean)
+                        .join(', '),
                       disabled: props.disabled || props.readonly || !calendar.available(date),
                       style: {
                         minWidth: 44,
@@ -137,8 +162,6 @@ export const DateCalendar = defineComponent({
                         borderWidth: 2,
                         borderColor: selected ? colors.primary : 'transparent',
                         borderRadius: radius.sm,
-                        backgroundColor:
-                          selected || calendar.inRange(date) ? colors.primarySoft : 'transparent',
                         color: colors.text,
                       },
                       onClick: () => {

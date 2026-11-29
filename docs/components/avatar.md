@@ -39,6 +39,8 @@ Initials use the first letter of the first and last words; a single word produce
 
 ## Loading and composition
 
+A photo appears only once it can paint: on Web the component waits for the image to decode, then fades it in while it eases from a slight zoom into its frame. NativeScript plays the same settle when the decoded image replaces the initials. Reduced motion keeps the fade and drops the zoom.
+
 Changing `src` immediately restores the fallback. Stale results are ignored, including native results after unmount. Native requests already in flight may finish in the background: the component does not cancel the connection, implement its own cache or resize files before download. Supply appropriately sized images. There is no automatic retry; change `src` or remount to retry.
 
 Without a name or `accessibilityLabel`, the avatar is decorative. Inner images, initials and icons are not separately announced. There are no slots, events, image picker, upload or built-in action. Compose an appropriate, clearly named control for an action.

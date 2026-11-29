@@ -122,3 +122,25 @@ test('loads the details route directly and returns to the vehicle', async ({ pag
   await page.getByRole('button', { name: '← Veículo' }).click()
   await expect(page.getByRole('heading', { name: 'O dia é seu.' })).toBeVisible()
 })
+
+test('shows a formatted value bubble while the slider moves and removes it afterwards', async ({
+  page,
+}) => {
+  await page.goto('/playground/#/preview/slider?lang=pt')
+  const volume = page.getByRole('slider', { name: 'Volume' })
+  const bubble = page.locator('.m-slider-bubble').first()
+  await expect(bubble).toHaveCSS('opacity', '0')
+  await volume.focus()
+  await volume.press('ArrowRight')
+  await expect(volume).toHaveAttribute('aria-valuenow', '40')
+  await expect(volume).toHaveAttribute('aria-valuetext', '40%')
+  await expect(bubble).toHaveText('40%')
+  await expect
+    .poll(async () => Number(await bubble.evaluate((el) => getComputedStyle(el).opacity)))
+    .toBeGreaterThan(0.9)
+  await expect(page.locator('.m-slider-ticks i')).toHaveCount(21)
+  await volume.blur()
+  await expect
+    .poll(async () => Number(await bubble.evaluate((el) => getComputedStyle(el).opacity)))
+    .toBeLessThan(0.05)
+})

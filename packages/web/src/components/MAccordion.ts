@@ -5,6 +5,7 @@ import {
   mergeProps,
   nextTick,
   onBeforeUnmount,
+  ref,
   useId,
   watch,
   type SlotsType,
@@ -13,20 +14,26 @@ import {
   useButtonAction,
   accordionProps,
   accordionEmits,
+  createDisclosureMarks,
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
 import {
   choiceKey,
+  momentMotion,
+  momentStagger,
   validateAccordion,
   toggleAccordion,
   accordionFocusTarget,
   type AccordionItem,
   type AccordionPanelProps,
 } from '@getcortexlabs/mavis-core'
+import { ArrivingContent } from './ArrivingContent.js'
 import { MColumn } from './layout.js'
 import { MIcon } from './MIcon.js'
 import { MReveal } from './MReveal.js'
 import { MSeparator } from './MSeparator.js'
+
+const { Chevron, Leading } = createDisclosureMarks(MIcon)
 
 export const MAccordion = defineComponent({
   name: 'MAccordion',
@@ -40,12 +47,20 @@ export const MAccordion = defineComponent({
     const generated = `m-accordion-${useId()}`
     const headers = new Map<string, HTMLButtonElement>()
     const panels = new Map<string, HTMLElement>()
+    const changed = ref(false)
     let alive = true
     onBeforeUnmount(() => {
       alive = false
       headers.clear()
       panels.clear()
     })
+    watch(
+      () => props.modelValue,
+      () => {
+        changed.value = true
+      },
+      { flush: 'sync' },
+    )
     watch(
       () => [props.items, props.modelValue, props.disabled],
       () => {
@@ -116,7 +131,10 @@ export const MAccordion = defineComponent({
                   backgroundColor: colors.surface,
                   class: 'm-accordion-item',
                   'data-expanded': expanded,
-                  style: { border: `1px solid ${expanded ? colors.primarySoft : colors.border}` },
+                  style: {
+                    border: `1px solid ${expanded ? colors.primarySoft : colors.border}`,
+                    '--m-accordion-hover': colors.elevated,
+                  },
                 },
                 {
                   default: () => [
@@ -159,9 +177,9 @@ export const MAccordion = defineComponent({
                         },
                         [
                           item.icon
-                            ? h(MIcon, {
+                            ? h(Leading, {
                                 name: item.icon,
-                                tone: expanded ? 'primary' : 'muted',
+                                expanded,
                                 style: { flexShrink: 0 },
                               })
                             : null,
@@ -183,12 +201,7 @@ export const MAccordion = defineComponent({
                                 )
                               : null,
                           ]),
-                          h(MIcon, {
-                            name: expanded ? 'chevron-up' : 'chevron-down',
-                            size: 'sm',
-                            tone: expanded ? 'primary' : 'muted',
-                            style: { flexShrink: 0 },
-                          }),
+                          h(Chevron, { expanded, style: { flexShrink: 0 } }),
                         ],
                       ),
                     ]),
@@ -215,7 +228,14 @@ export const MAccordion = defineComponent({
                                 else panels.delete(key)
                               },
                             },
-                            slots.default?.({ item }),
+                            h(
+                              ArrivingContent,
+                              {
+                                arrival: changed.value ? momentMotion(theme.value, 'arrive') : null,
+                                delay: momentStagger(theme.value, 1),
+                              },
+                              () => slots.default?.({ item }),
+                            ),
                           ),
                         ],
                       },

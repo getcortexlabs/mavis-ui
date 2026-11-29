@@ -5,7 +5,7 @@ description: User-triggered document selection and host-owned upload states for 
 
 # FilePicker
 
-`MFilePicker` opens the platform document selector and presents selected names, optional previews, progress and actions. The application supplies upload transport. Selecting a file never starts an upload.
+`MFilePicker` opens the platform document selector and presents selected names, optional previews, progress and actions. On Web, files can also be dropped on its zone or pasted while focus is inside the picker. The application supplies upload transport. Selecting, dropping or pasting a file never starts an upload.
 
 ::: info Available in alpha.5
 Available in Mavis alpha.5.
@@ -96,11 +96,23 @@ Preview failure does not reject selection. `selection.preview(id)` is renderer-s
 | `label` | Required nonempty visible/accessibility label. |
 | `disabled` | Blocks actions and pauses active work; defaults to false. |
 | `chooseLabel / uploadLabel / cancelLabel / retryLabel / removeLabel` | Translate action text; defaults are English. File action names include the filename. |
+| `dropLabel / dropActiveLabel` | Web only. The invitation beside the Choose action and its replacement while files hover the zone; defaults are `or drop them here` and `Release to add`. The invitation is hidden where the device has no hovering pointer. |
+| `hint` | Optional constraints in the application's words, such as accepted types and the size limit. |
 | `emptyLabel / pendingLabel` | Translate empty and indeterminate states. |
+| `formatSize` | Optional `(bytes) => string`. The default is `fileSizeText` from core: binary units, one decimal at most, a period as separator. |
+| `celebrate` | Opt-in confetti when the last pending file finishes uploading; defaults to false. Skipped under reduced motion and where the renderer has no confetti. |
 | `statusLabels` | Optional mapping for all five status names. |
 | `errorLabels` | Optional mapping for selection error codes. Host transport owns its error messages. |
 
-There are no component events or slots. The controller owns the state, and can be used independently of forms. Names wrap and actions wrap onto additional rows at narrow widths. Previews are decorative; the visible filename remains the content label. The [shared demonstration source](#full-example) simulates transfer locally and sends no files.
+There are no component events or slots. The controller owns the state, and can be used independently of forms. Names wrap and actions wrap onto additional rows at narrow widths. Previews are decorative; the visible filename remains the content label.
+
+## Drop, paste and motion
+
+The Web zone accepts dropped files and files pasted from the clipboard while focus is inside the picker. Both go through the same controller as the selector, so `accept`, `maxCount` and `maxSize` apply and an invalid batch is refused as a whole. Dropped folders are ignored. The zone responds while files are dragged anywhere over the page and again when they hover it; a refused batch shakes the zone and shows the usual error. Clicking the zone opens the selector; the Choose button remains the only keyboard and assistive-technology control, so the zone adds no tab stop. A drop outside the zone is left to the browser. NativeScript has no drop or paste: its zone shows the Choose action, the hint and the empty state.
+
+In a container at least 520 CSS pixels wide the Web zone centers its content; below that it lays the artwork beside the action. Each file is one row with a thumbnail or an icon for its kind, a size in readable units and its actions. Rows arrive with a short stagger, a finished upload pops a check on its thumbnail and a failure shakes its row once. On NativeScript a failure also asks for a light haptic. These moments use the theme's motion tokens through Jolt and are skipped or shortened under reduced motion; status text and announcements never wait for them.
+
+`fileSizeText(bytes, decimal?)`, `fileKind(file)` and `fileKindIcons` are exported from `@getcortexlabs/mavis-core` for applications that render their own list. `fileKind` chooses artwork only; it never decides whether a file is accepted. The [shared demonstration source](#full-example) simulates transfer locally and sends no files.
 
 A component ref exposes the portable `InputHandle` methods `focus()` and `blur()`. Focus targets the Choose action without opening the platform selector; it does nothing while disabled or a selection is pending. Blur releases that action's focus without cancelling selection or upload. This supports form error targets and focus after a step transition:
 

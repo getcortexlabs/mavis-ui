@@ -16,7 +16,13 @@ const temperature = ref(21)
         <m-text>{{ t('Volume') }}</m-text
         ><m-text tone="primary">{{ t(volume) }}%</m-text>
       </m-row>
-      <m-slider v-model="volume" :step="5" :label="t('Volume')" />
+      <m-slider
+        v-model="volume"
+        :step="5"
+        ticks
+        :formatValue="(value: number) => `${value}%`"
+        :label="t('Volume')"
+      />
     </m-column>
     <m-column gap="xs">
       <m-row justify="between">
@@ -28,6 +34,7 @@ const temperature = ref(21)
         :min="16"
         :max="28"
         :step="0.5"
+        :formatValue="(value: number) => `${value}°`"
         :label="t(lang === 'pt' ? 'Temperatura' : 'Temperature')"
       />
     </m-column>

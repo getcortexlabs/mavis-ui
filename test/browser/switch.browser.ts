@@ -121,3 +121,28 @@ test('scrolls from a touch on the switch without toggling', async ({ browser, br
     await context.close()
   }
 })
+
+test('drags the thumb across the track and keeps a short press a plain toggle', async ({
+  page,
+}) => {
+  await page.goto('/playground/#/components/switch')
+  const notifications = page.getByRole('switch', { name: 'Notificações', exact: true })
+  await expect(notifications).toBeChecked()
+  const thumb = notifications.locator('.m-switch-thumb')
+  const box = (await thumb.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await expect.poll(async () => (await thumb.boundingBox())!.width).toBeGreaterThan(box.width)
+  await page.mouse.move(box.x + box.width / 2 - 8, box.y + box.height / 2, { steps: 3 })
+  await page.mouse.up()
+  await expect(notifications).toBeChecked()
+  await expect(page.getByText('0 alterações', { exact: true })).toBeVisible()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 - 24, box.y + box.height / 2, { steps: 4 })
+  await page.mouse.up()
+  await expect(notifications).not.toBeChecked()
+  await expect(page.getByText('1 alteração', { exact: true })).toBeVisible()
+  await expect.poll(async () => Math.round((await thumb.boundingBox())!.width)).toBe(box.width)
+  await expect.poll(async () => Math.round((await thumb.boundingBox())!.x)).toBe(box.x - 20)
+})

@@ -88,12 +88,13 @@ onBeforeUnmount(() => clearTimeout(timer))
     <m-text variant="caption" tone="muted">{{
       t(
         pt
-          ? 'Demonstração local. Nenhuma coleção será publicada ou excluída.'
-          : 'Local demo. No collection will be published or deleted.',
+          ? 'Demonstração local. Nenhuma coleção será publicada ou excluída. Para fechar a primeira, arraste o título para baixo.'
+          : 'Local demo. No collection will be published or deleted. Drag the first one down by its title to close it.',
       )
     }}</m-text>
     <m-dialog
       v-model:open="open"
+      :interactive="!danger"
       :loading="loading"
       :tone="danger ? 'danger' : 'default'"
       :title="

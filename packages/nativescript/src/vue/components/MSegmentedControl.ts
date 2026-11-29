@@ -45,14 +45,18 @@ export const MSegmentedControl = defineComponent({
     let motion: ReturnType<typeof attachSegmentedIndicator> | undefined
     function connect() {
       if (row && indicator && !motion)
-        motion = attachSegmentedIndicator(indicator, () => {
-          const active = props.options.find((option) => option.value === props.modelValue)
-          const key = active && choiceKey(active.value)
-          const button = key && controls.get(key)
-          const point = button && row && button.getLocationRelativeTo(row)
-          if (!key || !button || !point) return
-          return { key, x: point.x, ...button.getActualSize() }
-        })
+        motion = attachSegmentedIndicator(
+          indicator,
+          () => {
+            const active = props.options.find((option) => option.value === props.modelValue)
+            const key = active && choiceKey(active.value)
+            const button = key && controls.get(key)
+            const point = button && row && button.getLocationRelativeTo(row)
+            if (!key || !button || !point) return
+            return { key, x: point.x, ...button.getActualSize() }
+          },
+          () => theme.value,
+        )
       motion?.update()
     }
     function release() {

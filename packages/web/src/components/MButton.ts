@@ -1,5 +1,5 @@
 import { useIconContent } from '../icons.js'
-import { defineComponent, h, mergeProps, type VNode, type SlotsType } from 'vue'
+import { defineComponent, h, mergeProps, onUpdated, watch, type VNode, type SlotsType } from 'vue'
 import {
   useButtonAction,
   buttonProps,
@@ -19,7 +19,12 @@ import {
   nonNegative,
   iconSizes,
   checkIconOnly,
+  buttonIconPose,
+  componentMotion,
+  pressMotion,
+  type IconName,
 } from '@getcortexlabs/mavis-core'
+import type { WebRuntime } from '@rafaelaugusto/jolt/web'
 import { webAttrs } from '../style.js'
 import { usePressFeedback } from '../motion.js'
 import { navigationAttrs } from '../navigation.js'
@@ -40,12 +45,173 @@ export const MButton = defineComponent({
     const { theme } = useMavisTheme()
     const navigation = useNavigationOptions(props)
     const renderIcon = useIconContent()
-    const lifecycle = usePressFeedback(
-      () => !props.disabled && !props.loading,
-      theme,
-      () => props.motionSurface,
-    )
+    const enabled = () => !props.disabled && !props.loading
+    let stage: { runtime: WebRuntime; host: HTMLElement; owned: Set<HTMLElement> } | undefined
+    let before: ReturnType<typeof measure> | undefined
+    let resizing: ReturnType<WebRuntime['animateSize']> | undefined
+    let sized = false
+    // A button that has loaded once keeps its label in an element, so both directions animate.
+    let labelled = props.loading
+    const lifecycle = usePressFeedback(enabled, theme, () => props.motionSurface, undefined, {
+      light: () => ({ className: 'm-button-glow' }),
+      onState(state, runtime, host) {
+        const owned = stage?.owned
+        if (!owned) return
+        const press = pressMotion(theme.value.motion)
+        for (const icon of owned)
+          if (!icon.isConnected) {
+            runtime.release(icon)
+            owned.delete(icon)
+          }
+        for (const icon of host.querySelectorAll<HTMLElement>(':scope > [data-m-icon]')) {
+          owned.add(icon)
+          runtime.animate(
+            icon,
+            buttonIconPose(icon.dataset.mIcon as IconName, state),
+            state === 'press' ? press.pressed[1] : press.released[1],
+          )
+        }
+      },
+      onAttach(runtime, host) {
+        const owned = new Set<HTMLElement>()
+        stage = { runtime, host, owned }
+        return () => {
+          stage = undefined
+          before = undefined
+          resizing?.stop({ restore: true })
+          release(host)
+          for (const element of owned) {
+            runtime.release(element)
+            if (element.classList.contains('m-button-ghost')) element.remove()
+          }
+          owned.clear()
+        }
+      },
+    })
     const shrink = useLayoutShrink()
+    function measure(host: HTMLElement) {
+      const view = host.ownerDocument.defaultView!
+      const box = host.getBoundingClientRect()
+      const scale = host.offsetWidth ? box.width / host.offsetWidth : 0
+      const label =
+        host.querySelector(':scope > .m-button-label') ??
+        [...host.childNodes].find((node) => node.nodeType === 3 && node.textContent?.trim())
+      const range = host.ownerDocument.createRange()
+      if (label) range.selectNodeContents(label)
+      const text = label ? range.getBoundingClientRect() : undefined
+      return {
+        width: parseFloat(view.getComputedStyle(host).width),
+        label:
+          text?.width && scale
+            ? {
+                text: label!.textContent ?? '',
+                x: (text.left + text.width / 2 - box.left - box.width / 2) / scale,
+                y: (text.top + text.height / 2 - box.top - box.height / 2) / scale,
+                width: text.width / scale,
+                height: text.height / scale,
+              }
+            : undefined,
+      }
+    }
+    /** The outgoing label leaves as a copy while the new one arrives and the width follows. */
+    function handOver(from: NonNullable<typeof before>) {
+      if (!stage) return
+      const { runtime, host, owned } = stage
+      const motion = theme.value.motion
+      const view = host.ownerDocument.defaultView!
+      const label = host.querySelector<HTMLElement>(':scope > .m-button-label')
+      if (from.label && from.label.text !== (label?.textContent ?? '')) {
+        const ghost = host.ownerDocument.createElement('span')
+        ghost.className = 'm-button-ghost'
+        ghost.setAttribute('aria-hidden', 'true')
+        ghost.dataset.label = from.label.text
+        ghost.style.left = `calc(50% + ${from.label.x - from.label.width / 2}px)`
+        ghost.style.top = `calc(50% + ${from.label.y - from.label.height / 2}px)`
+        ghost.style.width = `${from.label.width}px`
+        ghost.style.minHeight = `${from.label.height}px`
+        host.append(ghost)
+        owned.add(ghost)
+        const leave = runtime.animate(
+          ghost,
+          { opacity: [1, 0], y: [0, -motion.enterOffset] },
+          { duration: motion.exitDuration * 1.5, ease: motion.ease },
+        )
+        void leave.finished.then(() => {
+          if (!owned.delete(ghost)) return
+          runtime.release(ghost)
+          ghost.remove()
+        })
+        if (label) {
+          owned.add(label)
+          runtime.set(label, { opacity: 0, y: motion.enterOffset })
+          const geometry = runtime.observeGeometry(label)
+          const arrive = runtime.animate(
+            label,
+            { opacity: 1, y: 0 },
+            {
+              type: 'spring',
+              duration: motion.enterDuration * 2.2,
+              bounce: motion.releaseBounce * 0.6,
+            },
+          )
+          // Released on arrival: the same element carries the next label text.
+          void arrive.finished.then(() => {
+            geometry.dispose()
+            if (!owned.delete(label)) return
+            runtime.release(label)
+          })
+        }
+      }
+      const width = parseFloat(view.getComputedStyle(host).width)
+      const { style } = host
+      if (
+        Math.abs(width - from.width) < 0.5 ||
+        resizing ||
+        style.width ||
+        style.overflow ||
+        style.whiteSpace
+      )
+        return
+      // The new label stays on one line and is revealed by the growing edge.
+      sized = true
+      style.width = `${from.width}px`
+      style.overflow = 'clip'
+      style.whiteSpace = 'nowrap'
+      const size = runtime.animateSize(
+        host,
+        { width: 'auto' },
+        componentMotion(theme.value, 'layout'),
+      )
+      resizing = size
+      const settle = () => {
+        if (resizing === size) release(host)
+      }
+      void size.finished.then(settle, settle)
+    }
+    function release(host: HTMLElement) {
+      resizing = undefined
+      if (!sized) return
+      sized = false
+      for (const name of ['width', 'overflow', 'white-space']) host.style.removeProperty(name)
+    }
+    watch(
+      () => props.loading,
+      () => {
+        before = stage ? measure(stage.host) : undefined
+      },
+      { flush: 'pre' },
+    )
+    onUpdated(() => {
+      const from = before
+      before = undefined
+      if (!from) return
+      try {
+        handOver(from)
+      } catch {
+        // Decoration only: a surface Jolt cannot claim keeps the plain swap.
+        if (stage) release(stage.host)
+      }
+    })
     return () => {
       const { colors, control } = theme.value
       const tokens = theme.value.components.button
@@ -63,6 +229,16 @@ export const MButton = defineComponent({
       checkIconOnly(text, hasIcon, props.accessibilityLabel)
       const iconSize = iconSizes[props.size]
       const paddingX = hasIcon && !text ? Math.round((size.height - iconSize) / 2) : size.padding
+      if (props.loading) labelled = true
+      const label = () =>
+        h(
+          'span',
+          {
+            class: 'm-button-label',
+            style: { minWidth: 0, maxWidth: '100%', overflowWrap: 'break-word' },
+          },
+          text,
+        )
       const span = (name: typeof props.icon) => {
         if (!name) return null
         const icon = renderIcon(name, iconSize)
@@ -71,6 +247,7 @@ export const MButton = defineComponent({
           {
             class: 'm-icon',
             'aria-hidden': 'true',
+            'data-m-icon': name,
             style: {
               fontFamily: icon.fontFamily,
               fontSize: `${iconSize}px`,
@@ -121,6 +298,8 @@ export const MButton = defineComponent({
               flexShrink: nonNegative(props.shrink ?? shrink.value, 'shrink'),
               minWidth: '44px',
               '--m-focus': colors.primary,
+              '--m-light-color': primary ? colors.onPrimary : colors.primary,
+              '--m-light-strength': primary ? 0.2 : 0.14,
             },
           },
           webAttrs({ ...attrs, ...viewAttrs(props) }),
@@ -168,23 +347,16 @@ export const MButton = defineComponent({
                     h(ButtonAdornment, {}, { default: () => leading }),
                   ])
                 : span(props.icon),
-              text
-                ? h(
-                    'span',
-                    {
-                      class: 'm-button-label',
-                      style: { minWidth: 0, maxWidth: '100%', overflowWrap: 'break-word' },
-                    },
-                    text,
-                  )
-                : null,
+              text ? label() : null,
               slots.trailing
                 ? h('span', { class: 'm-button-adornment', 'aria-hidden': 'true', inert: '' }, [
                     h(ButtonAdornment, {}, { default: () => trailing }),
                   ])
                 : span(props.trailingIcon),
             ]
-          : text,
+          : labelled && text
+            ? [label()]
+            : text,
       )
     }
   },

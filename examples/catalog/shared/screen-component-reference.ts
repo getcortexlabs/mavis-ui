@@ -176,7 +176,7 @@ export const screenComponentReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Um editor real sob células decorativas preserva seleção, colagem e preenchimento automático. Strings numéricas mantêm zeros à esquerda; dígitos de largura completa e separadores colados são normalizados. complete(value) ocorre quando uma edição do usuário completa o código, não após uma atualização programática. O componente não verifica códigos nem autentica. O preenchimento nativo depende do sistema e da configuração do aplicativo. Na Web, usa one-time-code, um campo de formulário nomeado e validação pattern; focus()/blur() atuam no editor.',
+      'Um editor real sob células decorativas preserva seleção, colagem e preenchimento automático. Strings numéricas mantêm zeros à esquerda; dígitos de largura completa e separadores colados são normalizados. complete(value) ocorre quando uma edição do usuário completa o código, não após uma atualização programática. O componente não verifica códigos nem autentica. O preenchimento nativo depende do sistema e da configuração do aplicativo. Na Web, usa one-time-code, um campo de formulário nomeado e validação pattern; focus()/blur() atuam no editor. Cada dígito surge com um salto, um código completo recebe uma onda pelas células e um erro novo balança a fileira; o editor real nunca se move.',
   },
   'animated-text': {
     usage: '<MAnimatedText :text="headline" by="word"\n  :replayKey="take" variant="display" />',
@@ -388,7 +388,7 @@ export const screenComponentEnglishReferences: Record<string, ComponentReference
       },
     ],
     behavior:
-      'One real editor beneath decorative cells preserves selection, paste and autofill. Numeric strings retain leading zeros; full-width digits and pasted separators are normalized. complete(value) fires after a user edit fills the code, not after a programmatic model update. It does not verify the code or perform authentication. Native autofill availability depends on the operating system and application setup. Web uses one-time-code, a single named form field and native pattern validation; focus()/blur() target that editor.',
+      'One real editor beneath decorative cells preserves selection, paste and autofill. Numeric strings retain leading zeros; full-width digits and pasted separators are normalized. complete(value) fires after a user edit fills the code, not after a programmatic model update. It does not verify the code or perform authentication. Native autofill availability depends on the operating system and application setup. Web uses one-time-code, a single named form field and native pattern validation; focus()/blur() target that editor. Each digit pops in, a completed code gets a wave across the cells and a new error shakes the row; the real editor never moves.',
   },
   'animated-text': {
     usage: '<MAnimatedText :text="headline" by="word"\n  :replayKey="take" variant="display" />',

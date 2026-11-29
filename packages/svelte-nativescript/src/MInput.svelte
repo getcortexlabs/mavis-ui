@@ -12,6 +12,7 @@
   export let width: MInputProps['width'] = undefined
   export let modelValue: MInputProps['modelValue'] = undefined
   export let label: MInputProps['label']
+  export let floatingLabel: MInputProps['floatingLabel'] = undefined
   export let placeholder: MInputProps['placeholder'] = undefined
   export let helperText: MInputProps['helperText'] = undefined
   export let error: MInputProps['error'] = undefined
@@ -47,4 +48,4 @@
   onDestroy(() => element?.nativeView.disposeMavis())
 </script>
 
-<mavisinput bind:this={element} mavisTheme={theme ?? inherited?.scope} mavisEvents={events} mavisProps={{ id, accessibilityHidden, grow, shrink, width, modelValue, label, placeholder, helperText, error, type, name, autocomplete, required, inputmode, form, disabled, readonly, multiline, rows, maxLength, autocapitalize, autocorrect, returnKey, trailingAction, icon, trailingIcon }}></mavisinput>
+<mavisinput bind:this={element} mavisTheme={theme ?? inherited?.scope} mavisEvents={events} mavisProps={{ id, accessibilityHidden, grow, shrink, width, modelValue, label, floatingLabel, placeholder, helperText, error, type, name, autocomplete, required, inputmode, form, disabled, readonly, multiline, rows, maxLength, autocapitalize, autocorrect, returnKey, trailingAction, icon, trailingIcon }}></mavisinput>

@@ -1,12 +1,24 @@
-import { defineComponent, h, mergeProps, type SlotsType } from 'nativescript-vue'
+import {
+  defineComponent,
+  h,
+  mergeProps,
+  onBeforeUnmount,
+  watch,
+  type SlotsType,
+} from 'nativescript-vue'
+import type { EventData, View } from '@nativescript/core'
+import { animate } from '@rafaelaugusto/jolt'
 import {
   useButtonAction,
   accordionProps,
   accordionEmits,
+  createDisclosureMarks,
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
 import {
   choiceKey,
+  momentMotion,
+  momentStagger,
   validateAccordion,
   toggleAccordion,
   type AccordionPanelProps,
@@ -17,6 +29,8 @@ import { MIcon } from './MIcon.js'
 import { MReveal } from './MReveal.js'
 import { MSeparator } from './MSeparator.js'
 
+const { Chevron, Leading } = createDisclosureMarks(MIcon)
+
 export const MAccordion = defineComponent({
   name: 'MAccordion',
   inheritAttrs: false,
@@ -26,6 +40,34 @@ export const MAccordion = defineComponent({
   setup(props, { attrs, emit, slots }) {
     useButtonAction()
     const { theme } = useMavisTheme()
+    const arrivals = new Map<View, ReturnType<typeof animate>>()
+    let changed = false
+    watch(
+      () => props.modelValue,
+      () => {
+        changed = true
+      },
+      { flush: 'sync' },
+    )
+    function arrive(event: EventData) {
+      if (!changed) return
+      const view = event.object as View
+      const { keyframes, transition } = momentMotion(theme.value, 'arrive')
+      arrivals.get(view)?.stop()
+      arrivals.set(
+        view,
+        animate(view, keyframes, { ...transition, delay: momentStagger(theme.value, 1) }),
+      )
+    }
+    function leave(event: EventData) {
+      const view = event.object as View
+      arrivals.get(view)?.stop()
+      arrivals.delete(view)
+    }
+    onBeforeUnmount(() => {
+      for (const arrival of arrivals.values()) arrival.stop()
+      arrivals.clear()
+    })
     return () => {
       validateAccordion(
         props.items,
@@ -86,19 +128,10 @@ export const MAccordion = defineComponent({
                       {
                         ...(item.icon
                           ? {
-                              leading: () =>
-                                h(MIcon, {
-                                  name: item.icon!,
-                                  tone: expanded ? 'primary' : 'muted',
-                                }),
+                              leading: () => h(Leading, { name: item.icon!, expanded }),
                             }
                           : {}),
-                        trailing: () =>
-                          h(MIcon, {
-                            name: expanded ? 'chevron-up' : 'chevron-down',
-                            size: 'sm',
-                            tone: expanded ? 'primary' : 'muted',
-                          }),
+                        trailing: () => h(Chevron, { expanded }),
                       },
                     ),
                     h(
@@ -110,7 +143,16 @@ export const MAccordion = defineComponent({
                         style: { paddingTop: 0 },
                         accessibilityHidden: props.accessibilityHidden,
                       },
-                      { default: () => [h(MSeparator), slots.default?.({ item })] },
+                      {
+                        default: () => [
+                          h(MSeparator),
+                          h(
+                            MColumn,
+                            { gap: 'md', onLoaded: arrive, onUnloaded: leave },
+                            { default: () => slots.default?.({ item }) },
+                          ),
+                        ],
+                      },
                     ),
                   ],
                 },

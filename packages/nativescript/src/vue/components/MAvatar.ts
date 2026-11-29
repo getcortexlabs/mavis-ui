@@ -8,7 +8,7 @@ import {
   watch,
   registerElement,
 } from 'nativescript-vue'
-import { avatarProps, useMavisTheme, useComponentContent } from '@getcortexlabs/mavis-core/vue'
+import { avatarProps, useMavisTheme, useAvatarPhoto } from '@getcortexlabs/mavis-core/vue'
 import { avatarSizes, avatarInitials, iconGlyph, iconFontFamily } from '@getcortexlabs/mavis-core'
 import type { ImageSource } from '@nativescript/core'
 import { loadAvatarImage } from '../../native/avatar-image'
@@ -24,8 +24,9 @@ export const MAvatar = defineComponent({
   props: avatarProps,
   setup(props, { attrs }) {
     const { theme } = useMavisTheme()
-    const reveal = useComponentContent()
-    const motion = useMotionSurface(() => reveal)
+    // An Image mounts only once its source is decoded: each presentation settles into place.
+    const photo = useAvatarPhoto(() => true, true)
+    const motion = useMotionSurface(() => photo)
     const nativeAttrs = useNativeViewAttrs(props)
     const image = shallowRef<ImageSource | null>(null)
     let request = 0

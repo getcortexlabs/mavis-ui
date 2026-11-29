@@ -43,6 +43,9 @@ Disponível na `0.1.0-alpha.4`.
 | `height` | `number \| % \| auto` | `16` | Altura do bloco. |
 | `radius` | token de radius ou número | `sm` | Arredondamento; `full` com dimensões iguais produz um círculo. |
 | `animated` | `boolean` | `true` | Habilita o pulso quando o sistema permite movimento. |
+| `effect` | `pulse \| shimmer \| wave` | `pulse` | `wave` sincroniza cada pulso pela posição na tela, então blocos vizinhos formam uma só onda. |
+| `loading` | `boolean` | `true` | `false` troca o bloco pelo slot default, que chega no lugar dele. |
+| `index` | `number` | `0` | Ordem de chegada quando vários blocos trocam juntos. |
 | `grow / shrink` | `number` | `0 / contexto` | Participação no layout, como Box. |
 | `id` | `string` | — | Identificador opcional. |
 
@@ -61,6 +64,16 @@ A cor usa `theme.colors.border` nos temas Mavis e Midnight. Escolha dimensões p
 O pulso varia apenas a opacidade, em um ciclo de 1,6 segundo: Jolt no NativeScript e CSS na Web. `animated=false` ou movimento reduzido mantêm opacidade 1, sem repetição. O NativeScript suspende a animação em segundo plano e remove animação e listeners no unload/unmount; uma página retida pode reiniciar ao carregar novamente. A Web pausa em uma aba oculta e remove seu listener no unmount.
 
 Use um número limitado de placeholders; sair do viewport por rolagem não desmonta o componente nem interrompe sua animação. Grandes listas exigem estratégia de virtualização do app. Não há shimmer, gradiente em movimento ou scheduler global.
+
+## Troca pelo conteúdo
+
+Coloque o conteúdo real dentro do skeleton e mude `loading` quando ele estiver pronto. O conteúdo ocupa o lugar do bloco com uma leve subida, escalonada por `index`. Conteúdo já presente na montagem, inclusive renderizado no servidor, aparece sem animação.
+
+```vue
+<m-skeleton :loading="loading" width="70%" effect="wave" :index="1">
+  <m-text variant="heading">{{ title }}</m-text>
+</m-skeleton>
+```
 
 ## Exemplo completo
 

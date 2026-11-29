@@ -30,4 +30,6 @@ The editor displays h:mm AM/PM for en-US and HH:mm for pt-BR unless hourCycle is
 
 A time alone is not an instant: there is no timezone or automatic DST conversion on this component. Combine a civil date, time and explicit timezone in your domain before producing an instant, and use the existing `formatDateTime` helper to display that instant. `formatTime`, `parseTime` and `validateTime` perform deterministic time-only formatting and validation on all renderers, including SSR. Overnight min/max ranges are rejected.
 
+Inside the sheet, a large readout shows the provisional time. Hour, minutes and period roll up when they move forward and down when they move back, taking the short way around the clock. The readout is decorative and hidden from assistive technology; the labeled controls and native wheels stay the exact way to choose. A refused time, whether its error appears or the parent rejects it, shakes the field once.
+
 <<< @/../examples/catalog/shared/demos/TimePickerDemo.vue

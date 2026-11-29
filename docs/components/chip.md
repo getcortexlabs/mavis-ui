@@ -58,7 +58,26 @@ Use a wrapping Row for groups. Text can wrap within a constrained width; no fixe
 
 Web selection uses a button with `aria-pressed`; removal is a second button. Tab visits each enabled action, Enter/Space activates it, and keyboard focus is visible. Native composes Row, Text and Icon with a button role and selected/disabled semantics, with disabled taking precedence in NativeScript's single accessibility state. Platform settings determine spoken feedback.
 
-Press feedback uses Jolt on native and CSS on Web; both respect reduced motion. The component releases native press feedback on unload and reinstalls it on load. It does not animate collection removal.
+Press feedback uses Jolt on native and CSS on Web; both respect reduced motion. The component releases native press feedback on unload and reinstalls it on load.
+
+Selecting a chip pops its check in with a short spring. Clearing it lets the check shrink and fade before it is hidden; a chip with its own icon pops that icon back instead. The space for the mark is always reserved, so a row of filters never reflows when a choice changes. The selection itself is never delayed: `aria-pressed` and the selected state update at once.
+
+Removal stays with the parent. `remove` fires immediately and the chip does not hold itself on screen. To let it leave gracefully, wrap the collection in a list region and make the change through it; the departing chip fades out while its neighbours close the gap:
+
+```ts
+const toolbox = useMavisListMotion({ size: false, enter: true, exit: { opacity: 0, scale: 0.8 } })
+const remove = (tag: string) =>
+  toolbox.update(() => {
+    tags.value = tags.value.filter((value) => value !== tag)
+  })
+```
+
+```vue
+<m-row gap="sm" wrap :motionRegion="toolbox.region">
+  <m-chip v-for="tag in tags" :key="tag" :label="tag" removable
+    :removeLabel="`Remove ${tag}`" @remove="remove(tag)" />
+</m-row>
+```
 
 [Library](../showcase/library) uses chips to filter topics and EmptyState to recover from an empty search.
 

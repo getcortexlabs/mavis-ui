@@ -1,10 +1,12 @@
-import { useComponentTransition } from '../component-motion.js'
+import { pivot, trackPresses, useOverlayTransition } from '../overlay-motion.js'
 import {
   defineComponent,
   h,
   nextTick,
+  onActivated,
   onBeforeUnmount,
   onDeactivated,
+  onMounted,
   Transition,
   useId,
   watch,
@@ -49,7 +51,28 @@ export const MDialog = defineComponent({
       emit,
     )
     const { theme } = useMavisTheme()
-    const transition = useComponentTransition(8)
+    let presses: ReturnType<typeof trackPresses> | undefined
+    // Grow out of the control that opened the dialog; programmatic openings keep the lift.
+    const transition = useOverlayTransition({
+      offset: 8,
+      grows: (element) => {
+        // A press inside the focused element is more precise: Safari focuses the scrolling
+        // screen around a clicked button instead of the button itself.
+        const press = presses?.recent()
+        const source =
+          press && (!opener || opener === element.ownerDocument.body || opener.contains(press))
+            ? press
+            : opener
+        if (!source?.isConnected || element.contains(source)) return false
+        return pivot(element as HTMLElement, source.getBoundingClientRect())
+      },
+    })
+    onMounted(() => {
+      presses ??= trackPresses(document)
+    })
+    onActivated(() => {
+      presses ??= trackPresses(document)
+    })
     const titleId = `m-dialog-${useId()}`
     let current: HTMLDialogElement | undefined
     let opener: HTMLElement | undefined
@@ -152,10 +175,18 @@ export const MDialog = defineComponent({
       if (opener?.isConnected) opener.focus({ preventScroll: true })
       current = opener = undefined
     }
-    onBeforeUnmount(cleanup)
+    function forget() {
+      presses?.release()
+      presses = undefined
+    }
+    onBeforeUnmount(() => {
+      cleanup()
+      forget()
+    })
     onDeactivated(() => {
       state.request('navigation')
       cleanup()
+      forget()
     })
     return () => {
       checkDialogLabels(props.title, props.confirmLabel, props.cancelLabel, props.loadingLabel)

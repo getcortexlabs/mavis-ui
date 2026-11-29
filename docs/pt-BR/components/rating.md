@@ -22,6 +22,6 @@ Incluído no Mavis 0.1.0-alpha.11 para Vue + Vite, Nuxt e NativeScript iOS/Andro
 | `clearable / clearLabel` | `boolean / string` | `true / Clear rating` | Ação explícita para zerar. |
 | `formatValue` | `(value, max) => string` | `—` | Texto da avaliação e nomes acessíveis. |
 
-Estrelas acionáveis escolhem valores inteiros e recebem o feedback Jolt do MButton. Com step 0.5, um slider permite selecionar meias estrelas com toque, teclado ou leitor de tela. O modo readonly mostra os ícones e a descrição textual, sem ações. Valores são limitados e arredondados; use o modelo numérico, sem extrair texto dos ícones.
+Estrelas acionáveis escolhem valores inteiros e recebem o feedback Jolt do MButton. Estrelas que acendem juntas sobem uma depois da outra, então escolher quatro a partir de uma parece um gesto só; estrelas que apagam voltam ao repouso sem a cascata. Com step 0.5, um slider permite selecionar meias estrelas com toque, teclado ou leitor de tela. O modo readonly mostra os ícones e a descrição textual, sem ações. Valores são limitados e arredondados; use o modelo numérico, sem extrair texto dos ícones.
 
 <<< @/../examples/catalog/shared/demos/RatingDemo.vue

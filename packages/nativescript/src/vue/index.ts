@@ -209,6 +209,7 @@ export {
   useFormController,
   useFormField,
   useFileSelection,
+  useActionOutcome,
   useMavisNavigation,
 } from '@getcortexlabs/mavis-core/vue'
 export type {

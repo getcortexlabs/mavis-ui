@@ -1,6 +1,12 @@
 import { defineComponent, h, mergeProps, onBeforeUnmount, watch } from 'nativescript-vue'
-import type { EventData, View } from '@nativescript/core'
-import { progressProps, useMavisTheme, useComponentState } from '@getcortexlabs/mavis-core/vue'
+import { Application, type EventData, type View } from '@nativescript/core'
+import { reducedMotion } from '@rafaelaugusto/jolt'
+import {
+  progressProps,
+  useMavisTheme,
+  useProgressCompletion,
+  useProgressFill,
+} from '@getcortexlabs/mavis-core/vue'
 import {
   progressSizes,
   progressMotion,
@@ -17,9 +23,17 @@ export const MProgress = defineComponent({
   props: progressProps,
   setup(props, { attrs }) {
     const { theme } = useMavisTheme()
-    const fillState = useComponentState(
-      () => ({ scaleX: Math.max(0.0001, progressState(props.value, props.max).ratio) }),
-      'data',
+    const fillState = useProgressFill(() => progressState(props.value, props.max).ratio)
+    const completion = useProgressCompletion(
+      () => !props.indeterminate && progressState(props.value, props.max).ratio >= 1,
+      {
+        celebrate: () => props.celebrate,
+        allowed: () => !Application.suspended && !reducedMotion(),
+        colors: () => {
+          const { colors } = theme.value
+          return [colors[props.tone], colors.primary, colors.accent, colors.warning]
+        },
+      },
     )
     const nativeAttrs = useNativeViewAttrs(props)
     let track: View | undefined
@@ -52,6 +66,7 @@ export const MProgress = defineComponent({
             shrink: props.shrink,
             radius: 'full',
             backgroundColor: theme.value.colors.border,
+            motionSurface: completion,
           },
           attrs,
           nativeAttrs(),
@@ -74,6 +89,7 @@ export const MProgress = defineComponent({
         {
           default: () =>
             h(MBox, {
+              key: props.indeterminate ? 'travel' : 'value',
               width: props.indeterminate ? `${fraction * 100}%` : '100%',
               originX: 0,
               motionSurface: props.indeterminate ? undefined : fillState,

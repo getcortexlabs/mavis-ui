@@ -1,6 +1,12 @@
 import { defineComponent, h, mergeProps } from 'nativescript-vue'
 import { checkChipLabels, chipColors } from '@getcortexlabs/mavis-core'
-import { useButtonAction, chipProps, chipEmits, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import {
+  useButtonAction,
+  useChipMark,
+  chipProps,
+  chipEmits,
+  useMavisTheme,
+} from '@getcortexlabs/mavis-core/vue'
 import { usePressFeedback } from '../use-press.js'
 import { ActionChildren, useNativeViewAttrs } from '../accessibility.js'
 import { MRow } from './layout.js'
@@ -18,6 +24,10 @@ export const MChip = defineComponent({
     const { theme } = useMavisTheme()
     const nativeAttrs = useNativeViewAttrs(props)
     const lifecycle = usePressFeedback(() => props.selectable && !props.disabled, theme)
+    const mark = useChipMark(
+      () => props.selectable && props.modelValue,
+      () => Boolean(props.icon),
+    )
     return () => {
       checkChipLabels(props.label, props.removable, props.removeLabel)
       const selected = props.selectable && props.modelValue
@@ -85,8 +95,12 @@ export const MChip = defineComponent({
                           ? h(MIcon, {
                               name: icon ?? 'check',
                               size: 'sm',
-                              tone: selected ? props.tone : 'muted',
-                              style: { opacity: icon ? 1 : 0 },
+                              tone: selected || mark.leaving.value ? props.tone : 'muted',
+                              motionSurface: props.selectable ? mark.surface : undefined,
+                              // Jolt owns opacity and scale; visibility keeps the reserved room.
+                              style: {
+                                visibility: icon || mark.leaving.value ? 'visible' : 'hidden',
+                              },
                             })
                           : null,
                         h(MText, {

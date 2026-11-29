@@ -72,7 +72,9 @@ The Web keyboard cursor stays on an enabled option, or moves to the selected ena
 
 **Web:** a button opens a modal dialog containing a single-select listbox. Tab reaches the field; Enter, Space or Arrow Up/Down opens it. Focus starts at the selected enabled option, otherwise the first enabled one. Up/Down wrap and skip disabled options; Home/End reach the first/last; typing letters moves to a matching label. These movements do not change the value. Enter/Space or a click confirms. Escape, the close button and the backdrop cancel. Tab stays in the dialog while open; closing returns focus to the opener. Selection and keyboard cursor have separate visual indicators.
 
-Both themes use the same tokens as Input. Long field labels wrap, and the chevron keeps its place. Native motion comes from Jolt; Web feedback uses CSS and respects reduced motion. This component does not depend on Jolt Web.
+Both themes use the same tokens as Input. Long field labels wrap, and the chevron keeps its place.
+
+**Motion:** the field's chevron turns with a spring as the list opens and turns back as it closes. The options arrive one after another as the sheet rises, and the chosen option's check pops in once its row has landed. Roles, the keyboard cursor and focus belong to the rows from the first frame; only their presentation moves, and reduced motion settles it at once. Motion runs through Jolt on both platforms.
 
 The first scope is a local, unvirtualized list. Validation covers empty, four-option and 50-option lists; 50 is a tested size, not a guaranteed performance limit. Search, remote loading, multiple selection and custom option templates are deferred. Prefer [Radio](./radio) for a short list that should remain visible.
 

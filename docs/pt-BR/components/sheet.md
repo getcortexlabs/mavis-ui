@@ -77,6 +77,8 @@ A origem da transformação fica fixa no canto superior esquerdo. Mudanças de a
 
 O movimento espacial segue a preferência de movimento reduzido em tempo real; a transição CSS do fundo também é removida nessa preferência. O navegador ainda pode forçar o fechamento de um diálogo não dispensável após Escape repetido; o estado vinculado acompanha.
 
+A barra da alça se estica para os lados enquanto é segurada e volta com uma mola ao soltar, na Web e no NativeScript, então a pegada fica visível antes de o painel se mover. Ela fica parada num Sheet não dispensável e com movimento reduzido. A barra é decoração: nome, ações de teclado e gesto da alça não mudam.
+
 ## Limites
 
 - Pontos de encaixe além da altura do conteúdo e da altura total ainda não são expostos.

@@ -12,6 +12,8 @@ const dateOptions = {
   unavailableDates: { type: Array as PropType<readonly CivilDate[]>, default: () => [] },
   locale: { type: String as PropType<DateLocale>, default: 'en-US' as const },
   firstDayOfWeek: { type: Number, default: undefined },
+  /** The app's current civil date, marked in the calendar. Mavis never reads the clock. */
+  today: { type: String as PropType<CivilDate | null>, default: null },
 }
 const common = {
   dateFormat: { type: String as PropType<DateInputFormat>, default: 'iso' as const },
@@ -82,6 +84,8 @@ export const dateCalendarProps = {
   selected: { type: String as PropType<CivilDate | null>, default: null },
   rangeStart: { type: String as PropType<CivilDate | null>, default: null },
   rangeEnd: { type: String as PropType<CivilDate | null>, default: null },
+  /** With only a start, hovering or moving through days previews the band to that day. */
+  previewRange: Boolean,
 }
 export const dateCalendarEmits = {
   select: (value: CivilDate) => isCivilDate(value),

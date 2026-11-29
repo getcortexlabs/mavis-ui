@@ -60,19 +60,26 @@ async function confirm() {
 | `loading` | `boolean` | `false` | Blocks actions, backdrop, Escape and back. |
 | `loadingLabel` | `string` | `Working…` | Confirmation label while processing; nonempty. |
 | `dismissible` | `boolean` | `true` | Allows backdrop, Escape and back. Cancel remains available. |
+| `interactive` | `boolean` | `false` | Lets a downward drag on the title ask to dismiss, with reason `swipe`. Web hands the dialog to Jolt's interactive modal; NativeScript drags the in-page panel. |
 | `id` | `string` | — | Modal surface identifier. |
 
 ## Events and lifecycle
 
 - `confirm()` requests the action and keeps the dialog open.
 - `update:open(false)` requests dismissal; the parent can accept or reject it.
-- `close(reason)` identifies `cancel`, `backdrop`, `escape`, `back`, `program` or `navigation`. It fires when dismissal is requested/started, before the animation finishes. A rejected request still reports its reason without leaving the dialog inert.
+- `close(reason)` identifies `cancel`, `backdrop`, `escape`, `back`, `program`, `navigation` or, with `interactive`, `swipe`. It fires when dismissal is requested/started, before the animation finishes. A rejected request still reports its reason without leaving the dialog inert.
 
 `DialogCloseReason` is exported by core. Setting `open` to `false` closes even while `loading` and emits `program`. Native navigation unload releases the layer and requests `navigation`, including retained pages; background unload preserves state for resume. On Web, route unmount removes the dialog and releases focus/scroll locking; it does not emit a navigation event.
 
 The backdrop blocks the screen. On Web, Cancel receives initial focus; Tab stays between actions and closing restores a still-mounted opener. While processing, focus stays on the panel. Android handles back and Tab/Escape keys; iOS isolates modal content for assistive technology. This is not a comprehensive screen-reader or physical-device audit.
 
-Long text scrolls inside the panel with actions in a separate area. Native opening dismisses the keyboard; the surface respects insets and follows rotation. Native entry uses Jolt; Web uses CSS. Both follow reduced motion. Toast waits while the modal is presented.
+Long text scrolls inside the panel with actions in a separate area. Native opening dismisses the keyboard; the surface respects insets and follows rotation. Toast waits while the modal is presented.
+
+## Motion
+
+On Web the dialog grows out of the button that opened it with the theme's spring and shrinks back toward it on close, even in Safari, which does not focus a clicked button. When nothing was pressed or focused, for example an opening from a timer, it lifts and fades in as before. NativeScript does not know the opener, so its panel lifts and settles with the same spring while the backdrop fades. A theme without press scale only fades. Reduced motion keeps the fade and drops the travel.
+
+With `interactive`, dragging the title down far enough, or flicking it, asks to dismiss. A rejected or locked request springs the panel back; `loading` and `dismissible=false` disable the gesture. Cancel and Escape stay the accessible ways out.
 
 Use one modal at a time. Do not open Dialog inside Sheet or Select. Arbitrary slots, forms, stacking, global services and promise helpers are outside this first contract. Use Sheet for custom content.
 

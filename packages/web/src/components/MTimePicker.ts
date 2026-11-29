@@ -2,7 +2,7 @@ import { defineComponent, h } from 'vue'
 import { createTimePicker, timePickerProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { localTime, timeMinutes, timeOptions } from '@getcortexlabs/mavis-core'
 import { MInput } from './MInput.js'
-import { MColumn, MRow } from './layout.js'
+import { MBox, MColumn, MRow } from './layout.js'
 import { MButton } from './MButton.js'
 import { MText } from './MText.js'
 import { MSheet } from './MSheet.js'
@@ -115,6 +115,7 @@ export const MTimePicker = createTimePicker(
     Input: MInput,
     Column: MColumn,
     Row: MRow,
+    Box: MBox,
     Button: MButton,
     Text: MText,
     Sheet: MSheet,

@@ -1,4 +1,4 @@
-import { useComponentTransition } from '../component-motion.js'
+import { pivot, useOverlayTransition } from '../overlay-motion.js'
 import {
   defineComponent,
   h,
@@ -30,7 +30,7 @@ export const MPopover = defineComponent({
   },
   setup(props, { attrs, slots, emit }) {
     const { theme } = useMavisTheme()
-    const presentation = useComponentTransition(6)
+    const presentation = useOverlayTransition({ grows: () => true, offset: 6 })
     const transition = {
       ...presentation,
       onBeforeLeave: (element: Element) => {
@@ -83,9 +83,11 @@ export const MPopover = defineComponent({
         return
       }
       const viewport = window.visualViewport
+      // Layout size: the entrance scales the panel, which must not shift its placement.
+      const size = { width: panel.value.offsetWidth, height: panel.value.offsetHeight }
       position.value = placePopover(
         a,
-        panel.value.getBoundingClientRect(),
+        size,
         {
           x: viewport?.offsetLeft ?? 0,
           y: viewport?.offsetTop ?? 0,
@@ -94,6 +96,11 @@ export const MPopover = defineComponent({
         },
         props.placement,
         getComputedStyle(anchor.value).direction === 'rtl',
+      )
+      pivot(
+        panel.value,
+        trigger.value?.$el?.getBoundingClientRect() ?? a,
+        new DOMRect(position.value.x, position.value.y, size.width, size.height),
       )
       ready.value = true
     }

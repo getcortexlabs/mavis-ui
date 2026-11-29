@@ -11,6 +11,7 @@ import {
 import type { EventData, TouchGestureEventData, View } from '@nativescript/core'
 import { animate } from '@rafaelaugusto/jolt'
 import { checkboxProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { momentMotion } from '@getcortexlabs/mavis-core'
 import { MavisButton } from '../../native/button'
 import { mixedValue, observeCheckbox } from '../../native/checkbox'
 import { MBox, MRow, MColumn } from './layout.js'
@@ -51,6 +52,20 @@ export const ChoiceControl = defineComponent({
     let mark: View | undefined
     let motion: ReturnType<typeof animate> | undefined
     let observer: ReturnType<typeof observeCheckbox> | undefined
+    let arrival: ReturnType<typeof animate> | undefined
+    let armed: ReturnType<typeof setTimeout> | boolean = false
+
+    // A mark that mounts with the control is the initial state; only a later one arrives.
+    function arrive(event: EventData) {
+      if (armed !== true || props.disabled) return
+      const { keyframes, transition } = momentMotion(theme.value, 'pop')
+      arrival?.stop()
+      arrival = animate(event.object as View, keyframes, { ...transition, haptic: 'light' })
+    }
+    function settle() {
+      arrival?.stop()
+      arrival = undefined
+    }
 
     function restore() {
       motion?.stop()
@@ -63,6 +78,9 @@ export const ChoiceControl = defineComponent({
     function unload() {
       touchView?.off('touch', touch)
       touchView = undefined
+      if (typeof armed !== 'boolean') clearTimeout(armed)
+      armed = false
+      settle()
       restore()
       observer?.dispose()
       observer = undefined
@@ -150,6 +168,9 @@ export const ChoiceControl = defineComponent({
                 unload()
                 touchView = event.object as View
                 touchView.on('touch', touch)
+                armed = setTimeout(() => {
+                  armed = true
+                }, 0)
                 observer = observeCheckbox(event.object as View, (value) => {
                   focused.value = value
                 })
@@ -194,10 +215,13 @@ export const ChoiceControl = defineComponent({
                       default: () =>
                         selected
                           ? h(MBox, {
+                              key: props.radio ? 'dot' : props.indeterminate ? 'dash' : 'check',
                               width: 12,
                               height: props.radio ? 12 : props.indeterminate ? 2 : 7,
                               isUserInteractionEnabled: false,
                               accessibilityHidden: true,
+                              onLoaded: arrive,
+                              onUnloaded: settle,
                               style: props.radio
                                 ? {
                                     backgroundColor: colors.primary,

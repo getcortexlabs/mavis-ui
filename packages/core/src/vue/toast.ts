@@ -1,6 +1,7 @@
 import {
   getCurrentScope,
   inject,
+  markRaw,
   onScopeDispose,
   ref,
   shallowRef,
@@ -9,6 +10,7 @@ import {
   type InjectionKey,
   type Ref,
 } from '@vue/runtime-core'
+import { createMotionSurface, type MotionPlayback } from '../experimental.js'
 import {
   createToastController,
   connectToast,
@@ -18,16 +20,25 @@ import {
   type ToastSnapshot,
 } from '../toast.js'
 
-type AppToast = { controller: ToastController; requested: Ref<boolean>; closeLabel: string }
+type AppToast = {
+  controller: ToastController
+  requested: Ref<boolean>
+  closeLabel: string
+  countdown: boolean
+}
 const appToastKey: InjectionKey<AppToast> = Symbol('mavis.appToast')
 
 /** @internal Each plugin instance owns one queue, never a process-wide SSR singleton. */
-export function installAppToast(app: App, options: { closeLabel?: string } = {}) {
+export function installAppToast(
+  app: App,
+  options: { closeLabel?: string; countdown?: boolean } = {},
+) {
   const controller = createToastController({ persistent: true })
   app.provide(appToastKey, {
     controller,
     requested: ref(false),
     closeLabel: options.closeLabel ?? 'Dismiss notification',
+    countdown: options.countdown ?? false,
   })
   app.onUnmount(() => disposeToast(controller))
 }
@@ -96,4 +107,42 @@ export function useToastHost(controller: () => ToastController) {
       connection?.left(id)
     },
   }
+}
+
+/** A fill that drains with the queue's own clock: it holds exactly while the timer holds. */
+export function useToastCountdown(
+  clock: () => ToastSnapshot['clock'],
+  duration: () => number,
+  reduced: () => boolean,
+) {
+  const surface = markRaw(createMotionSurface())
+  onScopeDispose(
+    surface.use((owner) => {
+      let playback: MotionPlayback | undefined
+      const stop = watch(
+        () => [clock(), reduced()] as const,
+        ([state, still]) => {
+          playback?.stop()
+          playback = undefined
+          const total = duration()
+          if (!state || !total) {
+            owner.set({ scaleX: 1 })
+            return
+          }
+          owner.set({ scaleX: Math.max(0.0001, Math.min(1, state.remaining / total)) })
+          if (state.running && !still && state.remaining > 0)
+            playback = owner.animate(
+              { scaleX: 0.0001 },
+              { type: 'tween', ease: 'linear', duration: state.remaining },
+            )
+        },
+        { immediate: true },
+      )
+      return () => {
+        stop()
+        playback?.stop()
+      }
+    }),
+  )
+  return surface
 }

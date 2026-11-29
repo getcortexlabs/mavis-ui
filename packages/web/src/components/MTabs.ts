@@ -13,25 +13,49 @@ import {
   ref,
   useId,
   watch,
+  type PropType,
   type SlotsType,
 } from 'vue'
 import {
   canChoose,
   choiceKey,
+  directionalArrival,
+  selectionDirection,
   tabFocusTarget,
   validateTabs,
   type TabOption,
   type TabPanelProps,
 } from '@getcortexlabs/mavis-core'
 import { useButtonAction, tabsProps, tabsEmits, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
-import { useSelectionIndicator } from '../component-motion.js'
+import { useElasticIndicator } from '../selection-indicator.js'
+import { ArrivingContent } from './ArrivingContent.js'
 import { MColumn } from './layout.js'
+
+const direction = { type: Number as PropType<-1 | 0 | 1>, default: 0 }
+
+const TabContent = defineComponent({
+  name: 'MTabContent',
+  props: { direction },
+  setup(props, { slots }) {
+    const { theme } = useMavisTheme()
+    return () =>
+      h(
+        ArrivingContent,
+        {
+          class: 'm-tab-content',
+          arrival: props.direction ? directionalArrival(theme.value, props.direction) : null,
+        },
+        slots,
+      )
+  },
+})
 
 const TabPanel = defineComponent({
   name: 'MTabPanel',
-  setup(_props, { slots }) {
+  props: { direction },
+  setup(props, { slots }) {
     useButtonAction()
-    return () => h('div', {}, slots.default?.())
+    return () => h('div', {}, h(TabContent, { direction: props.direction }, slots))
   },
 })
 
@@ -53,8 +77,25 @@ export const MTabs = defineComponent({
       validateTabs(props.tabs, props.modelValue, props.label)
       return props.tabs.find((tab) => tab.value === props.modelValue)
     })
-    const indicator = useSelectionIndicator(
+    const indicator = useElasticIndicator(
       () => selected.value && controls.get(choiceKey(selected.value.value)),
+    )
+    const travel = ref<-1 | 0 | 1>(0)
+    watch(
+      () => props.modelValue,
+      (next, previous) => {
+        const rtl =
+          typeof getComputedStyle === 'function' &&
+          track.value &&
+          getComputedStyle(track.value).direction === 'rtl'
+        const step = selectionDirection(
+          props.tabs.map((tab) => tab.value),
+          previous,
+          next,
+        )
+        travel.value = (rtl ? -step : step) as -1 | 0 | 1
+      },
+      { flush: 'sync' },
     )
     let observer: ResizeObserver | undefined
     let frame: number | undefined
@@ -215,7 +256,7 @@ export const MTabs = defineComponent({
                           onClick: () => request(tab),
                           onKeydown: (event: KeyboardEvent) => keydown(event, tab),
                         },
-                        tab.label,
+                        h('span', { class: 'm-tab-label' }, tab.label),
                       ),
                     ),
                     h('span', {
@@ -245,6 +286,7 @@ export const MTabs = defineComponent({
                           ? h(
                               TabPanel,
                               {
+                                direction: travel.value,
                                 id: `${id}-panel`,
                                 class: 'm-tab-panel',
                                 role: 'tabpanel',
@@ -270,7 +312,9 @@ export const MTabs = defineComponent({
                       'aria-labelledby': tabId(active),
                       style: { '--m-focus': colors.primary },
                     },
-                    slots.default?.({ value: active.value }),
+                    h(TabContent, { direction: travel.value }, () =>
+                      slots.default?.({ value: active.value }),
+                    ),
                   )
                 : null,
           ],

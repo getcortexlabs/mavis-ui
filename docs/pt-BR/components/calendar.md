@@ -20,8 +20,15 @@ Incluído no Mavis 0.1.0-alpha.11 para Vue + Vite, Nuxt e NativeScript iOS/Andro
 | `mode` | `single or range` | `single` | Seleção simples ou intervalo inclusivo. |
 | `min / max / unavailableDates` | `CivilDate / CivilDate / readonly CivilDate[]` | `— / — / []` | Limites e dias indisponíveis. |
 | `initialMonth / locale / firstDayOfWeek` | `string / en-US or pt-BR / number` | `2000-01 / en-US / locale` | Mês vazio determinístico; sem leitura implícita do relógio. |
+| `today` | `CivilDate or null` | `null` | Data atual do app, marcada com um ponto discreto e `aria-current="date"`. |
 | `disabled / readonly` | `boolean` | `false` | Bloqueia seleção; readonly permite explorar meses. |
 
 Calendário embutido, com a mesma aritmética civil dos date pickers. Não converte datas em timestamps nem aplica fuso. O primeiro clique define start; o segundo completa o intervalo e pode preceder start. Intervalos que atravessam dias indisponíveis emitem invalid e preservam o início. Um clique após um intervalo completo inicia outro. Não toma foco ao montar. Web oferece uma parada de Tab, setas, Home/End e PageUp/PageDown; nativo oferece botões e rolagem horizontal para fontes grandes. Use footer para legenda e ações.
+
+## Movimento
+
+O calendário se move com Jolt. Ao trocar de mês, a grade entra pelo lado para onde você está indo (espelhado em layouts da direita para a esquerda) e o título do mês rola para cima ou para baixo. O dia escolhido dá um pequeno salto, e completar um intervalo preenche a faixa a partir da primeira data escolhida até a nova. Com o início definido, passar o mouse ou mover o foco pelos dias mostra uma prévia da faixa na Web. Um intervalo recusado sacode o calendário uma vez.
+
+A Mavis nunca lê o relógio do aparelho; para marcar o dia de hoje, informe `today`. Valores, foco e anúncios mudam na hora: o movimento é decoração e respeita a preferência de movimento reduzido.
 
 <<< @/../examples/catalog/shared/demos/CalendarDemo.vue

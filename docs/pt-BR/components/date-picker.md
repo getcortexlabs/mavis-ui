@@ -55,6 +55,7 @@ A ordem padrão é ISO: ano, mês e dia. `02/03/2026`, espaços, mês/dia sem do
 | `locale` | `'en-US' \| 'pt-BR'` | `'en-US'` | Rótulos e mensagens gregorianas incorporadas. |
 | `firstDayOfWeek` | inteiro `0`–`6` | padrão do locale (`0`) | Domingo é `0`; segunda é `1`. |
 | `initialMonth` | string `YYYY-MM` | `'2000-01'` | Mês inicial determinístico; nunca inferido do relógio. |
+| `today` | `CivilDate \| null` | `null` | Data atual do app, marcada no calendário. A Mavis não lê o relógio. |
 | `disabled / readonly` | boolean | `false` | Bloqueiam edição, limpeza e calendário; fecham o calendário aberto. |
 | `clearable` | boolean | `true` | Exibe ação de limpeza. |
 | `calendarLabel / clearLabel / closeLabel` | string | traduzido | Nomes das ações. O nome do calendário inclui o rótulo do campo. |
@@ -70,6 +71,8 @@ Alterar limites ou datas indisponíveis nunca limita automaticamente o modelo ne
 O calendário abre no rascunho válido, ou em `min`, ou em `initialMonth`, respeitando min/max. Na Web, esse dia recebe foco. Setas movem por dia ou semana; Home/End alcançam as bordas da semana; Page Up/Down movem um mês; Shift + Page Up/Down movem um ano. Mudanças de mês/ano preservam o dia quando possível e respeitam o fim do mês e os limites. Esquerda/direita acompanham RTL. Navegar não confirma. Enter/Espaço ou clique escolhem um dia disponível. Dias indisponíveis continuam navegáveis para leitura, com `aria-disabled`, mas não confirmam. O cabeçalho anuncia o mês; abreviações têm nomes completos dos dias. Tab permanece no Sheet; Escape, fundo e Fechar cancelam e devolvem o foco ao botão de abertura.
 
 NativeScript usa teclado de texto capaz de digitar números e hífens, além de botões de calendário nativos com o tema Mavis. Abrir encerra edição; fechar devolve o foco ao botão sem reabrir deliberadamente o teclado. Navegação por teclado físico segue o foco dos botões da plataforma. O calendário nativo pode rolar horizontalmente: sete colunas mantêm alvos de toque e crescem com fonte ampliada. O Sheet rola verticalmente. A Web também permite rolagem horizontal em telas estreitas. Não usamos rodas ou calendário do sistema; isso mantém o tema, as restrições e a semântica civil nas duas plataformas. Rótulos nativos incluem data completa e valor selecionado, sem prometer leitura idêntica em todo dispositivo.
+
+O calendário segue o [movimento do Calendar](./calendar#movimento): os meses deslizam, o dia escolhido dá um salto e `today` ganha uma marca discreta. Quando uma data é recusada, seja porque o erro aparece ou porque o pai rejeita uma proposta válida, o campo sacode uma vez. Texto, erro e foco continuam exatamente como estão.
 
 No nativo, declare dentro de `MScreen`, dono da camada do Sheet. Valem os [limites de hospedagem e ancestrais transformados do Sheet](./sheet). Unload/unmount fecha o calendário. Para intervalos, use [Date Range Picker](./date-range-picker).
 

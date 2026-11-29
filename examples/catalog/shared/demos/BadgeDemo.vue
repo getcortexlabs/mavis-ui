@@ -11,6 +11,7 @@ const props = withDefaults(defineProps<{ lang?: 'en' | 'pt' }>(), { lang: undefi
 const pt = computed(() => (props.lang ?? locale.value) === 'pt')
 const { theme } = useMavisTheme()
 const count = ref(3)
+const alerts = ref(1)
 const tones: BadgeTone[] = ['neutral', 'primary', 'accent', 'success', 'warning', 'danger']
 const labels = computed(() =>
   pt.value
@@ -72,6 +73,41 @@ const labels = computed(() =>
         }}</m-button>
         <m-button size="sm" variant="ghost" @click="count = 0">{{
           t(pt ? 'Marcar como lidas' : 'Mark as read')
+        }}</m-button>
+      </m-row>
+    </m-card>
+    <m-card gap="lg">
+      <m-text variant="overline" tone="muted">{{
+        t(pt ? 'CHEGA, CHAMA, VAI EMBORA' : 'ARRIVES, CALLS, LEAVES')
+      }}</m-text>
+      <m-row gap="md" align="center">
+        <m-icon name="bell" tone="muted" />
+        <m-column :width="0" :grow="1" gap="xs">
+          <m-text variant="heading">{{ t(pt ? 'Avisos' : 'Alerts') }}</m-text>
+          <m-text variant="caption" tone="muted">{{
+            t(
+              pt
+                ? 'O sinal só existe enquanto há algo para ver.'
+                : 'The signal exists only while there is something to see.',
+            )
+          }}</m-text>
+        </m-column>
+        <m-badge
+          id="badge-alerts"
+          :text="t(alerts)"
+          tone="danger"
+          :visible="alerts > 0"
+          appear
+          pulse
+          :accessibilityLabel="t(pt ? `${alerts} avisos novos` : `${alerts} new alerts`)"
+        />
+      </m-row>
+      <m-row gap="sm" wrap>
+        <m-button size="sm" variant="secondary" @click="alerts++">{{
+          t(pt ? 'Chegou um aviso' : 'New alert')
+        }}</m-button>
+        <m-button size="sm" variant="ghost" @click="alerts = 0">{{
+          t(pt ? 'Limpar avisos' : 'Clear alerts')
         }}</m-button>
       </m-row>
     </m-card>

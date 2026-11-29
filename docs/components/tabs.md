@@ -75,7 +75,7 @@ Web uses a `tablist`, `tab` buttons and a `tabpanel` named by its active tab. Ta
 
 Native tabs are labelled buttons with selected state and follow system text size. Android supports arrows/Home/End focus navigation and normal button activation. The initial native strip lays out left to right; audited RTL mirroring and iOS hardware-keyboard navigation are not promised.
 
-The indicator uses Jolt on native and CSS on Web, following reduced motion. Unload/unmount releases animations, listeners, pending measurements and observers; retained native pages measure again on return. This is basic behavior, not a comprehensive screen-reader audit.
+The indicator travels with Jolt on both renderers: its leading edge reaches the new tab first, the trailing edge follows and settles with the theme's bounce. The new panel enters from the side the selection moved toward (mirrored in RTL); its focusable `tabpanel` stays still and only an inner wrapper moves, released once it arrives. Tab labels shrink slightly while pressed. Reduced motion places the indicator directly and skips the panel entrance. Unload/unmount releases animations, listeners, pending measurements and observers; retained native pages measure again on return. This is basic behavior, not a comprehensive screen-reader audit.
 
 Tabs organizes local content. Routes, deep links, bottom navigation bars, vertical orientation, arbitrary header slots and swiping between panels are outside this contract.
 

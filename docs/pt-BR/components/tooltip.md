@@ -23,4 +23,8 @@ Incluído no Mavis 0.1.0-alpha.11 para Vue + Vite, Nuxt e NativeScript iOS/Andro
 
 Na Web, abre por foco, hover ou clique, permite mover o cursor sobre a ajuda e fecha com Escape sem mover foco. O conteúdo não é interativo. No nativo, um acionador rotulado abre MPopover com retorno do sistema, sem exigir toque longo. O componente possui seu próprio acionador. Instruções essenciais devem continuar visíveis no formulário.
 
+## Movimento
+
+Depois do atraso de hover, a ajuda salta do acionador com uma mola pequena e encolhe de volta para ele ao fechar. Na Web ela se inclina até quatro pixels para o lado do ponteiro enquanto ele passa pelo acionador. A inclinação acompanha a borda do acionador, então a ajuda nunca cobre o controle, e ela nunca recebe foco. O toque não inclina, e com movimento reduzido a ajuda fica parada. No NativeScript vale o crescimento do Popover a partir do acionador.
+
 <<< @/../examples/catalog/shared/demos/TooltipDemo.vue

@@ -31,6 +31,7 @@ Disponível na `0.1.0-alpha.4`.
 | `indeterminateLabel` | `string` | `Loading` | Descrição acessível não vazia do estado indeterminado; traduza no app. |
 | `size` | `sm \| md \| lg` | `md` | Espessuras de 4, 8 e 12 DIP/px. |
 | `tone` | `primary \| accent \| success \| warning \| danger` | `primary` | Cor do preenchimento no tema. |
+| `celebrate` | `boolean` | `false` | Confete quando um valor conhecido chega a `max`. Pulado com movimento reduzido e em segundo plano. |
 | `width / grow / shrink` | dimensão / número / número | `auto / 0 / contexto` | Participação no layout, como Box. |
 | `id / accessibilityHidden` | string / boolean | — / false | Identificador opcional e exclusão da árvore acessível. |
 
@@ -45,6 +46,10 @@ O modo indeterminado move um segmento de 32% dentro da barra em ciclos de 1,6 se
 O elemento nativo expõe o papel de barra de progresso e um percentual ou descrição indeterminada. A Web usa `role=progressbar`, limites e valor atual; o modo indeterminado omite `aria-valuenow`. Forneça um nome conciso. Não há variante circular, serviço de tarefas ou estimativa de conclusão.
 
 A [Library](../showcase/library) demonstra preparação, progresso, cancelamento e nova tentativa com timers locais, sem transferir arquivos.
+
+## Movimento expressivo
+
+Valores conhecidos são seguidos por uma mola curta, sempre recortada pela trilha, enquanto `aria-valuenow` muda na hora. Chegar a `max` dá um pulso rápido na trilha e, com `celebrate`, háptico e confete. O segmento indeterminado se comprime em cada borda e estica ao cruzar o meio.
 
 ## Exemplo completo
 
