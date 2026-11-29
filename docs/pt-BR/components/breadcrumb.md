@@ -26,6 +26,6 @@ Eventos: `error(unknown)`.
 
 ## Movimento
 
-Quando o caminho muda, os itens novos entram um depois do outro a partir do fim da trilha, os que saem encolhem e os demais se aproximam. Expandir o meio recolhido traz os ancestrais ocultos do mesmo jeito; o que recebe o foco assenta na hora, para que o anel de foco não viaje. Uma linha de destaque cresce sob a página atual sempre que ela muda. Links, `aria-current` e o caminho acessível mudam na hora. Com movimento reduzido, as entradas e o crescimento da linha são omitidos. Em cores forçadas, a linha usa o destaque do sistema.
+Quando o caminho muda, os itens novos entram um depois do outro a partir do fim da trilha, os que saem encolhem e os demais se aproximam. Expandir o meio recolhido traz os ancestrais ocultos do mesmo jeito; o que recebe o foco assenta na hora, para que o anel de foco não viaje. Uma linha de destaque cresce sob a página atual sempre que ela muda. Links, `aria-current` e o caminho acessível mudam na hora. Com movimento reduzido, as entradas e o crescimento da linha são omitidos. Em cores forçadas, a linha usa o destaque do sistema. No NativeScript a trilha mantém a animação de layout, sem a entrada de cada item, e a página atual é sublinhada sem a linha que cresce.
 
 <<< @/../examples/catalog/shared/demos/BreadcrumbDemo.vue

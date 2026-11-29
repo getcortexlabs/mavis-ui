@@ -20,6 +20,7 @@ import { dataTableProps } from './discovery-props.js'
 import { useMavisTheme } from './theme.js'
 import { useComponentMoment } from './component-motion.js'
 import { createSortIcon } from './collection-motion.js'
+import { pill } from './pill.js'
 
 export function createDataTable(
   ui: {
@@ -178,24 +179,11 @@ export function createDataTable(
               h(ui.Row, { gap: 'sm', wrap: true }, () => [
                 h(ui.Text, { as: 'h2', variant: 'heading', text: props.label }),
                 props.selectable && props.selectionLabel
-                  ? h(
-                      ui.Box,
-                      {
-                        motionSurface: tally.surface,
-                        paddingX: 'sm',
-                        paddingY: 'xs',
-                        radius: 'full',
-                        backgroundColor: theme.value.colors.primarySoft,
-                        ...(platform === 'web' ? { class: 'm-data-table-tally' } : {}),
-                      },
-                      () =>
-                        h(ui.Text, {
-                          text: props.selectionLabel!(total),
-                          variant: 'caption',
-                          weight: '600',
-                          tone: 'primary',
-                        }),
-                    )
+                  ? pill(ui, platform === 'native', theme.value, {
+                      text: props.selectionLabel(total),
+                      surface: tally.surface,
+                      class: 'm-data-table-tally',
+                    })
                   : null,
               ]),
               slots.actions?.(),

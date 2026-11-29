@@ -289,28 +289,33 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
         index: props.index,
         reduced: ui.reduced,
       })
-      return () =>
-        h(
+      return () => {
+        const content = () => [
+          props.separator
+            ? h(ui.Icon, {
+                name: 'chevron-right',
+                size: 14,
+                tone: 'muted',
+                accessibilityHidden: true,
+              })
+            : null,
+          slots.default?.(),
+        ]
+        // A native Box without a width fills its row and would stack the crumbs; native keeps
+        // the shared layout motion without a per-crumb arrival.
+        if (!web) return h(ui.Row, { gap: 'xs', align: 'center', shrink: 1 }, content)
+        return h(
           ui.Box,
           {
             motionSurface: arrival.surface,
             shrink: 1,
             // A crumb that takes focus while it arrives settles at once, so the ring never travels.
-            ...(web ? { class: 'm-breadcrumb-crumb', onFocusin: arrival.settle } : {}),
+            class: 'm-breadcrumb-crumb',
+            onFocusin: arrival.settle,
           },
-          () =>
-            h(ui.Row, { gap: 'xs', align: 'center' }, () => [
-              props.separator
-                ? h(ui.Icon, {
-                    name: 'chevron-right',
-                    size: 14,
-                    tone: 'muted',
-                    accessibilityHidden: true,
-                  })
-                : null,
-              slots.default?.(),
-            ]),
+          () => h(ui.Row, { gap: 'xs', align: 'center' }, content),
         )
+      }
     },
   })
   const CurrentCrumb = defineComponent({
@@ -333,27 +338,39 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
       )
       return () =>
         // The accent hangs just below the text, so the current page keeps the links' baseline.
-        h(ui.Box, { shrink: 1 }, () => [
-          h(ui.Text, {
-            text: props.text,
-            weight: '600',
-            shrink: 1,
-            ...(web ? { 'aria-current': 'page' } : {}),
-          }),
-          h(ui.Box, {
-            height: 2,
-            radius: 'full',
-            backgroundColor: theme.value.colors.primary,
-            motionSurface: accent,
-            accessibilityHidden: true,
-            ...(web
-              ? { class: 'm-breadcrumb-accent' }
-              : {
-                  isUserInteractionEnabled: false,
-                  style: { verticalAlignment: 'bottom', marginBottom: -4 },
-                }),
-          }),
-        ])
+        // A native Box without a width fills its row, so native underlines the label itself.
+        !web
+          ? h(ui.Text, {
+              text: props.text,
+              weight: '600',
+              shrink: 1,
+              style: {
+                borderBottomWidth: 2,
+                borderBottomColor: theme.value.colors.primary,
+                paddingBottom: 2,
+              },
+            })
+          : h(ui.Box, { shrink: 1 }, () => [
+              h(ui.Text, {
+                text: props.text,
+                weight: '600',
+                shrink: 1,
+                ...(web ? { 'aria-current': 'page' } : {}),
+              }),
+              h(ui.Box, {
+                height: 2,
+                radius: 'full',
+                backgroundColor: theme.value.colors.primary,
+                motionSurface: accent,
+                accessibilityHidden: true,
+                ...(web
+                  ? { class: 'm-breadcrumb-accent' }
+                  : {
+                      isUserInteractionEnabled: false,
+                      style: { verticalAlignment: 'bottom', marginBottom: -4 },
+                    }),
+              }),
+            ])
     },
   })
   const MBreadcrumb = defineComponent({

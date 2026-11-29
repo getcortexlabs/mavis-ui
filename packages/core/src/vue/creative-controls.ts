@@ -36,6 +36,7 @@ import { createMotionCell, useCollectionLayout, useSettled } from './collection-
 import { useMavisTheme } from './theme.js'
 import { componentMotion } from '../motion.js'
 import { choiceKey, validateChoices, type ChoiceValue } from '../choice.js'
+import { pill } from './pill.js'
 
 export interface CreativeUI {
   Box: Component
@@ -643,22 +644,11 @@ export function createTransferList(
                                     { key: 'tally', gap: 'sm', align: 'center', wrap: true },
                                     () => [
                                       h(ui.Text, { text: label, variant: 'heading' }),
-                                      h(
-                                        ui.Box,
-                                        {
-                                          motionSurface: tallies[index],
-                                          paddingX: 'sm',
-                                          radius: 'full',
-                                          backgroundColor: theme.value.colors.primarySoft,
-                                        },
-                                        () =>
-                                          h(ui.Text, {
-                                            text: String(side(selected).length),
-                                            variant: 'caption',
-                                            weight: '700',
-                                            tone: 'primary',
-                                          }),
-                                      ),
+                                      pill(ui, platform === 'native', theme.value, {
+                                        text: String(side(selected).length),
+                                        surface: tallies[index],
+                                        weight: '700',
+                                      }),
                                     ],
                                   ),
                                   h(ui.Input, {
