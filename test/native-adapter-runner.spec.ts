@@ -21,13 +21,21 @@ import { syncBuiltinESMExports } from 'node:module'
 import { writeFileSync } from 'node:fs'
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
-let recorder
+let recorder, connected = true
 child.execFileSync = (command, args) => {
   if (command === 'ns') return ''
   if (command !== 'adb') throw new Error('Unexpected SDK command: ' + command)
   if (args[0] === 'devices') return 'List of devices attached\nemulator-5554 device\n'
   const action = args.slice(2)
-  if (action[0] === 'logcat' && action[1] === '-d') throw new Error('injected logcat failure')
+  if (action[0] === 'logcat' && action[1] === '-d') {
+    connected = false
+    if (recorder.exitCode === null) {
+      recorder.exitCode = 255
+      queueMicrotask(() => recorder.emit('close', 255, null))
+    }
+    throw new Error('injected logcat failure')
+  }
+  if (!connected) throw new Error('injected adb device offline')
   if (action[0] === 'pull') {
     if (!['missing-video', 'both-failures'].includes(process.env.CLEANUP_MODE)) writeFileSync(action[2], 'video fixture')
     return ''
@@ -68,7 +76,7 @@ syncBuiltinESMExports()
 }
 
 describe('native acceptance cleanup', () => {
-  it('records a log collection failure and still finalizes the required video', async () => {
+  it('saves the required video before diagnostic collection can lose the device', async () => {
     const { result, output } = await run('success')
     expect(result.status, result.stderr).toBe(0)
     expect(await readFile(join(output, 'catalog.mp4'), 'utf8')).toBe('video fixture')
@@ -82,7 +90,7 @@ describe('native acceptance cleanup', () => {
     expect(result.stderr).toContain('injected behavior failure')
     expect(await readFile(join(output, 'catalog.mp4'), 'utf8')).toBe('video fixture')
   })
-  it('still rejects a missing recording after log collection fails', async () => {
+  it('still rejects a missing recording when diagnostic collection also fails', async () => {
     const { result } = await run('missing-video')
     expect(result.status).not.toBe(0)
     expect(result.stderr).toContain('catalog.mp4')
