@@ -89,3 +89,11 @@ export function validateViewer(images: readonly ViewerImage[]) {
     if (image.aspectRatio !== undefined) positiveSize(image.aspectRatio, 'aspectRatio')
   }
 }
+
+/** A zoomable MImage owns its photo's transform, so a surface must move a parent instead. */
+export function checkPhotoZoom(zoom: number, surface: unknown) {
+  if (!Number.isFinite(zoom) || zoom < 1 || zoom > 8)
+    throw new RangeError('zoom must be between 1 and 8.')
+  if (zoom > 1 && surface)
+    throw new TypeError('A zoomable MImage owns its photo; put motionSurface on a parent MBox.')
+}

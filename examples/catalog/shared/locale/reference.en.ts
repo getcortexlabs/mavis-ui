@@ -1005,6 +1005,13 @@ export const englishReferences: Record<string, ComponentReference> = {
         description:
           'How a decoded photo appears. settle eases it in from a slight zoom, sharpens it on the Web, shimmers while loading and brings in the fallback gently.',
       },
+      {
+        name: 'zoom / gesture',
+        type: 'number / MotionGesture',
+        defaultValue: '1 / —',
+        description:
+          'Largest pinch or double-tap scale, up to 8. Above 1 the photo owns its transform. gesture receives its pan and pinch for gesture relations.',
+      },
     ],
     behavior:
       'Reserves space during loading and failure. Obsolete source results are ignored. Uses platform loading, without its own global cache or a network cancellation guarantee.',
@@ -2974,9 +2981,16 @@ export const englishReferences: Record<string, ComponentReference> = {
         defaultValue: 'none',
         description: 'Identifies the rendered icon.',
       },
+      {
+        name: 'systemName / motionSurface / replace',
+        type: 'string / MotionSurface / boolean',
+        defaultValue: 'none / none / false',
+        description:
+          'iOS SF Symbol artwork; an experimental surface for effects; with replace, changing name plays the symbol replacement.',
+      },
     ],
     behavior:
-      'Renders a glyph from the bundled Lucide font. Natively, copy fonts/lucide.ttf into the app fonts directory; Web style.css loads the font. Icons keep their size within Rows and align beside text. Pair with meaningful text; use label only for an icon standing alone.',
+      "Renders a glyph from the bundled Lucide font. Natively, copy fonts/lucide.ttf into the app fonts directory; Web style.css loads the font. Icons keep their size within Rows and align beside text. Pair with meaningful text; use label only for an icon standing alone. With motionSurface and replace, a change of name plays Jolt's symbol replacement: a decorative layer on Web, the SF Symbol transition on iOS and an immediate swap on Android. The name and label change at once and the artwork always ends on the current name, also under reduced motion.",
   },
   row: {
     usage:
@@ -3066,9 +3080,16 @@ export const englishReferences: Record<string, ComponentReference> = {
         defaultValue: 'transparent',
         description: 'Optional background color.',
       },
+      {
+        name: 'sharedTag',
+        type: 'string (experimental)',
+        defaultValue: '—',
+        description:
+          'Shared navigation identity: the same tag on the source and destination screens makes the picture travel between routes.',
+      },
     ],
     behavior:
-      'All children occupy the same area; later children appear above earlier ones. Use Row/Column inside each layer to arrange content.',
+      'All children occupy the same area; later children appear above earlier ones. Use Row/Column inside each layer to arrange content. With sharedTag, useSharedNavigation() flies a copy of the box to the same tag on the next route, on the Web and on phones; see Voyage in the Showcase.',
     layout: true,
   },
   screen: {

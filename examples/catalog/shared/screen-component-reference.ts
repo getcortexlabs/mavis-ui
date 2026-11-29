@@ -30,7 +30,7 @@ export const screenComponentReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Cabeçalho com imagem e duas apresentações do título. O conteúdo rola em uma região com altura definida; o componente não cria uma Page nativa. Use dentro de MScreen, evitando dar a esta região e ao pai a mesma responsabilidade de rolagem. Jolt controla colapso, parallax e limpeza. Slots: default, artwork, leading, actions e section. Ao usar section, defina sectionHeight com a altura da composição. O evento back pertence à aplicação; o botão de topo retorna esta região ao início e ganha força à medida que o cabeçalho recolhe. Linhas adicionadas depois da primeira renderização chegam em sequência.',
+      'Cabeçalho com imagem e duas apresentações do título. O conteúdo rola em uma região com altura definida; o componente não cria uma Page nativa. Use dentro de MScreen, evitando dar a esta região e ao pai a mesma responsabilidade de rolagem. Jolt controla colapso, parallax e limpeza. Slots: default, artwork, leading, actions e section. Ao usar section, defina sectionHeight com a altura da composição. O evento back pertence à aplicação; o botão de topo retorna esta região ao início e ganha força à medida que o cabeçalho recolhe. Linhas adicionadas depois da primeira renderização chegam em sequência, e `preserveAnchor` mantém a linha visível no lugar. Com movimento reduzido, o cabeçalho e a seção fixa continuam seguindo a rolagem; só o parallax e as chegadas assentam. Trocar `sourceKey` volta ao topo e liga o cabeçalho de novo.',
   },
   'refresh-control': {
     usage:
@@ -218,9 +218,16 @@ export const screenComponentReferences: Record<string, ComponentReference> = {
         description:
           'Espera em ms antes da entrada, para encadear linhas; settle dá um leve impulso na linha quando a última palavra pousa.',
       },
+      {
+        name: 'gradient',
+        type: 'MotionTextGradientOptions',
+        defaultValue: '—',
+        description:
+          'Gradiente opcional recortado nas letras, de 2 a 8 cores; um sheen passa uma vez depois da entrada.',
+      },
     ],
     behavior:
-      'Jolt controla a entrada por palavras/letras e a substituição da animação. O texto é explícito, sem marcação rica por slot. O servidor entrega texto canônico legível; a animação só começa quando o renderer está pronto. Alterar text ou replayKey repete o efeito; replay() faz o mesmo. animated=false interrompe a animação. Movimento reduzido segue a política do runtime. Com settle, a linha ganha um leve impulso quando a última palavra pousa; movimento reduzido a mantém parada. delay segura a entrada para uma segunda linha seguir a primeira. Não há temporizador automático de frases nem animação infinita.',
+      'Jolt controla a entrada por palavras/letras e a substituição da animação. O texto é explícito, sem marcação rica por slot. O servidor entrega texto canônico legível; a animação só começa quando o renderer está pronto. Alterar text ou replayKey repete o efeito; replay() faz o mesmo. animated=false interrompe a animação. Movimento reduzido segue a política do runtime. Com settle, a linha ganha um leve impulso quando a última palavra pousa; movimento reduzido a mantém parada. delay segura a entrada para uma segunda linha seguir a primeira. Com gradient, o gradiente assume as letras quando a entrada termina, passa o brilho uma vez e fica como preenchimento estático; com movimento reduzido ou cores forçadas, aparece estático ou como texto comum. Não há temporizador automático de frases nem animação infinita.',
   },
 }
 export const screenComponentEnglishReferences: Record<string, ComponentReference> = {
@@ -255,7 +262,7 @@ export const screenComponentEnglishReferences: Record<string, ComponentReference
       },
     ],
     behavior:
-      'A retained scroll header with artwork and two title presentations. The content scrolls inside a bounded region; this component does not create a native Page. Use inside MScreen, and avoid giving this region and its parent the same scrolling responsibility. Jolt owns collapse, parallax and cleanup. Slots: default, artwork, leading, actions and section. When using section, set sectionHeight to its measured design height. The back event belongs to the application; the top button returns this region to its beginning and wakes as the header collapses. Rows added after the first render arrive in sequence.',
+      'A retained scroll header with artwork and two title presentations. The content scrolls inside a bounded region; this component does not create a native Page. Use inside MScreen, and avoid giving this region and its parent the same scrolling responsibility. Jolt owns collapse, parallax and cleanup. Slots: default, artwork, leading, actions and section. When using section, set sectionHeight to its measured design height. The back event belongs to the application; the top button returns this region to its beginning and wakes as the header collapses. Rows added after the first render arrive in sequence, and `preserveAnchor` keeps the visible row in place. Under reduced motion the header and pinned section still follow the scroll; only the parallax and arrivals settle. Changing `sourceKey` returns to the top and binds the header again.',
   },
   'refresh-control': {
     usage:
@@ -443,8 +450,15 @@ export const screenComponentEnglishReferences: Record<string, ComponentReference
         description:
           'Milliseconds to wait before the entrance, to chain lines; settle gives the line a soft lift once its last word lands.',
       },
+      {
+        name: 'gradient',
+        type: 'MotionTextGradientOptions',
+        defaultValue: '—',
+        description:
+          'Opt-in gradient clipped to the letters, 2–8 colors; a sheen sweeps once after the entrance.',
+      },
     ],
     behavior:
-      'Jolt owns word/letter entrance and replacement playback. Text is explicit, not rich slotted markup. The server renders readable canonical text; animation starts only after the renderer is ready. Updating text or replayKey replays the effect; replay() does the same. animated=false stops playback. Reduced motion follows the runtime policy. With settle, the line gets a soft lift once the last word lands; reduced motion keeps it still. delay holds the entrance so a second line can follow the first. There is no automatic phrase timer or endless animation.',
+      'Jolt owns word/letter entrance and replacement playback. Text is explicit, not rich slotted markup. The server renders readable canonical text; animation starts only after the renderer is ready. Updating text or replayKey replays the effect; replay() does the same. animated=false stops playback. Reduced motion follows the runtime policy. With settle, the line gets a soft lift once the last word lands; reduced motion keeps it still. delay holds the entrance so a second line can follow the first. With gradient, the gradient takes over the letters once the entrance lands, sweeps its sheen once and stays as a static fill; reduced motion or forced colors show it static or as ordinary text. There is no automatic phrase timer or endless animation.',
   },
 }

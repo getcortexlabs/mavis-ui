@@ -130,6 +130,7 @@ export function createSortableList(
             control = region.reorder({
               container,
               scroll,
+              gesture: props.gesture,
               items: () =>
                 keys.value.map((key) => ({ key: choiceKey(key), ...rows.get(choiceKey(key))! })),
               onCommit: (move) => {
@@ -154,6 +155,13 @@ export function createSortableList(
             return dispose
           }),
         )
+      watch(
+        () => props.gesture,
+        () => {
+          dispose()
+          schedule()
+        },
+      )
       watch(
         keys,
         (next) => {

@@ -3,7 +3,8 @@ import { assertNativeRegion, nativeRegionTarget } from './motion-region.js'
 import { nativeSectionScroll } from './section-scroll.js'
 import { nativeVisualEffects } from './visual-effects.js'
 import { watchPointerAvailability } from './pointer-availability.js'
-import { sensor } from '@rafaelaugusto/jolt/sensors'
+import { sensor, type SensorStatus } from '@rafaelaugusto/jolt/sensors'
+import { nativeHaptic } from './haptic.js'
 import type { View, EventData, TouchGestureEventData } from '@nativescript/core'
 import {
   animate,
@@ -23,6 +24,8 @@ import type {
   MotionSurfaceAdapter,
   MotionValueAdapter,
 } from '@getcortexlabs/mavis-core/experimental'
+
+import { relateNativeGestures as relateGestures } from './gesture-relate.js'
 
 export function nativeContinuousSurface(
   target: View,
@@ -56,11 +59,21 @@ export function nativeContinuousSurface(
     | 'scrollSection'
     | 'pointerFollow'
     | 'sensor'
+    | 'haptic'
   > &
     import('@getcortexlabs/mavis-core/experimental').MotionVisualAdapter = {
     ...nativeVisualEffects(target, sources, colorSources, plainText),
+    haptic: (style) => nativeHaptic(target, style),
     sensor(kind, options) {
-      const input = sensor(kind, options)
+      const listeners = new Set<(status: SensorStatus) => void>()
+      const input = sensor(kind, {
+        ...options,
+        onStatus: (status) => {
+          options?.onStatus?.(status)
+          for (const listener of [...listeners]) listener(status)
+        },
+      })
+      let replayed = false
       const wrap = (source: DerivedValue) => {
         const value = { get: () => source.get(), dispose() {} }
         sources.set(value, source)
@@ -95,7 +108,86 @@ export function nativeContinuousSurface(
           if (input.kind === 'rotation') input.recenter()
         },
         requestPermission: async () => 'not-required' as const,
-        snapshot: () => ({ ...input.snapshot(), backend: 'native' as const }),
+        snapshot: () => {
+          const {
+            error,
+            frames: _frames,
+            callbacks: _callbacks,
+            processingMs: _ms,
+            interval: _interval,
+            ...snapshot
+          } = input.snapshot()
+          const replaying = replayed || snapshot.status === 'replaying'
+          return {
+            ...snapshot,
+            backend: replaying ? ('replay' as const) : ('native' as const),
+            sampleSource: replaying
+              ? ('replay' as const)
+              : snapshot.samples > 0
+                ? ('device' as const)
+                : ('none' as const),
+            ...(error ? { reason: error } : {}),
+          }
+        },
+        replay: (samples, replayOptions) => {
+          if (replayOptions?.manual)
+            throw new TypeError('A manual sensor replay needs the Web renderer.')
+          const duration = samples.at(-1)!.time
+          let ended = false,
+            seen = false,
+            timer: ReturnType<typeof setTimeout> | undefined
+          let resolve!: (completed: boolean) => void
+          const finished = new Promise<boolean>((done) => {
+            resolve = done
+          })
+          const finish = (completed: boolean) => {
+            if (ended) return
+            ended = true
+            listeners.delete(listen)
+            if (timer) clearTimeout(timer)
+            resolve(completed)
+          }
+          const listen = (status: SensorStatus) => {
+            if (status === 'replaying') seen = true
+            else if (seen || status === 'disposed') finish(status !== 'disposed')
+          }
+          const settle = () => {
+            timer = undefined
+            if (ended) return
+            if (input.disposed) return finish(false)
+            if (input.status !== 'replaying') return finish(true)
+            timer = setTimeout(settle, 250)
+          }
+          listeners.add(listen)
+          replayed = true
+          let started = Date.now()
+          void import('@rafaelaugusto/jolt/testing').then(({ replaySensor }) => {
+            if (ended) return
+            if (input.disposed) return finish(false)
+            started = Date.now()
+            replaySensor(input, samples)
+            timer = setTimeout(settle, duration + 250)
+          })
+          const unsupported = () => {
+            throw new TypeError('NativeScript replays on its own clock; only stop() is available.')
+          }
+          return {
+            finished,
+            paused: false,
+            get time() {
+              return ended ? duration : Math.min(duration, Date.now() - started)
+            },
+            duration,
+            advanceTo: unsupported,
+            pause: unsupported,
+            play: unsupported,
+            stop() {
+              if (ended) return
+              input.pause()
+              finish(false)
+            },
+          }
+        },
         dispose: () => input.dispose(),
       }
     },
@@ -302,6 +394,8 @@ export function nativeContinuousSurface(
       }
       target.on('touch', touch)
       return {
+        gesture,
+        relate: relateGestures,
         get dragging() {
           return gesture.dragging
         },

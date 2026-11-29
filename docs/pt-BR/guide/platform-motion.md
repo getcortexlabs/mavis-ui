@@ -7,25 +7,30 @@ description: Superfícies experimentais do Jolt para imagens, partículas, forma
 
 **Experimental no Mavis 0.1.0-rc.12.** Os adapters do checkout atual exigem o [Jolt 0.1.0-rc.18.1](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.18.1). Mantenha todos os pacotes Mavis na mesma versão e recompile os apps nativos após atualizar. Os templates do checkout atual fixam Mavis RC.16 e Jolt RC.18. O plugin opcional `@rafaelaugusto/jolt-native` não é necessário para estas integrações.
 
-<a href="/playground/#/showcase/prism?lang=pt">Prism</a> e <a href="/playground/#/showcase/orbit?lang=pt">Orbit</a> compartilham o source Vue entre Web e NativeScript. <a href="/playground/#/showcase/passage?lang=pt">Passage</a> demonstra integração com o roteador Web.
+<a href="/playground/#/showcase/prism?lang=pt">Prism</a>, <a href="/playground/#/showcase/glyph?lang=pt">Glyph</a> e <a href="/playground/#/showcase/orbit?lang=pt">Orbit</a> compartilham o source Vue entre Web e NativeScript. <a href="/playground/#/showcase/passage?lang=pt">Passage</a> demonstra integração com o roteador Web.
 
-| API                            | Web                                       | iOS                                | Android                              |
-| ------------------------------ | ----------------------------------------- | ---------------------------------- | ------------------------------------ |
-| `particles`, `confetti`        | Canvas do Jolt                            | Emissor nativo                     | Emissor nativo                       |
-| `blur`                         | Filtro CSS                                | Material nativo                    | Blur de conteúdo; depende do backend |
-| `shape`                        | SVG                                       | Paths nativos                      | Paths nativos                        |
-| `liquid` em MImage             | Efeito de imagem                          | Efeito nativo                      | Sem suporte                          |
-| `imageEffect`                  | Imagem carregada; depende de backend/CORS | Efeito nativo ou fallback estático | Efeito nativo ou fallback estático   |
-| `symbolEffect` em MIcon        | Arte do glifo                             | SF Symbol via `systemName`         | Sem suporte; glifo normal preservado |
-| `physicsWorld` da região       | Física limitada a círculos                | Física limitada a círculos         | Física limitada a círculos           |
-| `followKeyboard`, `onKeyboard` | VirtualKeyboard ou estimativa do viewport | Teclado nativo                     | Teclado nativo                       |
-| MSheet                         | Bottom sheet dedicado do Jolt             | Bottom sheet nativo existente      | Bottom sheet nativo existente        |
-| MDialog `interactive`          | Modal interativo opcional                 | Modal existente na página          | Modal existente na página            |
-| Navegação Passage              | Rota assíncrona controlada pelo app       | Sem novo adapter Frame             | Sem novo adapter Frame               |
+| API                                | Web                                                 | iOS                                | Android                              |
+| ---------------------------------- | --------------------------------------------------- | ---------------------------------- | ------------------------------------ |
+| `particles`, `confetti`            | Canvas do Jolt                                      | Emissor nativo                     | Emissor nativo                       |
+| `blur`                             | Filtro CSS                                          | Material nativo                    | Blur de conteúdo; depende do backend |
+| `glass`                            | Filtro CSS do fundo; fallback sólido                | Sem suporte; conteúdo preservado   | Sem suporte; conteúdo preservado     |
+| `shape`                            | SVG                                                 | Paths nativos                      | Paths nativos                        |
+| `drawing` (lote limitado)          | Um path SVG por item                                | Uma superfície nativa              | Uma superfície nativa                |
+| `gradientText` em MText            | Recorte CSS do texto; texto comum em cores forçadas | Máscara dos glifos                 | Máscara dos glifos                   |
+| `liquid` em MImage                 | Efeito de imagem                                    | Efeito nativo                      | Sem suporte                          |
+| `imageEffect`                      | Imagem carregada; depende de backend/CORS           | Efeito nativo ou fallback estático | Efeito nativo ou fallback estático   |
+| `symbolEffect` em MIcon            | Arte do glifo                                       | SF Symbol via `systemName`         | Sem suporte; glifo normal preservado |
+| `replace` em MIcon                 | Troca Jolt de uma camada decorativa                 | Transição de conteúdo do SF Symbol | Troca imediata                       |
+| `physicsWorld` da região           | Física limitada a círculos                          | Física limitada a círculos         | Física limitada a círculos           |
+| `followKeyboard`, `onKeyboard`     | VirtualKeyboard ou estimativa do viewport           | Teclado nativo                     | Teclado nativo                       |
+| MSheet                             | Bottom sheet dedicado do Jolt                       | Bottom sheet nativo existente      | Bottom sheet nativo existente        |
+| MDialog `interactive`              | Modal interativo opcional                           | Modal existente na página          | Modal existente na página            |
+| `useSharedNavigation`, `sharedTag` | Sobreposição do Jolt entre rotas                    | Sobreposição do Jolt no Frame      | Sobreposição do Jolt no Frame        |
+| `relateMotionGestures`             | Arbitragem do Jolt                                  | Arbitragem do Jolt                 | Arbitragem do Jolt                   |
 
 ## Recursos da superfície
 
-Use `markRaw(createMotionSurface())` e a prop `motionSurface`. `surface.use(motion => { ... })` controla os recursos criados no setup e nas ações posteriores que usam esse `motion`. Remover, substituir ou desativar a apresentação descarta esses recursos. O Jolt continua responsável pela animação e pelo agendamento de frames.
+Use `markRaw(createMotionSurface())` e a prop `motionSurface`. `surface.use(motion => { ... })` controla os recursos criados no setup e nas ações posteriores que usam esse `motion`. Remover, substituir ou desativar a apresentação descarta esses recursos, a menos que a superfície seja [retida](#desenhos-retidos). O Jolt continua responsável pela animação e pelo agendamento de frames.
 
 ```ts
 const stop = surface.use((motion) => {
@@ -37,6 +42,92 @@ stop()
 ```
 
 Decorações expõem `supported` e `dispose()` idempotente. Blur informa seu backend em `snapshot()`; shape permite morph de paths compatíveis e intervalos de traço. A aparência varia por plataforma. Preserve texto e controles essenciais fora das superfícies decorativas.
+
+### Partículas e confete
+
+`particles()` emite dentro da superfície: na Web um canvas 2D limitado ocupa o elemento, é recortado pelo raio, acompanha redimensionamentos no quadro seguinte e nunca recebe toque; no nativo o emissor pertence à camada da própria view. Controles dentro de uma superfície com partículas continuam clicáveis, como o _Fazer um pedido_ do Prism. Sem `duration` a emissão é contínua; com `duration` o emissor para e deixa as partículas vivas terminarem.
+
+`confetti()` é uma explosão finita. A origem é o centro da superfície no momento da chamada; rolar depois não a move. Na Web ela é desenhada numa camada fixa e inerte sobre o viewport, e no iOS e Android sobre a janela, então não é recortada pela superfície. Com movimento reduzido, a explosão Web não acontece. Guarde sempre o resultado que importa no seu estado, como a linha _Celebrado n×_ do Prism, sem depender da decoração. Nenhum componente emite partículas por padrão; MConfetti, MParticleField e o `celebrate` do FilePicker são opcionais. Na Web as partículas rodam na thread de JavaScript pelo laço de quadros do Jolt, e no nativo no renderizador da plataforma, então taxas altas custam de forma diferente em cada um.
+
+### Vidro
+
+```ts
+const stop = pane.use((motion) => {
+  const glass = motion.glass({
+    amount: 0.85,
+    radius: 22,
+    tint: 'rgba(24, 20, 48, 0.36)',
+    fallbackColor: '#221C3D',
+  })
+  // Numa ação: glass.animate(0.25, { type: 'spring', duration: 650 })
+  console.log(glass.snapshot().backend)
+})
+```
+
+`glass()` coloca um fundo de vidro atrás do conteúdo da superfície, que continua nítido e interativo. A intensidade vai de 0 a 1 e o raio de 1 a 64; os dois renderizadores rejeitam outros valores do mesmo jeito. Na Web é um filtro CSS do fundo com `tint` translúcido. Com cores forçadas, transparência reduzida ou navegador sem esse filtro, vira um `fallbackColor` sólido, e `snapshot()` informa `backend: 'solid'` com o motivo. O NativeScript informa `supports('glass') === false` e `backend: 'none'`: o Liquid Glass nativo do Jolt é uma view contêiner, não um efeito sobre uma view existente, por isso não é adotado aqui. Use `supports('glass')` para desenhar sua própria camada opaca onde não há vidro, como o Prism faz, em vez de testar a plataforma.
+
+O vidro é dono do fundo da superfície. Declare-o num `MBox` sem `backgroundColor`; os dois renderizadores recusam uma superfície que já pinta um fundo, porque o Vue reescreve estilos inline a cada atualização e tomaria o fundo de volta. Um vidro por superfície; blur e vidro usam superfícies separadas. Descarte, substituição, desativação por KeepAlive e navegação restauram o estilo inline anterior. Na Web isto não é o Liquid Glass do UIKit: não há fusão nem refração entre painéis.
+
+## Glifos: pintura do texto, desenhos e ícones
+
+<a href="/playground/#/showcase/glyph?lang=pt">Glyph</a> junta os três: um título pintado pelas próprias letras, ícones que respondem ao estado e traços que sobrevivem a uma aba em cache.
+
+### Gradiente e brilho no texto
+
+```ts
+const stop = title.use((motion) => {
+  const paint = motion.gradientText({
+    colors: ['#B83670', '#4262C4', '#B8862E'],
+    angle: 20,
+    sheen: { width: 0.28 },
+  })
+  paint.play({ type: 'tween', duration: 1300 })
+})
+```
+
+Declare a superfície em um `MText` com a prop `text` explícita. A pintura usa o próprio texto: na Web, o nó de texto original recortado por um gradiente CSS, então seleção, busca na página e o único nome acessível continuam iguais; no NativeScript, uma máscara dos glifos do próprio label, incluindo linhas quebradas. Texto rico, em slot ou interativo é recusado, como em `animateText`. De duas a oito cores; `play()` passa o brilho uma vez e o gradiente estático fica quando ele termina, é parado ou com movimento reduzido. `supported` é `false` quando o renderizador mantém texto comum, por exemplo com cores forçadas na Web; o texto usa então a cor do tema. Chame `refresh()` depois de uma mudança de fonte ou layout que o renderizador não percebe. Navegadores repintam o recorte do texto por conta própria, e o nativo redesenha a máscara dos glifos, então a borda do brilho pode variar um pouco.
+
+`MAnimatedText` aceita o mesmo objeto na prop opcional `gradient`. A entrada controla as letras enquanto roda; o gradiente assume quando ela termina, passa o brilho uma vez e é liberado antes de uma nova execução, então os dois nunca pintam os mesmos glifos.
+
+### Lotes de desenho
+
+```ts
+const stop = sky.use((motion) => {
+  const drawing = motion.drawing({
+    viewBox: [0, 0, 320, 180],
+    styles: { star: { fill: '#F6DBED' }, line: { stroke: '#8E7CC3', strokeWidth: 0.7 } },
+    items: [
+      { id: 'vega', style: 'star', kind: 'circle', cx: 40, cy: 30, radius: 2 },
+      { id: 'lyra', style: 'line', kind: 'path', d: 'M40 30 L90 60' },
+    ],
+  })
+  // Depois, pelo id: drawing.update([{ id: 'vega', style: 'star', kind: 'circle', cx: 44, cy: 31, radius: 2 }])
+})
+```
+
+Um desenho é geometria decorativa e retida em uma superfície: círculos, retângulos e paths com estilos compartilhados. `update()` troca itens pelo id e mantém a ordem; `set()` troca itens e/ou estilos depois de validar o desenho inteiro. As mudanças são imediatas, não animações amostradas: anime a própria superfície para mover o desenho todo. Um desenho tem no máximo **1.024 itens e 64 estilos**. Acima disso, o Mavis lança um `RangeError` em vez de desenhar só parte dos seus dados; resuma os dados ou divida entre superfícies. No nativo o lote inteiro é uma única view; na Web ainda é um path SVG por item, então não economiza nada no DOM. Os gráficos mantêm o próprio SVG e as views nativas, a interpolação, a seleção e a tabela de dados: nenhuma medição mostrou ainda que um lote seja mais rápido para eles, então ele não é o padrão.
+
+### Desenhos retidos
+
+```ts
+const outline = markRaw(createMotionSurface({ lifetime: 'retained' }))
+```
+
+Por padrão, os recursos de uma superfície terminam quando a view sai, inclusive para o cache do KeepAlive. Uma superfície `retained` mantém formas, desenhos e pinturas enquanto a view em cache ou a página coberta está fora: eles pausam ao sair, inclusive a animação de uma forma, e continuam quando ela volta. Um recurso que você mesmo pausou continua pausado. Só desmontar, ou trocar a superfície ou a view, os descarta, uma única vez. A Web descarta um desenho fora do documento, então o Mavis o refaz com os itens mais recentes ao voltar; o objeto que você guarda continua válido. O Jolt Web também libera o gradiente de fundo e o gradiente de texto de uma view fora do documento: o Mavis os pinta de novo com os últimos valores quando a view volta (uma animação de gradiente em andamento termina no destino e o brilho do texto não se repete), e um que você pausou continua pausado. Outros valores que uma superfície retida definiu em si mesma na Web, como uma escala, voltam ao repouso; no NativeScript eles se mantêm. O tempo de vida é lido quando o componente monta. Um desenho retido não cria loop de frames.
+
+### Troca de ícone
+
+```vue
+<m-icon
+  :name="subscribed ? 'bell' : 'bell-off'"
+  :systemName="subscribed ? 'bell' : 'bell.slash'"
+  replace
+  :motionSurface="bell"
+  :label="subscribed ? 'Avisos ligados' : 'Avisos desligados'"
+/>
+```
+
+Com `replace` e uma `motionSurface`, uma mudança de `name` (ou de `systemName` no iOS) toca a troca de símbolo do Jolt em vez de trocar na hora. O nome, o rótulo e o estado continuam seus e mudam imediatamente; a arte sempre termina no nome atual, também depois de mudanças rápidas, cancelamento ou movimento reduzido (que troca na hora). Na Web só uma camada decorativa dentro do ícone é trocada; no iOS roda a transição de conteúdo do SF Symbol; no Android e em ícones de glifo a troca é imediata. Um efeito controla o ícone por vez, então uma troca cancela um bounce ou pulse em andamento; dê ao efeito repetido um ícone próprio. `bounce`, `pulse`, `scale` mantido (até `stop()`) e `variableColor` (uma camada por glifo do Mavis na Web) continuam como antes. Um ícone dentro de um `MButton` pressionado mantém o próprio efeito enquanto o botão mantém a pressão. `replace` é lido quando o ícone monta.
 
 ## Imagens e estado do app
 
@@ -55,11 +146,15 @@ const committed = await operation.finished
 
 A conclusão no sentido normal emite `update:src`; o app precisa aceitar a atualização. Se recusar, a imagem anterior é restaurada e `finished` resolve `false`. Cancelamento, substituição, carregamento antigo e conclusão reversa não confirmam o destino. Efeitos finitos oferecem pausa, retomada, seek, reverse e finish; distortion guiado pelo ponteiro tem capacidades diferentes. Reduced motion ou backend sem suporte pode concluir imediatamente. Destinos Web precisam permitir CORS/CSP. Não há promessa de abortar a decodificação.
 
+Efeitos de pixel são donos da imagem enquanto rodam. Não os use numa imagem com zoom do ImageViewer: o visualizador usa seu próprio elemento de foto, e o Jolt recusa um segundo dono do mesmo alvo. A distorção por toque define `touch-action: none` e captura o ponteiro só enquanto roda; parar, concluir ou descartar restaura o estilo de toque e libera a captura. Prefira `fit="cover"` ou `"contain"` sem transformações extras na própria imagem. Um destino de outra origem precisa de cabeçalhos CORS e de uma CSP `img-src`/`connect-src` que o permita; caso contrário a decodificação falha e o modelo mantém a fonte atual.
+
 `liquid()` também exige MImage carregada; Android informa ausência de suporte. MIcon preserva `name` como glifo portátil; `systemName="heart.fill"` seleciona uma imagem de sistema no iOS. `supports('symbol')` consulta a arte disponível naquele momento.
 
 ## Teclado e física
 
-`region.onKeyboard(callback)` informa visibilidade, altura, backend e precisão. O visual viewport Web fornece uma estimativa. No nativo, a precisão inicial é `unavailable` até chegar um evento. Use `motion.followKeyboard({ offset: 12 })` em uma superfície dedicada ao compositor, sem outra translação; o escopo remove a assinatura.
+`region.onKeyboard(callback)` informa visibilidade, altura, backend e precisão. O visual viewport Web fornece uma estimativa. No nativo, a precisão inicial é `unavailable` até chegar um evento. Use `motion.followKeyboard({ offset: 12 })` em uma superfície dedicada ao compositor, sem outra translação; o escopo remove a assinatura. Um observador dentro de uma view em KeepAlive é liberado enquanto a view está fora e volta a se ligar, uma vez, quando ela retorna, informando o teclado naquele momento. A observação não pausa com a página oculta; ela só deixa de receber eventos.
+
+Um `MScreen` com rolagem e um `MSheet` já mantêm o campo em foco livre do teclado nos dois renderers, então um `MComposer` com `followKeyboard` dentro deles fica parado em vez de se mover duas vezes; use o acompanhamento para um compositor sobreposto a uma tela sem rolagem. `height` é a parte inferior coberta pelo teclado, então pode valer 0 com `visible` verdadeiro, como no teclado flutuante do iPad ou num navegador que redimensionou o viewport de layout. Na Web, `duration` é 0 e o backend é `virtual-keyboard` (exato) ou `visual-viewport` (estimado); um navegador de desktop sem teclado virtual informa `hidden` e 0. Descartar o observador, desmontar sua região ou sair da rota remove os listeners do viewport. Teclados reais de celular, teclados físicos, zoom e orientação ainda precisam de verificação em aparelho. <a href="/playground/#/checks/scroll-keyboard">Abra a verificação de rolagem e teclado</a>.
 
 `await region.physicsWorld(bodies, options)` aguarda o layout nativo e rejeita apresentações antigas. Use de 1 a 16 filhos diretos quadrados, com tamanho igual ao diâmetro, cada um com sua superfície, raio e centro. Host e ancestrais devem estar sem transformação; não combine gestos ou animações de transform concorrentes. O controle oferece impulso, reset, pausa/retomada, vínculos, molas, snaps e snapshot. Jolt controla colisões, input, tempo e reduced motion. Substituir um corpo descarta seu mundo.
 
@@ -69,28 +164,117 @@ MSheet Web delega snaps de conteúdo, arraste, scroll interno e posicionamento c
 
 A prop opcional `interactive` de MDialog usa a apresentação Web do Jolt e um gesto para baixo no título. Fechamento respeita `dismissible`, loading e a decisão do app, com o novo motivo `swipe`. NativeScript mantém o modal acessível existente na página; essa prop não cria um modal UIKit/Core.
 
-Passage usa o runtime da região por `useMavisWebMotion`. `scope.sharedNavigation()` aguarda a troca de rota do app e a montagem do destino. Cancelar o movimento não desfaz a navegação. A região precisa sobreviver às duas apresentações. Transições Frame nativas precisam de um proprietário mais duradouro e não são expostas por esse adapter de página.
+O gesto do Dialog interativo pede o fechamento uma única vez: um arraste curto volta a ficar aberto sem atualizar o modelo, e um gesto recusado (o app mantém `open`) assenta de volta com o foco ainda preso no diálogo. Um diálogo bloqueado ou carregando ignora o gesto. Um `dialog.close()` externo chega como `escape`, e guardar a página em KeepAlive fecha o diálogo com `navigation` e devolve o scroll da página. No NativeScript, o modal interativo do Jolt conduz apresentações `showModal` do Core em tela cheia, que o MDialog não usa; por isso `interactive` continua só na Web (`targetCapabilities.developmentMotion.features.interactiveDialog`).
+
+### Navegação compartilhada entre rotas
+
+Dê à imagem das duas telas o mesmo `sharedTag` num MBox e navegue por `useSharedNavigation()`. O mesmo código da tela compartilhada roda na Web e no NativeScript. <a href="/playground/#/showcase/voyage?lang=pt">Voyage</a> leva o cartão do destino até a página de detalhe e de volta.
+
+```vue
+<MBox :sharedTag="`viagem-${viagem.id}`" :height="132" radius="lg" :backgroundColor="viagem.ceu" />
+```
+
+```ts
+const shared = useSharedNavigation()
+const voo = shared.navigate({
+  tag: `viagem-${viagem.id}`,
+  // Passe as opções para o roteador do NativeScript; o Vue Router as ignora.
+  navigate: (options) => router.push(`/viagens/${viagem.id}`, options),
+})
+const { status, navigated, committed } = await voo.finished
+```
+
+- A rota roda exatamente uma vez. `navigated` diz que ela rodou; `committed` diz que ela terminou sem rejeitar, sem devolver `false` e sem falha do roteador antes do resultado. Um voo cancelado espera a rota que já estava rodando; cancelar nunca desfaz a navegação.
+- Um segundo pedido durante o voo termina como `unavailable` / `busy` sem chamar a rota. Uma rota rejeitada dá `failed` / `navigation-error`; uma rota que não termina dentro de `navigationTimeout` (3000 ms por padrão, `createMavis({ sharedNavigation })`) dá `navigation-timeout` e não conta como concluída.
+- Quando o voo não pode começar (SSR, sem Frame nativo, origem ausente, movimento reduzido), a rota roda assim mesmo e o destino aparece inteiro; o resultado diz `unavailable` e o motivo.
+- Web: um runtime do Jolt por aplicação leva uma cópia estática por cima das duas rotas, então a página de origem pode sair durante a rota; o body do documento contém as duas telas. NativeScript: um controlador do Jolt por Frame, com `sharedTransitionTag` em cada página; use uma tag por página. Não coloque `sharedTag` num MBox que também tem `motionSurface`; envolva o que anima.
+- Mídia ao vivo, campos de formulário e SVG viram cópias estáticas. Os botões de histórico do navegador e o voltar do sistema não fazem parte do voo; só rotas iniciadas por `navigate()` voam. O retorno por arraste da borda do Passage (`scope.interactiveNavigation()` via `useMavisWebMotion`) continua sendo uma receita só da Web.
+
+### Relações entre gestos
+
+`relateMotionGestures()` declara, antes do toque começar, como dois `surface.drag()` vivos dividem o mesmo toque: `waitFor` (este arraste só começa se o outro falhar), `block` (este arraste interrompe o outro) ou `simultaneous`. O Jolt decide; a relação termina com qualquer um dos arrastes ou com a apresentação dele, e uma tela remontada relaciona os novos arrastes de novo. <a href="/playground/#/checks/gesture-relations?lang=pt">Dois gestos, um toque</a> mostra a espera aninhada nos dois sentidos.
+
+```ts
+const bandeja = bandejaMotion.drag({ axis: 'x', snap: { x: [0] } })
+const cartao = cartaoMotion.drag({ axis: 'x', snap: { x: [0] } })
+const relacao = relateMotionGestures([{ gesture: bandeja, other: cartao, relation: 'waitFor' }])
+```
+
+Os componentes entram nas relações por meio de vagas de gesto. `createMotionGesture()` devolve uma vaga; passe-a para a prop `gesture` do MSheet (o arraste da folha), do MImage com `zoom` acima de 1 (o arraste e a pinça da foto), do MCarousel (o deslizar), do MSwipeActions (o deslizar) ou do MSortableList (o toque longo). O componente ocupa a vaga com o próprio reconhecedor do Jolt enquanto está montado e a esvazia quando o reconhecedor some. Uma relação entre vagas se conecta quando as duas estão ocupadas e se reconecta sozinha quando um componente troca de reconhecedor: uma folha reaberta, uma foto nova, o próximo slide, uma tela remontada. Um reconhecedor antigo nunca esvazia o substituto, e uma relação pedida no meio de um toque espera esse toque terminar. `kind` e `otherKind` escolhem um reconhecedor de um componente que tem vários. `relation.connected` diz se o renderizador está com ela agora. Descarte a relação junto com a tela que a declarou.
+
+```ts
+const folha = createMotionGesture()
+const foto = createMotionGesture()
+const relacao = relateMotionGestures([
+  // No menor tamanho o arraste da foto falha, então arrastar para baixo move a folha.
+  { gesture: folha, other: foto, relation: 'waitFor', otherKind: 'pan' },
+  // A pinça sempre vence a folha.
+  { gesture: foto, kind: 'pinch', other: folha, relation: 'block' },
+])
+```
+
+```vue
+<MSheet v-model:open="aberta" title="Acima das nuvens" :gesture="folha">
+  <MImage :src="imagem" alt="Uma serra acima das nuvens" :zoom="3" :gesture="foto" />
+</MSheet>
+```
+
+Um MImage com zoom é dono da transformação da foto: `motionSurface` e a animação de revelação saem de cena enquanto `zoom` passa de 1, e passar `zoom` e `motionSurface` juntos dá erro. A mesma página mostra um carrossel de viagens e uma lista cujas linhas deslizam dentro de um SortableList, com o toque longo declarado para bloquear (`block`) o deslizar da linha.
+
+Os limites do Jolt continuam valendo:
+
+- O arraste recusa um ancestral transformado, então um arraste aninhado não pode se mover enquanto o contêiner está deslocado (use `waitFor`, não `simultaneous`, em arrastes aninhados).
+- Na Web um arraste nunca começa num botão dentro do elemento arrastado ([jolt#544](https://github.com/rafaelaugustos/jolt/issues/544)). Um slide de carrossel cuja superfície inteira é um MCard interativo não desliza ali; dê ao slide um corpo não interativo e um botão explícito, como faz o exemplo.
+- O gesto que espera pode guardar o primeiro passo do ponteiro antes de falhar ([jolt#541](https://github.com/rafaelaugustos/jolt/issues/541)).
+- Voltar do sistema e o voltar preditivo não são pontas de relação; o Mavis continua cuidando da rota.
 
 ## Gravidade, sensores e galeria Web
 
-O Jolt [#379](https://github.com/rafaelaugustos/jolt/pull/379) adiciona as APIs Web usadas por <a href="/playground/#/showcase/field?lang=pt">Field</a> e <a href="/playground/#/showcase/gallery?lang=pt">Gallery</a>. Também são experimentais na alpha.8.
+Gravidade, resposta tátil e sensores são experimentais. <a href="/playground/#/showcase/field?lang=pt">Field</a> mostra os três numa tela compartilhada na Web, no iOS e no Android, e <a href="/playground/#/showcase/gallery?lang=pt">Gallery</a> mostra as receitas de galeria exclusivas da Web.
 
-`motion.animate({ y: 160 }, { type: 'gravity', acceleration: 1800, restitution: 0.55 })` usa o compilador finito do Jolt na Web e no nativo. Gravidade aceita x/y ou valores numéricos com um ponto de chegada. A física determina a duração; duration/ease/bounce e opacity/scale são rejeitados. `velocity` com sinal permite relançar; sua ausência herda a velocidade atual. Pause/resume/progress/stop e descarte da apresentação continuam válidos. Shared layout permanece spring/tween.
+### Gravidade
 
-`haptic: 'light'` na animação (ou `{ style: 'medium', times: [0.5, 1] }`) é opcional e acompanha o playback do Jolt. O padrão permanece silencioso. Na Web, `requestMavisWebHaptic(region, 'light')` pode ser chamado por uma ação explícita. O resultado distingue requested, unavailable, blocked e disabled; uma solicitação aceita não prova vibração física. Duração no navegador não equivale à intensidade de impacto nativa. Reduced motion e as preferências do usuário/sistema continuam respeitadas.
+`motion.animate({ y: 196 }, { type: 'gravity', acceleration: 1800, restitution: 0.55 })` usa o compilador finito do Jolt na Web e no nativo, sem loop de física do Mavis. A gravidade aceita x/y numa superfície, ou um valor numérico por `animateValue`, com um ponto de chegada; Field move a bola com `y` e a sombra com um valor ligado a `scale` e `opacity`, então as duas pousam juntas. A física determina a duração: duration, ease, bounce, opacity/scale e quadros com vários trechos são rejeitados antes de interromper qualquer movimento. `velocity` com sinal lança; sem ela, a velocidade atual é herdada, então mudar a rota no ar mantém a velocidade. Pause, resume, `progress`, stop, movimento reduzido, o feedback de pressão do mesmo componente e o descarte da apresentação (recriar, KeepAlive, troca de rota) continuam valendo. Shared layout permanece spring/tween.
+
+### Resposta tátil
+
+A resposta tátil é opcional e silenciosa por padrão. Uma animação finita pode levar um toque, `haptic: 'light'` ou `{ style: 'medium', times: [0.5, 1] }`, que segue o relógio do Jolt: uma animação parada, substituída ou com seek não repete um toque antigo. Para um toque fora de uma animação, chame `motion.haptic('light' | 'medium' | 'heavy')` na ação que deve ser sentida, normalmente o `click` de uma pressão aceita, assim uma pressão desabilitada, em loading ou cancelada fica em silêncio. O retorno é `{ backend, status }`:
+
+| backend         | Onde                                                                    |
+| --------------- | ----------------------------------------------------------------------- |
+| `native-impact` | Gerador de impacto do iOS, feedback tátil da view no Android            |
+| `vibration`     | `navigator.vibrate` da Web, uma dica curta de duração (10, 20 ou 30 ms) |
+| `none`          | Nenhuma API tátil                                                       |
+
+`status` é `requested` (aceito, nunca prova de vibração física, e a duração na Web não equivale a uma intensidade nativa), `disabled` (movimento reduzido), `blocked` (página ou app inativo, sem ativação do usuário ainda, ou recusado pela plataforma) ou `unavailable`. As configurações do sistema ainda podem silenciar um toque aceito. `requestMavisWebHaptic(region, style)` continua disponível para código só da Web.
+
+### Sensores
 
 ```ts
 const rotation = motion.sensor('rotation')
 const gravity = motion.sensor('gravity', { coordinates: 'interface' })
 motion.bind({
   rotate: rotation.z.to([-Math.PI, Math.PI], [-180, 180]),
-  x: gravity.x.to([-10, 10], [-48, 48]),
+  x: gravity.x.to([-9.81, 9.81], [-56, 56]),
 })
 // Dentro de clique/toque do usuário, antes de qualquer await:
 void rotation.requestPermission()
 void gravity.requestPermission()
 ```
 
-Rotação usa radianos relativos e quaternion Hamilton opcional (`xyzw`); gravidade usa m/s² para baixo. A permissão nativa retorna `not-required`, sem afirmar disponibilidade física. A Web exige contexto seguro e só pode pedir permissão na ação explícita. Status e snapshots informam indisponibilidade/ausência de dados. Timestamps nativos vêm do backend; os da Web são de eventos do navegador. O sensor possui e libera eixos e bindings derivados no descarte, substituição e KeepAlive. Aquisição e ajuste de coordenadas ficam no Jolt, sem polling do Mavis.
+| Tipo                 | Unidade | Valores                                                                    |
+| -------------------- | ------- | -------------------------------------------------------------------------- |
+| `rotation`           | rad     | Ângulos relativos x/y/z e quaternion Hamilton (`xyzw`); `recenter()`       |
+| `gravity`            | m/s²    | Gravidade para baixo; um celular deitado com a tela para cima lê z ≈ −9,81 |
+| `acceleration`       | m/s²    | Aceleração própria; o mesmo celular lê z ≈ +9,81                           |
+| `linearAcceleration` | m/s²    | Aceleração sem a gravidade                                                 |
+| `gyroscope`          | rad/s   | Velocidade angular                                                         |
+| `magneticField`      | µT      | Vetor do campo, não um rumo de bússola                                     |
 
-Gallery usa `scope.glass()` via `useMavisWebMotion`, com fallback sólido em forced colors, transparência reduzida ou falta de suporte. Controles filhos continuam interativos. É filtro CSS do fundo, não Liquid Glass nativo. `sharedNavigationEntry()` e `resolveListTarget()` reencontram a miniatura pela chave após paginação/reordenação; exclusão devolve foco ao título da coleção. Zoom/dispensa usam `zoomable()` do Jolt. Callbacks verificam abort antes de navegar; o app possui o histórico. Passage também usa `interactiveNavigation()` para retorno pela borda ou botão. As receitas Web não adicionam adapter nativo de Frame nem componente de vidro.
+`sensor.unit` e `snapshot().unit` informam a unidade. Cada sensor só começa enquanto algo estiver ligado a ele, e o Jolt compartilha uma aquisição entre os tipos; o Mavis não adiciona polling nem estado do app a cada leitura. `coordinates: 'interface'` (padrão) acompanha a rotação da tela, `'device'` mantém os eixos do aparelho. Na Web, a gravidade precisa da aceleração linear e da total vindas do navegador e nunca é derivada só da total, e `magneticField` informa indisponível, deixando seus bindings no valor estático. A permissão nativa retorna `not-required`, o que não afirma que o hardware existe. A Web exige contexto seguro e só pede permissão na ação explícita. `available` só vira true depois de uma leitura válida, nunca porque a API existe.
+
+`sensor.replay(samples, { manual })` toca de 2 a 10000 amostras explicitamente sintéticas (quaternions para rotação, vetores xyz para os outros, `orientation` opcional) apenas nesse sensor; os outros mantêm a entrada do aparelho. Enquanto toca, `status` é `replaying`, e `snapshot().sampleSource` continua `replay` para os valores retidos, então uma reprodução nunca é informada como leitura do aparelho e nunca concede permissão. `manual: true` espera `advanceTo(ms)`; isso é só da Web, assim como `pause`/`play`, porque o NativeScript reproduz no próprio relógio. _Tocar uma inclinação de exemplo_ em Field usa uma reprodução automática para explorar a cena sem sensores.
+
+Por padrão, os sensores pausam com movimento reduzido (`reducedMotion: 'continue'` os mantém). Segundo plano, pause/resume, troca de ref, KeepAlive, troca de rota e uma resposta de permissão que chega depois do descarte liberam ou ignoram exatamente o que aquela apresentação possuía. Um emulador, um evento injetado ou uma reprodução não comprovam dados físicos de sensor; a entrega real do navegador num aparelho físico ainda está sendo validada no Jolt em [#385](https://github.com/rafaelaugustos/jolt/issues/385).
+
+Telas compartilhadas usam `motion.glass()` (acima). Gallery usa o `scope.glass()` exclusivo da Web via `useMavisWebMotion`, com fallback sólido em forced colors, transparência reduzida ou falta de suporte. Controles filhos continuam interativos. É filtro CSS do fundo, não Liquid Glass nativo. `sharedNavigationEntry()` e `resolveListTarget()` reencontram a miniatura pela chave após paginação/reordenação; exclusão devolve foco ao título da coleção. Zoom/dispensa usam `zoomable()` do Jolt. Callbacks verificam abort antes de navegar; o app possui o histórico. Passage também usa `interactiveNavigation()` para retorno pela borda ou botão. As receitas Web não adicionam adapter nativo de Frame nem componente de vidro.

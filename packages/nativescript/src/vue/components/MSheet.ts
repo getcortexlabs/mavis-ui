@@ -57,6 +57,8 @@ import {
   revealSheetFocus,
 } from '../../native/sheet'
 import { notifyAccessibilityLayout } from '../../native/accessibility-layout'
+import { attachMotionGesture } from '@getcortexlabs/mavis-core/experimental'
+import { relateNativeGestures } from '../../native/gesture-relate'
 
 registerElement('MavisSheetPanel', () => GestureSurface, { viewFlags: 4 })
 
@@ -123,6 +125,15 @@ const SheetLayer = defineComponent({
     let requested = false
     let releaseBack = () => {}
     let releaseClaim = () => {}
+    let releaseGesture = () => {}
+    const connectGesture = () => {
+      releaseGesture()
+      const slot = bridge.state.gesture
+      releaseGesture =
+        slot && sheet
+          ? attachMotionGesture(slot, { gesture: sheet, relate: relateNativeGestures })
+          : () => {}
+    }
     let releaseKeyboard = () => {}
     let keyboardHeight = 0
     let keyboardDuration = 0
@@ -181,6 +192,8 @@ const SheetLayer = defineComponent({
       releaseBack()
       releaseClaim()
       releaseBack = releaseClaim = () => {}
+      releaseGesture()
+      releaseGesture = () => {}
       const current = sheet
       sheet = undefined
       current?.dispose()
@@ -237,6 +250,7 @@ const SheetLayer = defineComponent({
         },
         onDismiss: () => bridge.settled(),
       })
+      connectGesture()
       if (isAndroid) {
         releaseKeyboard = onKeyboard((keyboard) => {
           keyboardHeight = keyboard.height
@@ -263,6 +277,10 @@ const SheetLayer = defineComponent({
       (presented) => {
         if (!presented) dispose()
       },
+    )
+    watch(
+      () => bridge.state.gesture,
+      () => connectGesture(),
     )
     watch(
       () => bridge.state.open,

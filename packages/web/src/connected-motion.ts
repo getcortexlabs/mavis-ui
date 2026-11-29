@@ -8,6 +8,8 @@ export function useConnectedMotion(
   element: Readonly<Ref<HTMLElement | null | undefined>>,
   context: WebMotionContext,
   setup: (runtime: WebRuntime, target: HTMLElement) => () => void,
+  /** Keep the setup's resources through KeepAlive; only ref replacement or unmount ends them. */
+  retain = false,
 ) {
   let lease: ReturnType<WebMotionContext['acquire']> | undefined
   const motion = useWebMotion(element, {
@@ -17,7 +19,7 @@ export function useConnectedMotion(
       return lease?.runtime
     },
   })
-  motion.use((_, target) => setup(lease!.runtime, target))
+  ;(retain ? motion.resource : motion.use)((_, target) => setup(lease!.runtime, target))
   // Registered after Jolt: dispose its scopes before releasing the borrowed runtime.
   onScopeDispose(() => lease?.release())
 }

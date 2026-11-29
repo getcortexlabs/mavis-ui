@@ -18,7 +18,8 @@ import {
 import { useMavisTheme } from './theme.js'
 
 const componentRegions = new WeakSet<MotionRegion>()
-function createComponentRegion() {
+/** @internal A built-in region that borrows the surrounding motion context and its settings. */
+export function createComponentRegion() {
   const region = markRaw(createMotionRegion())
   componentRegions.add(region)
   return region

@@ -28,6 +28,8 @@ Reserves space during loading and failure. Obsolete source results are ignored. 
 | `radius`                    | `token  /  number`         | `md`                                | Theme radius or number.                                 |
 | `loadingLabel / errorLabel` | `string`                   | `Loading image / Image unavailable` | Loading and error copy.                                 |
 | `reveal`                    | `fade  /  settle  /  none` | `fade`                              | How a decoded photo appears.                            |
+| `zoom` | `number` | `1` | Largest pinch or double-tap scale, up to 8. Above 1 the photo owns its transform, so `motionSurface` cannot be set. |
+| `gesture` | `MotionGesture` | — | Experimental. Receives the photo pan and pinch while `zoom` is above 1, for [gesture relations](/guide/platform-motion#gesture-relations). |
 
 <<< @/../examples/catalog/shared/demos/ImageDemo.vue
 

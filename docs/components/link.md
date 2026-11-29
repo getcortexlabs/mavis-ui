@@ -27,7 +27,7 @@ description: "Navigation with browser semantics and native host routing."
 | `disabled` | boolean | `false` | Suppress activation and remove the Web href/tab stop. |
 | `inline` | boolean | `false` | Inline Web presentation for Link. |
 
-Web renders one anchor, preserving copy-link, keyboard activation and modified clicks. Only an ordinary click with `_self` calls `navigate`. NativeScript uses the host callback for internal routes and the system opener for external URLs. `target` and `rel` are Web-only hints. Failures emit `error`; successful activation requests emit `click` without payload. The app owns navigation, route state and history.
+Web renders one anchor, preserving copy-link, keyboard activation and modified clicks. Only an ordinary click with `_self` calls `navigate`. NativeScript uses the host callback for internal routes and the system opener for external URLs. `target` and `rel` are Web-only hints. Failures emit `error`; successful activation requests emit `click` without payload. The app owns navigation, route state and history. With an explicit `navigate`, `href` is used as given, so pass the address your router serves: with a hash router, `router.resolve(path).href` (for example `#/account`), so that a modified click opens the right page in a new tab.
 
 ## Vue Router / Nuxt
 

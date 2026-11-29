@@ -33,6 +33,7 @@ Os valores e as funções do trecho pertencem ao seu componente. O exemplo compl
 | `closeLabel` | string | `Close` | Nome acessível do botão de fechar. |
 | `padding` | token \| number | `lg` | Espaço interno do painel. |
 | `gap`, `align` | propriedades de Column | `none`, `stretch` | Aplicam-se à coluna de conteúdo. |
+| `gesture` | `MotionGesture` | — | Experimental. Vaga de `createMotionGesture()` que recebe o arraste da folha, para [relações entre gestos](/pt-BR/guide/platform-motion#relacoes-entre-gestos). |
 
 | Evento | Payload | Quando |
 | --- | --- | --- |

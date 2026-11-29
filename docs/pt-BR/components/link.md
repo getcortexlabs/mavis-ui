@@ -27,7 +27,7 @@ description: "Navegação com semântica Web e rotas controladas pelo app."
 | `disabled` | boolean | `false` | Bloqueia ativação e remove href/foco de teclado na Web. |
 | `inline` | boolean | `false` | Apresentação inline do Link na Web. |
 
-A Web renderiza uma única âncora e preserva copiar link, teclado e cliques com modificadores. Apenas um clique comum com `_self` chama `navigate`. No NativeScript, rotas internas usam o callback do app; URLs externas usam o sistema. `target` e `rel` são indicações exclusivas da Web. Falhas emitem `error`; solicitações de ativação emitem `click` sem payload. Rotas, histórico e estado pertencem ao aplicativo.
+A Web renderiza uma única âncora e preserva copiar link, teclado e cliques com modificadores. Apenas um clique comum com `_self` chama `navigate`. No NativeScript, rotas internas usam o callback do app; URLs externas usam o sistema. `target` e `rel` são indicações exclusivas da Web. Falhas emitem `error`; solicitações de ativação emitem `click` sem payload. Rotas, histórico e estado pertencem ao aplicativo. Com um `navigate` explícito, o `href` é usado como está, então passe o endereço que o seu roteador serve: num roteador com hash, `router.resolve(path).href` (por exemplo `#/account`), para que um clique com modificador abra a página certa numa nova aba.
 
 ## Vue Router / Nuxt
 

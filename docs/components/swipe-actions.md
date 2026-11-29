@@ -28,6 +28,7 @@ Included in Mavis 0.1.0-rc.11.1 for Vue + Vite, Nuxt and NativeScript iOS/Androi
 | `start / end`                          | `readonly SwipeAction[]`    | Actions with unique `value`, visible `label`, optional `icon`, `disabled`, `destructive`. |
 | `actionWidth / direction`              | `number / 'ltr' or 'rtl'`   | `96 / ltr`. Width per action and logical reading direction.                               |
 | `disabled / actionsLabel / closeLabel` | `boolean / string / string` | Disable input and localize controls.                                                      |
+| `gesture` | `MotionGesture` | Experimental. Receives the row swipe, for [gesture relations](/guide/platform-motion#gesture-relations). |
 
 Drag horizontally to reveal actions. Jolt follows the gesture and settles the row; release velocity contributes to choosing a side. Swiping never executes an action automatically. The Actions menu exposes every action to keyboard and assistive input. Escape and Close actions return the row to rest. Supply `direction="rtl"` to mirror logical start/end.
 

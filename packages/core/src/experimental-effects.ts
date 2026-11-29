@@ -17,12 +17,15 @@ export type MotionEffectKind =
   | 'particles'
   | 'confetti'
   | 'blur'
+  | 'glass'
   | 'shape'
   | 'liquid'
   | 'image'
   | 'symbol'
   | 'keyboard'
   | 'shadow'
+  | 'textGradient'
+  | 'drawing'
 export interface MotionGradientValues {
   colors?: readonly string[]
   stops?: readonly number[]

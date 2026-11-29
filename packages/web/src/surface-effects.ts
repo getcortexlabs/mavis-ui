@@ -2,6 +2,9 @@ import type { WebRuntime, WebMotionScope } from '@rafaelaugusto/jolt/web'
 import type { MotionSurfaceEffectsAdapter } from '@getcortexlabs/mavis-core/experimental'
 import { loadedMotionImage, webImageEffect } from './image-effects.js'
 
+const glassOwner =
+  'Declare glass on an MBox without backgroundColor; the glass owns its background.'
+
 export function webSurfaceEffects(
   owner: WebRuntime | WebMotionScope,
   target: HTMLElement,
@@ -16,6 +19,11 @@ export function webSurfaceEffects(
       return { supported: effect.snapshot().backend !== 'none', dispose: () => effect.dispose() }
     },
     blur: (options) => owner.blur(target, options),
+    glass(options) {
+      if (target.style.backgroundColor || target.style.backgroundImage)
+        throw new TypeError(glassOwner)
+      return owner.glass(target, options)
+    },
     shape: (options) => owner.shape(target, options),
     liquid(options) {
       const effect = owner.liquid(loadedMotionImage(target), options)

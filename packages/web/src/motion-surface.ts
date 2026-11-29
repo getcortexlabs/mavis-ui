@@ -10,6 +10,9 @@ import { motionKeyframes, type MotionSurfaceAdapter } from '@getcortexlabs/mavis
 import { webRegion } from './motion-region.js'
 import { webVisualEffects } from './visual-effects.js'
 import { watchPointerAvailability } from './pointer-availability.js'
+import { explainSurfaceConflicts } from './surface-diagnostics.js'
+import { replaySensor } from '@rafaelaugusto/jolt/web/testing'
+import { relateWebGestures as relateGestures } from './gesture-relate.js'
 
 const boundPaint = new WeakMap<HTMLElement, Map<string, number>>()
 const paintKeys = new Set([
@@ -70,6 +73,9 @@ export function webMotionSurface(
   }
   const adapter: MotionSurfaceAdapter = {
     ...webVisualEffects(owner, target, sources, plainText),
+    haptic(style) {
+      return runtime.haptic(style)
+    },
     sensor(kind, options) {
       const sensor = owner.sensor(kind, options)
       const wrap = (value: WebReadableValue) => {
@@ -106,7 +112,14 @@ export function webMotionSurface(
           if (sensor.kind === 'rotation') sensor.recenter()
         },
         requestPermission: () => sensor.requestPermission(),
-        snapshot: () => sensor.snapshot(),
+        snapshot: () => {
+          const { sampleSource, unit: _unit, ...snapshot } = sensor.snapshot()
+          return {
+            ...snapshot,
+            sampleSource: sampleSource === 'device-event' ? ('device' as const) : sampleSource,
+          }
+        },
+        replay: (samples, options) => replaySensor(sensor, samples, options),
         dispose: () => sensor.dispose(),
       }
     },
@@ -349,6 +362,8 @@ export function webMotionSurface(
       }
       refreshes.set(drag, refresh)
       return {
+        gesture: drag,
+        relate: relateGestures,
         get dragging() {
           return drag.dragging
         },
@@ -371,6 +386,16 @@ export function webMotionSurface(
       }
     },
   }
+  explainSurfaceConflicts(adapter, [
+    'animate',
+    'set',
+    'bind',
+    'decay',
+    'drag',
+    'refresh',
+    'scrollLinked',
+    'scrollSection',
+  ])
   targets.set(adapter, { runtime, target })
   return {
     adapter,

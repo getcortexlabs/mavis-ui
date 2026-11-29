@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCatalogLocale } from '../locale'
-import { computed } from 'vue'
+import { computed, markRaw, ref } from 'vue'
+import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 
 const { t, locale } = useCatalogLocale(() => props.lang)
 
@@ -8,6 +9,8 @@ const props = withDefaults(defineProps<{ lang?: 'en' | 'pt' }>(), { lang: undefi
 
 const pt = computed(() => (props.lang ?? locale.value) === 'pt')
 const names = ['search', 'heart', 'bell', 'settings', 'camera', 'map-pin', 'sun', 'moon'] as const
+const night = ref(false)
+const sky = markRaw(createMotionSurface())
 </script>
 
 <template>
@@ -49,5 +52,20 @@ const names = ['search', 'heart', 'bell', 'settings', 'camera', 'map-pin', 'sun'
         }}</m-text>
       </m-row>
     </m-card>
+    <m-row gap="md" align="center">
+      <m-icon
+        id="icon-demo-sky"
+        :name="night ? 'moon' : 'sun'"
+        :systemName="night ? 'moon.stars.fill' : 'sun.max.fill'"
+        replace
+        :motionSurface="sky"
+        :size="32"
+        tone="primary"
+        :label="night ? (pt ? 'Noite' : 'Night') : pt ? 'Dia' : 'Day'"
+      />
+      <m-button id="icon-demo-switch" size="sm" variant="secondary" @click="night = !night">{{
+        night ? (pt ? 'Amanhecer' : 'Sunrise') : pt ? 'Anoitecer' : 'Nightfall'
+      }}</m-button>
+    </m-row>
   </m-column>
 </template>

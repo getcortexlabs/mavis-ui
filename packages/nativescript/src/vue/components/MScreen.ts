@@ -14,7 +14,12 @@ import {
   type VNode,
 } from 'nativescript-vue'
 import { isIOS, type EventData, type View } from '@nativescript/core'
-import { screenProps, useMavisTheme, layoutDirection } from '@getcortexlabs/mavis-core/vue'
+import {
+  keyboardViewportOwner,
+  screenProps,
+  useMavisTheme,
+  layoutDirection,
+} from '@getcortexlabs/mavis-core/vue'
 import { MColumn } from './layout.js'
 import { MavisScreenScroll } from '../../native/screen-scroll'
 import { MavisScreen } from '../../native/screen'
@@ -71,6 +76,7 @@ export const MScreen = defineComponent({
     const nativeAttrs = useNativeViewAttrs(props)
     const layers = provideLayerHost()
     provide(layoutDirection, 'column')
+    provide(keyboardViewportOwner, () => props.scroll)
     let container: View | undefined
     let release: (() => void) | undefined
     const applyKeyboard = () => {

@@ -50,12 +50,19 @@ The Web stylesheet declares the `@font-face` and loads `lucide.woff2` from the p
 | `tone` | palette color | `text` | Theme color, such as `primary`, `muted` or `danger`. |
 | `label` | string | none | Accessible name. Without it the icon is decorative and hidden from assistive technology. |
 | `id` | string | none | Identifies the rendered icon. |
+| `systemName` | string | none | iOS SF Symbol artwork; `name` stays the portable fallback. |
+| `motionSurface` | `MotionSurface` | none | Experimental surface for `symbolEffect()`. |
+| `replace` | boolean | `false` | With a `motionSurface`, a change of `name` or iOS `systemName` plays Jolt's symbol replacement. Read on mount. |
 
 `class`, `style` and undeclared attributes apply to the rendered glyph. No default slot is consumed. The `IconName` type from `@getcortexlabs/mavis-core` lists the 1998 canonical names of Lucide 1.65.0; aliases are not included. Browse the set at [lucide.dev/icons](https://lucide.dev/icons/).
 
 ## Accessibility and alignment
 
 Icons are decorative by default: screen readers skip them, so pair them with text that carries the meaning. Give `label` only to icons that stand alone, such as a status mark; it becomes the image name on both platforms. Icons keep their size in rows (`shrink` is 0) and center vertically next to text. [Button](./button) takes `icon` and `trailingIcon`, and an icon-only button needs `accessibilityLabel`; [Input](./input) draws `icon` and `trailingIcon` inside the editor box. Both use the bundled font and the same names.
+
+## Replacement
+
+With `replace` and a `motionSurface`, a change of `name` plays a symbol replacement instead of an instant swap: a decorative layer on Web, the SF Symbol content transition for `systemName` on iOS, an immediate swap on Android and for glyphs. The name and `label` are yours and change at once; the artwork always ends on the current name, after rapid changes, cancellation and reduced motion. See [icon replacement](../guide/platform-motion#icon-replacement) and the <a href="/playground/#/showcase/glyph?lang=en">Glyph</a> showcase.
 
 ## Bundle and license
 

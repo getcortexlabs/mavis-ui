@@ -94,6 +94,10 @@ The [Afterglow example](../showcase/afterglow) preserves its actual interactive 
 
 Native `execution: 'lifecycle-only'` reports the region's owned resources; it does not claim Web channel telemetry or install Jolt's global native sampling inspector. Dispose diagnostics to stop collection; a detached final snapshot remains readable. Read an active host before and after removing an interaction to compare its baseline. A disposed snapshot describes the end of diagnostic observation, not a guarantee that an application-wide runtime has stopped.
 
+### Surface conflicts
+
+On Web, when something outside Jolt writes a property a motion surface owns (an inline `opacity`, a CSS transition, another animation), the next call that checks ownership, such as `animate` or `set`, throws a `WebSurfaceConflictError`. Mavis keeps Jolt's details — `element` (a selector such as `div#card`, never the node), and each change's `property`, `previous` and `current` — and states the fix in Mavis terms: call `surface.refresh()` after an intended size or pivot change; for other properties, move the style to a wrapper or dispose the surface's playback and bindings, apply it, and start them again. The original Jolt error stays available as `cause`. Use `isSurfaceConflict(error)` from `@getcortexlabs/mavis-web/experimental` to recognise it. A conflict found while a frame is already running is reported by the browser as an uncaught error with Jolt's wording; Mavis never suppresses it. Cleanup failures are collected in an `AggregateError` whose message names each failure.
+
 Afterglow's diagnostics are exposed only at `/checks/lifecycles`. The normal showcase contains product controls only.
 
 ## Sheets inside animated content

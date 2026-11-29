@@ -4,7 +4,7 @@ import type { VirtualItemKey } from '../collections.js'
 import type { CivilDate, DateRange } from '../date.js'
 import type { DataColumn, DataSort, RangeValue, TreeNode } from '../discovery.js'
 import { datePickerProps } from './date-props.js'
-import { sliderProps } from './props.js'
+import { gestureProp, sliderProps } from './props.js'
 
 const label = { type: String, required: true as const }
 const keys = { type: Array as PropType<readonly ChoiceValue[]>, default: () => [] }
@@ -92,4 +92,5 @@ export const carouselProps = {
   nextLabel: { type: String, default: 'Next slide' },
   slideLabel: { type: String, default: 'Slide' },
   emptyLabel: { type: String, default: 'No slides' },
+  gesture: gestureProp,
 }

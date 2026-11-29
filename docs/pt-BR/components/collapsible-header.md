@@ -29,4 +29,6 @@ Passe chaves de texto estáveis em `itemKeys` e renderize cada linha no slot `#i
 
 Linhas adicionadas depois da primeira renderização chegam em sequência enquanto a linha visível mantém o lugar; com movimento reduzido, a entrada é omitida. O botão Voltar ao topo fica esmaecido com o cabeçalho expandido e ganha força total à medida que ele recolhe, acompanhando a rolagem só com opacidade.
 
+Com movimento reduzido, a estrutura continua funcionando: o cabeçalho, a troca de título e a seção fixa seguem a rolagem, porque indicam onde está o conteúdo, enquanto o parallax da imagem e a chegada das linhas assentam. Na Web o cabeçalho segue a configuração efetiva da região em volta, então uma região do app configurada com `configureMavisWebMotion(region, { reducedMotion: 'always' })` assenta o parallax mesmo quando o sistema permite movimento, e `'never'` o mantém. Todas as ligações do cabeçalho (colapso, seção fixa, Voltar ao topo) leem a mesma fonte de rolagem; redimensionar o cabeçalho ou trocar `sourceKey` refaz as ligações sem acrescentar observadores. Na demonstração, a troca de roteiro muda `sourceKey`: o feed que sai volta ao topo, encerra sua transação de âncora, e o novo feed liga o cabeçalho de novo.
+
 <<< @/../examples/catalog/shared/demos/CollapsibleHeaderDemo.vue

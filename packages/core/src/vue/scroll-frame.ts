@@ -25,7 +25,7 @@ import type { RefreshState } from '../screen-components.js'
 import type { IconName } from '../icon.js'
 import { useMavisTheme } from './theme.js'
 import { useCachedActivity } from './cached-activity.js'
-import { useComponentMoment } from './component-motion.js'
+import { createComponentRegion, useComponentMoment } from './component-motion.js'
 import { createMotionCell } from './collection-motion.js'
 
 export const scrollFrameHostProps = {
@@ -163,7 +163,7 @@ export function createScrollComponents(ui: UI, platform: 'web' | 'native') {
     setup(props, { slots, attrs, emit, expose }) {
       const { theme } = useMavisTheme()
       const active = useCachedActivity()
-      const region = markRaw(createMotionRegion()),
+      const region = createComponentRegion(),
         source = markRaw(createMotionScrollSource())
       const make = () => markRaw(createMotionSurface())
       const targets = new Map<string, ReturnType<typeof make>>()

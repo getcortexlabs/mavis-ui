@@ -1,5 +1,6 @@
-import { Label, Image, isIOS, type View } from '@nativescript/core'
+import { Label, Image, isIOS, isAndroid, type View } from '@nativescript/core'
 import { nativeSurfaceEffects } from './surface-effects.js'
+import { nativeGlyphEffects } from './glyph-effects.js'
 import {
   gradient,
   shimmer,
@@ -14,6 +15,7 @@ import {
 import {
   mapGradientBindings,
   type MotionVisualAdapter,
+  type MotionGlyphAdapter,
   type MotionCircular,
   type MotionPlayback,
 } from '@getcortexlabs/mavis-core/experimental'
@@ -24,7 +26,7 @@ export function nativeVisualEffects(
   sources: WeakMap<object, DerivedValue>,
   colors: WeakMap<object, DerivedColor>,
   plainText: () => boolean,
-): MotionVisualAdapter {
+): MotionVisualAdapter & MotionGlyphAdapter {
   const text = () => {
     if (!plainText() || !(target instanceof Label) || target.formattedText)
       throw new TypeError(
@@ -34,12 +36,15 @@ export function nativeVisualEffects(
   }
   return {
     ...nativeSurfaceEffects(target),
+    ...nativeGlyphEffects(target, text),
     supports: (effect) => {
-      if (effect === 'text') return plainText()
+      if (effect === 'text' || effect === 'textGradient') return plainText()
+      if (effect === 'drawing') return isIOS || isAndroid
       if (effect === 'symbol')
         return isIOS && target instanceof Image && Boolean(target.ios?.image?.symbolImage)
       if (effect === 'image') return target instanceof Image
       if (effect === 'liquid') return isIOS && target instanceof Image
+      if (effect === 'glass') return false
       if (effect === 'shadow') {
         // Android draws CSS shadows from a cached shape and elevation is a different model.
         const shadows = (target as View & { boxShadow?: unknown }).boxShadow

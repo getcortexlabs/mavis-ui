@@ -4,7 +4,7 @@ import { useCatalog } from '../context'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import ThemeSwitch from '../ThemeSwitch.vue'
 
-const { t } = useCatalogLocale()
+const { t, locale } = useCatalogLocale()
 
 const { navigation } = useCatalog()
 const { theme } = useMavisTheme()
@@ -33,10 +33,25 @@ const { theme } = useMavisTheme()
         <m-row wrap gap="sm"
           ><m-button @click="navigation.push('/showcase/field')">Field ↗</m-button
           ><m-button @click="navigation.push('/showcase/prism')">Prism ↗</m-button
+          ><m-button @click="navigation.push('/showcase/glyph')">Glyph ↗</m-button
           ><m-button variant="secondary" @click="navigation.push('/showcase/orbit')"
             >Orbit ↗</m-button
           ></m-row
         >
+      </m-card>
+      <m-card gap="md">
+        <m-text variant="overline" tone="accent">22 / VOYAGE</m-text>
+        <m-text variant="title">{{
+          locale === 'pt' ? 'A imagem viaja com você.' : 'The picture travels with you.'
+        }}</m-text>
+        <m-text tone="muted">{{
+          locale === 'pt'
+            ? 'Navegação compartilhada entre duas rotas, com o mesmo código na Web e no celular.'
+            : 'Shared navigation between two routes, with the same code on the Web and on phones.'
+        }}</m-text>
+        <m-button id="showcase-voyage" @click="navigation.push('/showcase/voyage')">{{
+          locale === 'pt' ? 'Explorar Voyage ↗' : 'Explore Voyage ↗'
+        }}</m-button>
       </m-card>
       <m-card gap="md" :backgroundColor="theme.colors.primarySoft">
         <m-text variant="overline" tone="primary">16 / LUSTRE · 17 / CURRENT</m-text>

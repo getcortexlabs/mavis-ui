@@ -17,7 +17,12 @@ import {
 } from '../contracts.js'
 import { vueProps, vueProperty } from './contracts.js'
 export type { Align, Justify } from '../contracts.js'
-import type { MotionSurface, MotionScrollSource, MotionRegion } from '../experimental.js'
+import type {
+  MotionGesture,
+  MotionSurface,
+  MotionScrollSource,
+  MotionRegion,
+} from '../experimental.js'
 import type { AccordionItem } from '../accordion.js'
 import type { SegmentedOption } from '../segmented.js'
 import type { TabOption } from '../tabs.js'
@@ -363,6 +368,11 @@ export const iconProps = {
   motionSurface: { type: Object as PropType<MotionSurface>, default: undefined },
   /** Optional native iOS SF Symbol artwork; name remains the portable fallback. */
   systemName: { type: String, default: undefined },
+  /**
+   * With a motionSurface, a change of name (or iOS systemName) plays Jolt's symbol replacement
+   * instead of swapping the artwork at once. Read when the icon mounts.
+   */
+  replace: Boolean,
   name: { type: String as PropType<IconName>, required: true as const },
   size: {
     type: [String, Number] as PropType<IconSize>,
@@ -382,7 +392,10 @@ export const screenProps = {
   dismissKeyboard: { type: Boolean, default: true },
 }
 export const revealProps = { ...columnLayoutProps, show: Boolean }
+/** Experimental. A slot from createMotionGesture() that receives this component's recognizer. */
+export const gestureProp = { type: Object as PropType<MotionGesture>, default: undefined }
 export const sheetProps = {
+  gesture: gestureProp,
   /** Web only. Omit to restore the captured opener; return null to leave focus to the application. */
   returnFocus: {
     type: [String, Boolean, Function] as PropType<SheetReturnFocus>,

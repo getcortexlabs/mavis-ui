@@ -161,6 +161,8 @@ The adapters track layout changes and delegate numeric playback to Jolt. Reachab
 
 The current checkout also accepts `execution: 'auto' | 'scheduler'` for section motion. `scheduler` forces Jolt's JavaScript path on both renderers; `auto` selects the supported backend. A property taken over by a later application animation stays taken over when section geometry changes. <a href="/playground/#/checks/scroll-execution">Compare automatic execution and fallback</a>.
 
+The section is a `MotionRegion`, not an element, so the same shared code runs on both renderers: Web measures it from the DOM, NativeScript from its layout in DIPs. Several links can read one `MScreen` source at once, for example a section-linked artwork and a page-wide progress bar; each resolves after attachment, remeasures when content above it or the section itself changes size, and releases its observers with the surface, section, source or route. Both renderers follow vertical scrolling only, and a sticky or transformed section is not a stable anchor. <a href="/playground/#/checks/scroll-keyboard">Open the scroll and keyboard check</a>.
+
 ## Declare navigation transitions once
 
 Share a policy in application code:

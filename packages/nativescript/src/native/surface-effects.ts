@@ -13,6 +13,34 @@ export function nativeSurfaceEffects(target: View): MotionSurfaceEffectsAdapter 
     }),
     confetti: (options) => ({ supported: isIOS || isAndroid, dispose: confetti(target, options) }),
     blur: (options) => blur(target, options),
+    glass(options) {
+      if (target.backgroundColor || target.backgroundImage)
+        throw new TypeError(
+          'Declare glass on an MBox without backgroundColor; the glass owns its background.',
+        )
+      let amount = options?.amount ?? 1,
+        disposed = false
+      return {
+        animate(next) {
+          amount = next
+          return { finished: Promise.resolve(!disposed), stop() {} }
+        },
+        set(next) {
+          amount = next
+        },
+        stop() {},
+        snapshot: () => ({
+          amount,
+          appliedAmount: 0,
+          backend: 'none',
+          reason: 'unsupported',
+          attached: !disposed && target.isLoaded,
+        }),
+        dispose() {
+          disposed = true
+        },
+      }
+    },
     shape: (options) => shape(target, options),
     liquid(options) {
       const effect = liquid(loadedMotionImage(target), options)

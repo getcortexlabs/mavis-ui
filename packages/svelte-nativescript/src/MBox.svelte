@@ -20,6 +20,7 @@
   export let motionSurface: MBoxProps['motionSurface'] = undefined
   export let motionRegion: MBoxProps['motionRegion'] = undefined
   export let perspective: MBoxProps['perspective'] = undefined
+  export let sharedTag: MBoxProps['sharedTag'] = undefined
   export let theme: MavisThemeScope | undefined = undefined
   const inherited = getContext<{ scope: MavisThemeScope } | undefined>(themeContext)
   const dispatch = createEventDispatcher<{ click: void; error: unknown; valueChange: string; submit: string; focus: void; blur: void; action: void }>()
@@ -35,4 +36,4 @@
   onDestroy(() => element?.nativeView.disposeMavis())
 </script>
 
-<mavisbox bind:this={element} mavisTheme={theme ?? inherited?.scope} mavisEvents={events} mavisProps={{ id, accessibilityLabel, accessibilityHidden, grow, shrink, padding, paddingX, paddingY, radius, width, height, backgroundColor, motionSurface, motionRegion, perspective }}><slot /></mavisbox>
+<mavisbox bind:this={element} mavisTheme={theme ?? inherited?.scope} mavisEvents={events} mavisProps={{ id, accessibilityLabel, accessibilityHidden, grow, shrink, padding, paddingX, paddingY, radius, width, height, backgroundColor, motionSurface, motionRegion, perspective, sharedTag }}><slot /></mavisbox>

@@ -15,7 +15,10 @@ import {
   useImageReveal,
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
-import { resolveRadius } from '@getcortexlabs/mavis-core'
+import { checkPhotoZoom, resolveRadius } from '@getcortexlabs/mavis-core'
+import { attachMotionGesture } from '@getcortexlabs/mavis-core/experimental'
+import { zoomable, type Zoomable } from '@rafaelaugusto/jolt'
+import { relateNativeGestures } from '../../native/gesture-relate'
 import { loadAvatarImage } from '../../native/avatar-image'
 import { MBox, MColumn } from './layout.js'
 import { LoadingDecoration } from './LoadingDecoration.js'
@@ -46,10 +49,50 @@ export const MImage = defineComponent({
       committing: string | undefined,
       currentImage: Image | undefined
     const motion = useMotionSurface(
-      () => props.motionSurface ?? reveal,
+      () => (props.zoom > 1 ? undefined : (props.motionSurface ?? reveal)),
       () => true,
       () => false,
       true,
+    )
+    let zoom: Zoomable | undefined,
+      zoomRevision = 0,
+      releaseZoomGesture: (() => void) | undefined
+    function releaseZoom() {
+      ++zoomRevision
+      releaseZoomGesture?.()
+      releaseZoomGesture = undefined
+      zoom?.dispose()
+      zoom = undefined
+    }
+    function startZoom(target: Image) {
+      releaseZoom()
+      if (props.zoom <= 1 || !target.isLoaded || !target.imageSource || !target.parent) return
+      zoom = zoomable(target, {
+        viewport: target.parent as View,
+        scale: [1, props.zoom],
+        doubleTap: Math.min(2.5, props.zoom),
+        dismiss: false,
+      })
+      void connectZoom()
+    }
+    async function connectZoom() {
+      const revision = zoomRevision
+      // Android decodes after the first layout; Jolt builds its native driver a microtask later.
+      await nextTick()
+      await Promise.resolve()
+      const slot = props.gesture
+      if (revision !== zoomRevision || !zoom?.ready || releaseZoomGesture || !slot) return
+      releaseZoomGesture = attachMotionGesture(slot, {
+        gesture: zoom,
+        relate: relateNativeGestures,
+      })
+    }
+    watch(
+      () => [props.zoom, props.gesture],
+      () => {
+        if (currentImage) startZoom(currentImage)
+        else releaseZoom()
+      },
     )
     async function load() {
       const current = ++generation,
@@ -72,6 +115,7 @@ export const MImage = defineComponent({
       }
     }
     function unload() {
+      releaseZoom()
       motion.onUnloaded()
       releaseImage?.()
       releaseImage = undefined
@@ -95,11 +139,15 @@ export const MImage = defineComponent({
     return () => {
       if (!Number.isFinite(props.aspectRatio) || props.aspectRatio <= 0)
         throw new RangeError('aspectRatio must be finite and positive.')
+      checkPhotoZoom(props.zoom, props.motionSurface)
       const radius = resolveRadius(theme.value, props.radius)
+      const box = Object.fromEntries(
+        Object.entries(props).filter(([key]) => key !== 'zoom' && key !== 'gesture'),
+      )
       return h(
         MBox,
         mergeProps(attrs, {
-          ...props,
+          ...box,
           motionSurface: undefined,
           width: props.width ?? '100%',
           height: props.height ?? width.value / props.aspectRatio,
@@ -165,9 +213,14 @@ export const MImage = defineComponent({
                       },
                     })
                     motion.onLoaded(event)
+                    startZoom(target)
+                  },
+                  onLayoutChanged() {
+                    if (zoom && !releaseZoomGesture) void connectZoom()
                   },
                   onUnloaded(event: EventData) {
                     if (event.object !== currentImage) return
+                    releaseZoom()
                     motion.onUnloaded()
                     releaseImage?.()
                     releaseImage = undefined

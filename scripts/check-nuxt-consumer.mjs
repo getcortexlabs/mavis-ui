@@ -45,6 +45,7 @@ writeFileSync(
   ),
 )
 mkdirSync(join(directory, 'app/components/visual-catalog/pages'), { recursive: true })
+mkdirSync(join(directory, 'app/components/visual-catalog/field'), { recursive: true })
 for (const file of [
   'context.ts',
   'ThemeSwitch.vue',
@@ -53,6 +54,8 @@ for (const file of [
   'pages/Prism.vue',
   'pages/Orbit.vue',
   'pages/Field.vue',
+  'field/FieldScene.vue',
+  'field/physics.ts',
 ])
   cpSync(`examples/catalog/shared/${file}`, join(directory, 'app/components/visual-catalog', file))
 mkdirSync(join(directory, 'app/components/visual-catalog/assets'), { recursive: true })

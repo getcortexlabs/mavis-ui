@@ -120,6 +120,7 @@ interface FakeSheet {
   dispose(): void
 }
 const sheets = vi.hoisted(() => ({ created: [] as FakeSheet[] }))
+vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ sharedNavigation: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/shared-layout', () => ({ sharedLayout: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/bottom-sheet', () => ({
   GestureSurface: class {},
@@ -535,6 +536,36 @@ for (const [name, ui, tags] of [
         expect(byId(root, 'inline').props.formattedText).toBeNull()
         expect(() => find(root, 'FormattedString')).toThrow()
       }
+    })
+
+    it('lets a scrolling Screen and a Sheet own keyboard placement for a Composer inside them', async () => {
+      const owners: Record<string, boolean> = {}
+      const Probe = vue.defineComponent({
+        props: { name: { type: String, required: true } },
+        setup(props) {
+          const owned = vue.inject(coreVue.keyboardViewportOwner, () => false)
+          return () => {
+            owners[props.name] = owned()
+            return h(ui.MText, { text: props.name })
+          }
+        },
+      })
+      const scroll = ref(true)
+      mount({
+        render: () =>
+          h(ui.MScreen, { scroll: scroll.value }, () => [
+            h(Probe, { name: 'screen' }),
+            h(ui.MSheet, { open: true, title: 'Keyboard sheet' }, () =>
+              h(Probe, { name: 'sheet' }),
+            ),
+          ]),
+      })
+      await settle()
+      expect(owners.screen).toBe(true)
+      expect(owners.sheet).toBe(true)
+      scroll.value = false
+      await settle()
+      expect(owners.screen).toBe(false)
     })
 
     if (isNative)

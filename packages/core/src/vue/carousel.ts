@@ -12,7 +12,7 @@ import {
 } from '@vue/runtime-core'
 import { choiceKey, type ChoiceValue } from '../choice.js'
 import { collectionKeys } from '../discovery.js'
-import { createMotionSurface, type MotionDrag } from '../experimental.js'
+import { attachMotionDrag, createMotionSurface, type MotionDrag } from '../experimental.js'
 import { useRollingMotion } from './date-calendar.js'
 import { slideEntrance } from './media-motion.js'
 import { carouselProps } from './discovery-props.js'
@@ -67,7 +67,8 @@ export function createCarousel(
           }
           first = false
           flick = 0
-          let drag: MotionDrag | undefined
+          let drag: MotionDrag | undefined,
+            detach = () => {}
           // The edge without a destination resists instead of travelling freely.
           const edges = () => {
             const count = keys.value.length
@@ -80,6 +81,7 @@ export function createCarousel(
             }
           }
           const arm = () => {
+            detach()
             drag?.dispose()
             const bounds = edges()
             drag = motion.drag({
@@ -95,6 +97,7 @@ export function createCarousel(
                 }
               },
             })
+            detach = attachMotionDrag(props.gesture, drag)
             pause()
           }
           const pause = () => {
@@ -107,13 +110,14 @@ export function createCarousel(
           }
           arm()
           const stopArming = watch(
-            () => [readingDirection.value, props.loop, keys.value.length],
+            () => [readingDirection.value, props.loop, keys.value.length, props.gesture],
             arm,
           )
           const stopPausing = watch(() => props.disabled || keys.value.length < 2, pause)
           return () => {
             stopArming()
             stopPausing()
+            detach()
             drag?.dispose()
           }
         }),

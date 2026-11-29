@@ -28,6 +28,8 @@ Preserva o espaço durante carregamento e falha. Resultados de fontes antigas s�
 | `radius`                    | `token  /  number`         | `md`                                | Raio do tema ou número.                              |
 | `loadingLabel / errorLabel` | `string`                   | `Loading image / Image unavailable` | Textos de carregamento e falha.                      |
 | `reveal`                    | `fade  /  settle  /  none` | `fade`                              | Como a foto decodificada aparece.                    |
+| `zoom` | `number` | `1` | Maior escala da pinça ou do toque duplo, até 8. Acima de 1 a foto é dona da transformação, então `motionSurface` não pode ser usado. |
+| `gesture` | `MotionGesture` | — | Experimental. Recebe o arraste e a pinça da foto enquanto `zoom` passa de 1, para [relações entre gestos](/pt-BR/guide/platform-motion#relacoes-entre-gestos). |
 
 <<< @/../examples/catalog/shared/demos/ImageDemo.vue
 

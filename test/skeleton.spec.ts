@@ -5,6 +5,7 @@ vi.mock('@rafaelaugusto/jolt/shapes', () => ({ shape: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/physics', () => ({ physicsWorld: vi.fn() }))
 // Native gesture behavior runs in the device probes; this renderer has no native backend.
 vi.mock('@rafaelaugusto/jolt/reorder', () => ({ ReorderHandle: class {}, reorder: vi.fn() }))
+vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ sharedNavigation: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/shared-layout', () => ({ sharedLayout: vi.fn() }))
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref, type App } from 'vue'

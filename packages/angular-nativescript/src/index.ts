@@ -118,6 +118,7 @@ export class MBox extends NativeComponentDirective {
   @Input() motionSurface!: MBoxProps['motionSurface']
   @Input() motionRegion!: MBoxProps['motionRegion']
   @Input() perspective!: MBoxProps['perspective']
+  @Input() sharedTag!: MBoxProps['sharedTag']
 }
 
 const MRowElement = angularElement('MRow')

@@ -57,3 +57,9 @@ export function configureMavisWebMotion(
 }
 
 export { MWebElement, MWebButton, MWebLink } from './semantic-content.js'
+
+export {
+  isSurfaceConflict,
+  type SurfaceConflictError,
+  type SurfaceStyleChange,
+} from './surface-diagnostics.js'

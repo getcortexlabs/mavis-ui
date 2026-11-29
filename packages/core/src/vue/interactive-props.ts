@@ -3,7 +3,7 @@ import type { ChoiceValue } from '../choice.js'
 import type { VirtualItemKey } from '../collections.js'
 import type { SwipeAction, SwipeSide, ViewerImage } from '../interactive.js'
 import type { NumberFlowFormat } from '../number-flow-format.js'
-import { textProps } from './props.js'
+import { gestureProp, textProps } from './props.js'
 
 const label = { type: String, required: true as const }
 export const numberFlowProps = {
@@ -34,9 +34,11 @@ export const sortableListProps = {
   moveUpLabel: { type: String, default: 'Move up' },
   moveDownLabel: { type: String, default: 'Move down' },
   emptyLabel: { type: String, default: 'No items' },
+  gesture: gestureProp,
 }
 export const swipeActionsProps = {
   label,
+  gesture: gestureProp,
   modelValue: { type: String as PropType<SwipeSide>, default: null },
   start: { type: Array as PropType<readonly SwipeAction[]>, default: () => [] },
   end: { type: Array as PropType<readonly SwipeAction[]>, default: () => [] },

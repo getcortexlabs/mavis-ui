@@ -1072,6 +1072,13 @@ export const references: Record<string, ComponentReference> = {
         description:
           'Como a foto decodificada aparece. settle entra a partir de um leve zoom, ganha nitidez na Web, brilha enquanto carrega e traz a mensagem de falha com suavidade.',
       },
+      {
+        name: 'zoom / gesture',
+        type: 'number / MotionGesture',
+        defaultValue: '1 / —',
+        description:
+          'Maior escala da pinça ou do toque duplo, até 8. Acima de 1 a foto é dona da transformação. gesture recebe o arraste e a pinça para relações entre gestos.',
+      },
     ],
     behavior:
       'Preserva o espaço durante carregamento e falha. Resultados de fontes antigas são ignorados. Usa o carregamento da plataforma, sem cache global próprio ou promessa de cancelamento de rede.',
@@ -2593,9 +2600,15 @@ const saved = () => toast.show({
         'Nome acessível. Sem label, o ícone é decorativo e fica oculto para leitores de tela.',
       ),
       prop('id', 'string', 'nenhum', 'Identifica o ícone renderizado.'),
+      prop(
+        'systemName / motionSurface / replace',
+        'string / MotionSurface / boolean',
+        'nenhum / nenhum / false',
+        'Arte SF Symbol no iOS; superfície experimental para efeitos; com replace, mudar name toca a troca de símbolo.',
+      ),
     ],
     behavior:
-      'Renderiza um glifo da fonte Lucide embutida nos pacotes. No NativeScript, copie fonts/lucide.ttf do pacote para a pasta fonts do app; na Web, o style.css carrega a fonte. O ícone mantém o tamanho dentro de Rows e centraliza ao lado do texto. Combine com um texto que carregue o significado; use label só quando o ícone fica sozinho.',
+      'Renderiza um glifo da fonte Lucide embutida nos pacotes. No NativeScript, copie fonts/lucide.ttf do pacote para a pasta fonts do app; na Web, o style.css carrega a fonte. O ícone mantém o tamanho dentro de Rows e centraliza ao lado do texto. Combine com um texto que carregue o significado; use label só quando o ícone fica sozinho. Com motionSurface e replace, uma mudança de name toca a troca de símbolo do Jolt: uma camada decorativa na Web, a transição do SF Symbol no iOS e troca imediata no Android. O nome e o label mudam na hora e a arte sempre termina no nome atual, também com movimento reduzido.',
   },
   row: {
     usage:
@@ -2625,9 +2638,15 @@ const saved = () => toast.show({
       ),
       prop('radius', 'token | number', 'none', 'Arredondamento da área.'),
       prop('backgroundColor', 'string', 'transparente', 'Cor opcional atrás das camadas.'),
+      prop(
+        'sharedTag',
+        'string (experimental)',
+        '—',
+        'Identidade da navegação compartilhada: a mesma tag na tela de origem e na de destino faz a imagem viajar entre as rotas.',
+      ),
     ],
     behavior:
-      'Todos os filhos ocupam a mesma área. O último fica por cima. Use Row e Column dentro das camadas para posicionar seu conteúdo.',
+      'Todos os filhos ocupam a mesma área. O último fica por cima. Use Row e Column dentro das camadas para posicionar seu conteúdo. Com sharedTag, useSharedNavigation() leva uma cópia da caixa até a mesma tag na próxima rota, na Web e no celular; veja Voyage no Showcase.',
     layout: true,
   },
   screen: {

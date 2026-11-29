@@ -24,19 +24,19 @@ Alpha.8 adds the experimental `motionSurface` prop for visual effects and retain
 
 ## API
 
-| Prop              | Type              | Default | Purpose                                                                                                                    |
-| ----------------- | ----------------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `radius`          | token / number    | `none`  | Area corners.                                                                                                              |
-| `backgroundColor` | string            | `—`     | Optional background color.                                                                                                 |
-| `perspective`     | number            | `—`     | Projection distance for the `rotateX`/`rotateY` of direct children. See [paths, depth and shadows](../guide/motion-depth). |
-| `width / height`  | number / auto / % | `auto`  | Area dimensions.                                                                                                           |
+| Prop              | Type              | Default | Purpose                                                                                                                                                                                                                |
+| ----------------- | ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `radius`          | token / number    | `none`  | Area corners.                                                                                                                                                                                                          |
+| `backgroundColor` | string            | `—`     | Optional background color.                                                                                                                                                                                             |
+| `perspective`     | number            | `—`     | Projection distance for the `rotateX`/`rotateY` of direct children. See [paths, depth and shadows](../guide/motion-depth).                                                                                             |
+| `sharedTag`       | string            | `—`     | Experimental. Identity for [shared navigation](../guide/platform-motion#shared-navigation-between-routes): one per screen, a letter then up to 99 letters, digits, `_`, `.` or `-`. Not together with `motionSurface`. |
+| `width / height`  | number / auto / % | `auto`  | Area dimensions.                                                                                                                                                                                                       |
 
 All children share the same area; the last child is drawn on top. Use Row and Column inside each layer to position content. Box does not expose a table grid with rows and columns.
 
 Without `height`, Box takes the height of its tallest layer, so a background layer can sit behind content-sized controls. With an explicit `height`, or when a Row stretches it, layers without their own size fill the Box. A layer with its own `width` or `height` starts at the top left of the content area, inside padding; percentage sizes use that area. A raw NativeScript `GridLayout` without `rows` fills the available height instead; give it `rows="auto"` or use Box.
 
 A Text placed directly in Box starts at the top of its layer. To center text vertically, put it in a Column with `justify="center"`; use Row or Column to position controls within a layer.
-
 
 ### Composition props
 

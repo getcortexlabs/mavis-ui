@@ -29,4 +29,6 @@ Pass stable string keys through `itemKeys` and render each row in `#item="{ item
 
 Rows added after the first render arrive in sequence while the visible row keeps its place; reduced motion skips the arrival. The Back to top button stays dimmed while the header is expanded and wakes to full strength as it collapses, following the scroll with opacity only.
 
+Reduced motion keeps the structure working: the header, title handoff and pinned section still follow the scroll, because they are where the content is, while the artwork parallax and row arrivals settle. On Web the header follows the effective setting of the region around it, so an app region configured with `configureMavisWebMotion(region, { reducedMotion: 'always' })` settles the parallax even when the system allows motion, and `'never'` keeps it. Every link in the header (collapse, pinned section, Back to top) reads the same scroll source; resizing the header or switching `sourceKey` rebinds them without adding observers. In the demo, the itinerary switch changes `sourceKey`: the outgoing feed returns to the top, its anchor transaction ends, and the new feed binds its header again.
+
 <<< @/../examples/catalog/shared/demos/CollapsibleHeaderDemo.vue

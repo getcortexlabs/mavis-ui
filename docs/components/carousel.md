@@ -25,6 +25,7 @@ Included in Mavis 0.1.0-alpha.11 for Vue + Vite, Nuxt and NativeScript iOS/Andro
 | `modelValue / v-model`                                | `ChoiceValue or null`               | `null`                                            | Active slide key; absent or removed selection displays the first. |
 | `loop / disabled`                                     | `boolean`                           | `false`                                           | Wrap around the ends; disable interaction.                        |
 | `previousLabel / nextLabel / slideLabel / emptyLabel` | `string`                            | `Previous slide / Next slide / Slide / No slides` | Localizable labels.                                               |
+| `gesture` | `MotionGesture` | — | Experimental. Receives the current slide swipe, for [gesture relations](/guide/platform-motion#gesture-relations). |
 
 Buttons, indicators, Web arrow keys and horizontal swipe change slides. Jolt animates entry and respects reduced motion. There is no autoplay. Only the active slide is mounted; keep drafts in the application by key. The slot receives item, index and itemKey. Web controls inside a slide do not start swipes, and vertical scrolling remains available. Give slides stable geometry to avoid layout jumps. Indicators are intended for small collections such as onboarding and featured stories.
 

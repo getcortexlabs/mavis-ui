@@ -134,7 +134,14 @@ export type { RevealHost } from './reveal-state.js'
 export * from './configurator-props.js'
 export * from './configurator.js'
 export { useLoadingDecoration } from './loading-effect.js'
-export { navigationKey, useMavisNavigation, useNavigationOptions } from './navigation.js'
+export {
+  navigationKey,
+  useMavisNavigation,
+  useNavigationOptions,
+  sharedNavigationKey,
+  useSharedNavigation,
+  type SharedNavigationProvider,
+} from './navigation.js'
 
 export * from './navigation-props.js'
 export * from './navigation-controls.js'

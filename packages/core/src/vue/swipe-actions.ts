@@ -10,7 +10,7 @@ import {
   type Component,
 } from '@vue/runtime-core'
 import { componentMotion, momentStagger } from '../motion.js'
-import { createMotionSurface, type MotionSurface } from '../experimental.js'
+import { attachMotionDrag, createMotionSurface, type MotionSurface } from '../experimental.js'
 import { swipeReveal, swipeRevealPose } from '../gesture-motion.js'
 import { useComponentMoment } from './component-motion.js'
 import { choiceKey } from '../choice.js'
@@ -127,6 +127,7 @@ export function createSwipeActions(
               props.actionWidth,
               props.direction,
               props.disabled,
+              props.gesture,
             ],
             () => {
               release()
@@ -145,7 +146,11 @@ export function createSwipeActions(
                 onRelease: (event) =>
                   select(swipeDestination(event.x, event.velocityX, start, end, direction())),
               })
-              release = () => control.dispose()
+              const detach = attachMotionDrag(props.gesture, control)
+              release = () => {
+                detach()
+                control.dispose()
+              }
             },
             { immediate: true },
           )

@@ -37,6 +37,30 @@ export interface MotionBlur extends MotionBinding {
   stop(): void
   snapshot(): { amount: number; appliedAmount: number; backend: string; attached: boolean }
 }
+export interface MotionGlassOptions {
+  /** Backdrop intensity, 0 to 1. Defaults to 1. */
+  amount?: number
+  /** Backdrop radius in CSS pixels, 1 to 64. Defaults to 24. */
+  radius?: number
+  /** Translucent colour painted behind the content while the backdrop filter runs. */
+  tint?: string
+  /** Opaque colour used when transparency is reduced, colours are forced or filtering is missing. */
+  fallbackColor?: string
+}
+export type MotionGlassBackend = 'css-backdrop-filter' | 'solid' | 'none'
+export interface MotionGlassSnapshot {
+  amount: number
+  appliedAmount: number
+  backend: MotionGlassBackend
+  reason?: 'unsupported' | 'reduced-transparency' | 'forced-colors'
+  attached: boolean
+}
+export interface MotionGlass extends MotionBinding {
+  animate(amount: number, options?: MotionOptions): MotionControlledPlayback
+  set(amount: number): void
+  stop(): void
+  snapshot(): MotionGlassSnapshot
+}
 export interface MotionShapeValues {
   d?: string
   strokeStart?: number
@@ -56,6 +80,10 @@ export interface MotionShape extends MotionBinding {
   animate(values: MotionShapeValues, options?: MotionOptions): MotionControlledPlayback
   set(values: MotionShapeValues): void
   stop(): void
+  /** Holds the drawing and any playback until resume. */
+  readonly suspended: boolean
+  suspend(): void
+  resume(): void
 }
 export interface MotionLiquid extends MotionDecoration {
   pause(): void
@@ -92,6 +120,8 @@ export interface MotionSurfaceEffects {
   particles(options?: MotionParticleOptions): MotionDecoration
   confetti(options?: MotionConfettiOptions): MotionDecoration
   blur(options?: MotionBlurOptions): MotionBlur
+  /** Backdrop glass behind the surface's own content; `supports('glass')` reports the backend. */
+  glass(options?: MotionGlassOptions): MotionGlass
   shape(options: MotionShapeOptions): MotionShape
   /** Only a loaded MImage target, not its layout wrapper. */
   liquid(options?: MotionLiquidOptions): MotionLiquid
@@ -108,6 +138,9 @@ export interface MotionSurfaceEffectsAdapter {
   particles(options?: MotionParticleOptions): Omit<MotionDecoration, 'disposed'>
   confetti(options?: MotionConfettiOptions): Omit<MotionDecoration, 'disposed'>
   blur(options?: MotionBlurOptions): Omit<MotionBlur, 'disposed' | 'animate'> & {
+    animate(amount: number, options?: MotionOptions): MotionPlayback
+  }
+  glass(options?: MotionGlassOptions): Omit<MotionGlass, 'disposed' | 'animate'> & {
     animate(amount: number, options?: MotionOptions): MotionPlayback
   }
   shape(options: MotionShapeOptions): Omit<MotionShape, 'disposed' | 'animate'> & {

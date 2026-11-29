@@ -7,7 +7,11 @@ import {
   watch,
   type Component,
 } from '@vue/runtime-core'
-import { createMotionSurface, type MotionPlayback } from '../experimental.js'
+import {
+  createMotionSurface,
+  type MotionPlayback,
+  type MotionTextGradient,
+} from '../experimental.js'
 import { animatedTextProps } from './screen-component-props.js'
 import { useMomentSurface } from './feedback-motion.js'
 import { useMavisTheme } from './theme.js'
@@ -27,7 +31,21 @@ export function createAnimatedText(Text: Component, Box?: Component) {
       const surface = markRaw(createMotionSurface())
       const land = useMomentSurface()
       let playback: MotionPlayback | undefined
+      let paint: MotionTextGradient | undefined
       let generation = 0
+      let entering = false
+      const unpaint = () => {
+        paint?.dispose()
+        paint = undefined
+      }
+      // The entrance owns the glyphs while it runs; the gradient takes over once it lands.
+      const repaint = (sweep: boolean) => {
+        unpaint()
+        if (!props.gradient || !surface.available || !props.text) return
+        paint = surface.gradientText(props.gradient)
+        if (sweep && props.animated && props.gradient.sheen)
+          paint.play({ type: 'tween', duration: props.duration * 2, ease: 'easeInOut' })
+      }
       const validate = () => {
         if (
           !Number.isFinite(props.duration) ||
@@ -37,23 +55,37 @@ export function createAnimatedText(Text: Component, Box?: Component) {
           !Number.isFinite(props.distance) ||
           !Number.isFinite(props.delay) ||
           props.delay < 0 ||
-          !['word', 'letter'].includes(props.by)
+          !['word', 'letter'].includes(props.by) ||
+          (props.gradient !== undefined &&
+            (!Array.isArray(props.gradient.colors) || props.gradient.colors.length < 2))
         )
           throw new RangeError(
-            'MAnimatedText requires a positive duration, nonnegative stagger and delay, and finite distance.',
+            'MAnimatedText requires a positive duration, nonnegative stagger and delay, finite distance and at least two gradient colors.',
           )
       }
       function play() {
         validate()
         const token = ++generation
+        entering = false
         playback?.stop()
-        if (!surface.available || !props.animated || !props.text) return
+        unpaint()
+        if (!surface.available || !props.text) return
+        if (!props.animated) {
+          repaint(false)
+          return
+        }
         playback = surface.animateText({
           by: props.by,
           duration: props.duration,
           stagger: props.stagger,
           y: props.distance,
           ...(props.delay ? { delay: props.delay } : {}),
+        })
+        entering = true
+        void playback.finished.then((completed) => {
+          if (token !== generation) return
+          entering = false
+          repaint(completed)
         })
         if (props.settle && Box)
           void playback.finished.then((completed) => {
@@ -69,17 +101,32 @@ export function createAnimatedText(Text: Component, Box?: Component) {
       onScopeDispose(
         surface.use(() => {
           if (props.appear) play()
+          else repaint(false)
           return () => {
             generation++
             playback?.stop()
             playback = undefined
+            paint = undefined
           }
         }),
       )
       watch(() => [props.text, props.replayKey, props.by, props.animated], play, { flush: 'post' })
+      watch(
+        () => props.gradient,
+        () => {
+          if (!entering && surface.available) repaint(false)
+        },
+        { deep: true, flush: 'post' },
+      )
+      watch(
+        () => [props.variant, theme.value.typography],
+        () => paint?.refresh(),
+        { flush: 'post' },
+      )
       onScopeDispose(() => {
         generation++
         playback?.stop()
+        unpaint()
       })
       expose({ replay: play })
       return () => {

@@ -208,6 +208,7 @@ const Sheet = defineComponent({
               // Retain the opener until the queued native close event releases modal focus.
             },
             () => request('swipe'),
+            () => props.gesture,
           )
         shown.value = true
         motion.show()
@@ -226,6 +227,10 @@ const Sheet = defineComponent({
     watch(
       () => [props.dismissible, props.fullscreen, props.title, props.accessibilityLabel],
       () => motion?.refresh(),
+    )
+    watch(
+      () => props.gesture,
+      () => motion?.regesture(),
     )
 
     watch(

@@ -39,6 +39,8 @@ O recurso oferece `set`, `animate`, `bind`, `stop`, `suspend`, `resume` e `dispo
 
 Use de duas a oito cores. A animação mantém a quantidade; substitua o recurso para mudar o tipo ou a quantidade de cores. Stops e centros usam coordenadas unitárias; raio é um múltiplo do menor lado, ângulos são graus. O `set` nativo pode mudar a quantidade, mas isso fica fora deste subconjunto compartilhado. O Jolt rejeita valores inválidos. Uma escrita posterior de background pelo app continua pertencendo ao app; evite dois donos escrevendo continuamente a mesma propriedade do gradiente.
 
+O gradiente acompanha a apresentação da superfície: montar ou carregar o cria; substituir a ref, desativar por KeepAlive e navegar o descartam; reativar roda o setup de novo. O Jolt o suspende com o documento oculto ou o app em segundo plano e o assenta com movimento reduzido; o Mavis não adiciona relógio de quadros. Num MCard interativo o gradiente substitui só a imagem de fundo: o retorno de toque, o `backgroundColor` declarado por baixo e as transformações do app continuam funcionando, como mostra o cartão do [Lustre](../showcase/lustre). Não escreva também `backgroundImage` nessa superfície.
+
 Os bindings de gradiente nativos aceitam valores e mapeamentos com playback calculável. Para movimento com spring compartilhado, use `animateValue(position, destino, { type: 'spring' })`; um seguidor contínuo criado por `springValue()` é rejeitado pelo backend nativo.
 
 ## Loading decorativo
