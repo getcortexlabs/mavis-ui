@@ -115,14 +115,14 @@ test('a photo in a sheet yields its pan at minimum scale and keeps it when zoome
   expect((await photoPose(page)).scale).toBe(1)
   await page.mouse.move(x, y, { steps: 6 })
   await page.mouse.up()
-  await expect.poll(() => panelOffset(page)).toBe(rest)
+  // A tap that catches the sheet mid-settle leaves it off rest (rafaelaugustos/jolt#548).
+  expect(await settledPanel(page)).toBe(rest)
 
   await page.mouse.dblclick(x, y)
   await expect.poll(async () => (await photoPose(page)).scale).toBeGreaterThan(2)
   await slowDrag(page, x, y, 10, 90)
   await expect.poll(async () => (await photoPose(page)).y).toBeGreaterThan(40)
-  // The sheet may keep the first pointer step before it fails (rafaelaugustos/jolt#541).
-  expect(Math.abs((await panelOffset(page)) - rest)).toBeLessThan(12)
+  expect(Math.abs((await panelOffset(page)) - rest)).toBeLessThan(1.5)
   await page.mouse.up()
   await expect(page.getByRole('dialog', { name: 'Above the clouds' })).toBeVisible()
   expect(errors).toEqual([])
@@ -162,18 +162,20 @@ test('the photo relation reconnects after replacement, closing and remounting', 
   expect(errors).toEqual([])
 })
 
-test('a carousel slide travels on drag and its open button acts on tap', async ({ page }) => {
+test('a swipe that starts on a pressable card travels and a tap on it opens', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/playground/#/checks/gesture-relations?lang=en')
   const state = page.locator('#relation-carousel-state')
   const card = page.locator('#relation-slide-harbor')
   await card.scrollIntoViewIfNeeded()
-  await page.locator('#relation-open-harbor').click()
+  await page.getByRole('button', { name: 'Open Harbor walk' }).click()
   await expect(state).toHaveText('harbor · opened harbor')
-  const box = (await card.locator('img').boundingBox())!
-  await slowDrag(page, box.x + box.width * 0.8, box.y + box.height / 2, -170, 0, false)
+  const box = (await card.boundingBox())!
+  await slowDrag(page, box.x + box.width * 0.8, box.y + box.height * 0.85, -170, 0, false)
   await expect(state).toHaveText('ridge · opened harbor')
+  await page.getByRole('button', { name: 'Open Ridge at dawn' }).click()
+  await expect(state).toHaveText('ridge · opened harbor,ridge')
   expect(errors).toEqual([])
 })
 

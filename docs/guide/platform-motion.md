@@ -5,7 +5,7 @@ description: Experimental Jolt surfaces for images, particles, shapes, keyboard,
 
 # Images, physics and platform motion
 
-**Experimental in Mavis 0.1.0-rc.12.** The adapters in the source checkout require [Jolt 0.1.0-rc.18.1](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.18.1). Keep all Mavis packages at the same version and rebuild native applications after upgrading. The source templates pin Mavis RC.16 and Jolt RC.18. The optional `@rafaelaugusto/jolt-native` plugin is not required by these integrations.
+**Experimental in Mavis 0.1.0-rc.12.** The adapters in the source checkout require [Jolt 0.1.0-rc.18.2](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.18.2). Keep all Mavis packages at the same version and rebuild native applications after upgrading. The source templates pin Mavis RC.16 and Jolt RC.18. The optional `@rafaelaugusto/jolt-native` plugin is not required by these integrations.
 
 <a href="/playground/#/showcase/prism?lang=en">Prism</a>, <a href="/playground/#/showcase/glyph?lang=en">Glyph</a> and <a href="/playground/#/showcase/orbit?lang=en">Orbit</a> share their Vue source across Web and NativeScript. <a href="/playground/#/showcase/passage?lang=en">Passage</a> demonstrates Web router integration.
 
@@ -114,7 +114,7 @@ A drawing is decorative, retained geometry on one surface: circles, rectangles a
 const outline = markRaw(createMotionSurface({ lifetime: 'retained' }))
 ```
 
-By default a surface's resources end when its view leaves, including a KeepAlive cache. A `retained` surface keeps its shapes, drawings and paint while a cached view or covered page is away: they pause when it leaves, including a shape's playback, and resume when it returns. A resource you paused yourself stays paused. Only unmount, or replacing the surface or its view, disposes them, once. Web drops a detached drawing, so Mavis rebuilds it from its latest items on return; the handle you hold stays valid. Jolt Web also releases a detached view's background gradient and text gradient: Mavis repaints them from their last values when the view returns (a running gradient animation lands on its target, a text sheen does not replay), and one you paused stays paused. Other values a retained Web surface set on itself, such as a scale, start from rest again; on NativeScript they are kept. The lifetime is read when the component mounts. A retained drawing adds no frame loop.
+By default a surface's resources end when its view leaves, including a KeepAlive cache. A `retained` surface keeps its shapes, drawings and paint while a cached view or covered page is away: they pause when it leaves, including a shape's playback, and resume when it returns. A resource you paused yourself stays paused. Only unmount, or replacing the surface or its view, disposes them, once. A drawing stays drawn while the view is away, and edits you make meanwhile apply when it returns. Jolt Web also releases a detached view's background gradient and text gradient: Mavis repaints them from their last values when the view returns (a running gradient animation lands on its target, a text sheen does not replay), and one you paused stays paused. Other values a retained Web surface set on itself, such as a scale, start from rest again; on NativeScript they are kept. The lifetime is read when the component mounts. A retained drawing adds no frame loop.
 
 ### Icon replacement
 
@@ -225,8 +225,7 @@ A zoomable MImage owns its photo's transform: `motionSurface` and the reveal ani
 Jolt's limits apply:
 
 - Drag refuses a transformed ancestor, so a nested drag must not move while its container is translated (use `waitFor`, not `simultaneous`, for nested drags).
-- On the Web a drag never starts on a button inside the dragged element ([jolt#544](https://github.com/rafaelaugustos/jolt/issues/544)). A carousel slide whose whole surface is an interactive MCard cannot be swiped there; give the slide a non-interactive body and an explicit button, as the example does.
-- The gesture that waits can keep the first pointer step before it fails ([jolt#541](https://github.com/rafaelaugustos/jolt/issues/541)).
+- On the Web a drag starts on a button or link inside the dragged element only when the drag passes `fromPress: true`. MCarousel does, so a slide that is an interactive MCard swipes from anywhere on it; once the pointer passes the movement slop the press is cancelled and its click is not delivered. NativeScript already admits these presses.
 - System back and predictive back are not relation endpoints; Mavis keeps routing them.
 
 ## Gravity, sensors and Web gallery
@@ -274,7 +273,7 @@ void gravity.requestPermission()
 
 `sensor.unit` and `snapshot().unit` name the unit. Each sensor starts only while something is bound to it, and Jolt shares one acquisition between kinds; Mavis adds no polling and no per-reading application state. `coordinates: 'interface'` (default) follows the screen's rotation, `'device'` keeps the device axes. On the Web, gravity needs both linear and total acceleration from the browser and is never derived from total acceleration alone, and `magneticField` reports unavailable, which leaves its bindings at their static value. Native permission returns `not-required`, which is not a claim that hardware exists. Web needs a secure context and prompts only from the explicit action. `available` turns true only after a valid reading, never because an API exists.
 
-`sensor.replay(samples, { manual })` plays 2 to 10000 explicitly synthetic samples (quaternions for rotation, xyz vectors otherwise, optional `orientation`) through that sensor only; other sensors keep their device input. While it plays, `status` is `replaying`, and `snapshot().sampleSource` stays `replay` for the retained values, so a replay is never reported as a device reading and never grants permission. `manual: true` waits for `advanceTo(ms)`; it is Web only, as are `pause`/`play`, because NativeScript replays on its own clock. Field's _Play a sample tilt_ uses an automatic replay so the scene can be explored without sensors.
+`sensor.replay(samples, { manual })` plays 2 to 10000 explicitly synthetic samples (quaternions for rotation, xyz vectors otherwise, optional `orientation`) through that sensor only; other sensors keep their device input. While it plays, `status` is `replaying`, and `snapshot().sampleSource` stays `replay` for the retained values, so a replay is never reported as a device reading and never grants permission. `manual: true` waits for `advanceTo(ms)`, and `pause`/`play`/`stop` work on both renderers; an automatic replay follows the platform clock. Field's _Play a sample tilt_ uses an automatic replay so the scene can be explored without sensors.
 
 Sensors pause under reduced motion by default (`reducedMotion: 'continue'` keeps them). Background, pause/resume, ref replacement, KeepAlive, route changes and a late permission answer after disposal release or ignore exactly what that presentation owned. An emulator, an injected event or a replay is not evidence of physical sensor data; real browser delivery on a physical device is still being validated upstream in [Jolt #385](https://github.com/rafaelaugustos/jolt/issues/385).
 

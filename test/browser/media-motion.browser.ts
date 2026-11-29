@@ -115,9 +115,9 @@ test('the first carousel slide resists a backward drag and stays chosen', async 
   await page.mouse.move(box.x + box.width * 0.3, box.y + 80)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * 0.3 + 160, box.y + 80, { steps: 10 })
-  const shifted = (await slide.boundingBox())!.x - box.x
-  expect(shifted).toBeGreaterThan(0)
-  expect(shifted).toBeLessThan(110)
+  // WebKit paints Jolt frames lazily; wait for the resisted slide to reach the pointer.
+  await expect.poll(async () => (await slide.boundingBox())!.x - box.x).toBeGreaterThan(0)
+  expect((await slide.boundingBox())!.x - box.x).toBeLessThan(110)
   await page.mouse.up()
   await expect.poll(async () => (await slide.boundingBox())!.x).toBeCloseTo(box.x, 0)
   await expect(page.locator('#carousel-value')).toHaveText('explore')

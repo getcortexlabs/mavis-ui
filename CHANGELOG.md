@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-- Adopt Jolt RC.18.1. The renderer peers now require it. On Web, ImageViewer now closes from inside `onSettled` once a zoomed photo has reset, no longer one microtask later.
+- Adopt Jolt RC.18.2. The renderer peers now require it. On Web, ImageViewer now closes from inside `onSettled` once a zoomed photo has reset, no longer one microtask later.
+- Surface drags take `fromPress`: on Web a drag may start on a button or link inside the dragged element once the pointer passes the movement slop, and the cancelled press delivers no click. MCarousel turns it on, so a slide that is an interactive MCard swipes from anywhere on it.
+- A retained surface keeps its drawings through KeepAlive instead of rebuilding them on return, and edits made while the view is away apply when it comes back.
+- Manual sensor replay (`replay(samples, { manual: true })`, `advanceTo`, `pause`, `play`) now works on NativeScript too.
+- A Timeline entry that grows during a layout change keeps its top edge in place.
+- On Web, a responsive MStack no longer animates its first width measurement, so a Kanban board opens with its columns in place instead of flying in from the stacked layout, and a card can be dragged right after the page loads.
 - Add experimental shared navigation: give the picture on two screens the same MBox `sharedTag` and route through `useSharedNavigation()`; Jolt flies it between the routes on Web and on NativeScript (one flight owner per application, so the source can unmount). The route callback runs exactly once; results separate `navigated` from `committed`, report busy, cancelled, timeout and failed routes, and still route when no flight can start. Configure with `createMavis({ sharedNavigation: { navigationTimeout, transition } })`. A shared tag inside a KeepAlive view is released while the view is away and registered again when it returns. New Voyage showcase.
 - Gesture relations: `relateMotionGestures()` declares `waitFor`, `block` or `simultaneous` between live surface drags and component gestures before contact. `createMotionGesture()` creates a slot that MSheet, MImage, MCarousel, MSwipeActions and MSortableList fill with their own Jolt recognizer through a new `gesture` prop; relations connect once both are mounted, reconnect when a component replaces its recognizer, never let a stale recognizer clear its replacement, retry a relation requested mid-contact after that contact, and report `connected`.
 - MImage gains `zoom` (1–8): pinch, double-tap zoom and pan on a loaded photo through Jolt, on Web and NativeScript. A zoomable photo owns its transform, so passing `motionSurface` with `zoom` above 1 throws.

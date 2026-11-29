@@ -174,17 +174,18 @@ describe('drawing batch', () => {
     expect(() => drawing.set({ styles })).toThrow(/at most 64 styles/)
   })
 
-  it('rebuilds a drawing the renderer dropped, with its latest items, when it returns', () => {
+  it('keeps the same renderer drawing through a retained pause', () => {
     const { adapter, drawings } = backend()
     const surface = createMotionSurface({ lifetime: 'retained' })
     bindMotionSurface(surface, adapter)
     const drawing = surface.drawing(options())
-    drawing.update([dot('b', 7)])
     suspendMotionSurface(surface)
-    drawings[0]!.state.attached = false
+    expect(drawing.suspended).toBe(true)
+    drawing.update([dot('b', 7)])
+    expect(drawings[0]!.update).toHaveBeenCalledWith([dot('b', 7)])
     resumeMotionSurface(surface)
-    expect(drawings).toHaveLength(2)
-    expect(drawings[1]!.created.items).toEqual([dot('a'), dot('b', 7)])
+    expect(drawings).toHaveLength(1)
+    expect(drawing.suspended).toBe(false)
     expect(drawing.snapshot().attached).toBe(true)
   })
 })

@@ -266,14 +266,14 @@ onBeforeUnmount(() => {
         }}</m-text>
         <m-text variant="heading">{{
           t(
-            'Drag the photo to travel. Tap Open to go.',
-            'Arraste a foto para viajar. Toque em Abrir para ir.',
+            'Swipe a card to travel. Tap it to go.',
+            'Deslize um cartão para viajar. Toque nele para ir.',
           )
         }}</m-text>
         <m-text tone="muted">{{
           t(
-            'The photo belongs to the carousel and the button to the trip, so a drag never opens a trip and a tap on Open never slides.',
-            'A foto é do carrossel e o botão é da viagem, então um arraste nunca abre uma viagem e um toque em Abrir nunca desliza.',
+            'The whole card opens its trip, and a swipe can start on it: once the finger travels, the press is cancelled, so a swipe never opens a trip and a tap never slides.',
+            'O cartão inteiro abre a viagem, e um deslize pode começar nele: quando o dedo anda, o toque é cancelado, então um deslize nunca abre uma viagem e um toque nunca desliza.',
           )
         }}</m-text>
       </m-column>
@@ -288,7 +288,13 @@ onBeforeUnmount(() => {
         :slideLabel="t('Trip', 'Viagem')"
       >
         <template #default="{ item }">
-          <m-card :id="`relation-slide-${item.id}`" padding="none">
+          <m-card
+            :id="`relation-slide-${item.id}`"
+            padding="none"
+            interactive
+            :accessibilityLabel="`${t('Open', 'Abrir')} ${t(item.en, item.br)}`"
+            @click="opened = [...opened, item.id]"
+          >
             <m-image
               :src="item.photo"
               :alt="t(item.en, item.br)"
@@ -297,14 +303,7 @@ onBeforeUnmount(() => {
             />
             <m-row padding="md" gap="sm" align="center" justify="between">
               <m-text variant="heading" :shrink="1">{{ t(item.en, item.br) }}</m-text>
-              <m-button
-                :id="`relation-open-${item.id}`"
-                size="sm"
-                variant="secondary"
-                :text="t('Open', 'Abrir')"
-                :accessibilityLabel="`${t('Open', 'Abrir')} ${t(item.en, item.br)}`"
-                @click="opened = [...opened, item.id]"
-              />
+              <m-icon name="arrow-right" tone="muted" />
             </m-row>
           </m-card>
         </template>

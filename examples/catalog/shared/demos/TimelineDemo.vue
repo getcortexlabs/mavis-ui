@@ -41,6 +41,14 @@ const items = computed<TimelineItem[]>(() => [
   {
     key: 'launch',
     title: t('Ready for the world', 'Pronto para o mundo'),
+    ...(delivered.value
+      ? {
+          description: t(
+            'Approved. It is going out to everyone now.',
+            'Aprovado. Está chegando a todo mundo agora.',
+          ),
+        }
+      : {}),
     time: '16:00',
     status: delivered.value ? 'current' : 'upcoming',
     icon: 'rocket',

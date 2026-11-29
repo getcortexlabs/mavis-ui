@@ -331,9 +331,11 @@ export function webMotionSurface(
       // button as the handle, while translation still belongs to the surrounding card.
       // Only a direct child qualifies: nested controls keep their own pointer input.
       const handle = target.querySelector<HTMLElement>(':scope > .m-card-action') ?? undefined
+      const { fromPress, ...dragOptions } = options
       const drag = owner.drag(target, {
-        ...options,
+        ...dragOptions,
         handle,
+        dragFromPress: fromPress,
         disabled: !enabled(),
         onMove: options.onMove
           ? (event) =>

@@ -172,14 +172,17 @@ export function createNativeMotionSurface(
   }
 }
 
-/** A retained shape pauses across a temporary native detach instead of stopping. */
+/** A retained shape or drawing pauses across a temporary native detach instead of stopping. */
 function retainedShapes(adapter: MotionSurfaceAdapter, retained: boolean): MotionSurfaceAdapter {
   if (!retained) return adapter
-  const { shape, use } = adapter
+  const { shape, drawing, use } = adapter
   return {
     ...adapter,
     ...(shape && {
       shape: (options) => shape({ ...options, unload: 'pause' } as typeof options),
+    }),
+    ...(drawing && {
+      drawing: (options) => drawing({ ...options, unload: 'pause' } as typeof options),
     }),
     ...(use && {
       use: (setup) => use((child) => setup(retainedShapes(child, true))),

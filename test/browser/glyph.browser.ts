@@ -183,4 +183,13 @@ test('a drawing batch updates by id, survives KeepAlive and refuses an over-budg
   await page.getByRole('tab', { name: 'Constellation' }).click()
   await expect(status).toHaveText('105 · 1')
   expect(await shapes()).toBe(first)
+  const geometry = () =>
+    sky.evaluate((element) =>
+      [...element.querySelectorAll('svg *')].map((node) => node.getAttribute('d') ?? '').join('|'),
+    )
+  const returned = await geometry()
+  await page.locator('#glyph-shuffle').click()
+  await expect.poll(geometry).not.toBe(returned)
+  expect(await shapes()).toBe(first)
+  await expect(status).toHaveText('105 · 1')
 })

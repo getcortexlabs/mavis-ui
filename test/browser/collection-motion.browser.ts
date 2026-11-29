@@ -117,7 +117,7 @@ test('timeline skips arrivals under reduced motion, ripples a new current step a
   expect(errors).toEqual([])
 })
 
-test('a timeline entry that stops being the last keeps its top edge while a new one arrives', async ({
+test('a timeline entry that grows and stops being the last keeps its top edge', async ({
   page,
 }) => {
   const errors = watchErrors(page)
@@ -149,7 +149,7 @@ test('a timeline entry that stops being the last keeps its top edge while a new 
   const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops)
   expect(Math.max(...tops.map((top) => Math.abs(top - before.top)))).toBeLessThan(1)
   const after = await launch.evaluate((node) => node.getBoundingClientRect())
-  expect(after.height).toBeCloseTo(before.height, 0)
+  expect(after.height).toBeGreaterThan(before.height + 10)
   await page.getByRole('button', { name: 'Start again' }).click()
   await expect(entries).toHaveCount(4)
   const timeline = page.locator('.m-timeline')

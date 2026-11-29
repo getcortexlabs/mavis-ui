@@ -31,6 +31,27 @@ test('board transfers preserve hidden cards, capacity and focus', async ({ page 
   await page.getByRole('textbox', { name: 'Filter projects' }).fill('')
   await expect(page.locator('[data-kanban-card]')).toHaveCount(4)
 })
+test('board columns open in their wide layout instead of flying from the stacked one', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 })
+  await page.addInitScript(() => {
+    const moved: string[] = []
+    Object.assign(window, { moved })
+    const start = performance.now()
+    const sample = () => {
+      for (const column of document.querySelectorAll('[data-kanban-column]'))
+        if (!new DOMMatrixReadOnly(getComputedStyle(column).transform).isIdentity)
+          moved.push(column.getAttribute('data-kanban-column')!)
+      if (performance.now() - start < 1500) requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
+  await page.goto(preview('kanban'))
+  await expect(page.locator('[data-kanban-column]')).toHaveCount(3)
+  await page.waitForTimeout(1500)
+  expect(await page.evaluate(() => (window as unknown as { moved: string[] }).moved)).toEqual([])
+})
 test('board drag tracks continuously, commits across columns and cancels with Escape', async ({
   page,
 }) => {

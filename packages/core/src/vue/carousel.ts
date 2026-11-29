@@ -87,6 +87,8 @@ export function createCarousel(
             drag = motion.drag({
               axis: 'x',
               snap: { x: [0] },
+              // Slides are often pressable cards; a swipe may start on them.
+              fromPress: true,
               ...(bounds && Object.keys(bounds).length ? { bounds, rubberband: true } : {}),
               onRelease: ({ x, velocityX }) => {
                 if (props.disabled) return

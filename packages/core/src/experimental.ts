@@ -233,6 +233,13 @@ export interface MotionDragOptions {
   rubberband?: boolean
   friction?: number
   /**
+   * Lets a drag start on a button or link inside the dragged element once the pointer passes
+   * the movement slop; that press is cancelled and its click is not delivered. A tap and
+   * keyboard activation still reach the control, and editable fields never start a drag.
+   * NativeScript already admits these presses.
+   */
+  fromPress?: boolean
+  /**
    * Each input move while the drag is active. Use it only to set decoration on other surfaces;
    * it runs once per pointer or pan event, so it must not change application state.
    */
@@ -901,11 +908,7 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
       const binding = current()
       if (!binding.adapter.drawing) throw new Error('Drawings are unavailable.')
       checkMotionDrawing(options)
-      const adapter = binding.adapter
-      let raw = adapter.drawing!(options)
-      // The handle keeps the drawing's data: a renderer that drops a detached drawing
-      // (Web KeepAlive) gets the same items back when a retained surface returns.
-      let latest = { viewBox: options.viewBox, items: [...options.items], styles: options.styles }
+      const raw = binding.adapter.drawing(options)
       return own(binding, {
         get suspended() {
           return raw.suspended
@@ -913,28 +916,14 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
         set(values: import('./experimental-drawing.js').MotionDrawingValues) {
           checkMotionDrawing(values)
           raw.set(values)
-          latest = {
-            ...latest,
-            ...(values.items ? { items: [...values.items] } : {}),
-            ...(values.styles ? { styles: values.styles } : {}),
-          }
         },
         update(items: readonly import('./experimental-drawing.js').MotionDrawingItem[]) {
           checkMotionDrawing({ items })
           raw.update(items)
-          const changed = new Map(items.map((item) => [item.id, item]))
-          latest = { ...latest, items: latest.items.map((item) => changed.get(item.id) ?? item) }
         },
         snapshot: () => raw.snapshot(),
         suspend: () => raw.suspend(),
-        resume() {
-          try {
-            raw.resume()
-          } catch {
-            raw.dispose()
-          }
-          if (!raw.snapshot().attached) raw = adapter.drawing!(latest)
-        },
+        resume: () => raw.resume(),
         dispose: () => raw.dispose(),
       })
     },

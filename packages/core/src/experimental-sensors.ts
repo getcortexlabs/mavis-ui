@@ -64,7 +64,7 @@ export interface MotionSensorSample {
   orientation?: 0 | 90 | 180 | 270
 }
 export interface MotionSensorReplayOptions {
-  /** Web only: nothing plays until `advanceTo`. NativeScript replays on its own clock. */
+  /** Nothing plays until `advanceTo`; automatic replays follow the platform clock. */
   manual?: boolean
 }
 export interface MotionSensorReplay {
