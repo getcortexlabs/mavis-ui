@@ -86,7 +86,7 @@ syncBuiltinESMExports()
     adapters: ['android/plain', 'catalog.mp4'],
     visuals: ['visuals/android/en', 'lustre.mp4'],
     preference: ['preference/android', 'preference.mp4'],
-  }
+  } as const
   const [path, video] = locations[runner]
   return { result, output: join(cwd, 'artifacts', path), video }
 }
