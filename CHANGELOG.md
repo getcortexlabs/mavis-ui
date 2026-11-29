@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.17 — 2026-11-29
+
+The eight Mavis packages share this release. Install matching Mavis versions and Jolt **0.1.0-rc.18.2**, then rebuild native apps.
 
 - Adopt Jolt RC.18.2. The renderer peers now require it. On Web, ImageViewer now closes from inside `onSettled` once a zoomed photo has reset, no longer one microtask later.
 - Surface drags take `fromPress`: on Web a drag may start on a button or link inside the dragged element once the pointer passes the movement slop, and the cancelled press delivers no click. MCarousel turns it on, so a slide that is an interactive MCard swipes from anywhere on it.
