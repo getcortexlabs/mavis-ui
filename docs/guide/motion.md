@@ -5,7 +5,7 @@ description: Shared Jolt motion, lifecycle ownership and an experimental applica
 
 # Motion
 
-Button, interactive Card/ListItem and Reveal execute the same recipes through **Jolt 0.1.0-rc.18** on NativeScript and Web. Existing shared screens keep their props and events. The source checkout pins Jolt RC.18. Jolt's Web entries and the surface reference below remain experimental.
+Button, interactive Card/ListItem and Reveal execute the same recipes through **Jolt 0.1.0-rc.18.1** on NativeScript and Web. Existing shared screens keep their props and events. The source checkout pins Jolt RC.18.1. Jolt's Web entries and the surface reference below remain experimental.
 
 After updating to this checkout, reinstall dependencies and rebuild native apps. Align the optional `@rafaelaugusto/jolt-native` plugin to RC.18 if your app uses it. On the Web, a paused, hidden or stopped spring now reports zero velocity, including derived `velocity()` values; resuming preserves its stored momentum. The dependency update does not expose Jolt's new gesture relationships or CollectionView APIs through Mavis.
 
@@ -87,7 +87,7 @@ Declared Button/Card surfaces observe their border-box geometry through Jolt. Re
 
 ## Continuous values and drag
 
-Alpha.4 introduced `motionValue`, `springValue`, `bind` and one-axis `drag` to the same surface, on **Button and Card**. The source checkout requires **Jolt 0.1.0-rc.18 or newer**. Reinstall dependencies and rebuild native applications after upgrading from alpha.3.
+Alpha.4 introduced `motionValue`, `springValue`, `bind` and one-axis `drag` to the same surface, on **Button and Card**. The source checkout requires **Jolt 0.1.0-rc.18.1 or newer**. Reinstall dependencies and rebuild native applications after upgrading from alpha.3.
 
 ```ts
 const surface = markRaw(createMotionSurface())

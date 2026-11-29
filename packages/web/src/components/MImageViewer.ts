@@ -104,11 +104,7 @@ export const MImageViewer = defineComponent({
         onSettled(state) {
           if (owner !== zoomRevision) return
           scale.value = state.scale
-          // Close after Jolt finishes its own zoom call; disposing inside it fails.
-          if (pendingClose && state.scale <= 1.001)
-            void Promise.resolve().then(() => {
-              if (owner === zoomRevision && pendingClose) finishClose()
-            })
+          if (pendingClose && state.scale <= 1.001) finishClose()
         },
         onDismiss(intent) {
           if (owner !== zoomRevision || !requested.value || intent.state.scale > 1.001) {

@@ -151,6 +151,8 @@ test('viewer connects thumbnails, zooms, changes photos and restores focus after
 })
 
 test('viewer closes from zoom and supports rapid reopen with reduced motion', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/playground/#/preview/image-viewer?lang=en')
   const trigger = page.getByRole('button', { name: 'Above the clouds', exact: true })
@@ -165,6 +167,28 @@ test('viewer closes from zoom and supports rapid reopen with reduced motion', as
   await expect(dialog.getByRole('button', { name: /100%/ })).toBeVisible()
   const audit = await new AxeBuilder({ page }).include('dialog[open]').analyze()
   expect(audit.violations).toEqual([])
+  expect(errors).toEqual([])
+})
+
+test('viewer closes from an animated zoom reset and reopens with its chrome', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/playground/#/preview/image-viewer?lang=en')
+  const trigger = page.getByRole('button', { name: 'Above the clouds', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Postcards', exact: true })
+  for (let round = 0; round < 2; round++) {
+    await trigger.click()
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Zoom in', exact: true }).click()
+    await expect(dialog.getByRole('button', { name: /150%/ })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Close viewer', exact: true }).click()
+    await expect(dialog).not.toBeVisible()
+    await expect(trigger).toBeFocused()
+  }
+  await trigger.click()
+  await expect(dialog.getByRole('button', { name: 'Close viewer', exact: true })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: /100%/ })).toBeVisible()
+  expect(errors).toEqual([])
 })
 
 for (const width of [320, 768, 1440])

@@ -27,4 +27,4 @@ Use `MText.as` for HTML heading semantics. Buttons emit a payload-free `click` a
 
 Tested with Vue 3.5.42, Vite 6.4.5, TypeScript 6.0.3 and vue-tsc 3.3.13. See the [Web guide](https://mavis-ui.getcortexlabs.com/guide/web) for setup and portability limits, and the [release notes](https://github.com/getcortexlabs/mavis-ui/blob/main/CHANGELOG.md) for the prerelease scope.
 
-The source checkout requires Jolt **0.1.0-rc.18** for the experimental visual effects, retained collections, platform motion and sensor integrations. Keep the Mavis packages at the same version. Rebuild native applications after upgrading Jolt.
+The source checkout requires Jolt **0.1.0-rc.18.1** for the experimental visual effects, retained collections, platform motion and sensor integrations. Keep the Mavis packages at the same version. Rebuild native applications after upgrading Jolt.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Adopt Jolt RC.18.1. The renderer peers now require it. On Web, ImageViewer now closes from inside `onSettled` once a zoomed photo has reset, no longer one microtask later.
 - Add expressive moment recipes to core: `momentMotion(theme, 'pop' | 'arrive' | 'bump' | 'shake' | 'leave' | 'ripple')` and a bounded `momentStagger`. Bounce and travel derive from the theme's motion tokens, so a theme with no release bounce stays calm. `useComponentMoment` plays one moment on a private surface in both renderers.
 - Rework FilePicker into a drop zone. On Web, files can be dropped on the zone or pasted while focus is inside the picker; both use the same validation as the selector, and a refused batch shakes the zone. Rows show a thumbnail or an icon for the file kind, sizes in readable units, arrive with a short stagger, pop a check when an upload finishes and shake once on failure. New optional props: `dropLabel`, `dropActiveLabel`, `hint`, `formatSize` and an opt-in `celebrate` burst when the last pending upload finishes. Core exports `fileSizeText`, `fileKind` and `fileKindIcons`.
 - Move the Web Switch thumb with Jolt: it settles with the theme's spring, stretches while held and can be dragged across the track. A release past the middle requests the other value; a short drag that does not cross it changes nothing.
