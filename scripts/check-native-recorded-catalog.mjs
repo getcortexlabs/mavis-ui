@@ -86,15 +86,19 @@ export async function runRecordedCatalog({ name, directory, video }) {
     throw error
   } finally {
     try {
-      collectLogs()
-    } catch (error) {
-      console.warn(`Could not collect native logs: ${error.message}`)
-    }
-    try {
+      // Diagnostic collection must not interrupt the required video capture.
       await stopRecording()
     } catch (error) {
       if (!acceptanceError) throw error
       console.warn(`Could not finalize native recording: ${error.message}`)
+      writeFileSync(resolve(output, 'recording-error.txt'), String(error.stack ?? error))
+    } finally {
+      try {
+        collectLogs()
+      } catch (error) {
+        console.warn(`Could not collect native logs: ${error.message}`)
+        writeFileSync(resolve(output, 'log-collection-error.txt'), String(error.stack ?? error))
+      }
     }
   }
 }

@@ -10,7 +10,10 @@ afterEach(async () => {
 })
 
 // Run the real acceptance runner against an SDK double. No emulator or native app is launched.
-async function run(mode: 'success' | 'behavior-failure' | 'missing-video' | 'both-failures') {
+async function run(
+  runner: 'adapters' | 'visuals' | 'preference',
+  mode: 'success' | 'behavior-failure' | 'missing-video' | 'both-failures',
+) {
   const cwd = await mkdtemp(join(tmpdir(), 'mavis-adapter-cleanup-'))
   temporary.push(cwd)
   const preload = join(cwd, 'sdk.mjs')
@@ -46,6 +49,7 @@ child.execFileSync = (command, args) => {
   })
   if (action.includes('cat')) return JSON.stringify({
     done: true,
+    language: 'en',
     checks: ['native state updated'],
     failures: ['behavior-failure', 'both-failures'].includes(process.env.CLEANUP_MODE) ? ['injected behavior failure'] : [],
   })
@@ -64,7 +68,13 @@ syncBuiltinESMExports()
   )
   const result = spawnSync(
     process.execPath,
-    ['--import', preload, resolve('scripts/check-native-adapters.mjs'), 'android', 'plain'],
+    [
+      '--import',
+      preload,
+      resolve(`scripts/check-native-${runner}.mjs`),
+      'android',
+      runner === 'adapters' ? 'plain' : 'emulator-5554',
+    ],
     {
       cwd,
       encoding: 'utf8',
@@ -72,33 +82,42 @@ syncBuiltinESMExports()
       env: { ...process.env, CLEANUP_MODE: mode, MAVIS_ADAPTER_OUTPUT: join(cwd, 'artifacts') },
     },
   )
-  return { result, output: join(cwd, 'artifacts/android/plain') }
+  const locations = {
+    adapters: ['android/plain', 'catalog.mp4'],
+    visuals: ['visuals/android/en', 'lustre.mp4'],
+    preference: ['preference/android', 'preference.mp4'],
+  }
+  const [path, video] = locations[runner]
+  return { result, output: join(cwd, 'artifacts', path), video }
 }
 
-describe('native acceptance cleanup', () => {
-  it('saves the required video before diagnostic collection can lose the device', async () => {
-    const { result, output } = await run('success')
-    expect(result.status, result.stderr).toBe(0)
-    expect(await readFile(join(output, 'catalog.mp4'), 'utf8')).toBe('video fixture')
-    expect(await readFile(join(output, 'log-collection-error.txt'), 'utf8')).toContain(
-      'injected logcat failure',
-    )
-  })
-  it('preserves a native behavior failure while finalizing its video', async () => {
-    const { result, output } = await run('behavior-failure')
-    expect(result.status).not.toBe(0)
-    expect(result.stderr).toContain('injected behavior failure')
-    expect(await readFile(join(output, 'catalog.mp4'), 'utf8')).toBe('video fixture')
-  })
-  it('still rejects a missing recording when diagnostic collection also fails', async () => {
-    const { result } = await run('missing-video')
-    expect(result.status).not.toBe(0)
-    expect(result.stderr).toContain('catalog.mp4')
-  })
-  it('preserves the acceptance failure when recording also fails', async () => {
-    const { result, output } = await run('both-failures')
-    expect(result.status).not.toBe(0)
-    expect(result.stderr).toContain('injected behavior failure')
-    expect(await readFile(join(output, 'recording-error.txt'), 'utf8')).toContain('catalog.mp4')
-  })
-})
+describe.each(['adapters', 'visuals', 'preference'] as const)(
+  '%s native acceptance cleanup',
+  (runner) => {
+    it('saves the required video before diagnostic collection can lose the device', async () => {
+      const { result, output, video } = await run(runner, 'success')
+      expect(result.status, result.stderr).toBe(0)
+      expect(await readFile(join(output, video), 'utf8')).toBe('video fixture')
+      expect(await readFile(join(output, 'log-collection-error.txt'), 'utf8')).toContain(
+        'injected logcat failure',
+      )
+    })
+    it('preserves a native behavior failure while finalizing its video', async () => {
+      const { result, output, video } = await run(runner, 'behavior-failure')
+      expect(result.status).not.toBe(0)
+      expect(result.stderr).toContain('injected behavior failure')
+      expect(await readFile(join(output, video), 'utf8')).toBe('video fixture')
+    })
+    it('still rejects a missing recording when diagnostic collection also fails', async () => {
+      const { result, video } = await run(runner, 'missing-video')
+      expect(result.status).not.toBe(0)
+      expect(result.stderr).toContain(video)
+    })
+    it('preserves the acceptance failure when recording also fails', async () => {
+      const { result, output, video } = await run(runner, 'both-failures')
+      expect(result.status).not.toBe(0)
+      expect(result.stderr).toContain('injected behavior failure')
+      expect(await readFile(join(output, 'recording-error.txt'), 'utf8')).toContain(video)
+    })
+  },
+)
