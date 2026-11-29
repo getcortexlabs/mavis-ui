@@ -45,6 +45,8 @@ const components = [
 ]
 
 test('opens on the component catalog and reaches every shared example', async ({ page }, info) => {
+  // One visit per catalog component; the walk grows with the catalog.
+  test.setTimeout(90_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/playground/')
