@@ -75,6 +75,8 @@ export const tourProps = {
   steps: { type: Array as PropType<readonly TourStep[]>, required: true as const },
   modelValue: { type: String as PropType<string | null>, default: null },
   animated,
+  /** Dims the other targets while a step is shown. */
+  spotlight: Boolean,
   nextLabel: { type: String, default: 'Next' },
   backLabel: { type: String, default: 'Back' },
   skipLabel: { type: String, default: 'End tour' },
@@ -93,4 +95,5 @@ export const marqueeProps = {
   gap: { type: Number, default: 16 },
   playLabel: { type: String, default: 'Play motion' },
   pauseLabel: { type: String, default: 'Pause motion' },
+  fade: { type: Boolean, default: true },
 }

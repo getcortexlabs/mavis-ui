@@ -21,6 +21,8 @@ import { MAvatar } from './MAvatar.js'
 import { MButton } from './MButton.js'
 import { MChip } from './MChip.js'
 import { MPopover } from './MPopover.js'
+import { MIcon } from './MIcon.js'
+import { LoadingDecoration } from './LoadingDecoration.js'
 
 registerElement('MavisRefreshFrame', () => ScrollHeaderSurface, { viewFlags: 4 })
 const Clip = defineComponent({
@@ -71,12 +73,20 @@ const ui = {
   Popover: MPopover,
   Frame,
 }
-export const MAnimatedText = createAnimatedText(MText)
+export const MAnimatedText = createAnimatedText(MText, MBox)
 export const { MTagInput, MAvatarGroup, MSearchBar } = createEditorControls(
   { ...ui, Avatar: MAvatar, reduced: () => reducedMotion() },
   'native',
 )
-export const MComposer = createComposer(ui, 'native')
+export const MComposer = createComposer({ ...ui, reduced: () => reducedMotion() }, 'native')
 export const MSpeedDial = createSpeedDial(ui)
-export const { MCollapsibleHeader, MRefreshControl } = createScrollComponents(ui, 'native')
+export const { MCollapsibleHeader, MRefreshControl } = createScrollComponents(
+  {
+    ...ui,
+    Icon: MIcon,
+    Loader: isIOS ? LoadingDecoration : undefined,
+    reduced: () => reducedMotion(),
+  },
+  'native',
+)
 export { MPinInput } from './MPinInput.js'

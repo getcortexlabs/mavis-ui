@@ -32,4 +32,6 @@ Um horário isolado não é um instante: este componente não aplica fuso nem ho
 
 Dentro da folha, um mostrador grande exibe o horário provisório. Hora, minutos e período rolam para cima ao avançar e para baixo ao voltar, sempre pelo caminho mais curto do relógio. O mostrador é decorativo e fica oculto para tecnologias assistivas; os controles rotulados e as rodas nativas continuam sendo a forma exata de escolher. Um horário recusado, seja porque o erro aparece ou porque o pai o rejeita, sacode o campo uma vez.
 
+Ao lado do mostrador, um ícone mostra a parte do dia do horário provisório: lua até 05:00, nascer do sol até 08:00, sol até 17:00, pôr do sol até 20:00 e lua de novo depois disso. Ele surge com um pop quando a parte muda, é decorativo e fica oculto junto com o mostrador. O core exporta a mesma regra como `dayPart(time)`.
+
 <<< @/../examples/catalog/shared/demos/TimePickerDemo.vue

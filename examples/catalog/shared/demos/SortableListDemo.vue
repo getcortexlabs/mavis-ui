@@ -11,8 +11,17 @@ const entries = [
   { id: 'blue', title: 'Blue hour', artist: 'Nocturne', time: '2:56' },
   { id: 'home', title: 'The way home', artist: 'Sunday Club', time: '5:07' },
 ]
+const extras = [
+  { id: 'tide', title: 'Low tide', artist: 'Harbor Lights', time: '3:21' },
+  { id: 'porch', title: 'Porch songs', artist: 'June & the Hours', time: '4:02' },
+]
 const tracks = ref([...entries])
 const disabled = ref(false)
+const next = () => extras.find((extra) => !tracks.value.some((track) => track.id === extra.id))
+function addTrack() {
+  const track = next()
+  if (track) tracks.value = [...tracks.value, track]
+}
 </script>
 <template>
   <MCard padding="lg" gap="md">
@@ -42,7 +51,8 @@ const disabled = ref(false)
           ><MText
             :text="String(index + 1).padStart(2, '0')"
             variant="overline"
-            tone="muted" /><MColumn :grow="1" gap="xs"
+            tone="muted"
+            :shrink="0" /><MColumn :grow="1" gap="xs"
             ><MText :text="item.title" weight="600" /><MText
               :text="`${item.artist} · ${item.time}`"
               variant="caption"
@@ -54,6 +64,11 @@ const disabled = ref(false)
         :text="t('Reverse playlist', 'Inverter playlist')"
         variant="secondary"
         @click="tracks = [...tracks].reverse()" /><MButton
+        :text="t('Add a track', 'Adicionar faixa')"
+        icon="plus"
+        variant="secondary"
+        :disabled="disabled || !next()"
+        @click="addTrack" /><MButton
         :text="disabled ? t('Unlock', 'Desbloquear') : t('Lock order', 'Travar ordem')"
         variant="ghost"
         @click="disabled = !disabled"

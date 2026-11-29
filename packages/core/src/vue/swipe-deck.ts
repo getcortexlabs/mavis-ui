@@ -9,7 +9,13 @@ import {
   ref,
   watch,
 } from '@vue/runtime-core'
-import { createMotionSurface, type MotionDrag, type MotionPlayback } from '../experimental.js'
+import {
+  createMotionSurface,
+  type MotionDrag,
+  type MotionPlayback,
+  type MotionSurface,
+} from '../experimental.js'
+import { deckLean, deckReturn } from '../gesture-motion.js'
 import {
   deckDecision,
   validateCards,
@@ -35,7 +41,53 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
     setup(props, { attrs, slots, emit }) {
       const { theme } = useMavisTheme()
       const surface = markRaw(createMotionSurface())
+      const stamps: Record<SwipeDecision, MotionSurface> = {
+        accept: markRaw(createMotionSurface()),
+        reject: markRaw(createMotionSurface()),
+      }
+      const layers = [markRaw(createMotionSurface()), markRaw(createMotionSurface())]
+      const departures: SwipeDecision[] = []
       const busy = ref(false)
+      const stampRest = (decision: SwipeDecision) => ({
+        opacity: 0,
+        scale: 0.8,
+        rotate: decision === 'accept' ? -10 : 10,
+      })
+      const layerRest = (depth: number) => ({ y: depth * 6, scale: 1 })
+      for (const decision of ['accept', 'reject'] as const)
+        onScopeDispose(stamps[decision].use((owner) => void owner.set(stampRest(decision))))
+      layers.forEach((layer, slot) =>
+        onScopeDispose(layer.use((owner) => void owner.set(layerRest(slot + 1)))),
+      )
+      function lean(x: number) {
+        if (!props.animated || busy.value) return
+        const pose = deckLean(x, props.threshold)
+        if (surface.available) surface.set({ rotate: pose.rotate })
+        for (const decision of ['accept', 'reject'] as const)
+          if (stamps[decision].available)
+            stamps[decision].set({
+              opacity: pose[decision],
+              scale: 0.8 + pose[decision] * 0.2,
+              rotate: (decision === 'accept' ? -10 : 10) * (1 - pose[decision] * 0.4),
+            })
+        const progress = Math.max(pose.accept, pose.reject)
+        layers.forEach((layer, slot) => {
+          if (layer.available)
+            layer.set({ y: (slot + 1 - progress) * 6, scale: 1 + progress * 0.02 * (2 - slot) })
+        })
+      }
+      function rest(animate: boolean) {
+        const transition = componentMotion(theme.value, 'selection')
+        for (const decision of ['accept', 'reject'] as const)
+          if (stamps[decision].available)
+            if (animate) stamps[decision].animate(stampRest(decision), transition)
+            else stamps[decision].set(stampRest(decision))
+        layers.forEach((layer, slot) => {
+          if (!layer.available) return
+          if (animate) layer.animate(layerRest(slot + 1), transition)
+          else layer.set(layerRest(slot + 1))
+        })
+      }
       const index = computed(() =>
         validateCards(props.items).findIndex((item) => item.id === props.modelValue),
       )
@@ -59,6 +111,25 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
             surface.animate({ x: 0, rotate: 0 }, componentMotion(theme.value, 'selection'))
           else surface.set({ x: 0, rotate: 0 })
         }
+        rest(props.animated)
+      }
+      function enter(from: number, to: number) {
+        if (!surface.available || !props.animated || from < 0 || to < 0 || from === to) return
+        const motion = theme.value.motion
+        const spring = {
+          type: 'spring' as const,
+          duration: motion.releaseDuration * 1.2,
+          bounce: Math.min(0.45, motion.releaseBounce),
+        }
+        const back = to === from - 1 ? deckReturn(departures.pop()) : undefined
+        if (to < from && !back) departures.length = 0
+        if (back) {
+          surface.set({ ...back, opacity: 0 })
+          surface.animate({ x: 0, rotate: 0, opacity: 1 }, spring)
+        } else if (to === from + 1) {
+          surface.set({ scale: 0.94, y: 10 })
+          surface.animate({ scale: 1, y: 0 }, spring)
+        }
       }
       async function decide(decision: SwipeDecision) {
         const current = item.value
@@ -74,11 +145,18 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
               rotate: decision === 'accept' ? 14 : -14,
               opacity: 0,
             },
-            { duration: 220, ease: 'easeIn' },
+            {
+              duration: 220,
+              ease: 'easeIn',
+              ...(platform === 'native'
+                ? { haptic: decision === 'accept' ? ('medium' as const) : ('light' as const) }
+                : {}),
+            },
           )
           await playback.finished
         }
         if (token !== revision || props.disabled || item.value?.id !== current.id) return
+        departures.push(decision)
         emit('decide', { item: current, decision })
         emit('update:modelValue', next)
         await nextTick()
@@ -105,6 +183,7 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
               drag = owner.drag({
                 axis: 'x',
                 bounds: { left: -360, right: 360 },
+                onMove: (event) => lean(event.x),
                 onRelease: (event) => {
                   const decision = deckDecision(event.x, event.velocityX, props.threshold)
                   void nextTick(() => {
@@ -126,11 +205,63 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
           }
         }),
       )
-      watch(() => [props.modelValue, props.items], reset, { flush: 'post' })
+      watch(
+        () => [props.modelValue, props.items] as const,
+        (next, previous) => {
+          const before = previous ? next[1].findIndex((card) => card.id === previous[0]) : -1
+          reset()
+          rest(false)
+          enter(before, index.value)
+        },
+        { flush: 'post' },
+      )
       onScopeDispose(() => {
         revision++
         playback?.stop()
       })
+      const stamp = (decision: SwipeDecision) => {
+        const color = decision === 'accept' ? theme.value.colors.success : theme.value.colors.danger
+        const leading = decision === 'accept'
+        return h(
+          ui.Box,
+          {
+            key: `stamp-${decision}`,
+            motionSurface: stamps[decision],
+            padding: 'sm',
+            radius: 'md',
+            accessibilityHidden: true,
+            ...(platform === 'web'
+              ? {
+                  'aria-hidden': 'true',
+                  class: 'm-swipe-deck-stamp',
+                  style: {
+                    gridArea: '1 / 1',
+                    alignSelf: 'start',
+                    justifySelf: leading ? 'start' : 'end',
+                    margin: '24px',
+                    border: `3px solid ${color}`,
+                    pointerEvents: 'none',
+                    zIndex: 2,
+                  },
+                }
+              : {
+                  horizontalAlignment: leading ? 'left' : 'right',
+                  verticalAlignment: 'top',
+                  margin: 24,
+                  borderWidth: 3,
+                  borderColor: color,
+                  isUserInteractionEnabled: false,
+                }),
+          },
+          () =>
+            h(ui.Text, {
+              text: (decision === 'accept' ? props.acceptLabel : props.rejectLabel).toUpperCase(),
+              variant: 'heading',
+              weight: '800',
+              tone: leading ? 'success' : 'danger',
+            }),
+        )
+      }
       return () => {
         if (!Number.isFinite(props.height) || props.height < 180)
           throw new RangeError('Swipe deck height must be at least 180.')
@@ -163,6 +294,7 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
                             .map((depth) =>
                               h(ui.Box, {
                                 key: depth,
+                                motionSurface: layers[depth - 1],
                                 backgroundColor:
                                   depth === 1
                                     ? theme.value.colors.primarySoft
@@ -172,13 +304,8 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
                                 height: props.height,
                                 accessibilityHidden: true,
                                 ...(platform === 'web'
-                                  ? {
-                                      style: {
-                                        gridArea: '1 / 1',
-                                        transform: `translateY(${depth * 6}px)`,
-                                      },
-                                    }
-                                  : { translateY: depth * 6 }),
+                                  ? { 'aria-hidden': 'true', style: { gridArea: '1 / 1' } }
+                                  : {}),
                               }),
                             ),
                           h(
@@ -225,6 +352,7 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
                                 ),
                             },
                           ),
+                          ...(props.animated ? (['accept', 'reject'] as const).map(stamp) : []),
                         ]
                       : [h(ui.Text, { text: props.emptyLabel, variant: 'heading' })],
                 },

@@ -481,7 +481,7 @@ for (const [name, ui, tags] of [
       })
       const input = find(byId(root, 'branded-input'), isNative ? 'MavisTextField' : 'input')
       expect(style(input).fontSize).toBe(isNative ? 19 : 'var(--m-input-font-size, 19px)')
-      expect(style(input).paddingLeft).toBe(
+      expect(style(input)[isNative ? 'paddingLeft' : 'paddingInlineStart']).toBe(
         isNative ? 52 : 'calc(var(--m-input-padding-x, 22px) + 30px)',
       )
       active.value = defineTheme({
@@ -2058,8 +2058,8 @@ for (const [name, ui, tags] of [
           pointerEvents: 'none',
           color: mavis.colors.danger,
         })
-        expect(style(editor).paddingLeft).toBe('calc(var(--m-input-padding-x, 16px) + 30px)')
-        expect(style(editor).paddingRight).toBe('calc(var(--m-input-padding-x, 16px) + 30px)')
+        expect(style(editor).paddingInlineStart).toBe('calc(var(--m-input-padding-x, 16px) + 30px)')
+        expect(style(editor).paddingInlineEnd).toBe('calc(var(--m-input-padding-x, 16px) + 30px)')
       }
     })
 

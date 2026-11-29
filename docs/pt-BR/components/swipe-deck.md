@@ -32,4 +32,6 @@ Disponível no Mavis 0.1.0-rc.12 para Vue + Vite, Nuxt e NativeScript. Mantenha 
 
 Jolt controla arraste, retorno com mola e saída rotacionada. Botões oferecem as mesmas decisões sem gesto. decide({item, decision}) emite accept/reject; update:modelValue propõe o próximo item. Desfazer só emite undo; restaure o id anterior na aplicação. Atualizações rejeitadas acomodam o mesmo card. O slot item recebe {item, index}; mantenha ações fora da superfície de arraste.
 
+Com `animated`, o card se inclina para o lado em que é arrastado e um carimbo com o rótulo de aceitar ou recusar aparece conforme se aproxima do limite, enquanto os cards de trás sobem em direção à frente. Depois de uma decisão, o próximo card sobe para o lugar. Quando a aplicação restaura o card anterior após `undo`, ele volta pelo lado por onde saiu. No NativeScript, as decisões têm um toque háptico. `animated: false` mantém o card reto e remove os carimbos.
+
 <<< @/../examples/catalog/shared/demos/SwipeDeckDemo.vue

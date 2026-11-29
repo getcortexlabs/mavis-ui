@@ -10,12 +10,14 @@ import {
   type Component,
 } from '@vue/runtime-core'
 import {
+  dayPart,
   formatTime,
   localTime,
   parseTime,
   timeMinutes,
   timeOptions,
   validateTime,
+  type DayPart,
   type LocalTime,
   type TimeValidation,
 } from '../time.js'
@@ -24,6 +26,13 @@ import { timePickerProps } from './navigation-props.js'
 import { useButtonAction } from './button-content.js'
 import { useComponentMoment } from './component-motion.js'
 import { useRollingMotion } from './date-calendar.js'
+
+const dayGlyphs: Record<DayPart, { name: 'moon' | 'sunrise' | 'sun' | 'sunset'; tone: string }> = {
+  night: { name: 'moon', tone: 'accent' },
+  dawn: { name: 'sunrise', tone: 'primary' },
+  day: { name: 'sun', tone: 'warning' },
+  dusk: { name: 'sunset', tone: 'primary' },
+}
 
 /** Forward when the shorter way around the dial goes up: 23 to 0 rolls forward. */
 const ahead = (size: number) => (value: number, previous: number) =>
@@ -40,6 +49,8 @@ export function createTimePicker(
     Picker: Component
     /** Optional private wrapper that shakes the field once when its time is refused. */
     Box?: Component
+    /** Optional decorative glyph for the part of the day shown beside the readout. */
+    Icon?: Component
     beforeOpen?: () => void
   },
   platform: 'web' | 'native',
@@ -91,6 +102,8 @@ export function createTimePicker(
         () => clock.value.hour >= 12,
         (pm) => pm,
       )
+      const part = computed(() => dayPart(picked.value))
+      const glyph = useComponentMoment(() => part.value, 'pop')
       onBeforeUnmount(() => {
         alive = false
       })
@@ -179,6 +192,15 @@ export function createTimePicker(
             accessibilityHidden: true,
           },
           () => [
+            ui.Icon
+              ? h(ui.Icon, {
+                  name: dayGlyphs[part.value].name,
+                  tone: dayGlyphs[part.value].tone,
+                  size: 24,
+                  motionSurface: glyph.surface,
+                  ...(platform === 'web' ? { class: 'm-time-day-part' } : {}),
+                })
+              : null,
             h(ui.Text, {
               ...digits,
               variant: 'title',

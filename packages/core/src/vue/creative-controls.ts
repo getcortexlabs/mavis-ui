@@ -15,6 +15,7 @@ import {
   colorHsv,
   hsvColor,
   parseColor,
+  readableInk,
   gaugeGeometry,
   transferValues,
   type HsvColor,
@@ -55,6 +56,26 @@ export interface CreativeUI {
   Sight: Component
 }
 export function createColorPicker(ui: CreativeUI, platform: 'web' | 'native') {
+  const Swatch = defineComponent({
+    name: 'MColorSwatch',
+    props: { color: { type: String, required: true }, selected: Boolean, border: String },
+    setup(props) {
+      const moment = useComponentMoment(
+        () => props.selected,
+        (selected, previous) => (selected && previous === false ? 'pop' : false),
+      )
+      return () =>
+        h(ui.Box, {
+          motionSurface: moment.surface,
+          width: 18,
+          height: 18,
+          radius: 'full',
+          backgroundColor: props.color,
+          borderColor: props.border,
+          borderWidth: 1,
+        })
+    },
+  })
   return defineComponent({
     name: 'MColorPicker',
     inheritAttrs: false,
@@ -75,15 +96,16 @@ export function createColorPicker(ui: CreativeUI, platform: 'web' | 'native') {
       const draft = ref(props.modelValue),
         invalid = ref(false)
       const surface = markRaw(createMotionSurface())
-      const colors = () => [
-        colorHex({ ...color.value, a: 1 }),
-        colorHex(hsvColor({ ...hsv.value, v: Math.max(15, hsv.value.v * 0.65), a: 1 })),
-      ]
+      const deep = () => hsvColor({ ...hsv.value, v: Math.max(15, hsv.value.v * 0.65), a: 1 })
+      const colors = () => [colorHex({ ...color.value, a: 1 }), colorHex(deep())]
+      const ink = computed(() => readableInk({ ...color.value, a: 1 }, deep()))
+      const angle = () => 130 + (hsv.value.h - 180) / 6
+      const flood = useMomentSurface()
       let gradient: MotionGradient | undefined
       onScopeDispose(
         surface.use((owner) => {
           if (!owner.supports('gradient')) return
-          gradient = owner.gradient({ type: 'linear', colors: colors(), angle: 130 })
+          gradient = owner.gradient({ type: 'linear', colors: colors(), angle: angle() })
           return () => {
             gradient?.dispose()
             gradient = undefined
@@ -97,8 +119,11 @@ export function createColorPicker(ui: CreativeUI, platform: 'web' | 'native') {
           invalid.value = false
           if (hsv.value.s && hsv.value.v) hue.value = hsv.value.h
           if (props.animated)
-            gradient?.animate({ colors: colors() }, componentMotion(theme.value, 'data'))
-          else gradient?.set({ colors: colors() })
+            gradient?.animate(
+              { colors: colors(), angle: angle() },
+              componentMotion(theme.value, 'data'),
+            )
+          else gradient?.set({ colors: colors(), angle: angle() })
         },
       )
       watch(
@@ -106,15 +131,22 @@ export function createColorPicker(ui: CreativeUI, platform: 'web' | 'native') {
         (animated) => {
           if (!animated) {
             gradient?.stop()
-            gradient?.set({ colors: colors() })
+            gradient?.set({ colors: colors(), angle: angle() })
           }
         },
       )
-      function choose(value: string) {
+      function choose(value: string, picked = false) {
         if (props.disabled || props.readonly) return
         const parsed = parseColor(value)
         invalid.value = !parsed
         if (parsed) {
+          if (picked && props.animated) {
+            const motion = theme.value.motion
+            flood.animate(
+              { scale: [1, 1 + (1 - motion.pressScale) * 0.8, 1] },
+              { type: 'tween', duration: motion.releaseDuration, ease: 'easeOut' },
+            )
+          }
           emit('update:modelValue', colorHex(parsed, props.alpha))
           void nextTick(() => {
             draft.value = props.modelValue
@@ -144,14 +176,37 @@ export function createColorPicker(ui: CreativeUI, platform: 'web' | 'native') {
           {
             default: () => [
               h(ui.Text, { text: props.label, variant: 'heading' }),
-              h(ui.Box, {
-                motionSurface: surface,
-                backgroundColor: colorHex(color.value),
-                height: 112,
-                radius: 'lg',
-                padding: 'lg',
-                accessibilityHidden: true,
-              }),
+              h(ui.Box, { motionSurface: flood.surface, accessibilityHidden: true }, () =>
+                h(
+                  ui.Box,
+                  {
+                    motionSurface: surface,
+                    backgroundColor: colorHex(color.value),
+                    height: 112,
+                    radius: 'lg',
+                    padding: 'lg',
+                    ...(platform === 'web' ? { class: 'm-color-preview' } : {}),
+                  },
+                  () =>
+                    h(ui.Column, { justify: 'between', height: '100%', gap: 'xs' }, () => [
+                      h(ui.Text, {
+                        text: 'Aa',
+                        variant: 'title',
+                        weight: '700',
+                        style: { color: ink.value },
+                      }),
+                      h(ui.Text, {
+                        text: colorHex(color.value, props.alpha),
+                        variant: 'caption',
+                        weight: '600',
+                        style: {
+                          color: ink.value,
+                          ...(platform === 'web' ? { fontVariantNumeric: 'tabular-nums' } : {}),
+                        },
+                      }),
+                    ]),
+                ),
+              ),
               h(ui.Input, {
                 label: props.colorLabel,
                 modelValue: draft.value,
@@ -231,17 +286,14 @@ export function createColorPicker(ui: CreativeUI, platform: 'web' | 'native') {
                           ...(platform === 'web'
                             ? { 'aria-pressed': hex === colorHex(color.value, props.alpha) }
                             : {}),
-                          onClick: () => choose(value),
+                          onClick: () => choose(value, true),
                         },
                         {
                           leading: () =>
-                            h(ui.Box, {
-                              width: 18,
-                              height: 18,
-                              radius: 'full',
-                              backgroundColor: hex,
-                              borderColor: theme.value.colors.border,
-                              borderWidth: 1,
+                            h(Swatch, {
+                              color: hex,
+                              selected: hex === colorHex(color.value, props.alpha),
+                              border: theme.value.colors.border,
                             }),
                         },
                       )

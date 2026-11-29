@@ -29,5 +29,6 @@ The primary and secondary slots remain mounted when resizing, switching orientat
 
 Web exposes a named separator with current bounds. Use arrows, Shift+arrows, Home/End; Enter toggles collapse when enabled. Pointer cancellation/Escape restores the gesture's original value. Native adds an accessible slider and explicit adjustment buttons alongside direct dragging. Reduced motion changes layout immediately. Two panels are supported; nested panel systems must manage their own minimum usable sizes.
 
+The divider grip stretches along the divider and takes the primary color while it is held. Each keyboard step, adjustment button and snap nudges the grip toward the side the divider moves to, including at the limits. The grip is decorative; the separator's value and focus never move with it.
 
 <<< @/../examples/catalog/shared/demos/ResizablePanelsDemo.vue

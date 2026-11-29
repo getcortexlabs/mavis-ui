@@ -263,7 +263,7 @@ export const MTreeSelect = createTreeSelect(
 )
 export const MMasonry = createMasonry(ui, 'native')
 export const MHeatmap = createHeatmap(ui, 'native')
-export const MNotificationCenter = createNotificationCenter(ui, 'native')
+export const MNotificationCenter = createNotificationCenter({ ...ui, Icon: MIcon }, 'native')
 export const MImageCropper = createImageCropper(ui, 'native', loadCropImage)
 export const MScheduler = createScheduler(ui, 'native', {
   parts: (instant, timeZone) => schedulerParts(instant, { timeZone }),

@@ -35,7 +35,7 @@ export const creativeEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Invalid editor drafts stay visible without changing the model. Sliders operate on HSV and opacity; a remembered hue allows choosing a hue while saturation is zero. The large preview animates an opaque decorative gradient; the canonical color retains its alpha. Colors are not inferred from arbitrary CSS variables.',
+      'Invalid editor drafts stay visible without changing the model. Sliders operate on HSV and opacity; a remembered hue allows choosing a hue while saturation is zero. The large preview animates an opaque decorative gradient whose angle follows the hue; the canonical color retains its alpha. It shows an Aa sample and the code in near-black or white, whichever reads better over both gradient stops. Choosing a palette color gives the preview a small bump and pops the chosen swatch. Both are decoration: with animated=false or reduced motion the preview just changes. Colors are not inferred from arbitrary CSS variables.',
   },
   'swipe-deck': {
     usage:
@@ -79,7 +79,7 @@ export const creativeEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Jolt owns dragging, spring return and the rotated exit. Buttons provide the same decisions without a gesture. decide({item, decision}) emits accept/reject; update:modelValue proposes the next item. Undo only emits undo; restore the previous id in your application. Rejected updates settle the same card. The item slot receives {item, index}; keep actions outside the drag surface.',
+      'Jolt owns dragging, spring return and the rotated exit. Buttons provide the same decisions without a gesture. decide({item, decision}) emits accept/reject; update:modelValue proposes the next item. Undo only emits undo; restore the previous id in your application. Rejected updates settle the same card. The item slot receives {item, index}; keep actions outside the drag surface.\n\nWith `animated`, the card leans toward the side it is dragged to and a stamp with the accept or reject label fades in as it nears the threshold, while the cards behind rise toward the front. After a decision the next card rises into place. When the application restores the previous card after `undo`, it comes back through the side it left. On NativeScript, decisions add a haptic. `animated: false` keeps the card flat and removes the stamps.',
   },
   gauge: {
     usage: '<MGauge :value="balance" label="Weekly balance" suffix="%" semi animateNumber />',
@@ -148,6 +148,12 @@ export const creativeEnglishReferences: Record<string, ComponentReference> = {
         description: 'Optional target instruction feedback, alongside Popover motion.',
       },
       {
+        name: 'spotlight',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: 'Dims the other targets while a step is shown.',
+      },
+      {
         name: 'nextLabel / backLabel / skipLabel / finishLabel',
         type: 'string',
         defaultValue: 'English',
@@ -161,7 +167,7 @@ export const creativeEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Wrap existing content in MTourTarget; it remains mounted throughout the tour. Targets are explicit shared components, without document selectors. The active target gets an outline, is revealed in its scroll container and owns an anchored Popover. Missing targets emit missing(id) and propose the next registered step. finish(reason) distinguishes complete, skip, missing and Popover dismissal. Closing restores prior focus where the platform permits. Web is non-modal; native Popover uses its native overlay. No dimmed spotlight mask is implied.',
+      'Wrap existing content in MTourTarget; it remains mounted throughout the tour. Targets are explicit shared components, without document selectors. The active target gets an outline, is revealed in its scroll container and owns an anchored Popover. Missing targets emit missing(id) and propose the next registered step. finish(reason) distinguishes complete, skip, missing and Popover dismissal. Closing restores prior focus where the platform permits. Web is non-modal; native Popover uses its native overlay. There is no dimmed mask with a cutout; spotlight only lowers the opacity of the other targets. The current target gets a ring that settles into place, and dots mark progress.',
   },
   'transfer-list': {
     usage: '<MTransferList v-model="selectedIds" :options="options" label="Expedition kit" />',
@@ -228,9 +234,15 @@ export const creativeEnglishReferences: Record<string, ComponentReference> = {
         defaultValue: 'English',
         description: 'Always-visible motion control labels.',
       },
+      {
+        name: 'fade',
+        type: 'boolean',
+        defaultValue: 'true',
+        description: 'Web: softens both edges while the strip moves. No effect on native.',
+      },
     ],
     behavior:
-      'Jolt owns linear playback and pause/resume. Decorative repeated copies are hidden from accessibility. Motion starts only on request; reduced motion always produces a static wrapping list. Web pauses on hover/focus, page hiding and leaving the viewport; native pauses on application suspension and unload. KeepAlive/disposal releases observers and playback. No links or interactive slots are duplicated.',
+      'Jolt owns linear playback and pause/resume. Decorative repeated copies are hidden from accessibility. Motion starts only on request; reduced motion always produces a static wrapping list. Web pauses on hover/focus, page hiding and leaving the viewport; native pauses on application suspension and unload. KeepAlive/disposal releases observers and playback. The control shows a play or pause glyph that pops when it switches. No links or interactive slots are duplicated.',
   },
 }
 export const creativeReferences: Record<string, ComponentReference> = {
@@ -269,7 +281,7 @@ export const creativeReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Rascunhos inválidos ficam visíveis sem alterar o modelo. Sliders controlam HSV e opacidade; a matiz é preservada quando a saturação está zerada. A prévia grande anima um gradiente decorativo opaco; a cor canônica preserva o alfa. Não interpreta variáveis CSS arbitrárias.',
+      'Rascunhos inválidos ficam visíveis sem alterar o modelo. Sliders controlam HSV e opacidade; a matiz é preservada quando a saturação está zerada. A prévia grande anima um gradiente decorativo opaco, com ângulo que acompanha a matiz; a cor canônica preserva o alfa. Ela mostra uma amostra Aa e o código em quase preto ou branco, o que for mais legível sobre as duas cores do gradiente. Escolher uma cor da paleta dá um pequeno impulso na prévia e faz a amostra escolhida surgir com um pop. Tudo é decorativo: com animated=false ou movimento reduzido, a prévia apenas muda. Não interpreta variáveis CSS arbitrárias.',
   },
   'swipe-deck': {
     usage:
@@ -313,7 +325,7 @@ export const creativeReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Jolt controla arraste, retorno com mola e saída rotacionada. Botões oferecem as mesmas decisões sem gesto. decide({item, decision}) emite accept/reject; update:modelValue propõe o próximo item. Desfazer só emite undo; restaure o id anterior na aplicação. Atualizações rejeitadas acomodam o mesmo card. O slot item recebe {item, index}; mantenha ações fora da superfície de arraste.',
+      'Jolt controla arraste, retorno com mola e saída rotacionada. Botões oferecem as mesmas decisões sem gesto. decide({item, decision}) emite accept/reject; update:modelValue propõe o próximo item. Desfazer só emite undo; restaure o id anterior na aplicação. Atualizações rejeitadas acomodam o mesmo card. O slot item recebe {item, index}; mantenha ações fora da superfície de arraste.\n\nCom `animated`, o card se inclina para o lado em que é arrastado e um carimbo com o rótulo de aceitar ou recusar aparece conforme se aproxima do limite, enquanto os cards de trás sobem em direção à frente. Depois de uma decisão, o próximo card sobe para o lugar. Quando a aplicação restaura o card anterior após `undo`, ele volta pelo lado por onde saiu. No NativeScript, as decisões têm um toque háptico. `animated: false` mantém o card reto e remove os carimbos.',
   },
   gauge: {
     usage: '<MGauge :value="balance" label="Weekly balance" suffix="%" semi animateNumber />',
@@ -382,6 +394,12 @@ export const creativeReferences: Record<string, ComponentReference> = {
         description: 'Feedback opcional das instruções, junto ao movimento do Popover.',
       },
       {
+        name: 'spotlight',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: 'Esmaece os outros alvos enquanto um passo é exibido.',
+      },
+      {
         name: 'nextLabel / backLabel / skipLabel / finishLabel',
         type: 'string',
         defaultValue: 'English',
@@ -395,7 +413,7 @@ export const creativeReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Envolva conteúdo existente em MTourTarget; ele permanece montado durante todo o tour. Os alvos são componentes compartilhados explícitos, sem seletores do document. O alvo ativo recebe contorno, é revelado na rolagem e ancora um Popover. Alvos ausentes emitem missing(id) e propõem o próximo passo registrado. finish(reason) distingue complete, skip, missing e o fechamento do Popover. Ao encerrar, restaura o foco anterior quando a plataforma permite. Na Web não é modal; o Popover nativo usa sua camada nativa. Não inclui máscara escura com recorte.',
+      'Envolva conteúdo existente em MTourTarget; ele permanece montado durante todo o tour. Os alvos são componentes compartilhados explícitos, sem seletores do document. O alvo ativo recebe contorno, é revelado na rolagem e ancora um Popover. Alvos ausentes emitem missing(id) e propõem o próximo passo registrado. finish(reason) distingue complete, skip, missing e o fechamento do Popover. Ao encerrar, restaura o foco anterior quando a plataforma permite. Na Web não é modal; o Popover nativo usa sua camada nativa. Não há máscara escura com recorte; spotlight apenas reduz a opacidade dos outros alvos. O alvo atual recebe um anel que se acomoda, e pontos marcam o progresso.',
   },
   'transfer-list': {
     usage: '<MTransferList v-model="selectedIds" :options="options" label="Expedition kit" />',
@@ -462,8 +480,14 @@ export const creativeReferences: Record<string, ComponentReference> = {
         defaultValue: 'English',
         description: 'Rótulos do controle de movimento sempre visível.',
       },
+      {
+        name: 'fade',
+        type: 'boolean',
+        defaultValue: 'true',
+        description: 'Web: suaviza as duas bordas enquanto a faixa se move. Sem efeito no nativo.',
+      },
     ],
     behavior:
-      'Jolt controla a reprodução linear e pausa/retomada. Cópias decorativas ficam ocultas da acessibilidade. Movimento inicia somente por escolha; movimento reduzido sempre produz uma lista estática com quebra de linha. Na Web pausa ao passar o cursor, focar, ocultar a página ou sair da área visível; no nativo pausa ao suspender o app ou descarregar a view. KeepAlive/descarte liberam observadores e reprodução. Não duplica links nem slots interativos.',
+      'Jolt controla a reprodução linear e pausa/retomada. Cópias decorativas ficam ocultas da acessibilidade. Movimento inicia somente por escolha; movimento reduzido sempre produz uma lista estática com quebra de linha. Na Web pausa ao passar o cursor, focar, ocultar a página ou sair da área visível; no nativo pausa ao suspender o app ou descarregar a view. KeepAlive/descarte liberam observadores e reprodução. O controle mostra um ícone de reproduzir ou pausar que surge com um pop ao alternar. Não duplica links nem slots interativos.',
   },
 }

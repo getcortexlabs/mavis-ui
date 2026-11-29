@@ -57,6 +57,26 @@ export function colorHex(color: RgbaColor, alpha = false) {
       .toUpperCase()
   )
 }
+const linear = (value: number) => {
+  const channel = value / 255
+  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+}
+/** WCAG relative luminance of the opaque colour. */
+export function colorLuminance(color: RgbaColor) {
+  return 0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
+}
+/** WCAG contrast ratio between two opaque colours, from 1 to 21. */
+export function colorContrast(first: RgbaColor, second: RgbaColor) {
+  const [light, dark] = [colorLuminance(first), colorLuminance(second)].sort((a, b) => b - a)
+  return (light! + 0.05) / (dark! + 0.05)
+}
+const inks = { dark: { r: 17, g: 17, b: 17, a: 1 }, light: { r: 255, g: 255, b: 255, a: 1 } }
+/** The near-black or white ink that stays most legible across every given background. */
+export function readableInk(...backgrounds: RgbaColor[]): '#111111' | '#FFFFFF' {
+  const worst = (ink: RgbaColor) =>
+    Math.min(...backgrounds.map((background) => colorContrast(ink, background)))
+  return worst(inks.dark) >= worst(inks.light) ? '#111111' : '#FFFFFF'
+}
 export function colorHsv(color: RgbaColor): HsvColor {
   const [r, g, b] = [color.r / 255, color.g / 255, color.b / 255]
   const max = Math.max(r!, g!, b!),

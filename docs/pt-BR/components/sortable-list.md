@@ -27,4 +27,6 @@ Arraste pela alça dedicada. O Jolt cuida da elevação, deslocamento dos vizinh
 
 O slot padrão recebe `{ item, index, itemKey }`; filhos com estado mantêm sua identidade ao mover. O slot `empty` substitui a mensagem vazia. Mudanças nos dados ou desativação cancelam o gesto. As linhas ficam montadas: use para playlists, prioridades e etapas, não como lista virtualizada ou Kanban entre colunas.
 
+Uma linha movida acende onde chega e volta ao normal, seja por arraste, pelos botões de mover ou pelo teclado. Linhas adicionadas depois da primeira renderização brilham uma vez ao chegar, em sequência. O brilho é uma camada decorativa atrás do conteúdo e só muda a opacidade, por isso também aparece com movimento reduzido. No NativeScript, soltar uma linha gera um toque háptico leve.
+
 <<< @/../examples/catalog/shared/demos/SortableListDemo.vue

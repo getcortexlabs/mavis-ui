@@ -98,7 +98,12 @@ test('gallery filters, empty state and component preview keep navigation usable'
     .click()
   await expect(page.locator('h1')).toHaveText('Button')
   const preview = page.locator('.component-preview')
-  await preview.getByRole('button', { name: '375px', exact: true }).click()
+  const phone = preview.getByRole('button', { name: '375px', exact: true })
+  // The server-rendered page is visible before VitePress hydrates it, and earlier clicks are lost.
+  await expect(async () => {
+    await phone.click()
+    await expect(phone).toHaveAttribute('aria-pressed', 'true', { timeout: 500 })
+  }).toPass()
   await expect(preview.locator('.preview-viewport')).toHaveCSS('max-width', '375px')
   await expect(preview.frameLocator('iframe').getByRole('button').first()).toBeVisible()
   await preview.getByRole('button', { name: 'Midnight', exact: true }).click()

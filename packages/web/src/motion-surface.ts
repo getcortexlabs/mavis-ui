@@ -322,6 +322,15 @@ export function webMotionSurface(
         ...options,
         handle,
         disabled: !enabled(),
+        onMove: options.onMove
+          ? (event) =>
+              options.onMove!({
+                x: event.x,
+                y: event.y,
+                velocityX: event.velocity.x,
+                velocityY: event.velocity.y,
+              })
+          : undefined,
         onRelease: options.onRelease
           ? (event) =>
               options.onRelease!({

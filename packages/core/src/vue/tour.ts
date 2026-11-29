@@ -16,7 +16,7 @@ import {
 } from '@vue/runtime-core'
 import { validateTour, type TourStep } from '../creative-controls.js'
 import { tourProps, tourTargetProps } from './creative-props.js'
-import { useComponentState } from './component-motion.js'
+import { useComponentMoment, useComponentState } from './component-motion.js'
 import { useMavisTheme } from './theme.js'
 
 interface TourContext {
@@ -25,6 +25,7 @@ interface TourContext {
   panel(): ReturnType<typeof h>
   close(reason: string): void
   animated(): boolean
+  spotlight(): boolean
 }
 const tourKey: InjectionKey<TourContext> = Symbol('mavis-tour')
 export const tourHostProps = { active: Boolean, restoreFocus: { type: Boolean, default: true } }
@@ -41,6 +42,56 @@ export function createTour(
   },
   platform: 'web' | 'native',
 ) {
+  const Dots = defineComponent({
+    name: 'MavisTourDots',
+    props: {
+      index: { type: Number, required: true as const },
+      count: { type: Number, required: true as const },
+      animated: Boolean,
+    },
+    setup(props) {
+      const { theme } = useMavisTheme()
+      const current = useComponentMoment(undefined, 'pop', {
+        appear: props.animated ? 'pop' : false,
+      })
+      return () => {
+        const colors = theme.value.colors
+        return h(
+          ui.Row,
+          {
+            gap: 'xs',
+            align: 'center',
+            accessibilityHidden: true,
+            ...(platform === 'web' ? { 'aria-hidden': 'true', class: 'm-tour-dots' } : {}),
+          },
+          {
+            default: () =>
+              Array.from({ length: props.count }, (_, i) =>
+                h(ui.Box, {
+                  key: i,
+                  ...(i === props.index ? { motionSurface: current.surface } : {}),
+                  width: i === props.index ? 18 : 6,
+                  height: 6,
+                  radius: 'full',
+                  backgroundColor: i <= props.index ? colors.primary : colors.border,
+                }),
+              ),
+          },
+        )
+      }
+    },
+  })
+  const Arrival = defineComponent({
+    name: 'MavisTourArrival',
+    props: { order: { type: Number, default: 0 }, animated: Boolean },
+    setup(props, { slots }) {
+      const moment = useComponentMoment(undefined, 'arrive', {
+        appear: props.animated ? 'arrive' : false,
+        index: () => props.order,
+      })
+      return () => h(ui.Box, { motionSurface: moment.surface }, slots)
+    },
+  })
   const MTour = defineComponent({
     name: 'MTour',
     inheritAttrs: false,
@@ -94,6 +145,7 @@ export function createTour(
       provide(tourKey, {
         current: () => step.value,
         animated: () => props.animated,
+        spotlight: () => props.spotlight,
         register(id) {
           if (!id.trim() || targets.has(id))
             throw new TypeError('Tour target names must be nonempty and unique within a tour.')
@@ -107,13 +159,35 @@ export function createTour(
             { gap: 'md' },
             {
               default: () => [
-                h(ui.Text, {
-                  text: `${props.label} · ${index.value + 1} / ${props.steps.length}`,
-                  variant: 'caption',
-                  tone: 'muted',
-                }),
-                h(ui.Text, { text: step.value?.title, variant: 'heading' }),
-                h(ui.Text, { text: step.value?.description }),
+                h(
+                  ui.Row,
+                  { gap: 'sm', align: 'center', justify: 'between' },
+                  {
+                    default: () => [
+                      h(ui.Text, {
+                        text: `${props.label} · ${index.value + 1} / ${props.steps.length}`,
+                        variant: 'caption',
+                        tone: 'muted',
+                        shrink: 1,
+                      }),
+                      h(Dots, {
+                        index: index.value,
+                        count: props.steps.length,
+                        animated: props.animated,
+                      }),
+                    ],
+                  },
+                ),
+                h(
+                  Arrival,
+                  { order: 0, animated: props.animated },
+                  { default: () => h(ui.Text, { text: step.value?.title, variant: 'heading' }) },
+                ),
+                h(
+                  Arrival,
+                  { order: 1, animated: props.animated },
+                  { default: () => h(ui.Text, { text: step.value?.description }) },
+                ),
                 h(
                   ui.Row,
                   { gap: 'xs', wrap: true },
@@ -178,7 +252,19 @@ export function createTour(
       if (!context) throw new Error('MTourTarget must be inside MTour.')
       const { theme } = useMavisTheme()
       const active = computed(() => context.current()?.id === props.name)
-      const surface = useComponentState(() => ({ opacity: active.value ? 1 : 0.55 }), 'selection')
+      const dimmed = computed(
+        () => context.spotlight() && context.current() !== undefined && !active.value,
+      )
+      // Opacity and the ring's own scale only: the target's content may hold focus.
+      const ring = useComponentState(
+        () => ({ opacity: active.value ? 1 : 0, scale: active.value ? 1 : 1.06 }),
+        'selection',
+      )
+      const shade = useComponentState(() => ({ opacity: dimmed.value ? 0.4 : 1 }), 'selection')
+      const border = (color: string) =>
+        platform === 'web'
+          ? { style: { border: `2px solid ${color}` } }
+          : { borderWidth: 2, borderColor: color }
       let release = () => {}
       watch(
         () => props.name,
@@ -212,23 +298,56 @@ export function createTour(
                   },
                 },
                 {
-                  anchor: () =>
-                    h(
+                  anchor: () => {
+                    const animated = context.animated()
+                    const primary = theme.value.colors.primary
+                    return h(
                       ui.Box,
+                      { radius: 'md' },
                       {
-                        padding: 'xs',
-                        radius: 'md',
-                        borderWidth: 2,
-                        borderColor: active.value ? theme.value.colors.primary : 'transparent',
+                        default: () => [
+                          h(
+                            ui.Box,
+                            {
+                              padding: 'xs',
+                              radius: 'md',
+                              ...border('transparent'),
+                              ...(animated
+                                ? { motionSurface: shade }
+                                : platform === 'web'
+                                  ? {
+                                      style: {
+                                        border: '2px solid transparent',
+                                        opacity: dimmed.value ? 0.4 : 1,
+                                      },
+                                    }
+                                  : { opacity: dimmed.value ? 0.4 : 1 }),
+                            },
+                            { default: () => slots.default?.({ active: active.value }) },
+                          ),
+                          h(ui.Box, {
+                            radius: 'md',
+                            accessibilityHidden: true,
+                            ...(animated
+                              ? { ...border(primary), motionSurface: ring }
+                              : border(active.value ? primary : 'transparent')),
+                            ...(platform === 'web'
+                              ? {
+                                  'aria-hidden': 'true',
+                                  class: animated
+                                    ? 'm-tour-ring m-tour-ring-animated'
+                                    : 'm-tour-ring',
+                                }
+                              : {
+                                  isUserInteractionEnabled: false,
+                                  ...(animated ? { opacity: 0 } : {}),
+                                }),
+                          }),
+                        ],
                       },
-                      { default: () => slots.default?.({ active: active.value }) },
-                    ),
-                  default: () =>
-                    h(
-                      ui.Column,
-                      { motionSurface: context.animated() ? surface : undefined, gap: 'sm' },
-                      { default: () => context.panel() },
-                    ),
+                    )
+                  },
+                  default: () => h(ui.Column, { gap: 'sm' }, { default: () => context.panel() }),
                 },
               ),
           },

@@ -5,6 +5,7 @@ import {
   markRaw,
   mergeProps,
   nextTick,
+  onMounted,
   onScopeDispose,
   ref,
   watch,
@@ -21,8 +22,11 @@ import {
 } from '../experimental.js'
 import { collapsibleHeaderProps, refreshControlProps } from './screen-component-props.js'
 import type { RefreshState } from '../screen-components.js'
+import type { IconName } from '../icon.js'
 import { useMavisTheme } from './theme.js'
 import { useCachedActivity } from './cached-activity.js'
+import { useComponentMoment } from './component-motion.js'
+import { createMotionCell } from './collection-motion.js'
 
 export const scrollFrameHostProps = {
   source: {
@@ -45,9 +49,101 @@ type UI = {
   Text: Component
   Image: Component
   Button: Component
+  Icon: Component
+  /** Renderer loader ring; omitted where Jolt has no loader (Android). */
+  Loader?: Component
+  /** The renderer's reduced-motion reading; rows skip their arrival under it. */
+  reduced?: () => boolean
+}
+type RefreshMark = { name: IconName; tone: 'muted' | 'success' | 'danger' | 'primary' }
+const refreshMarks: Record<RefreshState, RefreshMark> = {
+  idle: { name: 'arrow-down', tone: 'muted' },
+  refreshing: { name: 'loader-circle', tone: 'primary' },
+  success: { name: 'circle-check', tone: 'success' },
+  error: { name: 'circle-alert', tone: 'danger' },
 }
 
 export function createScrollComponents(ui: UI, platform: 'web' | 'native') {
+  const RowCell = createMotionCell(ui)
+  const StatusMark = defineComponent({
+    name: 'MavisRefreshMark',
+    props: { state: { type: String as PropType<RefreshState>, required: true as const } },
+    setup(props) {
+      const { theme } = useMavisTheme()
+      const mark = useComponentMoment(
+        () => props.state,
+        (state, previous) =>
+          previous === undefined || state === previous
+            ? false
+            : state === 'success'
+              ? 'pop'
+              : state === 'error'
+                ? 'shake'
+                : 'arrive',
+      )
+      return () => {
+        const { name, tone } = refreshMarks[props.state]
+        const size = 16
+        return h(
+          ui.Box,
+          {
+            motionSurface: mark.surface,
+            width: size,
+            height: size,
+            accessibilityHidden: true,
+            ...(platform === 'web'
+              ? { 'aria-hidden': 'true', 'data-refresh-mark': props.state }
+              : {}),
+          },
+          {
+            default: () =>
+              props.state === 'refreshing' && ui.Loader
+                ? h(ui.Loader, {
+                    kind: 'ring',
+                    width: size,
+                    height: size,
+                    size,
+                    color: theme.value.colors.primary,
+                    radius: 'none',
+                  })
+                : h(ui.Icon, { name, size, tone }),
+          },
+        )
+      }
+    },
+  })
+  const TopAction = defineComponent({
+    name: 'MavisScrollTopAction',
+    props: {
+      source: {
+        type: Object as PropType<ReturnType<typeof createMotionScrollSource>>,
+        required: true as const,
+      },
+      distance: { type: Number, required: true as const },
+    },
+    setup(props, { slots }) {
+      const surface = markRaw(createMotionSurface())
+      let release: (() => void) | undefined
+      watch(
+        () => props.distance,
+        (distance) => {
+          release?.()
+          // Opacity only: the button may hold focus while the page scrolls under it.
+          release = whenMotionAvailable([props.source, surface], () => {
+            const link = surface.scrollLinked(
+              props.source,
+              { opacity: [0.5, 1] },
+              { range: [0, Math.max(1, distance)] },
+            )
+            return () => link.dispose()
+          })
+        },
+        { immediate: true },
+      )
+      onScopeDispose(() => release?.())
+      return () => h(ui.Box, { motionSurface: surface }, slots)
+    },
+  })
   const ScrollFrame = defineComponent({
     name: 'MScrollFrame',
     inheritAttrs: false,
@@ -94,6 +190,12 @@ export function createScrollComponents(ui: UI, platform: 'web' | 'native') {
         section = make()
       const state = ref<RefreshState>('idle'),
         ready = ref(false)
+      // Not reactive: a re-render right after mount would race the header binding.
+      let settled = false
+      onMounted(() => {
+        settled = true
+      })
+      const seen = new Set<string>()
       let control: MotionHeader | undefined,
         request: AbortController | undefined,
         revision = 0
@@ -292,22 +394,43 @@ export function createScrollComponents(ui: UI, platform: 'web' | 'native') {
             label,
           }),
           {
-            default: () => [
-              !ready.value
-                ? h(ui.Box, {
-                    height: expanded() + (props.refreshMode ? 36 : props.sectionHeight),
-                    accessibilityHidden: true,
-                  })
-                : null,
-              slots.default?.({ state: state.value, refresh: () => control?.refresh(), cancel }),
-              ...rows.value.map(({ key, target }, index) =>
-                h(
+            default: () => {
+              const arrives = settled && !ui.reduced?.()
+              let order = 0
+              const present = new Set<string>()
+              const cells = rows.value.map(({ key, target }, index) => {
+                present.add(key)
+                const fresh = !seen.has(key)
+                seen.add(key)
+                return h(
                   ui.Box,
                   { key, motionSurface: target },
-                  { default: () => slots.item?.({ itemKey: key, index }) },
-                ),
-              ),
-            ],
+                  {
+                    default: () =>
+                      h(
+                        RowCell,
+                        {
+                          appear: fresh && arrives ? 'arrive' : false,
+                          index: fresh && arrives ? order++ : 0,
+                          ...(platform === 'web' ? { 'data-scroll-row': key } : {}),
+                        },
+                        { default: () => slots.item?.({ itemKey: key, index }) },
+                      ),
+                  },
+                )
+              })
+              for (const key of [...seen]) if (!present.has(key)) seen.delete(key)
+              return [
+                !ready.value
+                  ? h(ui.Box, {
+                      height: expanded() + (props.refreshMode ? 36 : props.sectionHeight),
+                      accessibilityHidden: true,
+                    })
+                  : null,
+                slots.default?.({ state: state.value, refresh: () => control?.refresh(), cancel }),
+                ...cells,
+              ]
+            },
             overlay: () => [
               h(
                 ui.Box,
@@ -416,14 +539,21 @@ export function createScrollComponents(ui: UI, platform: 'web' | 'native') {
                           }),
                           props.refresh
                             ? refreshButton()
-                            : h(ui.Button, {
-                                icon: 'arrow-up',
-                                accessibilityLabel: props.topLabel,
-                                variant: 'ghost',
-                                size: 'sm',
-                                style: pointer,
-                                onClick: () => control?.scrollToTop(),
-                              }),
+                            : h(
+                                TopAction,
+                                { source, distance: expanded() - minimum() },
+                                {
+                                  default: () =>
+                                    h(ui.Button, {
+                                      icon: 'arrow-up',
+                                      accessibilityLabel: props.topLabel,
+                                      variant: 'ghost',
+                                      size: 'sm',
+                                      style: pointer,
+                                      onClick: () => control?.scrollToTop(),
+                                    }),
+                                },
+                              ),
                           slots.actions?.(),
                         ],
                       },
@@ -441,18 +571,24 @@ export function createScrollComponents(ui: UI, platform: 'web' | 'native') {
                 {
                   default: () =>
                     props.refreshMode
-                      ? h(ui.Text, {
-                          text: status,
-                          variant: 'caption',
-                          tone: state.value === 'error' ? 'danger' : 'muted',
-                          ...(platform === 'web'
-                            ? {
-                                role: 'status',
-                                'aria-live': 'polite',
-                                style: { padding: '6px 16px' },
-                              }
-                            : { accessibilityLiveRegion: 'polite', padding: 6 }),
-                        })
+                      ? h(
+                          ui.Row,
+                          { gap: 'xs', align: 'center', paddingX: 'md', paddingY: 'xs' },
+                          {
+                            default: () => [
+                              h(StatusMark, { state: state.value }),
+                              h(ui.Text, {
+                                text: status,
+                                variant: 'caption',
+                                tone: state.value === 'error' ? 'danger' : 'muted',
+                                shrink: 1,
+                                ...(platform === 'web'
+                                  ? { role: 'status', 'aria-live': 'polite' }
+                                  : { accessibilityLiveRegion: 'polite' }),
+                              }),
+                            ],
+                          },
+                        )
                       : slots.section?.(),
                 },
               ),

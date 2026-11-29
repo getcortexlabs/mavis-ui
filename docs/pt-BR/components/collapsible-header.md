@@ -27,4 +27,6 @@ Cabeçalho com imagem e duas apresentações do título. O conteúdo rola em uma
 
 Passe chaves de texto estáveis em `itemKeys` e renderize cada linha no slot `#item="{ itemKey, index }"`. Para inserir no início, use `preserveAnchor(change)` na referência do componente. Durante uma atualização, `context.commit(change)` já preserva a linha visível. Ao trocar de feed, mude `sourceKey` para cancelar a requisição anterior e voltar ao topo.
 
+Linhas adicionadas depois da primeira renderização chegam em sequência enquanto a linha visível mantém o lugar; com movimento reduzido, a entrada é omitida. O botão Voltar ao topo fica esmaecido com o cabeçalho expandido e ganha força total à medida que ele recolhe, acompanhando a rolagem só com opacidade.
+
 <<< @/../examples/catalog/shared/demos/CollapsibleHeaderDemo.vue

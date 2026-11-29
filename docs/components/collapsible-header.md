@@ -27,4 +27,6 @@ A retained scroll header with artwork and two title presentations. The content s
 
 Pass stable string keys through `itemKeys` and render each row in `#item="{ itemKey, index }"`. Use the component handle’s `preserveAnchor(change)` for prepends. A refresh already preserves the visible row when you update the feed inside `context.commit(change)`. When switching feeds, change `sourceKey` to cancel the outgoing request and reset the scroll position.
 
+Rows added after the first render arrive in sequence while the visible row keeps its place; reduced motion skips the arrival. The Back to top button stays dimmed while the header is expanded and wakes to full strength as it collapses, following the scroll with opacity only.
+
 <<< @/../examples/catalog/shared/demos/CollapsibleHeaderDemo.vue

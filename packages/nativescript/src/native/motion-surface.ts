@@ -285,8 +285,9 @@ export function nativeContinuousSurface(
       let paused = false
       const gesture = drag(target, {
         ...options,
-        onMove: () => {
+        onMove: (event) => {
           suppressUntil = Date.now() + 500
+          options.onMove?.(event)
         },
         onRelease: (event) => {
           suppressUntil = Date.now() + 500

@@ -29,5 +29,6 @@ Os slots `primary` e `secondary` continuam montados ao redimensionar, trocar ori
 
 Na Web, o separador tem nome e limites acessíveis. Use setas, Shift+setas e Home/End; Enter alterna o recolhimento. Cancelamento do ponteiro/Escape restaura o valor anterior ao gesto. No nativo, um slider acessível e botões de ajuste complementam o arraste. Redução de movimento altera o layout imediatamente. São dois painéis; composições aninhadas devem manter tamanhos mínimos utilizáveis.
 
+A alça do divisor se alonga ao longo dele e assume a cor primária enquanto é segurada. Cada passo pelo teclado, botão de ajuste e encaixe dá um pequeno empurrão na alça para o lado em que o divisor se move, inclusive nos limites. A alça é decorativa; o valor e o foco do separador não se movem com ela.
 
 <<< @/../examples/catalog/shared/demos/ResizablePanelsDemo.vue

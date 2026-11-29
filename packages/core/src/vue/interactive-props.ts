@@ -18,6 +18,9 @@ export const numberFlowProps = {
   duration: { type: Number, default: 650 },
   animated: { type: Boolean, default: true },
   announce: Boolean,
+  direction: { type: String as PropType<'auto' | 'up' | 'down'>, default: 'auto' },
+  bounce: Number,
+  trend: Boolean,
 }
 export const sortableListProps = {
   id: String,

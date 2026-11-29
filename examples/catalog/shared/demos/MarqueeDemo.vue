@@ -7,6 +7,7 @@ const pt = computed(() => (props.lang ?? locale.value) === 'pt')
 const t = (en: string, br: string) => (pt.value ? br : en)
 const paused = ref(false),
   autoplay = ref(false),
+  fade = ref(true),
   speed = ref(35)
 const direction = ref<'left' | 'right'>('left')
 const items = computed(() => [
@@ -27,12 +28,15 @@ const items = computed(() => [
       :autoplay="autoplay"
       :speed="speed"
       :direction="direction"
+      :fade="fade"
       :label="t('Small reminders', 'Pequenos lembretes')"
       :playLabel="t('Play motion', 'Iniciar movimento')"
       :pauseLabel="t('Pause motion', 'Pausar movimento')" /><MCard gap="md"
       ><MSlider v-model="speed" :min="15" :max="100" :label="t('Speed', 'Velocidade')" /><MSwitch
         v-model="autoplay"
-        :label="t('Start automatically', 'Iniciar automaticamente')" /><MButton
+        :label="t('Start automatically', 'Iniciar automaticamente')" /><MSwitch
+        v-model="fade"
+        :label="t('Fade the edges', 'Suavizar as bordas')" /><MButton
         :text="t('Reverse direction', 'Inverter direção')"
         variant="secondary"
         @click="direction = direction === 'left' ? 'right' : 'left'" /><MText

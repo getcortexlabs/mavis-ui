@@ -19,15 +19,19 @@ Included in Mavis 0.1.0-rc.11.1 for Vue + Vite, Nuxt and NativeScript iOS/Androi
 />
 ```
 
-| Prop                             | Type                         | Contract                                                  |
-| -------------------------------- | ---------------------------- | --------------------------------------------------------- |
-| `value`                          | `number`                     | Required finite canonical value.                          |
-| `locale / format`                | `string / NumberFlowFormat`  | `en-US`; consistent server/client formatting.             |
-| `formatValue`                    | `(value: number) => string`  | Overrides locale formatting.                              |
-| `duration / animated / announce` | `number / boolean / boolean` | `650 / true / false`. Polite announcements are opt-in.    |
-| `variant / tone / label`         | Text variant / tone / string | Typography and accessible label. Default variant `title`. |
+| Prop                             | Type                         | Contract                                                                             |
+| -------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------ |
+| `value`                          | `number`                     | Required finite canonical value.                                                     |
+| `locale / format`                | `string / NumberFlowFormat`  | `en-US`; consistent server/client formatting.                                        |
+| `formatValue`                    | `(value: number) => string`  | Overrides locale formatting.                                                         |
+| `duration / animated / announce` | `number / boolean / boolean` | `650 / true / false`. Polite announcements are opt-in.                               |
+| `variant / tone / label`         | Text variant / tone / string | Typography and accessible label. Default variant `title`.                            |
+| `direction / bounce`             | auto \| up \| down / number  | Which way digits roll (`auto`), and spring bounce from 0 to 1.                       |
+| `trend`                          | `boolean`                    | `false`. Shows a decorative green or red arrow for the direction of the last change. |
 
 Jolt rolls the changing digits while the canonical formatted value remains available to assistive technology. Currency, grouping, decimal changes and rapidly replaced values use the same presentation. The first SSR/client paint is the final value, with no entrance from zero. Reduced motion settles immediately. Disabling animation stops the active effect. Use `formatValue` for an application-specific formatter, and keep its output deterministic between server and client.
+
+With `trend`, a green arrow pops in when the value goes up and a red one when it goes down. The arrow appears from the first change, is hidden from assistive technology and leaves the accessible name and announcements as the value alone. `direction` forces the digits to roll up or down, for example for a countdown, and `bounce` tunes the roll's spring.
 
 <<< @/../examples/catalog/shared/demos/NumberFlowDemo.vue
 

@@ -622,8 +622,11 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
                       ),
                     ],
                   ),
-                  !props.last
-                    ? h(ui.Box, {
+                  // The last entry keeps the line's room, so becoming a middle entry never grows it.
+                  props.last
+                    ? h(ui.Box, { key: 'end', width: 2, grow: 1, height: 24 })
+                    : h(ui.Box, {
+                        key: 'line',
                         width: 2,
                         grow: 1,
                         motionSurface: connector,
@@ -632,8 +635,7 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
                         ...(web
                           ? { class: 'm-timeline-connector', style: { transformOrigin: '50% 0' } }
                           : { originY: 0 }),
-                      })
-                    : null,
+                      }),
                 ],
               ),
               h(ui.Column, { grow: 1, shrink: 1, gap: 'sm', paddingY: 'xs' }, () => [
@@ -655,7 +657,7 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
                   ? h(ui.Text, { text: props.item.description, tone: 'muted' })
                   : null,
                 slots.default?.(),
-                !props.last ? h(ui.Box, { height: 16, accessibilityHidden: true }) : null,
+                h(ui.Box, { height: 16, accessibilityHidden: true }),
               ]),
             ]),
         )
@@ -666,15 +668,26 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
     inheritAttrs: false,
     props: timelineProps,
     setup(props, { attrs, slots }) {
-      // Entries arrive on their own as they come into view; layout only moves those that stay.
-      const layout = useComponentLayout(() => props.items.map((item) => item.key), false)
+      // Entries arrive on their own as they come into view; layout only moves those that stay,
+      // and only when entries are added, removed or reordered.
+      const keys = computed(() => props.items.map((item) => choiceKey(item.key)).join('\n'))
+      const layout = useComponentLayout(() => keys.value, false)
       return () => {
         validateTimeline(props.items)
         if (!props.label.trim()) throw new TypeError('Timeline requires a label.')
         return h(
           ui.Column,
           mergeProps(
-            { id: props.id, gap: 'none', motionRegion: layout },
+            {
+              id: props.id,
+              gap: 'none',
+              motionRegion: layout,
+              ...(!props.items.length
+                ? {}
+                : web
+                  ? { style: { marginBottom: '-16px' } }
+                  : { marginBottom: -16 }),
+            },
             attrs,
             web
               ? { class: 'm-timeline', role: 'list', 'aria-label': props.label }

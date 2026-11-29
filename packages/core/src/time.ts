@@ -24,6 +24,14 @@ export function localTime(minutes: number): LocalTime {
     throw new RangeError('Time requires an integer minute within one day.')
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 }
+export type DayPart = 'night' | 'dawn' | 'day' | 'dusk'
+/** Decorative part of the day for a local time: dawn 05:00, day 08:00, dusk 17:00, night 20:00. */
+export function dayPart(value: LocalTime): DayPart {
+  const minutes = timeMinutes(value)
+  if (minutes < 300 || minutes >= 1200) return 'night'
+  if (minutes < 480) return 'dawn'
+  return minutes < 1020 ? 'day' : 'dusk'
+}
 export function timeOptions(options: TimeOptions = {}) {
   const min = options.min === undefined ? 0 : timeMinutes(options.min)
   const max = options.max === undefined ? 1439 : timeMinutes(options.max)

@@ -32,4 +32,6 @@ A time alone is not an instant: there is no timezone or automatic DST conversion
 
 Inside the sheet, a large readout shows the provisional time. Hour, minutes and period roll up when they move forward and down when they move back, taking the short way around the clock. The readout is decorative and hidden from assistive technology; the labeled controls and native wheels stay the exact way to choose. A refused time, whether its error appears or the parent rejects it, shakes the field once.
 
+Beside the readout, a glyph shows the part of the day for the provisional time: a moon until 05:00, a sunrise until 08:00, a sun until 17:00, a sunset until 20:00 and the moon again after that. It pops in when the part changes, is decorative and is hidden with the readout. Core exports the same rule as `dayPart(time)`.
+
 <<< @/../examples/catalog/shared/demos/TimePickerDemo.vue

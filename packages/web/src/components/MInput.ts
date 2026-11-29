@@ -76,11 +76,6 @@ const Input = defineComponent({
     function labelPose(): FloatingLabelPose {
       const tokens = theme.value.components.input
       const value = hydrationEdit() ?? props.modelValue
-      const trailing = props.trailingAction
-        ? Math.max(inputActionSize + 12, tokens.paddingX) - tokens.paddingX
-        : props.trailingIcon
-          ? iconSizes.md + 10
-          : 0
       return floatingLabelPose({
         raised: focused.value || value !== '',
         fieldHeight:
@@ -89,7 +84,7 @@ const Input = defineComponent({
         fontSize: tokens.fontSize ?? theme.value.typography.body.fontSize,
         raisedFontSize: theme.value.typography.caption.fontSize,
         lineHeight: tokens.lineHeight,
-        inset: rtl.value ? trailing : props.icon ? iconSizes.md + 10 : 0,
+        inset: props.icon ? iconSizes.md + 10 : 0,
         multiline: props.multiline,
         paddingY: tokens.paddingY,
         border: 1,
@@ -287,7 +282,8 @@ const Input = defineComponent({
           motionSurface: lent,
           style: {
             position: 'absolute',
-            [trailing ? 'right' : 'left']: `var(--m-input-padding-x, ${tokens.paddingX}px)`,
+            [trailing ? 'insetInlineEnd' : 'insetInlineStart']:
+              `var(--m-input-padding-x, ${tokens.paddingX}px)`,
             top: props.multiline
               ? `var(--m-input-padding-y, ${tokens.paddingY}px)`
               : lent
@@ -366,10 +362,10 @@ const Input = defineComponent({
                     margin: 0,
                     paddingTop: `var(--m-input-padding-y, ${tokens.paddingY}px)`,
                     paddingBottom: `var(--m-input-padding-y, ${tokens.paddingY}px)`,
-                    paddingLeft: props.icon
+                    paddingInlineStart: props.icon
                       ? `calc(var(--m-input-padding-x, ${tokens.paddingX}px) + ${iconSizes.md + 10}px)`
                       : `var(--m-input-padding-x, ${tokens.paddingX}px)`,
-                    paddingRight: action
+                    paddingInlineEnd: action
                       ? `max(var(--m-input-padding-x, ${tokens.paddingX}px), ${inputActionSize + 12}px)`
                       : props.trailingIcon
                         ? `calc(var(--m-input-padding-x, ${tokens.paddingX}px) + ${iconSizes.md + 10}px)`
@@ -445,7 +441,7 @@ const Input = defineComponent({
                     disabled: props.disabled || props.readonly || action.disabled,
                     style: {
                       position: 'absolute',
-                      right: '4px',
+                      insetInlineEnd: '4px',
                       // Positioning must not overwrite the Button's Jolt-owned transform on updates.
                       top: props.multiline ? '4px' : `calc(50% - ${inputActionSize / 2}px)`,
                       height: `${inputActionSize}px`,

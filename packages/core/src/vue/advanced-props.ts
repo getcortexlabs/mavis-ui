@@ -107,6 +107,8 @@ export const schedulerProps = {
   slotMinutes: { type: Number, default: 15 },
   hourHeight: { type: Number, default: 80 },
   dayWidth: { type: Number, default: 180 },
+  /** The current instant; when set, a line marks it on its day. Update it as time passes. */
+  now: { type: Number as PropType<number | null>, default: null },
   animated,
   disabled: Boolean,
   disambiguation: { type: String as PropType<SchedulerDisambiguation>, default: 'reject' },

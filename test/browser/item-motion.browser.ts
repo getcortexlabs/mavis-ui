@@ -129,6 +129,43 @@ test('the pagination marker follows the current page and stays under it after th
   expect(errors).toEqual([])
 })
 
+test('a page chosen from the keyboard does not travel while it keeps focus', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.goto('/playground/#/components/pagination')
+  const navigation = page.getByRole('navigation', { name: 'Páginas de destinos' })
+  const choose = async (name: string) => {
+    const button = navigation.getByRole('button', { name, exact: true })
+    await button.focus()
+    expect(await button.evaluate((node) => node.matches(':focus-visible'))).toBe(true)
+    return button
+  }
+  const second = await choose('Página 2')
+  await page.keyboard.press('Enter')
+  await expect(second).toHaveAttribute('aria-current', 'page')
+  const fifth = await choose('Página 5')
+  const before = (await fifth.boundingBox())!.x
+  await page.evaluate(() => {
+    const seen: number[] = []
+    ;(window as unknown as { seen: number[] }).seen = seen
+    const started = performance.now()
+    const sample = () => {
+      const active = document.activeElement as HTMLElement
+      seen.push(Math.round(active.getBoundingClientRect().x * 2) / 2)
+      if (performance.now() - started < 700) requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
+  await page.keyboard.press('Enter')
+  await expect(fifth).toHaveAttribute('aria-current', 'page')
+  await expect(fifth).toBeFocused()
+  await page.waitForTimeout(750)
+  const positions = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
+  const after = (await fifth.boundingBox())!.x
+  expect(Math.abs(after - before)).toBeGreaterThan(4)
+  expect(positions.filter((x) => Math.abs(x - before) > 1 && Math.abs(x - after) > 1)).toEqual([])
+  expect(errors).toEqual([])
+})
+
 test('reduced motion settles every item gesture immediately', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const errors = watchErrors(page)

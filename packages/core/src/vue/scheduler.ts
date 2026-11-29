@@ -21,11 +21,15 @@ import {
 } from '../scheduler.js'
 import { schedulerProps, type AdvancedGesture } from './advanced-props.js'
 import { useComponentLayout } from './component-motion.js'
+import { useSettled } from './collection-motion.js'
+import { createPulseMarker, createWorkspaceCell, type ArrivalFrom } from './workspace-motion.js'
 import { useMavisTheme } from './theme.js'
 import type { AdvancedUI, AdvancedFocus } from './advanced-collections.js'
 const time = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 export function createScheduler(ui: AdvancedUI, platform: 'web' | 'native', clock: SchedulerClock) {
+  const Cell = createWorkspaceCell(ui, platform)
+  const Marker = createPulseMarker(ui)
   return defineComponent({
     name: 'MScheduler',
     inheritAttrs: false,
@@ -44,7 +48,20 @@ export function createScheduler(ui: AdvancedUI, platform: 'web' | 'native', cloc
         selected = ref<string | null>(null),
         draft = ref<SchedulerChange>(),
         failure = ref(''),
-        dragging = ref(false)
+        dragging = ref(false),
+        settled = useSettled(),
+        bumps = ref<Record<string, number>>({}),
+        refusals = ref<Record<string, number>>({}),
+        refused = ref(0)
+      let shownKeys = new Set<string>(),
+        shownDate = props.date
+      const count = (map: typeof bumps, id: string) => {
+        map.value = { ...map.value, [id]: (map.value[id] ?? 0) + 1 }
+      }
+      function refuse(id: string) {
+        count(refusals, id)
+        refused.value++
+      }
       let original: SchedulerEvent | undefined,
         kind: 'move' | 'resize' = 'move'
       const shown = computed(() =>
@@ -119,6 +136,7 @@ export function createScheduler(ui: AdvancedUI, platform: 'web' | 'native', cloc
           return
         emit('update:modelValue', changeSchedulerEvent(props.modelValue, change))
         emit('change', change)
+        count(bumps, change.id)
       }
       function change(
         event: SchedulerEvent,
@@ -133,6 +151,7 @@ export function createScheduler(ui: AdvancedUI, platform: 'web' | 'native', cloc
         } catch (e) {
           failure.value = e instanceof Error ? e.message : String(e)
           emit('error', failure.value)
+          refuse(event.id)
         }
       }
       function gesture(
@@ -177,13 +196,17 @@ export function createScheduler(ui: AdvancedUI, platform: 'web' | 'native', cloc
           const pending = draft.value
           cancel()
           if (pending) commit(pending)
-          else if (failure.value) emit('error', failure.value)
+          else if (failure.value) {
+            emit('error', failure.value)
+            refuse(event.id)
+          }
         }
         if (input.phase === 'cancel') cancel()
       }
       function focus(event: SchedulerEvent) {
         selected.value = event.id
         emit('select', event.id)
+        count(bumps, event.id)
         void nextTick(() => host.value?.focus(`${uid}-earlier`))
       }
       return () => {
@@ -202,10 +225,30 @@ export function createScheduler(ui: AdvancedUI, platform: 'web' | 'native', cloc
           throw new RangeError(
             'Scheduler needs hourHeight 48–180, dayWidth 140–500 and a 5–60 minute divisor of an hour.',
           )
+        if (props.now !== null && !Number.isFinite(props.now))
+          throw new RangeError('Scheduler now must be a finite instant.')
+        // A new range arrives from the side it was paged in from; a first paint does not move.
+        const from: ArrivalFrom = props.date < shownDate ? 'start' : 'end',
+          shifted = props.date !== shownDate && settled.value && props.animated,
+          previousKeys = shownKeys
+        shownDate = props.date
         const grid = layout.value,
           gridHeight = (props.endHour - props.startHour) * props.hourHeight + 44,
           totalWidth = 64 + props.days * props.dayWidth,
-          event = props.modelValue.find((item) => item.id === selected.value)
+          event = props.modelValue.find((item) => item.id === selected.value),
+          keys = new Set<string>(),
+          now = props.now === null ? undefined : clock.parts(props.now, props.timeZone),
+          nowDay = now ? grid.findIndex((column) => column.date === now.date) : -1,
+          nowShown =
+            now !== undefined &&
+            nowDay >= 0 &&
+            now.minute >= props.startHour * 60 &&
+            now.minute <= props.endHour * 60
+        const arriving = (key: string) => {
+          keys.add(key)
+          return shifted && !previousKeys.has(key)
+        }
+        shownKeys = keys
         return h(
           ui.Host,
           mergeProps(attrs, {
@@ -290,12 +333,22 @@ export function createScheduler(ui: AdvancedUI, platform: 'web' | 'native', cloc
                         height: 40,
                       },
                       () =>
-                        h(ui.Text, {
-                          text: column.date,
-                          variant: 'body',
-                          weight: '600',
-                          align: 'center',
-                        }),
+                        h(
+                          Cell,
+                          {
+                            appear: arriving(`day-${column.date}`),
+                            from,
+                            index: day,
+                          },
+                          () =>
+                            h(ui.Text, {
+                              text: column.date,
+                              variant: 'body',
+                              weight: '600',
+                              align: 'center',
+                              tone: nowShown && nowDay === day ? 'primary' : undefined,
+                            }),
+                        ),
                     ),
                     ...column.segments.map((segment) => {
                       const item = segment.event,
@@ -322,112 +375,165 @@ export function createScheduler(ui: AdvancedUI, platform: 'web' | 'native', cloc
                         },
                         () =>
                           h(
-                            ui.Box,
+                            Cell,
                             {
-                              height: '100%',
-                              backgroundColor: theme.value.colors.surface,
-                              radius: 'sm',
-                              borderWidth: 1,
-                              borderColor: item.color ?? theme.value.colors.primary,
-                              clipToBounds: true,
-                              ...(platform === 'web'
-                                ? {
-                                    style: {
-                                      overflow: 'hidden',
-                                      border: `1px solid ${item.color ?? theme.value.colors.primary}`,
-                                      borderLeftWidth: '3px',
-                                      boxSizing: 'border-box',
-                                    },
-                                  }
-                                : {}),
+                              fill: true,
+                              appear: arriving(`event-${column.date}-${item.id}`),
+                              from,
+                              index: day + segment.lane,
+                              signal: bumps.value[item.id] ?? 0,
+                              refused: refusals.value[item.id] ?? 0,
+                              lifted: dragging.value && draft.value?.id === item.id,
                             },
                             () =>
-                              h(ui.Column, { gap: 'none' }, () => [
-                                full
-                                  ? h(
-                                      ui.Gesture,
-                                      {
-                                        label: `${props.moveLabel}: ${item.title}`,
-                                        disabled: !editable,
-                                        onGesture: (input: AdvancedGesture) =>
-                                          gesture(item, 'move', input),
-                                        onStep: (v: { x: number; y: number }) =>
-                                          change(item, v.y * props.slotMinutes, v.x, 'move'),
-                                      },
-                                      () =>
-                                        h(ui.Text, {
-                                          text: '⠿',
-                                          variant: 'caption',
-                                          align: 'center',
-                                          accessibilityHidden: true,
-                                        }),
-                                    )
-                                  : null,
-                                h(ui.Button, {
-                                  text: item.title,
-                                  height: full
-                                    ? undefined
-                                    : Math.max(
-                                        4,
-                                        ((segment.bottom - segment.top) / 60) * props.hourHeight -
-                                          3,
-                                      ),
+                              h(
+                                ui.Box,
+                                {
+                                  height: '100%',
+                                  backgroundColor: theme.value.colors.surface,
+                                  radius: 'sm',
+                                  borderWidth: 1,
+                                  borderColor: item.color ?? theme.value.colors.primary,
+                                  clipToBounds: true,
                                   ...(platform === 'web'
                                     ? {
                                         style: {
-                                          padding: '0 4px',
-                                          minHeight: 0,
-                                          fontSize: '12px',
                                           overflow: 'hidden',
+                                          border: `1px solid ${item.color ?? theme.value.colors.primary}`,
+                                          borderLeftWidth: '3px',
+                                          boxSizing: 'border-box',
                                         },
                                       }
                                     : {}),
-                                  accessibilityLabel: describe(item),
-                                  size: 'sm',
-                                  variant: selected.value === item.id ? 'secondary' : 'ghost',
-                                  disabled: props.disabled || item.disabled,
-                                  onClick: () => focus(item),
-                                }),
-                                full
-                                  ? h(
-                                      ui.Gesture,
-                                      {
-                                        label: `${props.resizeLabel}: ${item.title}`,
-                                        disabled: !editable,
-                                        onGesture: (input: AdvancedGesture) =>
-                                          gesture(item, 'resize', input),
-                                        onStep: (v: { x: number; y: number }) =>
-                                          change(
-                                            item,
-                                            (v.y || v.x) * props.slotMinutes,
-                                            0,
-                                            'resize',
+                                },
+                                () =>
+                                  h(ui.Column, { gap: 'none' }, () => [
+                                    full
+                                      ? h(
+                                          ui.Gesture,
+                                          {
+                                            label: `${props.moveLabel}: ${item.title}`,
+                                            disabled: !editable,
+                                            onGesture: (input: AdvancedGesture) =>
+                                              gesture(item, 'move', input),
+                                            onStep: (v: { x: number; y: number }) =>
+                                              change(item, v.y * props.slotMinutes, v.x, 'move'),
+                                          },
+                                          () =>
+                                            h(ui.Text, {
+                                              text: '⠿',
+                                              variant: 'caption',
+                                              align: 'center',
+                                              accessibilityHidden: true,
+                                            }),
+                                        )
+                                      : null,
+                                    h(ui.Button, {
+                                      text: item.title,
+                                      height: full
+                                        ? undefined
+                                        : Math.max(
+                                            4,
+                                            ((segment.bottom - segment.top) / 60) *
+                                              props.hourHeight -
+                                              3,
                                           ),
-                                      },
-                                      () =>
-                                        h(ui.Text, {
-                                          text: '━',
-                                          variant: 'caption',
-                                          align: 'center',
-                                          accessibilityHidden: true,
-                                        }),
-                                    )
-                                  : null,
-                              ]),
+                                      ...(platform === 'web'
+                                        ? {
+                                            style: {
+                                              padding: '0 4px',
+                                              minHeight: 0,
+                                              fontSize: '12px',
+                                              overflow: 'hidden',
+                                            },
+                                          }
+                                        : {}),
+                                      accessibilityLabel: describe(item),
+                                      size: 'sm',
+                                      variant: selected.value === item.id ? 'secondary' : 'ghost',
+                                      disabled: props.disabled || item.disabled,
+                                      onClick: () => focus(item),
+                                    }),
+                                    full
+                                      ? h(
+                                          ui.Gesture,
+                                          {
+                                            label: `${props.resizeLabel}: ${item.title}`,
+                                            disabled: !editable,
+                                            onGesture: (input: AdvancedGesture) =>
+                                              gesture(item, 'resize', input),
+                                            onStep: (v: { x: number; y: number }) =>
+                                              change(
+                                                item,
+                                                (v.y || v.x) * props.slotMinutes,
+                                                0,
+                                                'resize',
+                                              ),
+                                          },
+                                          () =>
+                                            h(ui.Text, {
+                                              text: '━',
+                                              variant: 'caption',
+                                              align: 'center',
+                                              accessibilityHidden: true,
+                                            }),
+                                        )
+                                      : null,
+                                  ]),
+                              ),
                           ),
                       )
                     }),
                   ]),
+                  nowShown
+                    ? h(
+                        ui.Cell,
+                        {
+                          key: 'now',
+                          x: 64 + nowDay * props.dayWidth - 5,
+                          y:
+                            44 + ((now!.minute - props.startHour * 60) / 60) * props.hourHeight - 5,
+                          width: props.dayWidth + 5,
+                          height: 10,
+                          ...(platform === 'web'
+                            ? { style: { pointerEvents: 'none' }, 'data-scheduler-now': '' }
+                            : { isUserInteractionEnabled: false }),
+                        },
+                        () =>
+                          h(
+                            ui.Row,
+                            {
+                              align: 'center',
+                              height: 10,
+                              accessibilityHidden: true,
+                            },
+                            () => [
+                              h(Marker, {
+                                color: theme.value.colors.primary,
+                                signal: props.animated ? (now?.minute ?? 0) : 0,
+                              }),
+                              h(ui.Box, {
+                                height: 2,
+                                grow: 1,
+                                backgroundColor: theme.value.colors.primary,
+                              }),
+                            ],
+                          ),
+                      )
+                    : null,
                 ]),
               ),
               !grid.some((column) => column.segments.length)
                 ? h(ui.Text, { text: props.emptyLabel, tone: 'muted' })
                 : null,
               failure.value
-                ? h(ui.Text, {
-                    text: failure.value,
-                    ...(platform === 'web' ? { role: 'alert' } : {}),
-                  })
+                ? h(Cell, { key: 'failure', refused: refused.value }, () =>
+                    h(ui.Text, {
+                      text: failure.value,
+                      tone: 'danger',
+                      ...(platform === 'web' ? { role: 'alert' } : {}),
+                    }),
+                  )
                 : null,
               h(ui.Column, { gap: 'xs' }, () =>
                 props.modelValue.map((item) =>

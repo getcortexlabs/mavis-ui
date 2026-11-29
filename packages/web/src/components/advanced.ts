@@ -389,6 +389,6 @@ export const MTreeSelect = createTreeSelect(
 )
 export const MMasonry = createMasonry(ui, 'web')
 export const MHeatmap = createHeatmap(ui, 'web')
-export const MNotificationCenter = createNotificationCenter(ui, 'web')
+export const MNotificationCenter = createNotificationCenter({ ...ui, Icon: MIcon }, 'web')
 export const MImageCropper = createImageCropper(ui, 'web', loadCropImage)
 export const MScheduler = createScheduler(ui, 'web', schedulerClock)

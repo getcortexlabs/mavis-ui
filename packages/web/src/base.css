@@ -223,6 +223,10 @@
   opacity: 1;
 }
 
+.m-pin-editor::selection {
+  background: transparent;
+  color: transparent;
+}
 .m-input-editor:disabled {
   -webkit-text-fill-color: currentColor;
   opacity: 1;
@@ -1529,6 +1533,9 @@ button.m-chip-label:disabled {
   opacity: 0;
   pointer-events: none;
 }
+.m-gradient-background {
+  background-image: var(--m-gradient-fallback);
+}
 .m-data-table th,
 .m-data-table td {
   border-bottom: 1px solid var(--m-color-border, #d5d5d5);
@@ -1859,4 +1866,25 @@ button.m-chip-label:disabled {
     background: Highlight !important;
     forced-color-adjust: none;
   }
+}
+
+.m-composer-wake {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.m-tour-ring {
+  pointer-events: none;
+}
+.m-tour-ring-animated {
+  opacity: 0;
+}
+.m-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

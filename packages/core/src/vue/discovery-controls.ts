@@ -12,6 +12,7 @@ import {
 import { createMotionSurface, type MotionPlayback } from '../experimental.js'
 import { componentMotion, momentStagger } from '../motion.js'
 import { calendarProps, ratingProps } from './discovery-props.js'
+import { dateCalendarProps } from './date-props.js'
 import { ratingValue } from '../discovery.js'
 import {
   civilDate,
@@ -42,6 +43,12 @@ function initialCalendarDate(
   if (props.min && date < props.min) date = props.min
   if (props.max && date > props.max) date = props.max
   return date
+}
+const calendarKeys = Object.keys(dateCalendarProps) as (keyof typeof dateCalendarProps)[]
+function calendarOptions(props: Record<string, unknown>) {
+  const options: Record<string, unknown> = {}
+  for (const key of calendarKeys) if (key in props) options[key] = props[key]
+  return options
 }
 export function createDiscoveryControls(ui: Primitives, platform: 'web' | 'native') {
   const MCalendar = defineComponent({
@@ -124,7 +131,7 @@ export function createDiscoveryControls(ui: Primitives, platform: 'web' | 'nativ
             h(ui.Text, { as: 'h2', variant: 'heading', text: props.label }),
             h(ui.Box, { motionSurface: refusal.surface }, () =>
               h(ui.Calendar, {
-                ...props,
+                ...calendarOptions(props),
                 autofocus: false,
                 previewRange: props.mode === 'range',
                 activeDate: active.value,

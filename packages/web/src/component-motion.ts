@@ -37,6 +37,7 @@ export function useComponentPaint(
     const off = watch(
       values,
       () => {
+        if (!target.isConnected) return
         playback = runtime.animate(target, values(), componentMotion(theme.value, kind))
       },
       { deep: true, flush: 'post' },

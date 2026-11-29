@@ -203,6 +203,11 @@ export interface MotionDragOptions {
   /** Resist beyond `bounds` and spring back instead of stopping hard. */
   rubberband?: boolean
   friction?: number
+  /**
+   * Each input move while the drag is active. Use it only to set decoration on other surfaces;
+   * it runs once per pointer or pan event, so it must not change application state.
+   */
+  onMove?: (event: { x: number; y: number; velocityX: number; velocityY: number }) => void
   onRelease?: (event: { x: number; y: number; velocityX: number; velocityY: number }) => void
 }
 export interface MotionDrag extends MotionBinding {

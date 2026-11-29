@@ -21,9 +21,12 @@ Available in Mavis 0.1.0-rc.12 for Vue + Vite, Nuxt and NativeScript. Keep the M
 | `steps`                                           | readonly TourStep[] | required | Unique id, title and description. id matches MTourTarget.name.  |
 | `modelValue`                                      | string \| null      | null     | Current step id; null closes the tour.                          |
 | `animated`                                        | boolean             | true     | Optional target instruction feedback, alongside Popover motion. |
+| `spotlight`                                       | boolean             | false    | Dims the other targets while a step is shown.                   |
 | `nextLabel / backLabel / skipLabel / finishLabel` | string              | English  | Localized navigation actions.                                   |
 | `MTourTarget.name`                                | string              | required | A unique target within the enclosing tour.                      |
 
-Wrap existing content in MTourTarget; it remains mounted throughout the tour. Targets are explicit shared components, without document selectors. The active target gets an outline, is revealed in its scroll container and owns an anchored Popover. Missing targets emit missing(id) and propose the next registered step. finish(reason) distinguishes complete, skip, missing and Popover dismissal. Closing restores prior focus where the platform permits. Web is non-modal; native Popover uses its native overlay. No dimmed spotlight mask is implied.
+Wrap existing content in MTourTarget; it remains mounted throughout the tour. Targets are explicit shared components, without document selectors. The active target gets an outline, is revealed in its scroll container and owns an anchored Popover. Missing targets emit missing(id) and propose the next registered step. finish(reason) distinguishes complete, skip, missing and Popover dismissal. Closing restores prior focus where the platform permits. Web is non-modal; native Popover uses its native overlay. There is no dimmed mask with a cutout: `spotlight` only lowers the opacity of the other targets, which stay usable.
+
+With `animated`, the outline is a ring that fades in and settles on the current target, the step title and description arrive one after the other, and dots beside the step count mark progress. Only opacity and the ring move, so a target that holds focus stays still. Reduced motion keeps the fades without travel.
 
 <<< @/../examples/catalog/shared/demos/TourDemo.vue

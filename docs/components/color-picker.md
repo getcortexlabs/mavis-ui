@@ -24,4 +24,6 @@ Available in Mavis 0.1.0-rc.12 for Vue + Vite, Nuxt and NativeScript. Keep the M
 
 Invalid editor drafts stay visible without changing the model. Sliders operate on HSV and opacity; a remembered hue allows choosing a hue while saturation is zero. The large preview animates an opaque decorative gradient; the canonical color retains its alpha. Colors are not inferred from arbitrary CSS variables.
 
+The preview shows an `Aa` sample and the color code in near-black or white, whichever reads better over both gradient stops, and the gradient's angle follows the hue as you drag it. Choosing a palette color gives the preview a small bump and pops the chosen swatch's dot. The preview stays hidden from assistive technology; with `animated` off or reduced motion it simply changes.
+
 <<< @/../examples/catalog/shared/demos/ColorPickerDemo.vue

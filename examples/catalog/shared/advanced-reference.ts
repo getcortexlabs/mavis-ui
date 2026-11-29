@@ -66,7 +66,7 @@ export const advancedReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'O slot item recebe { item, index, width }. Cada item é medido e colocado na coluna mais curta, preservando a ordem lógica do DOM/nativo e a identidade estável. Leitura e teclado seguem a coleção original. Medidas tardias de imagens/fontes atualizam o layout. O SSR começa com uma coluna estimada, ajustada após a medição. Defina altura ou proporção das imagens para reduzir o movimento inicial. É uma coleção limitada e não virtualizada; use MVirtualList para listas longas. Mudanças de altura, filtros, reordenação e redimensionamento usam Jolt quando animated=true. Os observadores param ao desativar/desmontar. `item` slot → `{ item, index, width }`.',
+      'O slot item recebe { item, index, width }. Cada item é medido e colocado na coluna mais curta, preservando a ordem lógica do DOM/nativo e a identidade estável. Leitura e teclado seguem a coleção original. Medidas tardias de imagens/fontes atualizam o layout. O SSR começa com uma coluna estimada, ajustada após a medição. Defina altura ou proporção das imagens para reduzir o movimento inicial. É uma coleção limitada e não virtualizada; use MVirtualList para listas longas. Mudanças de altura, filtros, reordenação e redimensionamento usam Jolt quando animated=true. Na primeira vez que a coleção aparece na tela, os itens sobem em ordem de leitura, de cima para baixo, uma única vez; itens adicionados depois chegam do mesmo jeito. Um item que recebe foco assenta na hora. HTML vindo do servidor já aparece desenhado. Os observadores param ao desativar/desmontar. `item` slot → `{ item, index, width }`.',
   },
   heatmap: {
     usage:
@@ -178,6 +178,13 @@ export const advancedReferences: Record<string, ComponentReference> = {
         description: 'Divisor de uma hora de 5–60 minutos; altura 48–180 e largura 140–500px/DIP.',
       },
       {
+        name: 'now',
+        type: 'number | null',
+        defaultValue: 'null',
+        description:
+          'Instante atual em milissegundos de época. Marca uma linha no dia correspondente; o app atualiza o valor com o passar do tempo.',
+      },
+      {
         name: 'disambiguation',
         type: 'reject | earlier | later',
         defaultValue: 'reject',
@@ -199,7 +206,7 @@ export const advancedReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Eventos sobrepostos ocupam faixas separadas; eventos de vários dias são divididos em segmentos diários. Uma lista textual expõe todos os eventos, inclusive curtos/recortados, com deslocamentos de fuso para distinguir horários repetidos. Selecione um evento para mover por intervalo/dia ou redimensionar com botões explícitos. Segmentos grandes de um único dia oferecem alças de movimento/redimensionamento; segmentos curtos usam os mesmos controles explícitos. O arraste fica limitado aos dias/horários visíveis e segue slotMinutes. Alterações externas de modelo/data/fuso cancelam rascunhos. Mover preserva a duração transcorrida; redimensionar resolve o horário local no fuso escolhido. Usa Intl na Web e formatadores nativos em iOS/Android. Movimento reduzido desliga a acomodação decorativa. Não inclui recorrência, recursos, persistência remota, sincronização de calendários ou resolução automática de conflitos. `update:modelValue` → `SchedulerEvent[]`; `update:date` → `CivilDate`; `change` → `{id,start,end,kind}`; `select` → event ID; `error` → message.',
+      'Eventos sobrepostos ocupam faixas separadas; eventos de vários dias são divididos em segmentos diários. Uma lista textual expõe todos os eventos, inclusive curtos/recortados, com deslocamentos de fuso para distinguir horários repetidos. Selecione um evento para mover por intervalo/dia ou redimensionar com botões explícitos. Segmentos grandes de um único dia oferecem alças de movimento/redimensionamento; segmentos curtos usam os mesmos controles explícitos. O arraste fica limitado aos dias/horários visíveis e segue slotMinutes. Alterações externas de modelo/data/fuso cancelam rascunhos. Mover preserva a duração transcorrida; redimensionar resolve o horário local no fuso escolhido. Usa Intl na Web e formatadores nativos em iOS/Android. Ao trocar de período, os eventos e os dias chegam do lado de onde vieram. Um evento seguro se ergue um pouco, um evento alterado ou selecionado dá um pequeno pulo e uma alteração recusada faz o evento e a mensagem balançarem. Com `now`, uma linha marca o horário atual e seu ponto emite uma onda a cada minuto. Movimento reduzido desliga a acomodação decorativa. Não inclui recorrência, recursos, persistência remota, sincronização de calendários ou resolução automática de conflitos. `update:modelValue` → `SchedulerEvent[]`; `update:date` → `CivilDate`; `change` → `{id,start,end,kind}`; `select` → event ID; `error` → message.',
   },
   'notification-center': {
     usage:
@@ -232,7 +239,7 @@ export const advancedReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Mensagens agrupadas, contagem de não lidas, leitura, marcar todas como lidas, dispensa e ação da aplicação compartilham um modelo controlado. Metadados desconhecidos são preservados. Entradas desabilitadas ficam intactas; dismissible=false impede remoção. Quando uma ação remove a mensagem em foco, o foco volta ao filtro. Títulos, descrições e horários opcionais são texto, nunca HTML. Rótulos da barra e ações são traduzíveis. A aplicação cuida do transporte, autorização, persistência e ações; o componente não solicita permissões de push do sistema, não assina serviços nem busca notificações. `update:modelValue` → `MavisNotification[]`; `update:filter` → `all | unread`; `action` → notification ID.',
+      'Mensagens agrupadas, contagem de não lidas, leitura, marcar todas como lidas, dispensa e ação da aplicação compartilham um modelo controlado. Metadados desconhecidos são preservados. Entradas desabilitadas ficam intactas; dismissible=false impede remoção. Quando uma ação remove a mensagem em foco, o foco volta ao filtro. Títulos, descrições e horários opcionais são texto, nunca HTML. Rótulos da barra e ações são traduzíveis. Um sino ao lado do título balança quando a contagem de não lidas sobe, e a pílula da contagem pulsa. Mensagens novas chegam de cima, as dispensadas deslizam para fora enquanto as outras fecham o espaço, e cada mensagem não lida tem um ponto que surge com um pop e, depois de Marcar todas como lidas, se apaga uma após a outra. A contagem é anunciada como texto; sino e pontos são decoração. A aplicação cuida do transporte, autorização, persistência e ações; o componente não solicita permissões de push do sistema, não assina serviços nem busca notificações. `update:modelValue` → `MavisNotification[]`; `update:filter` → `all | unread`; `action` → notification ID.',
   },
 }
 export const advancedEnglishReferences: Record<string, ComponentReference> = {
@@ -302,7 +309,7 @@ export const advancedEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'The item slot receives { item, index, width }. Each item is measured and placed in the shortest column while preserving logical DOM/native order and stable identity. Reading and keyboard order follow the original collection. Late image/font measurements update the layout. Initial SSR uses one estimated column and is enhanced after measurement. Give images a height or aspect ratio to reduce initial movement. This is a bounded, non-virtualized collection; use MVirtualList for long feeds. Height changes, filtering, reordering and container resizing use Jolt when animated=true. Observers stop on deactivation/unmount. `item` slot → `{ item, index, width }`.',
+      'The item slot receives { item, index, width }. Each item is measured and placed in the shortest column while preserving logical DOM/native order and stable identity. Reading and keyboard order follow the original collection. Late image/font measurements update the layout. Initial SSR uses one estimated column and is enhanced after measurement. Give images a height or aspect ratio to reduce initial movement. This is a bounded, non-virtualized collection; use MVirtualList for long feeds. Height changes, filtering, reordering and container resizing use Jolt when animated=true. The first time the collection is on screen, tiles rise in reading order, top to bottom, once; tiles added later arrive the same way. A tile that receives focus settles at once. Server-rendered markup starts drawn. Observers stop on deactivation/unmount. `item` slot → `{ item, index, width }`.',
   },
   heatmap: {
     usage:
@@ -414,6 +421,13 @@ export const advancedEnglishReferences: Record<string, ComponentReference> = {
         description: 'A 5–60 minute divisor of one hour; height 48–180 and width 140–500px/DIP.',
       },
       {
+        name: 'now',
+        type: 'number | null',
+        defaultValue: 'null',
+        description:
+          'The current instant in epoch milliseconds. Marks a line on its day; the app updates it as time passes.',
+      },
+      {
         name: 'disambiguation',
         type: 'reject | earlier | later',
         defaultValue: 'reject',
@@ -434,7 +448,7 @@ export const advancedEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Overlapping events occupy separate lanes; multi-day events are clipped into daily segments. A text list exposes every event, including short/clipped entries, with zone offsets to distinguish repeated times. Select an event to move it by a slot/day or resize using explicit buttons. Large single-day segments expose move/resize gesture handles; short segments use the same explicit controls. Dragging is bounded to the visible day/hour range and snaps to slotMinutes. External model/date/zone changes cancel drafts. Moving preserves elapsed duration; resizing resolves the new wall time in the chosen zone. Intl is used on Web; native formatters on iOS/Android. Reduced motion disables decorative settling. No recurrence, resources, remote persistence, calendar sync or automatic conflict resolution is included. `update:modelValue` → `SchedulerEvent[]`; `update:date` → `CivilDate`; `change` → `{id,start,end,kind}`; `select` → event ID; `error` → message.',
+      'Overlapping events occupy separate lanes; multi-day events are clipped into daily segments. A text list exposes every event, including short/clipped entries, with zone offsets to distinguish repeated times. Select an event to move it by a slot/day or resize using explicit buttons. Large single-day segments expose move/resize gesture handles; short segments use the same explicit controls. Dragging is bounded to the visible day/hour range and snaps to slotMinutes. External model/date/zone changes cancel drafts. Moving preserves elapsed duration; resizing resolves the new wall time in the chosen zone. Intl is used on Web; native formatters on iOS/Android. Paging to another range brings its days and events in from the side they came from. A held event lifts slightly, a changed or selected event gives a small bump, and a refused change shakes the event and its message. With `now`, a line marks the current time and its dot sends out a ripple each minute. Reduced motion disables decorative settling. No recurrence, resources, remote persistence, calendar sync or automatic conflict resolution is included. `update:modelValue` → `SchedulerEvent[]`; `update:date` → `CivilDate`; `change` → `{id,start,end,kind}`; `select` → event ID; `error` → message.',
   },
   'notification-center': {
     usage:
@@ -467,6 +481,6 @@ export const advancedEnglishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Grouped messages, unread count, read/unread, mark-all-read, dismissal and an application action share one controlled model. Unknown metadata is preserved. Disabled entries are untouched; dismissible=false prevents removal. When an action removes the focused message, focus returns to the filter. Titles, descriptions and optional time strings are text, never HTML. All toolbar/action labels are localizable. The app owns transport, authorization, persistence and action handling; this component does not request OS push permissions, subscribe to a service or fetch notifications. `update:modelValue` → `MavisNotification[]`; `update:filter` → `all | unread`; `action` → notification ID.',
+      'Grouped messages, unread count, read/unread, mark-all-read, dismissal and an application action share one controlled model. Unknown metadata is preserved. Disabled entries are untouched; dismissible=false prevents removal. When an action removes the focused message, focus returns to the filter. Titles, descriptions and optional time strings are text, never HTML. All toolbar/action labels are localizable. A bell beside the title swings when the unread count rises, and the count pill bumps. New messages arrive from above, dismissed ones slide out while the rest close the gap, and each unread message carries a dot that pops in and, after Mark all as read, goes out one after another. The count is announced as text; the bell and dots are decoration. The app owns transport, authorization, persistence and action handling; this component does not request OS push permissions, subscribe to a service or fetch notifications. `update:modelValue` → `MavisNotification[]`; `update:filter` → `all | unread`; `action` → notification ID.',
   },
 }

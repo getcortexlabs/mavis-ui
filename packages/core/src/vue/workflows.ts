@@ -34,6 +34,7 @@ interface Primitives {
   Box: Component
   Icon: Component
   preserveFocus?: (root: unknown, currentId: string) => () => void
+  holdsFocus?: (root: unknown) => boolean
 }
 
 /** Composed controls share behavior; each supplied primitive owns its platform rendering. */
@@ -336,7 +337,8 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
       watch(
         () => [props.modelValue, props.total, props.pageSize],
         () => {
-          if (selection.region.available)
+          // Motion never carries the action someone is focused on to its new place.
+          if (selection.region.available && !ui.holdsFocus?.(root.value))
             shifting = selection.region.animateLayout(() => {}, {
               transition: componentMotion(theme.value, 'layout'),
               size: false,

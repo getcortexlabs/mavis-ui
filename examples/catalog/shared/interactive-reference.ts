@@ -64,7 +64,7 @@ export const interactiveReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Arraste pela alça dedicada. O Jolt cuida da elevação, deslocamento dos vizinhos, rolagem nas bordas e cancelamento; a aplicação aceita a ordem pelo `v-model`. Os botões de mover oferecem a mesma operação sem arraste. `reorder` emite `{ key, beforeKey, fromIndex, toIndex }`; identidades inexistentes e movimentos sem mudança não confirmam. O array recebido não é modificado.\n\nO slot padrão recebe `{ item, index, itemKey }`; filhos com estado mantêm sua identidade ao mover. O slot `empty` substitui a mensagem vazia. Mudanças nos dados ou desativação cancelam o gesto. As linhas ficam montadas: use para playlists, prioridades e etapas, não como lista virtualizada ou Kanban entre colunas.',
+      'Arraste pela alça dedicada. O Jolt cuida da elevação, deslocamento dos vizinhos, rolagem nas bordas e cancelamento; a aplicação aceita a ordem pelo `v-model`. Os botões de mover oferecem a mesma operação sem arraste. `reorder` emite `{ key, beforeKey, fromIndex, toIndex }`; identidades inexistentes e movimentos sem mudança não confirmam. O array recebido não é modificado.\n\nO slot padrão recebe `{ item, index, itemKey }`; filhos com estado mantêm sua identidade ao mover. O slot `empty` substitui a mensagem vazia. Mudanças nos dados ou desativação cancelam o gesto. As linhas ficam montadas: use para playlists, prioridades e etapas, não como lista virtualizada ou Kanban entre colunas.\n\nUma linha movida acende onde chega e volta ao normal, seja por arraste, pelos botões de mover ou pelo teclado. Linhas adicionadas depois da primeira renderização brilham uma vez ao chegar, em sequência. O brilho é uma camada decorativa atrás do conteúdo e só muda a opacidade, por isso também aparece com movimento reduzido. No NativeScript, soltar uma linha gera um toque háptico leve.',
   },
   'swipe-actions': {
     usage:
@@ -97,7 +97,7 @@ export const interactiveReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Arraste horizontalmente para revelar ações. O Jolt acompanha o gesto e acomoda a linha; a velocidade de soltura ajuda a escolher o lado. Deslizar nunca executa uma ação automaticamente. O menu Ações expõe todas as opções ao teclado e à navegação assistiva. Escape e Fechar ações retornam ao repouso. `direction="rtl"` inverte os lados lógicos.\n\nO evento `action` entrega a ação selecionada. A aplicação controla arquivamento, exclusão e desfazer; o componente fecha após uma ação. Use uma ou duas ações curtas por lado para preservar espaço em telas estreitas. Mantenha controles horizontais complexos fora da superfície de deslize.',
+      'Arraste horizontalmente para revelar ações. O Jolt acompanha o gesto e acomoda a linha; a velocidade de soltura ajuda a escolher o lado. Deslizar nunca executa uma ação automaticamente. O menu Ações expõe todas as opções ao teclado e à navegação assistiva. Escape e Fechar ações retornam ao repouso. `direction="rtl"` inverte os lados lógicos.\n\nO evento `action` entrega a ação selecionada. A aplicação controla arquivamento, exclusão e desfazer; o componente fecha após uma ação. Use uma ou duas ações curtas por lado para preservar espaço em telas estreitas. Mantenha controles horizontais complexos fora da superfície de deslize.\n\nDurante o arraste, cada grupo de ações cresce a partir de uma pose menor e mais clara conforme a linha o descobre. Quando um lado abre, as ações pulsam uma após a outra a partir da borda do card; no NativeScript a linha abre com um toque háptico leve. O texto da linha não é selecionado durante o deslize.',
   },
   'number-flow': {
     usage:
@@ -128,6 +128,19 @@ export const interactiveReferences: Record<string, ComponentReference> = {
         description: '650 / true / false. Anúncios educados são opcionais.',
       },
       {
+        name: 'direction / bounce',
+        type: 'auto | up | down / number',
+        defaultValue: 'auto / Jolt',
+        description: 'Sentido da rolagem dos dígitos e mola entre 0 e 1.',
+      },
+      {
+        name: 'trend',
+        type: 'boolean',
+        defaultValue: 'false',
+        description:
+          'Mostra uma seta decorativa verde ou vermelha com a direção da última mudança.',
+      },
+      {
         name: 'variant / tone / label',
         type: 'Text variant / tone / string',
         defaultValue: 'title / default / —',
@@ -135,7 +148,7 @@ export const interactiveReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'O Jolt faz os dígitos rolarem enquanto o valor formatado atual continua disponível para tecnologias assistivas. Moeda, agrupamento, casas decimais e mudanças rápidas usam a mesma apresentação. O primeiro render SSR/cliente já mostra o valor final, sem contar a partir de zero. Redução de movimento assenta imediatamente. Desativar a animação interrompe o efeito. Use `formatValue` para um formatador próprio e mantenha a saída determinística no servidor e no cliente.',
+      'O Jolt faz os dígitos rolarem enquanto o valor formatado atual continua disponível para tecnologias assistivas. Moeda, agrupamento, casas decimais e mudanças rápidas usam a mesma apresentação. O primeiro render SSR/cliente já mostra o valor final, sem contar a partir de zero. Redução de movimento assenta imediatamente. Desativar a animação interrompe o efeito. Com `trend`, uma seta verde ou vermelha surge com um pop a cada mudança, mostrando se o valor subiu ou desceu; ela é decorativa e o nome acessível continua sendo só o valor. Use `formatValue` para um formatador próprio e mantenha a saída determinística no servidor e no cliente.',
   },
   'resizable-panels': {
     usage:
@@ -173,7 +186,7 @@ export const interactiveReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Os slots `primary` e `secondary` continuam montados ao redimensionar, trocar orientação ou recolher. O arraste responde imediatamente; mudanças programáticas, recolhimento e encaixe usam uma mola Jolt. Cada painel tem sua própria rolagem. O modelo controlado permite persistir a preferência na aplicação.\n\nNa Web, o separador tem nome e limites acessíveis. Use setas, Shift+setas e Home/End; Enter alterna o recolhimento. Cancelamento do ponteiro/Escape restaura o valor anterior ao gesto. No nativo, um slider acessível e botões de ajuste complementam o arraste. Redução de movimento altera o layout imediatamente. São dois painéis; composições aninhadas devem manter tamanhos mínimos utilizáveis.',
+      'Os slots `primary` e `secondary` continuam montados ao redimensionar, trocar orientação ou recolher. O arraste responde imediatamente; mudanças programáticas, recolhimento e encaixe usam uma mola Jolt. Cada painel tem sua própria rolagem. O modelo controlado permite persistir a preferência na aplicação.\n\nNa Web, o separador tem nome e limites acessíveis. Use setas, Shift+setas e Home/End; Enter alterna o recolhimento. Cancelamento do ponteiro/Escape restaura o valor anterior ao gesto. No nativo, um slider acessível e botões de ajuste complementam o arraste. Redução de movimento altera o layout imediatamente. São dois painéis; composições aninhadas devem manter tamanhos mínimos utilizáveis.\n\nA alça do divisor se alonga ao longo dele e assume a cor primária enquanto é segurada. Cada passo pelo teclado, botão de ajuste e encaixe dá um pequeno empurrão na alça para o lado em que o divisor se move, inclusive nos limites. A alça é decorativa; o valor e o foco do separador não se movem com ela.',
   },
   'image-compare': {
     usage:
@@ -280,7 +293,7 @@ export const interactiveEnglishReferences: Record<string, ComponentReference> = 
       },
     ],
     behavior:
-      'Drag the dedicated handle. Jolt owns lifting, neighboring item placement, edge scrolling and cancellation; the app accepts the new order through `v-model`. Move buttons provide the same operation without dragging. `reorder` emits `{ key, beforeKey, fromIndex, toIndex }` after a valid move. Unknown identities and unchanged moves do not commit. The input array is never mutated.\n\nThe default slot receives `{ item, index, itemKey }`; stateful children stay keyed while moving. An `empty` slot replaces the empty message. Changing data or disabling cancels the current gesture. All rows are mounted: this is intended for editable playlists, priorities and steps, not a virtualized large dataset or cross-column Kanban.',
+      "Drag the dedicated handle. Jolt owns lifting, neighboring item placement, edge scrolling and cancellation; the app accepts the new order through `v-model`. Move buttons provide the same operation without dragging. `reorder` emits `{ key, beforeKey, fromIndex, toIndex }` after a valid move. Unknown identities and unchanged moves do not commit. The input array is never mutated.\n\nThe default slot receives `{ item, index, itemKey }`; stateful children stay keyed while moving. An `empty` slot replaces the empty message. Changing data or disabling cancels the current gesture. All rows are mounted: this is intended for editable playlists, priorities and steps, not a virtualized large dataset or cross-column Kanban.\n\nA moved row lights up where it lands and fades back, whether it moved by drag, by the move buttons or by keyboard. Rows added after the first render glow once as they arrive, in sequence. The glow is a decorative layer behind the row's content and only changes opacity, so it also plays with reduced motion. On NativeScript a drop adds a light haptic.",
   },
   'swipe-actions': {
     usage:
@@ -313,7 +326,7 @@ export const interactiveEnglishReferences: Record<string, ComponentReference> = 
       },
     ],
     behavior:
-      'Drag horizontally to reveal actions. Jolt follows the gesture and settles the row; release velocity contributes to choosing a side. Swiping never executes an action automatically. The Actions menu exposes every action to keyboard and assistive input. Escape and Close actions return the row to rest. Supply `direction="rtl"` to mirror logical start/end.\n\nThe `action` event supplies the selected action. The application owns archiving/deletion and undo; the component closes after an action. Place one or two short actions per side so the row remains usable on narrow screens. Keep complex horizontal controls outside the swipe surface.',
+      'Drag horizontally to reveal actions. Jolt follows the gesture and settles the row; release velocity contributes to choosing a side. Swiping never executes an action automatically. The Actions menu exposes every action to keyboard and assistive input. Escape and Close actions return the row to rest. Supply `direction="rtl"` to mirror logical start/end.\n\nThe `action` event supplies the selected action. The application owns archiving/deletion and undo; the component closes after an action. Place one or two short actions per side so the row remains usable on narrow screens. Keep complex horizontal controls outside the swipe surface.\n\nWhile dragging, each action group grows from a faint, smaller pose as the row uncovers it. When a side opens, its actions bump one after another from the edge of the card; on NativeScript the row settles open with a light haptic. Text in the row is not selected while swiping.',
   },
   'number-flow': {
     usage:
@@ -344,6 +357,18 @@ export const interactiveEnglishReferences: Record<string, ComponentReference> = 
         description: '650 / true / false. Polite announcements are opt-in.',
       },
       {
+        name: 'direction / bounce',
+        type: 'auto | up | down / number',
+        defaultValue: 'auto / Jolt',
+        description: 'Which way digits roll, and spring bounce from 0 to 1.',
+      },
+      {
+        name: 'trend',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: 'Shows a decorative green or red arrow for the direction of the last change.',
+      },
+      {
         name: 'variant / tone / label',
         type: 'Text variant / tone / string',
         defaultValue: 'title / default / —',
@@ -351,7 +376,7 @@ export const interactiveEnglishReferences: Record<string, ComponentReference> = 
       },
     ],
     behavior:
-      'Jolt rolls the changing digits while the canonical formatted value remains available to assistive technology. Currency, grouping, decimal changes and rapidly replaced values use the same presentation. The first SSR/client paint is the final value, with no entrance from zero. Reduced motion settles immediately. Disabling animation stops the active effect. Use `formatValue` for an application-specific formatter, and keep its output deterministic between server and client.',
+      'Jolt rolls the changing digits while the canonical formatted value remains available to assistive technology. Currency, grouping, decimal changes and rapidly replaced values use the same presentation. The first SSR/client paint is the final value, with no entrance from zero. Reduced motion settles immediately. Disabling animation stops the active effect. With `trend`, a green or red arrow pops in on each change to show whether the value went up or down; it is decorative and the accessible name stays the value alone. Use `formatValue` for an application-specific formatter, and keep its output deterministic between server and client.',
   },
   'resizable-panels': {
     usage:
@@ -389,7 +414,7 @@ export const interactiveEnglishReferences: Record<string, ComponentReference> = 
       },
     ],
     behavior:
-      "The primary and secondary slots remain mounted when resizing, switching orientation or collapsing. Dragging updates immediately; programmatic changes, collapse and snap use a Jolt spring. Each panel scrolls independently. The controlled model owns persistence.\n\nWeb exposes a named separator with current bounds. Use arrows, Shift+arrows, Home/End; Enter toggles collapse when enabled. Pointer cancellation/Escape restores the gesture's original value. Native adds an accessible slider and explicit adjustment buttons alongside direct dragging. Reduced motion changes layout immediately. Two panels are supported; nested panel systems must manage their own minimum usable sizes.",
+      "The primary and secondary slots remain mounted when resizing, switching orientation or collapsing. Dragging updates immediately; programmatic changes, collapse and snap use a Jolt spring. Each panel scrolls independently. The controlled model owns persistence.\n\nWeb exposes a named separator with current bounds. Use arrows, Shift+arrows, Home/End; Enter toggles collapse when enabled. Pointer cancellation/Escape restores the gesture's original value. Native adds an accessible slider and explicit adjustment buttons alongside direct dragging. Reduced motion changes layout immediately. Two panels are supported; nested panel systems must manage their own minimum usable sizes.\n\nThe divider grip stretches along the divider and takes the primary color while it is held. Each keyboard step, adjustment button and snap nudges the grip toward the side the divider moves to, including at the limits. The grip is decorative; the separator's value and focus never move with it.",
   },
   'image-compare': {
     usage:

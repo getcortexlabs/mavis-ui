@@ -19,6 +19,8 @@ import { MAvatar } from './MAvatar.js'
 import { MButton } from './MButton.js'
 import { MChip } from './MChip.js'
 import { MPopover } from './MPopover.js'
+import { MIcon } from './MIcon.js'
+import { LoadingDecoration } from './LoadingDecoration.js'
 
 const Frame = defineComponent({
   name: 'MScrollFrameHost',
@@ -82,12 +84,15 @@ const ui = {
   Popover: MPopover,
   Frame,
 }
-export const MAnimatedText = createAnimatedText(MText)
+export const MAnimatedText = createAnimatedText(MText, MBox)
 export const { MTagInput, MAvatarGroup, MSearchBar } = createEditorControls(
   { ...ui, Avatar: MAvatar, reduced: prefersReducedMotion },
   'web',
 )
-export const MComposer = createComposer(ui, 'web')
+export const MComposer = createComposer({ ...ui, reduced: prefersReducedMotion }, 'web')
 export const MSpeedDial = createSpeedDial(ui)
-export const { MCollapsibleHeader, MRefreshControl } = createScrollComponents(ui, 'web')
+export const { MCollapsibleHeader, MRefreshControl } = createScrollComponents(
+  { ...ui, Icon: MIcon, Loader: LoadingDecoration, reduced: prefersReducedMotion },
+  'web',
+)
 export { MPinInput } from './MPinInput.js'

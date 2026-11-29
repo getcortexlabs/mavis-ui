@@ -22,6 +22,13 @@ function preserveFocus(root: unknown, currentId: string) {
   }
 }
 
+/** A visible keyboard focus inside pagination; pointer activation keeps the layout motion. */
+function holdsFocus(root: unknown) {
+  const element = (root as { $el?: HTMLElement } | undefined)?.$el
+  const active = element?.ownerDocument.activeElement
+  return !!element && !!active && element.contains(active) && active.matches(':focus-visible')
+}
+
 export const { MFormGroup, MFormErrors, MSteps, MPagination } = createWorkflows(
   {
     Column: MColumn,
@@ -31,6 +38,7 @@ export const { MFormGroup, MFormErrors, MSteps, MPagination } = createWorkflows(
     Box: MBox,
     Icon: MIcon,
     preserveFocus,
+    holdsFocus,
   },
   'web',
 )

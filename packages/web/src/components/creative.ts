@@ -29,6 +29,7 @@ import { followReducedMotion } from '../reduced-motion.js'
 import { MStack } from './MStack.js'
 import { MCard } from './MCard.js'
 import { MText } from './MText.js'
+import { MIcon } from './MIcon.js'
 import { MInput } from './MInput.js'
 import { MImage } from './MImage.js'
 import { MButton } from './MButton.js'
@@ -158,11 +159,12 @@ const TargetHost = defineComponent({
     return () => h('div', mergeProps(attrs, { ref: root }), slots.default?.())
   },
 })
+const edgeFade = 'linear-gradient(to right, transparent, #000 7%, #000 93%, transparent)'
 const MarqueeHost = defineComponent({
   inheritAttrs: false,
   props: marqueeHostProps,
   emits: ['environment'],
-  setup(_props, { attrs, slots, emit }) {
+  setup(props, { attrs, slots, emit }) {
     const root = ref<HTMLElement>()
     const context = useMotionContext()
     let follow: ReturnType<typeof followReducedMotion> | undefined,
@@ -209,7 +211,12 @@ const MarqueeHost = defineComponent({
         'div',
         mergeProps(attrs, {
           ref: root,
-          style: { overflow: 'hidden', minWidth: 0, width: '100%' },
+          style: {
+            overflow: 'hidden',
+            minWidth: 0,
+            width: '100%',
+            ...(props.fade ? { maskImage: edgeFade, WebkitMaskImage: edgeFade } : {}),
+          },
           onMouseenter: () => {
             hovered = true
             update()
@@ -253,7 +260,7 @@ export const MColorPicker = createColorPicker(ui, 'web')
 export const MGauge = createGauge(ui, 'web')
 export const MSwipeDeck = createSwipeDeck(ui, 'web')
 export const MTransferList = createTransferList({ ...ui, reduced: prefersReducedMotion }, 'web')
-export const MMarquee = createMarquee(ui, 'web')
+export const MMarquee = createMarquee({ ...ui, Icon: MIcon }, 'web')
 export const { MTour, MTourTarget } = createTour(
   { ...ui, Popover: MPopover, Host: TourHost, TargetHost },
   'web',

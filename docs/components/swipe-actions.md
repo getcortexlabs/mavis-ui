@@ -33,4 +33,6 @@ Drag horizontally to reveal actions. Jolt follows the gesture and settles the ro
 
 The `action` event supplies the selected action. The application owns archiving/deletion and undo; the component closes after an action. Place one or two short actions per side so the row remains usable on narrow screens. Keep complex horizontal controls outside the swipe surface.
 
+While dragging, each action group grows from a faint, smaller pose as the row uncovers it. When a side opens, its actions bump one after another from the edge of the card; on NativeScript the row settles open with a light haptic. Text in the row is not selected while swiping.
+
 <<< @/../examples/catalog/shared/demos/SwipeActionsDemo.vue

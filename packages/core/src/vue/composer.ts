@@ -14,7 +14,10 @@ import {
 import { createMotionSurface } from '../experimental.js'
 import type { ComposerMessage } from '../screen-components.js'
 import { composerProps } from './screen-component-props.js'
-import { useComponentLayout } from './component-motion.js'
+import { useComponentMoment } from './component-motion.js'
+import { createMotionCell, useCollectionLayout, useSettled } from './collection-motion.js'
+import { useMavisTheme } from './theme.js'
+import { resolveSpace } from '../theme/resolve.js'
 
 import { useCachedActivity } from './cached-activity.js'
 
@@ -31,9 +34,12 @@ export function createComposer(
     Button: Component
     Chip: Component
     Text: Component
+    /** The renderer's reduced-motion reading; attachments skip their arrival under it. */
+    reduced?: () => boolean
   },
   platform: 'web' | 'native',
 ) {
+  const AttachmentCell = createMotionCell(ui)
   return defineComponent({
     name: 'MComposer',
     inheritAttrs: false,
@@ -49,10 +55,44 @@ export function createComposer(
     setup(props, { attrs, emit, expose, slots }) {
       const editor = ref<{ focus(): void; blur(): void }>()
       const surface = markRaw(createMotionSurface())
-      const layout = useComponentLayout(() => props.attachments.map((a) => a.id))
+      const { theme } = useMavisTheme()
+      const layout = useCollectionLayout(() => props.attachments.map((a) => a.id))
+      const settled = useSettled()
+      const known = new Set<string>()
+      const sent = ref(0),
+        refused = ref(0)
       const blocked = computed(() => props.disabled || props.readonly || props.loading)
       const canSend = computed(
         () => !blocked.value && Boolean(props.modelValue.trim() || props.attachments.length),
+      )
+      // The send button only lifts when it turns ready: it was disabled, so it cannot hold focus.
+      const send = useComponentMoment(
+        () => [canSend.value, refused.value] as const,
+        ([ready, refusals], previous) =>
+          !previous
+            ? false
+            : refusals !== previous[1]
+              ? 'shake'
+              : ready && !previous[0]
+                ? 'bump'
+                : false,
+      )
+      // A decorative ring behind the button answers a sent message; the button itself stays put.
+      const wake = useComponentMoment(sent, 'ripple')
+      const remaining = computed(() =>
+        props.counter && props.maxLength !== undefined
+          ? Math.max(0, props.maxLength - props.modelValue.length)
+          : undefined,
+      )
+      const counter = useComponentMoment(
+        () => remaining.value,
+        (left, previous) => {
+          if (left === undefined || previous === undefined || props.maxLength === undefined)
+            return false
+          const near = Math.max(1, Math.ceil(props.maxLength * 0.1))
+          if (left === 0 && previous > 0) return 'shake'
+          return left <= near && previous > near ? 'bump' : false
+        },
       )
       const active = useCachedActivity()
       const viewportOwned = inject(keyboardViewportOwner, () => false)
@@ -70,12 +110,14 @@ export function createComposer(
           ),
         ),
       )
-      const submit = () => {
-        if (canSend.value)
+      const submit = (fromShortcut = false) => {
+        if (canSend.value) {
+          sent.value++
           emit('submit', {
             text: props.modelValue,
             attachments: props.attachments.map((a) => ({ ...a })),
           })
+        } else if (fromShortcut && !blocked.value) refused.value++
       }
       expose({ focus: () => editor.value?.focus(), blur: () => editor.value?.blur() })
       return () => {
@@ -101,7 +143,7 @@ export function createComposer(
                       !e.defaultPrevented
                     ) {
                       e.preventDefault()
-                      submit()
+                      submit(true)
                     }
                   },
                 }
@@ -111,7 +153,7 @@ export function createComposer(
             default: () =>
               h(
                 ui.Card,
-                { padding: 'md', gap: 'sm', motionRegion: layout },
+                { padding: 'md', gap: 'sm' },
                 {
                   default: () => [
                     h(ui.Input, {
@@ -132,15 +174,37 @@ export function createComposer(
                       onFocus: () => emit('focus'),
                       onBlur: () => emit('blur'),
                     }),
-                    props.attachments.length
-                      ? h(
-                          ui.Row,
-                          { gap: 'xs', wrap: true },
-                          {
-                            default: () =>
-                              props.attachments.map((a) =>
+                    h(
+                      ui.Row,
+                      {
+                        gap: 'xs',
+                        wrap: true,
+                        motionRegion: layout,
+                        // Kept mounted so the last attachment can leave too; empty, it takes no room.
+                        ...(props.attachments.length
+                          ? {}
+                          : platform === 'web'
+                            ? { style: { marginTop: `-${resolveSpace(theme.value, 'sm')}px` } }
+                            : { marginTop: -resolveSpace(theme.value, 'sm') }),
+                      },
+                      {
+                        default: () => {
+                          const arrives = settled.value && !ui.reduced?.()
+                          let order = 0
+                          const present = new Set<string>()
+                          const cells = props.attachments.map((a) => {
+                            present.add(a.id)
+                            const fresh = !known.has(a.id)
+                            known.add(a.id)
+                            return h(
+                              AttachmentCell,
+                              {
+                                key: a.id,
+                                appear: fresh && arrives ? 'pop' : false,
+                                index: fresh && arrives ? order++ : 0,
+                              },
+                              () =>
                                 h(ui.Chip, {
-                                  key: a.id,
                                   label: a.name,
                                   removable: true,
                                   removeLabel: `${props.removeLabel}: ${a.name}`,
@@ -153,10 +217,13 @@ export function createComposer(
                                       )
                                   },
                                 }),
-                              ),
-                          },
-                        )
-                      : null,
+                            )
+                          })
+                          for (const id of [...known]) if (!present.has(id)) known.delete(id)
+                          return cells
+                        },
+                      },
+                    ),
                     slots.default?.(),
                     h(
                       ui.Row,
@@ -175,15 +242,55 @@ export function createComposer(
                                 },
                               })
                             : null,
-                          h(ui.Button, {
-                            text: props.sendLabel,
-                            icon: 'arrow-up',
-                            size: 'sm',
-                            disabled: !canSend.value && !props.loading,
-                            loading: props.loading,
-                            loadingText: props.sendingLabel,
-                            onClick: submit,
-                          }),
+                          remaining.value !== undefined
+                            ? h(ui.Text, {
+                                motionSurface: counter.surface,
+                                text: String(remaining.value),
+                                variant: 'caption',
+                                tone:
+                                  remaining.value === 0
+                                    ? 'danger'
+                                    : remaining.value <=
+                                        Math.max(1, Math.ceil((props.maxLength ?? 0) * 0.1))
+                                      ? 'warning'
+                                      : 'muted',
+                                grow: 1,
+                                align: 'right',
+                                accessibilityLabel: `${remaining.value} ${props.counterLabel}`,
+                                ...(platform === 'web'
+                                  ? { role: 'img', 'data-composer-counter': '' }
+                                  : {}),
+                              })
+                            : null,
+                          h(
+                            ui.Box,
+                            { motionSurface: send.surface },
+                            {
+                              default: () => [
+                                h(ui.Box, {
+                                  motionSurface: wake.surface,
+                                  radius: theme.value.components.button.radius,
+                                  backgroundColor: theme.value.colors.primary,
+                                  accessibilityHidden: true,
+                                  ...(platform === 'web'
+                                    ? {
+                                        'aria-hidden': 'true',
+                                        class: 'm-composer-wake',
+                                      }
+                                    : { opacity: 0, isUserInteractionEnabled: false }),
+                                }),
+                                h(ui.Button, {
+                                  text: props.sendLabel,
+                                  icon: 'arrow-up',
+                                  size: 'sm',
+                                  disabled: !canSend.value && !props.loading,
+                                  loading: props.loading,
+                                  loadingText: props.sendingLabel,
+                                  onClick: () => submit(),
+                                }),
+                              ],
+                            },
+                          ),
                         ],
                       },
                     ),

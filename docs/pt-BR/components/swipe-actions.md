@@ -33,4 +33,6 @@ Arraste horizontalmente para revelar ações. O Jolt acompanha o gesto e acomoda
 
 O evento `action` entrega a ação selecionada. A aplicação controla arquivamento, exclusão e desfazer; o componente fecha após uma ação. Use uma ou duas ações curtas por lado para preservar espaço em telas estreitas. Mantenha controles horizontais complexos fora da superfície de deslize.
 
+Durante o arraste, cada grupo de ações cresce a partir de uma pose menor e mais clara conforme a linha o descobre. Quando um lado abre, as ações pulsam uma após a outra a partir da borda do card; no NativeScript a linha abre com um toque háptico leve. O texto da linha não é selecionado durante o deslize.
+
 <<< @/../examples/catalog/shared/demos/SwipeActionsDemo.vue

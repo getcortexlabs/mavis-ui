@@ -5,6 +5,7 @@ import { MInput } from './MInput.js'
 import { MBox, MColumn, MRow } from './layout.js'
 import { MButton } from './MButton.js'
 import { MText } from './MText.js'
+import { MIcon } from './MIcon.js'
 import { MSheet } from './MSheet.js'
 
 const TimeFields = defineComponent({
@@ -116,6 +117,7 @@ export const MTimePicker = createTimePicker(
     Column: MColumn,
     Row: MRow,
     Box: MBox,
+    Icon: MIcon,
     Button: MButton,
     Text: MText,
     Sheet: MSheet,
