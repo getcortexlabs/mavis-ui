@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { nativeRecording } from './native-recording.mjs'
 
-export async function runRecordedCatalog({ name, directory, video }) {
+export async function runRecordedCatalog({ name, directory, video, fixedRateEmulator = false }) {
   const [platform, device, language = 'en'] = process.argv.slice(2)
   if (!['android', 'ios'].includes(platform) || !device)
     throw new Error('Expected a platform (android|ios) and a device identifier')
@@ -48,17 +48,27 @@ export async function runRecordedCatalog({ name, directory, video }) {
       device,
       resolve('examples/catalog/platforms/ios/build/Debug-iphonesimulator/catalog.app'),
     )
-    const file = resolve(
-      sim('get_app_container', device, app, 'data'),
-      `Documents/${name}-check.json`,
-    )
+    // CoreSimulator can still be resolving the data container after installation.
+    // Retry this read only; the application and its acceptance run are launched once.
+    const container = () => sim('get_app_container', device, app, 'data')
+    let dataDirectory
+    try {
+      dataDirectory = container()
+    } catch (error) {
+      if (error.code !== 'ETIMEDOUT') throw error
+      dataDirectory = container()
+    }
+    const file = resolve(dataDirectory, `Documents/${name}-check.json`)
     rmSync(file, { force: true })
     writeFileSync(resolve(file, '..', `${name}-language.txt`), language)
     launch = () => sim('launch', '--terminate-running-process', device, app)
     read = () => JSON.parse(readFileSync(file, 'utf8'))
   }
   let report, acceptanceError
-  const stopRecording = await nativeRecording(platform, device, resolve(output, video))
+  const stopRecording = await nativeRecording(platform, device, resolve(output, video), {
+    fixedRateEmulator,
+  })
+  const recordingStartedAt = Date.now()
   try {
     launch()
     for (let attempt = 0; attempt < 90; attempt++) {
@@ -71,14 +81,14 @@ export async function runRecordedCatalog({ name, directory, video }) {
       if (report.done) break
     }
     if (report) {
-      const result = JSON.stringify(report, null, 2)
+      const result = JSON.stringify({ ...report, recordingStartedAt }, null, 2)
       writeFileSync(resolve(output, 'report.json'), result)
-      if (name === 'visual' && !process.argv[4])
+      if ((name === 'visual' || name === 'platform') && !process.argv[4])
         writeFileSync(resolve(output, '..', 'report.json'), result)
     }
     if (!report?.done) throw new Error(`${name} probe did not complete`)
-    if (name === 'visual' && report.language !== language)
-      throw new Error('Unexpected visual probe language')
+    if ((name === 'visual' || name === 'platform') && report.language !== language)
+      throw new Error('Unexpected catalog probe language')
     console.log(JSON.stringify(report, null, 2))
     if (report.failures.length) throw new Error(report.failures.join('\n'))
   } catch (error) {

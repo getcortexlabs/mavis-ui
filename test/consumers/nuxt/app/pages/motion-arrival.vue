@@ -2,10 +2,16 @@
 import { markRaw, ref } from 'vue'
 import { createMotionRegion, createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import { useMavisWebMotion } from '@getcortexlabs/mavis-web/experimental'
+import { inspectMavisMotion } from '@getcortexlabs/mavis-web/inspector'
 import { MBox, MButton } from '@getcortexlabs/mavis-web'
 definePageMeta({ pageTransition: { name: 'motion-arrival', mode: 'out-in' } })
 const region = markRaw(createMotionRegion())
 const target = markRaw(createMotionSurface())
+// Nuxt renders this page without a connected target and hydrates the same identities.
+inspectMavisMotion(region, { development: true, capacity: 16 }, (inspector) => {
+  if (import.meta.server) throw new Error('The inspector activated during SSR.')
+  return inspector.watch('arrival', target)
+})
 const active = ref(true)
 const arrivals = ref(0)
 useMavisWebMotion(region, (scope, element) => {

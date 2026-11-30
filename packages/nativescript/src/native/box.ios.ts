@@ -1,4 +1,4 @@
-import { GridLayout, Utils, View } from '@nativescript/core'
+import { GridLayout, Property, Utils, View } from '@nativescript/core'
 import {
   filledLimit,
   layoutChildren,
@@ -8,10 +8,16 @@ import {
 } from './measure-memo'
 
 const { layout } = Utils
+const imageAspectRatio = new Property<MavisBox, number>({
+  name: 'imageAspectRatio',
+  defaultValue: 0,
+  affectsLayout: true,
+})
 
 /** An auto-height Box takes its content height when the parent only limits the available space. */
 export class MavisBox extends GridLayout {
   measureRecord?: MeasureRecord
+  declare imageAspectRatio: number
 
   // MBox is one shared area. Core centres a fixed child whose default alignment
   // is stretch; CSS grid instead anchors that child at the start of the area.
@@ -62,6 +68,19 @@ export class MavisBox extends GridLayout {
   }
 
   onMeasure(widthSpec: number, heightSpec: number) {
+    // Give the first content measurement its height before a sheet chooses its content snap.
+    if (
+      this.imageAspectRatio > 0 &&
+      layout.getMeasureSpecMode(widthSpec) !== layout.UNSPECIFIED &&
+      layout.getMeasureSpecMode(heightSpec) !== layout.EXACTLY
+    ) {
+      const desired = Math.round(layout.getMeasureSpecSize(widthSpec) / this.imageAspectRatio)
+      const height =
+        layout.getMeasureSpecMode(heightSpec) === layout.AT_MOST
+          ? Math.min(desired, layout.getMeasureSpecSize(heightSpec))
+          : desired
+      heightSpec = layout.makeMeasureSpec(height, layout.EXACTLY)
+    }
     const relaxed =
       this.effectiveHeight < 0 && layout.getMeasureSpecMode(heightSpec) === layout.AT_MOST
         ? layout.makeMeasureSpec(0, layout.UNSPECIFIED)
@@ -89,3 +108,5 @@ export class MavisBox extends GridLayout {
     }
   }
 }
+
+imageAspectRatio.register(MavisBox)

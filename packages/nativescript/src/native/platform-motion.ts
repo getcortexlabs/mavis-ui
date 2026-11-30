@@ -7,6 +7,8 @@ import type {
   MotionKeyboardState,
 } from '@getcortexlabs/mavis-core/experimental'
 
+import { hasNativeMotionLayout } from './motion-layout.js'
+
 function afterLayout(targets: readonly View[], scope: MotionScope): Promise<void> {
   return new Promise((resolve, reject) => {
     let settled = false,
@@ -21,15 +23,7 @@ function afterLayout(targets: readonly View[], scope: MotionScope): Promise<void
     }
     const check = () => {
       if (settled) return
-      if (
-        targets.every(
-          (target) =>
-            target.isLoaded &&
-            target.isLayoutValid &&
-            target.getActualSize().width > 0 &&
-            target.getActualSize().height > 0,
-        )
-      ) {
+      if (targets.every(hasNativeMotionLayout)) {
         clear()
         resolve()
       }

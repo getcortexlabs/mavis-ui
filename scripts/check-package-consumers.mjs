@@ -159,7 +159,7 @@ for (const platform of ['web', 'native', 'native-vite']) {
   if (platform === 'web') {
     writeFileSync(
       join(cwd, 'ssr.mjs'),
-      "import assert from 'node:assert/strict'\nimport { createSSRApp, h } from 'vue'\nimport { renderToString } from '@vue/server-renderer'\nimport { createMavis, MButton } from '@getcortexlabs/mavis-web'\nconst html = await renderToString(createSSRApp({ render: () => h(MButton, {}, () => 'Ready') }).use(createMavis()))\nassert.match(html, /<button/)\nassert.match(html, /Ready/)\nconsole.log('SSR import/render passed')\n",
+      "import assert from 'node:assert/strict'\nimport { createSSRApp, h } from 'vue'\nimport { renderToString } from '@vue/server-renderer'\nimport { createMavis, MButton } from '@getcortexlabs/mavis-web'\nimport { inspectMavisMotion } from '@getcortexlabs/mavis-web/inspector'\nimport { createMotionRegion } from '@getcortexlabs/mavis-core/experimental'\nconst unsubscribe = inspectMavisMotion(createMotionRegion(), { development: true }, () => assert.fail('SSR initialized an inspector'))\nunsubscribe()\nconst html = await renderToString(createSSRApp({ render: () => h(MButton, {}, () => 'Ready') }).use(createMavis()))\nassert.match(html, /<button/)\nassert.match(html, /Ready/)\nconsole.log('SSR import/render passed')\n",
     )
     run(cwd, 'node', ['ssr.mjs'])
     run(cwd, 'npx', ['--no-install', 'vite', 'build'])

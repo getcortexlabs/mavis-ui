@@ -123,6 +123,24 @@ const list = useMavisListMotion({
 
 This API is for nonvirtualized direct children. [MVirtualList](../components/virtual-list) uses its separate keyed `listChanges` controller; do not add an `animateLayout` owner to its recycled rows. Interactive drag reordering and `animateItems` entrance effects are separate contracts. <a href="/playground/#/checks/portable">Try keyed exits</a>. These additions ship in experimental Mavis RC.14; generated Swift exit support remains separate.
 
+### Catalog recordings
+
+The same keyed collection removes and restores a card, then inserts, removes, resizes and reorders neighbors in one change.
+
+The removed card leaves the accessible collection immediately. VoiceOver on an iOS 27 simulator spoke the three surviving cards in order. On an Android emulator, TalkBack traversed the four cards in their new order after a mixed update. In the final scene, Reveal animates the note’s actual height. The following item returns to its initial position when the note closes. The iOS recording captures intermediate positions during collapse. The Android recording captures them during expansion. With `size: false`, a growing keyed row keeps its leading edges while a neighboring row moves to its new position.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/list-exits-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**iOS Simulator**
+
+<video controls playsinline preload="none" aria-label="iOS Simulator" src="/media/list-exits-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Android emulator**
+
+<video controls playsinline preload="none" aria-label="Android emulator" src="/media/list-exits-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
 ## Link motion to a section
 
 Declare a stable section region separately from its animated child:
@@ -163,6 +181,22 @@ The current checkout also accepts `execution: 'auto' | 'scheduler'` for section 
 
 The section is a `MotionRegion`, not an element, so the same shared code runs on both renderers: Web measures it from the DOM, NativeScript from its layout in DIPs. Several links can read one `MScreen` source at once, for example a section-linked artwork and a page-wide progress bar; each resolves after attachment, remeasures when content above it or the section itself changes size, and releases its observers with the surface, section, source or route. Both renderers follow vertical scrolling only, and a sticky or transformed section is not a stable anchor. <a href="/playground/#/checks/scroll-keyboard">Open the scroll and keyboard check</a>.
 
+### Catalog recordings
+
+Forward and reverse scrolling drive two cards. One uses the automatically selected backend and the other uses the scheduler.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/section-scroll-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**iOS Simulator**
+
+<video controls playsinline preload="none" aria-label="iOS Simulator" src="/media/section-scroll-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Android emulator**
+
+<video controls playsinline preload="none" aria-label="Android emulator" src="/media/section-scroll-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
 ## Declare navigation transitions once
 
 Share a policy in application code:
@@ -184,3 +218,5 @@ In a Nuxt plugin, use `createNuxtMavisNavigation(nuxtApp, { transition: pageTran
 Policies are `fade`, `slide` or `none`, with duration in milliseconds. Web uses the browser View Transition API when available; unsupported browsers and reduced motion keep navigation and focus behavior without snapshots. NativeScript delegates transitions, cancellation, interactive back and accessibility focus to vue-router-ns. Web observes confirmed navigation, preserves guard failures and browser history, focuses the new heading, and restores connected or keyed prior focus on back. Use a stable `id` or `data-mavis-focus-key` for a trigger that remounts. An explicit `focus()` callback can select another destination. Deliberate focus changes are respected.
 
 These are platform transitions, not a promise of identical pixels or a replacement history stack. Keep native route-level presentation and device gestures in the native router. Test cancellations, redirects, rapid navigation and focus in the routers and hosts used by the application.
+
+In the horizontal scroll check the native and scheduler positions also agreed in RTL. At the leading boundary the iOS simulator reported −24 DIP while the Android emulator reported 0. The numeric mapping held its first value on both platforms. A fixed-row native list uses Jolt’s vertical producer. [List API and recordings](../components/virtual-list#linking-scroll-to-a-surface).

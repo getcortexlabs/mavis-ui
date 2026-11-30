@@ -80,6 +80,14 @@ O movimento espacial segue a preferência de movimento reduzido em tempo real; a
 
 A barra da alça se estica para os lados enquanto é segurada e volta com uma mola ao soltar, na Web e no NativeScript, então a pegada fica visível antes de o painel se mover. Ela fica parada num Sheet não dispensável e com movimento reduzido. A barra é decoração: nome, ações de teclado e gesto da alça não mudam.
 
+### Interrupção do fechamento pelo aplicativo
+
+O aplicativo pode permitir a dispensa e definir `open=false` na mesma atualização do Vue. Quando a folha fecha, o foco volta ao botão que a abriu. Se o documento ficar oculto durante a saída, o Mavis libera o modal imediatamente. Se outro layout assumir o painel e o Jolt perder a capacidade de avisar que a animação terminou, o Mavis conclui o fechamento após uma espera limitada. Se o aplicativo definir `open=true` durante essa espera, a nova apresentação continua aberta e volta a responder aos gestos.
+
+<video controls playsinline preload="none" src="/media/sheet-close-chromium-pt.mp4" aria-label="Demonstração no Chromium do fechamento e da reabertura de uma folha controlada pelo teclado"></video>
+
+Chromium no macOS, com teclado. Confirmar as instruções libera a dispensa e fecha a folha na mesma atualização. Enter abre a folha novamente a partir do botão que recuperou o foco. Ao acionar **Fechar e reabrir**, um segundo layout assume o painel durante a saída. A revisão é retomada, continua aberta e Esc devolve o foco a **Revisar instruções**.
+
 ## Limites
 
 - Pontos de encaixe além da altura do conteúdo e da altura total ainda não são expostos.

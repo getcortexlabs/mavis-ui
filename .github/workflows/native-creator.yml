@@ -1,7 +1,7 @@
 name: Generated native framework starters
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, ready_for_review, converted_to_draft]
     paths:
       - 'packages/create-mavis/**'
       - 'scripts/*native-creator*'
@@ -15,6 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   packages:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || startsWith(github.head_ref, 'release/')
     name: Creator packages (${{ matrix.manager }})
     runs-on: ubuntu-latest
     timeout-minutes: 20

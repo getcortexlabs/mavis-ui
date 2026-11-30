@@ -27,6 +27,7 @@ export const MText = defineComponent({
       () => props.motionSurface,
       () => true,
       () => props.text !== undefined,
+      true,
     )
     return () => {
       const type = theme.value.typography[props.variant]

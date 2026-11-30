@@ -1,6 +1,7 @@
 import { createRouter } from 'vue-router-ns'
 import { catalogRoutes } from '../shared/routes'
 
+declare const __CHART_BARS_CHECK__: boolean
 declare const __CATALOG_INTERACTION_CHECK__: boolean
 declare const __PREFERENCE_CHECK__: boolean
 declare const __GRID_CHECK__: boolean
@@ -11,6 +12,10 @@ declare const __LAYOUT_CHECK__: boolean
 export const router = createRouter({
   routes: [
     ...catalogRoutes,
+    ...(__CHART_BARS_CHECK__
+      ? [{ path: '/checks/chart-bars', component: () => import('./pages/NativeChartBars.vue') }]
+      : []),
+    { path: '/checks/inspection', component: () => import('./pages/NativeInspectorHost.vue') },
     ...(__CATALOG_INTERACTION_CHECK__
       ? [
           {

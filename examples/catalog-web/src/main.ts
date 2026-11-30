@@ -12,10 +12,12 @@ const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     ...catalogRoutes,
+    { path: '/checks/inspection', component: () => import('./InspectorHost.vue') },
     { path: '/showcase/horizons', component: () => import('./Horizons.vue') },
     { path: '/showcase/passage', component: () => import('./Passage.vue') },
     { path: '/showcase/gallery', component: () => import('./Gallery.vue') },
     { path: '/showcase/connections', component: () => import('./WebMotion.vue') },
+    { path: '/checks/sheet-close', component: () => import('./SheetCloseCheck.vue') },
     { path: '/checks/adoption', component: () => import('./AdoptionCheck.vue') },
     { path: '/checks/portable/:view?', component: () => import('./PlatformMotionHost.vue') },
     { path: '/checks/navigation', component: () => import('./NavigationCheck.vue') },
@@ -58,6 +60,17 @@ app.provide(
   createCatalog({
     push: (path) => router.push(path),
     href: (path) => router.resolve(path).href,
+    useReturnFocus(current, fallback) {
+      return () => {
+        const request = current()
+        const card =
+          request &&
+          document
+            .getElementById(request.list)
+            ?.querySelector<HTMLElement>(`[data-mavis-shared-tag="${CSS.escape(request.tag)}"]`)
+        ;(card ?? document.getElementById(fallback))?.focus({ preventScroll: true })
+      }
+    },
     back: (fallback = '/') => {
       if (!window.history.state?.back) return router.replace(fallback)
       return new Promise<void>((resolve) => {

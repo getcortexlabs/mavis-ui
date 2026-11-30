@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useSharedNavigation } from '@getcortexlabs/mavis-core/vue'
-import type { SharedNavigationFlight } from '@getcortexlabs/mavis-core/experimental'
 import { useCatalogLocale } from '../locale'
 import { useCatalog } from '../context'
 import ThemeSwitch from '../ThemeSwitch.vue'
@@ -9,11 +8,11 @@ import VoyageArt from '../VoyageArt.vue'
 import { describeVoyage, lastVoyage, voyageStops, voyageTag } from '../voyage'
 
 const { locale } = useCatalogLocale()
-const { navigation } = useCatalog()
+const { navigation, voyage } = useCatalog()
 const shared = useSharedNavigation()
 const pt = computed(() => locale.value === 'pt')
 const busy = ref(false)
-let flight: SharedNavigationFlight | undefined
+const axis = voyage.axis
 let alive = true
 onBeforeUnmount(() => {
   alive = false
@@ -22,16 +21,30 @@ onBeforeUnmount(() => {
 function open(id: string) {
   if (busy.value) return
   busy.value = true
-  flight = shared.navigate({
+  voyage.entry.value?.dispose()
+  const entry = shared.entry({
     tag: voyageTag(id),
-    navigate: (options) => navigation.push(`/showcase/voyage/${id}`, options),
+    axis: axis.value,
+    region: voyage.region,
+    async back(options) {
+      if (options.signal.aborted) return false
+      return navigation.back('/showcase/voyage', options)
+    },
+    onState(state) {
+      voyage.state.value = state
+    },
   })
-  void flight.finished.then((result) => {
-    flight = undefined
-    lastVoyage.value = result
-    if (!alive) return
-    busy.value = false
-  })
+  voyage.entry.value = entry
+  void entry
+    .open((options) => {
+      if (options.signal.aborted) return false
+      return navigation.push(`/showcase/voyage/${id}`, options)
+    })
+    .then((result) => {
+      lastVoyage.value = result
+      if (!alive) return
+      busy.value = false
+    })
 }
 </script>
 <template>
@@ -52,6 +65,15 @@ function open(id: string) {
             : 'Pick a destination. The card picture travels with you to the next screen.'
         }}</m-text>
       </m-column>
+      <m-segmented-control
+        :modelValue="axis"
+        @update:modelValue="axis = $event === 'y' ? 'y' : 'x'"
+        :label="pt ? 'Gesto de retorno' : 'Return gesture'"
+        :options="[
+          { value: 'x', label: pt ? 'Da borda' : 'From edge' },
+          { value: 'y', label: pt ? 'Para baixo' : 'Pull down' },
+        ]"
+      />
       <m-column gap="lg">
         <m-card
           v-for="stop in voyageStops"

@@ -95,6 +95,8 @@ vi.mock('@nativescript/core', () => ({
   },
 }))
 vi.mock('@rafaelaugusto/jolt', () => ({
+  listTransferOptions: vi.fn(),
+  listTransferScroll: vi.fn(),
   press: () => () => {},
   onKeyboard: () => () => {},
   animate: () => ({ stop() {} }),

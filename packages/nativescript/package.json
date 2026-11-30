@@ -8,6 +8,10 @@
     "./src/vue/components/layout.ts"
   ],
   "exports": {
+    "./inspector": {
+      "types": "./dist/inspector.d.ts",
+      "default": "./dist/inspector.js"
+    },
     "./app-icons": {
       "types": "./dist/app-icons.d.ts",
       "default": "./dist/app-icons.js"

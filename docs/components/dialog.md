@@ -83,6 +83,20 @@ With `interactive`, dragging the title down far enough, or flicking it, asks to 
 
 Use one modal at a time. Do not open Dialog inside Sheet or Select. Arbitrary slots, forms, stacking, global services and promise helpers are outside this first contract. Use Sheet for custom content.
 
+## Interaction recordings {#interaction-recordings}
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-modal-ios-en.mp4"></video>
+
+iPhone Simulator. A short title drag returns the panel to its starting position. The second drag dismisses the publish dialog.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-modal-android-en.mp4"></video>
+
+Android emulator. A short title drag returns the panel to its starting position. The second drag dismisses the publish dialog.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-modal-web-en.mp4"></video>
+
+Chromium. A short title drag returns the panel to its starting position. The second drag dismisses the publish dialog.
+
 ## Full example
 
 <details>

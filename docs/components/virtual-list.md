@@ -42,4 +42,31 @@ The upcoming release uses Jolt RC.15 `listChanges` for data changes. Retained vi
 Use `:animated="false"` for immediate visual updates while retaining key and scroll anchoring. Reduced motion also settles immediately. Recycling clears the previous item's motion before the row is rebound; hiding/unmounting the list releases its controller and any exit copies. State that must survive remains in your keyed data or store.
 
 
+For a keyed shared-photo return, call `realizeKey({ key, tag, signal })` on the mounted list. It resolves to `true` when the current row for that key has a stable tagged surface, and to `false` on removal, interruption or timeout. Both finite numeric and string item keys are supported. [Photo collection example](./image-viewer#returning-to-a-virtualized-photo-collection).
+
 <<< @/../examples/catalog/shared/demos/VirtualListDemo.vue
+
+## Linking scroll to a surface
+
+Pass a reference from `createMotionScrollSource()` to a fixed-row list through its `motionScroll` prop. A declared surface can follow the scrolling distance in CSS pixels on Web or DIP on native. Changing the row height or item count refreshes the bounds. On iOS and Android the fixed-row list requires Jolt’s native vertical source. Requesting the scheduler for that list throws. A scrolling `MScreen` also accepts `scrollAxis="x"` for horizontal scrolling. Use `axis: "x"` on a numeric link to that screen.
+
+```ts
+const indicator = marker.scrollLinked(listSource, { x: [0, 96] }, { range: [0, 240] })
+```
+
+<a href="/playground/#/checks/scroll-sources?lang=en">Open the scroll sources example</a>.
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/scroll-sources-ios-en.mp4"></video>
+<figcaption>iOS 26.2 simulator. The catalog jumps to row eight, returns to the start and compares two horizontal scroll indicators.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/scroll-sources-android-en.mp4"></video>
+<figcaption>Android emulator. The catalog jumps to row eight, returns to the start and compares two horizontal scroll indicators.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/scroll-sources-web-en.mp4"></video>
+<figcaption>Chromium. The catalog jumps to row eight, returns to the start and compares two horizontal scroll indicators.</figcaption>
+</figure>

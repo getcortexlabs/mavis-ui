@@ -1,0 +1,131 @@
+{
+  "environment": "Local iOS simulator and Android emulator, debug NativeScript catalog, 2026-11-30",
+  "samples": [
+    {
+      "done": true,
+      "platform": "iOS",
+      "os": "26.2",
+      "model": "iPhone",
+      "samples": [
+        {
+          "backend": "baseline",
+          "categories": 7,
+          "series": 2,
+          "bars": 14,
+          "nativeDescendants": 20,
+          "medianSubmitMs": 1.123,
+          "medianFrameIntervalMs": 16.666
+        },
+        {
+          "backend": "drawing",
+          "categories": 7,
+          "series": 2,
+          "bars": 14,
+          "nativeDescendants": 1,
+          "medianSubmitMs": 0.781,
+          "medianFrameIntervalMs": 16.664
+        },
+        {
+          "backend": "baseline",
+          "categories": 32,
+          "series": 4,
+          "bars": 128,
+          "nativeDescendants": 134,
+          "medianSubmitMs": 3.553,
+          "medianFrameIntervalMs": 20.243
+        },
+        {
+          "backend": "drawing",
+          "categories": 32,
+          "series": 4,
+          "bars": 128,
+          "nativeDescendants": 1,
+          "medianSubmitMs": 3.626,
+          "medianFrameIntervalMs": 16.669
+        },
+        {
+          "backend": "baseline",
+          "categories": 96,
+          "series": 6,
+          "bars": 576,
+          "nativeDescendants": 582,
+          "medianSubmitMs": 19.52,
+          "medianFrameIntervalMs": 133.304
+        },
+        {
+          "backend": "drawing",
+          "categories": 96,
+          "series": 6,
+          "bars": 576,
+          "nativeDescendants": 1,
+          "medianSubmitMs": 10.509,
+          "medianFrameIntervalMs": 18.197
+        }
+      ],
+      "failures": []
+    },
+    {
+      "done": true,
+      "platform": "Android",
+      "os": "16",
+      "model": "sdk_gphone64_arm64",
+      "samples": [
+        {
+          "backend": "baseline",
+          "categories": 7,
+          "series": 2,
+          "bars": 14,
+          "nativeDescendants": 20,
+          "medianSubmitMs": 1.897,
+          "medianFrameIntervalMs": 34.737
+        },
+        {
+          "backend": "drawing",
+          "categories": 7,
+          "series": 2,
+          "bars": 14,
+          "nativeDescendants": 1,
+          "medianSubmitMs": 1.639,
+          "medianFrameIntervalMs": 23.446
+        },
+        {
+          "backend": "baseline",
+          "categories": 32,
+          "series": 4,
+          "bars": 128,
+          "nativeDescendants": 134,
+          "medianSubmitMs": 10.718,
+          "medianFrameIntervalMs": 63.723
+        },
+        {
+          "backend": "drawing",
+          "categories": 32,
+          "series": 4,
+          "bars": 128,
+          "nativeDescendants": 1,
+          "medianSubmitMs": 5.265,
+          "medianFrameIntervalMs": 27.092
+        },
+        {
+          "backend": "baseline",
+          "categories": 96,
+          "series": 6,
+          "bars": 576,
+          "nativeDescendants": 582,
+          "medianSubmitMs": 56.137,
+          "medianFrameIntervalMs": 87.441
+        },
+        {
+          "backend": "drawing",
+          "categories": 96,
+          "series": 6,
+          "bars": 576,
+          "nativeDescendants": 1,
+          "medianSubmitMs": 46.789,
+          "medianFrameIntervalMs": 67.067
+        }
+      ],
+      "failures": []
+    }
+  ]
+}

@@ -1,3 +1,10 @@
+import {
+  directSharedEntry,
+  type SharedEntryHost,
+  type SharedEntryOptions,
+  type SharedNavigationEntry,
+} from './shared-navigation-entry.js'
+export * from './shared-navigation-entry.js'
 import type { MotionOptions } from './experimental.js'
 
 export type SharedNavigationStatus = 'completed' | 'cancelled' | 'unavailable' | 'failed'
@@ -38,6 +45,7 @@ export interface MavisSharedNavigation {
   readonly state: SharedNavigationState
   /** Single flight: a concurrent request resolves `busy` without calling its route. */
   navigate(request: SharedNavigationRequest): SharedNavigationFlight
+  entry(options: SharedEntryOptions): SharedNavigationEntry
   cancel(): void
 }
 
@@ -58,6 +66,7 @@ export type SharedNavigationRaw = {
 export interface SharedNavigationAdapter {
   readonly supported: boolean
   readonly state: SharedNavigationState
+  entry?(options: SharedEntryOptions): SharedNavigationEntry | undefined
   /** Undefined when no flight can start now (for example, no native frame yet). */
   navigate(request: {
     tag: string
@@ -179,7 +188,9 @@ function settle(
  */
 export function createSharedNavigation(
   resolve: () => SharedNavigationAdapter | undefined,
+  host?: SharedEntryHost,
 ): MavisSharedNavigation & { dispose(): void } {
+  const entries = new Set<SharedNavigationEntry>()
   let disposed = false
   let current: { cancel(): void } | undefined
   const direct = (path: Route, reason: string): SharedNavigationFlight => ({
@@ -195,6 +206,53 @@ export function createSharedNavigation(
     },
     get state() {
       return disposed ? 'disposed' : (resolve()?.state ?? 'idle')
+    },
+    entry(options) {
+      if (!options || typeof options !== 'object')
+        throw new TypeError('Shared navigation entry options are required.')
+      checkSharedTag(options.tag)
+      if (
+        [options.canBegin, options.realize, options.onState].some(
+          (callback) => callback !== undefined && typeof callback !== 'function',
+        ) ||
+        !options.region ||
+        typeof options.region.onAvailable !== 'function' ||
+        typeof options.back !== 'function' ||
+        (options.axis !== undefined && !['x', 'y'].includes(options.axis)) ||
+        (options.gesture !== undefined && !['region', 'photo'].includes(options.gesture)) ||
+        (options.key !== undefined &&
+          !(typeof options.key === 'string' && options.key.trim()) &&
+          !(typeof options.key === 'number' && Number.isFinite(options.key))) ||
+        (options.fallbackFocusId !== undefined &&
+          (typeof options.fallbackFocusId !== 'string' || !options.fallbackFocusId.trim()))
+      )
+        throw new TypeError(
+          'A shared navigation entry requires a detail region, return route and valid axis.',
+        )
+      if (disposed) throw new Error('Shared navigation is disposed.')
+      let managed: SharedNavigationEntry
+      const scoped = {
+        ...options,
+        onState(state: SharedNavigationEntry['state']) {
+          if (state === 'disposed') entries.delete(managed)
+          options.onState?.(state)
+        },
+      }
+      const entry = resolve()?.entry?.(scoped) ?? directSharedEntry(scoped, host)
+      managed = {
+        get state() {
+          return entry.state
+        },
+        open: (route) => entry.open(route),
+        back: () => entry.back(),
+        returnPhoto: (intent) => entry.returnPhoto(intent),
+        cancel: () => entry.cancel(),
+        dispose() {
+          if (entries.delete(managed)) entry.dispose()
+        },
+      }
+      entries.add(managed)
+      return managed
     },
     navigate(request) {
       checkRequest(request)
@@ -258,6 +316,7 @@ export function createSharedNavigation(
     dispose() {
       if (disposed) return
       current?.cancel()
+      for (const entry of entries) entry.dispose()
       disposed = true
     },
   }

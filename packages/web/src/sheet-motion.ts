@@ -2,6 +2,8 @@ import { createWebRuntime, type WebBottomSheet } from '@rafaelaugusto/jolt/web'
 import { attachMotionGesture, type MotionGesture } from '@getcortexlabs/mavis-core/experimental'
 import { relateWebGestures } from './gesture-relate.js'
 
+const springDuration = 420
+
 /** Jolt owns snap geometry, keyboard placement, gestures and nested-scroll handoff. */
 export function sheetMotion(
   dialog: HTMLDialogElement,
@@ -19,6 +21,26 @@ export function sheetMotion(
     disposed = false,
     open = true,
     settledClosed = false
+  let controllerDismissible = true
+  let closing = false
+  let closeTimer: ReturnType<typeof setTimeout> | undefined
+  const owner = panel.ownerDocument
+
+  function cancelClose() {
+    closing = false
+    clearTimeout(closeTimer)
+    closeTimer = undefined
+    owner.removeEventListener('visibilitychange', onVisibilityChange)
+  }
+  function finishClose() {
+    if (!closing) return
+    cancelClose()
+    closed()
+  }
+  function onVisibilityChange() {
+    if (owner.hidden) finishClose()
+  }
+
   let configuration = ''
   let detach = () => {}
   const connect = () => {
@@ -32,8 +54,11 @@ export function sheetMotion(
   const attach = () => {
     const settings = options()
     configuration = JSON.stringify(settings)
-    sheet?.dispose()
-    sheet = runtime.bottomSheet(panel, {
+    controllerDismissible = settings.dismissible
+    const previous = sheet
+    sheet = undefined
+    previous?.dispose()
+    const controller: WebBottomSheet = runtime.bottomSheet(panel, {
       host: dialog,
       handle,
       content,
@@ -42,14 +67,23 @@ export function sheetMotion(
       safeArea: { top: settings.fullscreen ? 0 : 24 },
       dismissible: settings.dismissible,
       label: settings.label,
-      spring: { duration: 420, bounce: 0 },
+      spring: { duration: springDuration, bounce: 0 },
       onDismiss() {
+        if (
+          !sheet ||
+          sheet !== controller ||
+          disposed ||
+          sheet.disposed ||
+          sheet.isOpen ||
+          settledClosed
+        )
+          return
         settledClosed = true
-        if (disposed) return
         if (open) swiped()
-        else closed()
+        else finishClose()
       },
     })
+    sheet = controller
     dialog.dataset.motion = 'jolt-bottom-sheet'
     connect()
   }
@@ -57,24 +91,39 @@ export function sheetMotion(
     attach()
   } catch {
     sheet?.dispose()
+    sheet = undefined
     runtime.dispose()
     dialog.dataset.motion = 'static'
   }
   return {
     show() {
       if (disposed) return
+      cancelClose()
       open = true
       settledClosed = false
-      if (sheet && JSON.stringify(options()) !== configuration) attach()
+      if (sheet && (sheet.disposed || JSON.stringify(options()) !== configuration)) attach()
       sheet?.open()
     },
     hide() {
-      if (disposed) return
+      if (disposed || !open) return
       open = false
-      // Jolt's non-dismissible Web controller also rejects programmatic dismiss.
-      // Removing this presentation remains Mavis's responsibility.
-      if (!sheet || !options().dismissible || settledClosed) closed()
-      else sheet.dismiss()
+      closing = true
+      // A controller retains the dismissibility it was created with.
+      if (
+        !sheet ||
+        sheet.disposed ||
+        !controllerDismissible ||
+        !options().dismissible ||
+        settledClosed ||
+        owner.hidden
+      ) {
+        finishClose()
+        return
+      }
+      // Mavis owns the modal even if Jolt loses the panel or stops receiving frames.
+      owner.addEventListener('visibilitychange', onVisibilityChange)
+      closeTimer = setTimeout(finishClose, springDuration * 2)
+      sheet.dismiss()
     },
     regesture() {
       if (!disposed) connect()
@@ -89,6 +138,7 @@ export function sheetMotion(
     dispose() {
       if (disposed) return
       disposed = true
+      cancelClose()
       detach()
       sheet?.dispose()
       runtime.dispose()

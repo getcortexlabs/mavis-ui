@@ -51,21 +51,40 @@ test.describe('gravity', () => {
     await page.goto(field)
     const shadow = () => matrix(page, '#field-shadow').then((value) => value.a)
     expect(await shadow()).toBeCloseTo(0.4, 1)
-    await page.locator('#field-drop').click()
-    await page.waitForTimeout(180)
-    await page.locator('#field-pause').click()
-    const falling = await ballY(page)
-    expect(falling).toBeGreaterThan(5)
-    expect(await shadow()).toBeGreaterThan(0.45)
-    // Resume and redirect in one task, so a slow runner cannot let the ball fall between them.
-    await page.evaluate(() => {
-      document.getElementById('field-pause')!.click()
-      document.getElementById('field-redirect')!.click()
+    const pickup = await page.evaluate(async () => {
+      const ball = document.getElementById('field-ball')!
+      const shade = document.getElementById('field-shadow')!
+      const press = (id: string) => document.getElementById(id)!.click()
+      const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      const transform = (element: Element) =>
+        new DOMMatrixReadOnly(getComputedStyle(element).transform)
+      // Sample before the first bounce. A wall-clock delay can resume on the upward leg.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        press('field-drop')
+        let y = 0
+        for (let i = 0; i < 60 && y < 8; i++) {
+          await frame()
+          y = transform(ball).m42
+        }
+        if (y < 8 || y > 100) continue
+        press('field-pause')
+        const from = transform(ball).m42
+        const scale = transform(shade).a
+        press('field-pause')
+        press('field-redirect')
+        const start = transform(ball).m42
+        let next = start
+        for (let i = 0; i < 10 && next === start; i++) {
+          await frame()
+          next = transform(ball).m42
+        }
+        return { from, start, next, scale }
+      }
+      throw new Error('Did not observe the falling ball before its first bounce.')
     })
-    const after = await ballY(page)
-    expect(Math.abs(after - falling)).toBeLessThan(40)
-    await page.waitForTimeout(32)
-    expect(await ballY(page)).toBeGreaterThan(after)
+    expect(pickup.scale).toBeGreaterThan(0.4)
+    expect(Math.abs(pickup.start - pickup.from)).toBeLessThan(3)
+    expect(pickup.next).toBeGreaterThan(pickup.start)
     await expect(page.locator('#field-status')).toHaveText('Landed')
     await expect.poll(() => ballY(page)).toBeCloseTo(140, 0)
     await expect.poll(shadow).toBeGreaterThan(0.8)
@@ -212,6 +231,12 @@ test.describe('sensors', () => {
     await expect(page.locator('#field-source')).toHaveText('Source: sample, not this device')
     await expect(page.locator('#field-kind-rotation')).not.toHaveText('Live')
     expect(errors).toEqual([])
+  })
+
+  test('replay cancellation, demand and provenance stay local to the sensor', async ({ page }) => {
+    await page.goto('/playground/#/checks/field?lang=en')
+    await page.locator('#sensor-ownership').click()
+    await expect(page.locator('#sensor-ownership-result')).toContainText('sibling completes')
   })
 
   test('a manual clock, recenter and both coordinate policies stay deterministic', async ({

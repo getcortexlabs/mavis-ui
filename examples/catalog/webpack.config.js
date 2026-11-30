@@ -11,6 +11,7 @@ module.exports = (env) => {
   })
   webpack.chainWebpack((config) => {
     config.plugin('DefinePlugin').tap((args) => {
+      args[0].__CHART_BARS_CHECK__ = JSON.stringify(Boolean(env.chartBarsCheck))
       args[0].__CATALOG_INTERACTION_CHECK__ = JSON.stringify(Boolean(env.catalogInteractionCheck))
       args[0].__PREFERENCE_CHECK__ = JSON.stringify(Boolean(env.preferenceCheck))
       args[0].__TOUCH_CHECK__ = JSON.stringify(Boolean(env.touchCheck))
@@ -25,6 +26,7 @@ module.exports = (env) => {
       args[0].__GRID_CHECK__ = JSON.stringify(Boolean(env.gridCheck))
       args[0].__PLATFORM_CHECK__ = JSON.stringify(Boolean(env.platformCheck))
       args[0].__JOLT15_CHECK__ = JSON.stringify(Boolean(env.jolt15Check))
+      args[0].__EFFECTS_CHECK__ = JSON.stringify(Boolean(env.effectsCheck))
       args[0].__VISUAL_CHECK__ = JSON.stringify(Boolean(env.visualCheck))
       args[0].__ORCHESTRATION_ONLY__ = JSON.stringify(env.compositionCheck === 'orchestration')
       args[0].__CONFIGURATOR_CHECK__ = JSON.stringify(Boolean(env.configuratorCheck))

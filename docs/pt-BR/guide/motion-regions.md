@@ -105,3 +105,64 @@ O painel de diagnóstico do Afterglow só aparece em `/checks/lifecycles`. O sho
 ## Sheets dentro de conteúdo animado
 
 O candidato correspondente do Jolt reconhece o limite da top layer modal. Assim, `MSelect` e `MSheet` podem ficar dentro de um card com escala da aplicação ou opacidade ligada ao scroll. Foco, digitação, Escape e rolagem continuam sob controle do Mavis. Se a preparação do movimento falhar, a Sheet libera os recursos parciais e mantém um diálogo estático utilizável. Transformações arbitrárias no painel ou espaço de entrada em si continuam fora do suporte.
+
+## Avançar e voltar em uma cena
+
+Declare uma região de movimento ao redor das superfícies e atribua uma referência estável a cada uma. A cena aceita quadros numéricos de transformação e opacidade, valores graváveis criados nas superfícies e grupos com deslocamentos em milissegundos. Um valor também pode controlar uma cor. Pause a cena e defina `progress` entre 0 e 1 para inspecionar o início ou o fim, voltar e retomar. Uma gravação posterior assume seu próprio canal. Desmontar um participante ou a região encerra a cena. O Jolt controla o relógio na Web e no NativeScript. Com a redução de movimento ativada, as transformações espaciais ficam na posição final. Percorrer a cena ainda atualiza a opacidade e o valor numérico que controla a decoração.
+
+```ts
+const scene = region.seekableTimeline([
+  { target: cover, keyframes: { x: [-36, 36] }, transition: { duration: 1600 } },
+  { value: tint, keyframes: [0, 1], transition: { duration: 1600 } },
+  { at: 400, steps: [{ target: stamp, keyframes: { opacity: [0.4, 1] } }] },
+], { paused: true })
+
+scene.progress = 1
+scene.progress = 0
+scene.resume()
+```
+
+<a href="/playground/#/checks/seekable-scene?lang=pt">Abrir a cena compartilhada</a>.
+
+### Gravações do catálogo
+
+Duas superfícies compartilham o relógio. A cena percorre os dois extremos, e uma nova animação assume posição e cor antes da última busca.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/seekable-scene-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Simulador iOS**
+
+<video controls playsinline preload="none" aria-label="Simulador iOS" src="/media/seekable-scene-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Emulador Android**
+
+<video controls playsinline preload="none" aria-label="Emulador Android" src="/media/seekable-scene-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+## Inspeção e edição em desenvolvimento
+
+Importe `inspectMavisMotion` de `@getcortexlabs/mavis-web/inspector` na Web ou de `@getcortexlabs/mavis/inspector` no NativeScript. Passe a região declarada, `{ development: true }` e um callback. Use `watch` para registrar uma superfície e `track` para registrar uma animação criada pela aplicação. Os comandos de pausa, continuação, avanço e parada agem pelo ID cadastrado. O callback de `tune` recebe a configuração que a aplicação pode aplicar e copiar. Encerrar a inspeção preserva o coletor de diagnósticos da região.
+
+Na Web, se um elemento montado sair da região, a próxima leitura, amostra ou tentativa de controle encerra a inspeção da superfície ou da animação consultada. A aplicação mantém o controle da animação.
+
+Na Web, `sample`, `samples` e `plot` consultam o estilo computado sob demanda. Uma transformação sem leitura válida gera uma lacuna no gráfico. No nativo, `select` e `read` consultam o canal escolhido. Cada execução do arraste sintético verifica as posições 0, 80 e 120 e informa quantos recursos ficaram ativos. A medição de 64 leituras inclui apenas o tempo da chamada JavaScript naquele ambiente. Desempenho em um Android físico recente continua em aberto.
+
+Em uma execução do catálogo em inglês, 64 leituras levaram 3,17 ms no simulador iOS, 10,47 ms no emulador Android, 2,40 ms no Chromium, 3,00 ms no Firefox e 2,00 ms no WebKit. São tempos locais do lote de chamadas; a carga do sistema influencia as medidas.
+
+<a href="/playground/#/checks/inspection?lang=pt">Abrir o inspetor do catálogo</a>.
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/inspection-motion-ios-pt.mp4"></video>
+<figcaption>Simulador iOS 26.2. Canal nativo, ajuste da mola e arraste sintético.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/inspection-motion-android-pt.mp4"></video>
+<figcaption>Emulador Android. Avanço por ID e verificação do arraste.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/inspection-motion-web-pt.mp4"></video>
+<figcaption>Chromium. Observação do estilo computado, replay e medição por demanda.</figcaption>
+</figure>

@@ -1,4 +1,5 @@
 import {
+  Application,
   Button,
   Frame,
   GestureTypes,
@@ -72,7 +73,9 @@ function required(id: string) {
 }
 const text = (id: string) => (find(id) as Label | undefined)?.text ?? ''
 function tap(id: string) {
-  const view = required(id)
+  tapView(required(id))
+}
+function tapView(view: View) {
   const taps = view.getGestureObservers(GestureTypes.tap) ?? []
   if (!(view instanceof Button) && taps.length)
     for (const tap of taps)
@@ -273,6 +276,18 @@ const exitRows = () =>
     .map((view) => view.id)
 const sameRows = (ids: number[]) =>
   JSON.stringify(exitRows()) === JSON.stringify(ids.map((id) => `exit-card-${id}`))
+// The installed Jolt classes expose the number of actual window snapshot overlays.
+function nativeExitCopies(): number {
+  const globals = globalThis as typeof globalThis & {
+    JoltSharedLayoutFlight?: { activeCount(): number }
+    org?: { rafaelaugusto: { jolt: { SharedLayoutFlight: { activeCount(): number } } } }
+  }
+  const flight = isIOS
+    ? globals.JoltSharedLayoutFlight
+    : globals.org?.rafaelaugusto.jolt.SharedLayoutFlight
+  if (!flight) throw new Error('The installed Jolt native layout flight class is unavailable.')
+  return Number(flight.activeCount())
+}
 async function exits() {
   await navigate('/checks/portable', 'exit-list')
   await until(() => sameRows([1, 2, 3, 4]), 'initial exit rows')
@@ -282,8 +297,17 @@ async function exits() {
   scroller.scrollToVerticalOffset(offset, false)
   await wait(100)
   const survivor = required('exit-card-3')
+  const baselineCopies = nativeExitCopies()
   tap('exit-remove')
-  await until(() => sameRows([2, 3, 4]), 'removed original')
+  await until(
+    () => sameRows([2, 3, 4]) && nativeExitCopies() === baselineCopies + 1,
+    'one real static exit copy after removing the original',
+  )
+  record(
+    'one native exit copy while the survivor remains mounted',
+    { before: baselineCopies, active: nativeExitCopies(), keys: exitRows() },
+    required('exit-card-3') === survivor,
+  )
   tap('exit-restore')
   await until(
     () => sameRows([1, 2, 3, 4]) && text('exit-status') === 'complete',
@@ -293,6 +317,11 @@ async function exits() {
     'reinsertion keeps the surviving native view',
     required('exit-card-3') === survivor,
     required('exit-card-3') === survivor,
+  )
+  record(
+    'reinsertion releases the old native copy',
+    nativeExitCopies(),
+    nativeExitCopies() === baselineCopies,
   )
   tap('exit-mix')
   await until(
@@ -306,6 +335,12 @@ async function exits() {
   )
   tap('exit-budget')
   tap('exit-remove')
+  await until(() => sameRows([4, 3, 1]), 'tiny budget removes the original')
+  record(
+    'a one-pixel budget creates no native overlay',
+    nativeExitCopies(),
+    nativeExitCopies() === baselineCopies,
+  )
   await until(
     () => sameRows([4, 3, 1]) && text('exit-status') === 'complete',
     'pixel budget fallback',
@@ -326,13 +361,47 @@ async function exits() {
   record('reduced motion reaches the final model', exitRows(), sameRows([1, 2, 3, 4]))
   configure({ reducedMotion: 'never' })
   tap('exit-remove')
-  await until(() => sameRows([2, 3, 4]), 'removal before detach')
+  await until(
+    () => sameRows([2, 3, 4]) && nativeExitCopies() > baselineCopies,
+    'removal before suspension',
+  )
+  try {
+    Application.notify({ eventName: Application.suspendEvent, object: Application })
+    await until(() => nativeExitCopies() === baselineCopies, 'background cleanup')
+    record(
+      'application suspension releases the native exit without undoing the model',
+      exitRows(),
+      sameRows([2, 3, 4]),
+    )
+  } finally {
+    Application.notify({ eventName: Application.resumeEvent, object: Application })
+  }
+  tap('exit-restore')
+  await until(
+    () => text('exit-status') === 'complete' && sameRows([1, 2, 3, 4]),
+    'list active after resume',
+  )
+  const cached = required('exit-card-3')
+  tap('exit-remove')
+  await until(
+    () => sameRows([2, 3, 4]) && nativeExitCopies() > baselineCopies,
+    'removal before detach',
+  )
   tap('exit-toggle')
   await until(() => !find('exit-list'), 'exit region disposal')
   record('region detach removes original views', exitRows(), exitRows().length === 0)
   tap('exit-toggle')
   await until(() => sameRows([2, 3, 4]), 'exit region remount')
-  record('remount follows the retained model', exitRows(), sameRows([2, 3, 4]))
+  record(
+    'KeepAlive preserves the surviving row instance and model',
+    exitRows(),
+    sameRows([2, 3, 4]) && required('exit-card-3') === cached,
+  )
+  record(
+    'no native exit overlay remains after remount',
+    nativeExitCopies(),
+    nativeExitCopies() === baselineCopies,
+  )
 }
 
 type CombinedState = {
@@ -342,6 +411,8 @@ type CombinedState = {
   total: number | null
   position: number | null
   scale: number | null
+  directSpeed: number
+  doubledSpeed: number | null
   paused: boolean
   moving: boolean
   inputDisposed: boolean
@@ -373,6 +444,37 @@ async function combinedValues() {
   await navigate('/checks/combined-values', 'combined-surface')
   await until(() => combined().generation === 1, 'initial combined graph')
   await settled(20)
+  for (const interrupt of ['pause', 'background'] as const) {
+    tap('combined-a')
+    await until(() => {
+      tap('combined-read')
+      return Math.abs(combined().directSpeed) > 1
+    }, 'retargeted spring is moving')
+    if (interrupt === 'pause') tap('combined-pause')
+    else Application.notify({ eventName: Application.suspendEvent, object: Application })
+    let held: CombinedState
+    let still: CombinedState
+    try {
+      held = await readCombined()
+      await wait(90)
+      still = await readCombined()
+    } finally {
+      if (interrupt === 'pause') tap('combined-resume')
+      else Application.notify({ eventName: Application.resumeEvent, object: Application })
+    }
+    const resumed = await readCombined()
+    record(
+      `${interrupt} freezes position and direct/derived velocity; resume retains momentum`,
+      { held, still, resumed },
+      held.directSpeed === 0 &&
+        held.doubledSpeed === 0 &&
+        still.directSpeed === 0 &&
+        still.doubledSpeed === 0 &&
+        still.position === held.position &&
+        Math.abs(resumed.directSpeed) > 0 &&
+        near(resumed.doubledSpeed ?? 0, resumed.directSpeed * 2, 0.002),
+    )
+  }
   tap('combined-pause')
   await wait(50)
   const held = pose('combined-surface').x
@@ -432,6 +534,177 @@ async function combinedValues() {
   )
 }
 
+async function horizontalSort() {
+  await navigate('/components/sortable-list', 'sort-orientation')
+  tap('sort-orientation')
+  await until(() => !!find('sort-direction')?.isLoaded, 'horizontal list')
+  const named = (...names: string[]) =>
+    views().find((view) => names.includes(view.accessibilityLabel ?? ''))
+  for (const direction of ['ltr', 'rtl']) {
+    if (direction === 'rtl') tap('sort-direction')
+    const positions = () =>
+      ['morning', 'coast'].map((key) => find('sort-track-' + key)?.getLocationOnScreen())
+    await until(() => {
+      const [a, b] = positions()
+      return !!a && !!b && Math.abs(a.y - b.y) < 2 && (direction === 'ltr' ? a.x < b.x : a.x > b.x)
+    }, `horizontal ${direction} row geometry`).catch((error) => {
+      throw new Error(
+        String(error) +
+          JSON.stringify({
+            positions: positions(),
+            labels: views()
+              .map((v) => v.accessibilityLabel)
+              .filter(Boolean)
+              .slice(0, 45),
+          }),
+      )
+    })
+    const rowGeometry = positions()
+    const move = named('Move later: Morning light', 'Mover para depois: Morning light')
+    if (!move) throw new Error('Missing logical move action')
+    tapView(move)
+    await until(() => text('sort-order') === 'coast,morning,blue,home', 'logical forward move')
+    record(
+      `horizontal ${direction} preserves key order`,
+      { rowGeometry, order: text('sort-order') },
+      true,
+    )
+    const previous = named('Move earlier: Morning light', 'Mover para antes: Morning light')!
+    tapView(previous)
+    await until(() => text('sort-order') === 'morning,coast,blue,home', 'logical back move')
+  }
+}
+
+async function focusedList() {
+  await navigate('/checks/portable', 'portable-row-1')
+  const host = required('portable-list')
+  const row = required('portable-row-1')
+  const editor = views(row).find((view) => view instanceof TextField) as TextField
+  if (!editor) throw new Error('The mounted row has no native draft editor')
+  const native = row.nativeViewProtected
+  const hasFocus = () => (isIOS ? Boolean(editor.ios.isFirstResponder) : editor.android.hasFocus())
+  const density = Utils.layout.getDisplayDensity()
+  editor.focus()
+  await until(hasFocus, 'native editor focus')
+  editor.text = 'Retained draft'
+  const rect = (rtl: boolean) => {
+    if (isIOS) {
+      const layer = native.layer.presentationLayer() ?? native.layer
+      const frame = layer.frame
+      return {
+        top: frame.origin.y,
+        start: frame.origin.x + (rtl ? frame.size.width : 0),
+        height: frame.size.height,
+      }
+    }
+    return {
+      top: (native.getTop() + native.getTranslationY()) / density,
+      start: ((rtl ? native.getRight() : native.getLeft()) + native.getTranslationX()) / density,
+      height: native.getHeight() / density,
+    }
+  }
+  for (const rtl of [false, true]) {
+    // NativeScript layouts may explicitly resolve their own direction. Apply the
+    // tested locale to the participating views and verify the native result.
+    for (const view of [host, row, required('portable-row-2')]) {
+      if (isIOS) view.ios.semanticContentAttribute = rtl ? 4 : 3
+      else view.android.setLayoutDirection(rtl ? 1 : 0)
+    }
+    await until(
+      () =>
+        (isIOS ? native.effectiveUserInterfaceLayoutDirection : native.getLayoutDirection()) ===
+        Number(rtl),
+      'resolved layout direction',
+    )
+    await wait(180)
+    const start = rect(rtl)
+    tap('portable-grow')
+    const frames = []
+    for (let i = 0; i < 36; i++) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      frames.push({
+        rect: rect(rtl),
+        movingNeighbor: pose('portable-row-2').y,
+        focused: hasFocus(),
+      })
+    }
+    const keys = views(host)
+      .filter((view) => view.id?.startsWith('portable-row-'))
+      .map((view) => view.id)
+    const peakTop = Math.max(...frames.map((frame) => Math.abs(frame.rect.top - start.top)))
+    const peakStart = Math.max(...frames.map((frame) => Math.abs(frame.rect.start - start.start)))
+    const peerTravel = Math.max(...frames.map((frame) => Math.abs(frame.movingNeighbor)))
+    const growth = rect(rtl).height - start.height
+    record(
+      rtl ? 'RTL focused growth' : 'LTR focused growth',
+      { keys, peakTop, peakStart, peerTravel, growth, frames: frames.length, draft: editor.text },
+      keys.join(',') ===
+        'portable-row-1,portable-row-5,portable-row-2,portable-row-3,portable-row-4' &&
+        peakTop < 1 &&
+        peakStart < 1 &&
+        peerTravel > 8 &&
+        growth > 10 &&
+        editor.text === 'Retained draft' &&
+        frames.every((frame) => frame.focused) &&
+        required('portable-row-1') === row,
+    )
+    tap('portable-grow')
+    await until(
+      () => text('portable-list-status') === 'complete' && !find('portable-row-5'),
+      'list restored',
+    )
+  }
+}
+
+async function seekableScene() {
+  await navigate('/checks/seekable-scene', 'scene-cover')
+  const state = () => JSON.parse(text('scene-state') || '{}')
+  const seek = async (control: string, x: number, value: number, opacity: number) => {
+    tap(control)
+    await until(
+      () =>
+        near(pose('scene-cover').x, x, 0.2) &&
+        near(pose('scene-stamp').opacity, opacity, 0.02) &&
+        near(state().value, value, 0.001),
+      control + ' presentation',
+    )
+    record(
+      control,
+      { x: pose('scene-cover').x, value: state().value, opacity: pose('scene-stamp').opacity },
+      true,
+    )
+  }
+  await seek('scene-end', 36, 1, 1)
+  await seek('scene-start', -36, 0, 0.4)
+  await seek('scene-mid', 0, 0.5, 0.7)
+  tap('scene-play')
+  await wait(100)
+  tap('scene-pause')
+  await wait(50)
+  record(
+    'play then pause',
+    state(),
+    state().paused && state().progress > 0.5 && state().progress < 1,
+  )
+  tap('scene-takeover')
+  await seek('scene-end', 9, 0.2, 1)
+  await seek('scene-start', 9, 0.2, 0.4)
+  tap('scene-toggle')
+  await until(() => !find('scene-cover'), 'scene detached')
+  tap('scene-toggle')
+  await until(() => state().generation === 2, 'new independent scene')
+  tap('scene-stale')
+  await until(() => text('scene-state') === 'released', 'stale scene rejected')
+  configure({ reducedMotion: 'always' })
+  tap('scene-toggle')
+  await until(() => !find('scene-cover'), 'scene detached before reduced motion')
+  tap('scene-toggle')
+  await until(() => state().generation === 3, 'reduced scene mounted')
+  await seek('scene-start', 36, 0, 0.4)
+  await seek('scene-mid', 36, 0.5, 0.7)
+  await seek('scene-end', 36, 1, 1)
+}
+
 async function run() {
   save()
   configure({ reducedMotion: 'never' })
@@ -440,6 +713,9 @@ async function run() {
     ['virtual changes', virtualChanges],
     ['list exits', exits],
     ['combined values', combinedValues],
+    ['horizontal reorder', horizontalSort],
+    ['seekable scene', seekableScene],
+    ['focused list', focusedList],
   ] as const) {
     active = name
     deadline = Date.now() + 45_000

@@ -82,6 +82,7 @@ export const timePickerProps = {
   },
 }
 export const virtualListProps = {
+  motionScroll: { type: Object as PropType<MotionScrollSource>, default: undefined },
   id: inputProps.id,
   label: { type: String, required: true as const },
   items: { type: Array as PropType<readonly unknown[]>, required: true as const },

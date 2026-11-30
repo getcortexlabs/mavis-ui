@@ -42,4 +42,31 @@ O Mavis RC.15 usa `listChanges` do Jolt RC.17 nas mudanças dos dados. Linhas vi
 Use `:animated="false"` para atualizar a apresentação imediatamente, preservando as chaves e a âncora de rolagem. Movimento reduzido também finaliza imediatamente. A reciclagem limpa o movimento do item anterior antes de reutilizar a linha; ocultar/desmontar a lista libera o controlador e as cópias de saída. O estado que precisa sobreviver continua nos dados ou numa store por chave.
 
 
+Para retornar a uma foto por chave, chame `realizeKey({ key, tag, signal })` na lista montada. O resultado é `true` quando a linha atual da chave apresenta uma superfície marcada e estável, e `false` em caso de remoção, interrupção ou expiração do prazo. A chave pode ser um número finito ou uma string. [Exemplo da coleção de fotos](./image-viewer#retorno-a-uma-colecao-virtualizada-de-fotos).
+
 <<< @/../examples/catalog/shared/demos/VirtualListDemo.vue
+
+## Rolagem ligada a uma superfície
+
+Passe uma referência criada por `createMotionScrollSource()` na prop `motionScroll` de uma lista com linhas fixas. Uma superfície declarada pode acompanhar a distância percorrida em pixels CSS na Web ou DIP no nativo. Quando a altura das linhas ou a quantidade de itens muda, o componente atualiza os limites. No iOS e no Android, a lista exige o backend nativo vertical do Jolt. Solicitar o scheduler nessa lista gera uma exceção. O `MScreen` também aceita `scrollAxis="x"` para rolagem horizontal. Use `axis: "x"` ao criar um vínculo numérico com essa tela.
+
+```ts
+const indicator = marker.scrollLinked(listSource, { x: [0, 96] }, { range: [0, 240] })
+```
+
+<a href="/playground/#/checks/scroll-sources?lang=pt">Abrir o exemplo de rolagem</a>.
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/scroll-sources-ios-pt.mp4"></video>
+<figcaption>Simulador iOS 26.2. O catálogo vai à oitava linha, retorna ao início e compara os dois indicadores de rolagem horizontal.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/scroll-sources-android-pt.mp4"></video>
+<figcaption>Emulador Android. O catálogo vai à oitava linha, retorna ao início e compara os dois indicadores de rolagem horizontal.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/scroll-sources-web-pt.mp4"></video>
+<figcaption>Chromium. O catálogo vai à oitava linha, retorna ao início e compara os dois indicadores de rolagem horizontal.</figcaption>
+</figure>

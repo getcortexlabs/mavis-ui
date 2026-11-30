@@ -7,11 +7,21 @@ import {
   type MotionScrollSource,
 } from '@getcortexlabs/mavis-core/experimental'
 
-const sources = new WeakMap<MotionScrollAdapter, HTMLElement>()
+import { scrollGeometry } from './scroll-geometry.js'
+
+const sources = new WeakMap<
+  MotionScrollAdapter,
+  { target: HTMLElement; geometry: ReturnType<typeof scrollGeometry> }
+>()
+export function webScrollGeometry(adapter: MotionScrollAdapter) {
+  const source = sources.get(adapter)
+  if (!source) throw new TypeError('Use a mounted scrolling MScreen in this renderer.')
+  return source.geometry
+}
 export function webScrollElement(adapter: MotionScrollAdapter) {
   const source = sources.get(adapter)
   if (!source) throw new TypeError('Use a scrolling MScreen in this renderer.')
-  return source
+  return source.target
 }
 
 export function useScrollMotion(
@@ -29,60 +39,19 @@ export function useScrollMotion(
     const reference = source()
     if (!enabled() || !reference) return
     const adapter: MotionScrollAdapter = { kind: 'web' }
-    sources.set(adapter, target)
-    const unbind = bindMotionScrollSource(reference, adapter)
-    let disposed = false
-    const view = target.ownerDocument.defaultView!
-    const refresh = () => {
-      if (!disposed) reference.refresh()
-    }
-    let pendingFrame: number | undefined
-    const scheduleRefresh = () => {
-      if (disposed || pendingFrame !== undefined) return
-      pendingFrame = view.requestAnimationFrame(() => {
-        pendingFrame = undefined
-        refresh()
-      })
-    }
-    // A ScrollTimeline can become inactive when content no longer overflows. Rebase
-    // its retained pose on layout changes too, without observing values every frame.
-    // Source refresh also refreshes section links, which may replace their
-    // geometry observers. Never do that inside ResizeObserver delivery.
-    const resize = new view.ResizeObserver(scheduleRefresh)
-    const observed = new Set<Element>()
-    const observe = () => {
-      // Keep existing observations across text/subtree mutations. Re-observing an
-      // unchanged ancestor during resize delivery can trigger a WebKit resize loop.
-      const wanted = new Set<Element>([target, ...target.children])
-      for (const node of observed) {
-        if (wanted.has(node)) continue
-        resize.unobserve(node)
-        observed.delete(node)
+    const geometry = scrollGeometry(target, () => reference.refresh())
+    sources.set(adapter, { target, geometry })
+    try {
+      const unbind = bindMotionScrollSource(reference, adapter)
+      release = () => {
+        geometry.dispose()
+        sources.delete(adapter)
+        unbind()
       }
-      for (const node of wanted) {
-        if (observed.has(node)) continue
-        resize.observe(node)
-        observed.add(node)
-      }
-    }
-    const mutations = new view.MutationObserver(() => {
-      observe()
-      scheduleRefresh()
-    })
-    observe()
-    mutations.observe(target, { childList: true, characterData: true, subtree: true })
-    target.ownerDocument.fonts?.addEventListener('loadingdone', scheduleRefresh)
-    view.addEventListener('resize', scheduleRefresh)
-    release = () => {
-      disposed = true
-      if (pendingFrame !== undefined) view.cancelAnimationFrame(pendingFrame)
-      resize.disconnect()
-      observed.clear()
-      mutations.disconnect()
-      target.ownerDocument.fonts?.removeEventListener('loadingdone', scheduleRefresh)
-      view.removeEventListener('resize', scheduleRefresh)
-      unbind()
+    } catch (error) {
+      geometry.dispose()
       sources.delete(adapter)
+      throw error
     }
   }
   const target = computed(() => (enabled() && source() ? element.value : undefined))

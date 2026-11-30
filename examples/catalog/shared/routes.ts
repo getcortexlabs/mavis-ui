@@ -1,9 +1,12 @@
 export const catalogRoutes = [
+  { path: '/checks/seekable-scene', component: () => import('./pages/SeekableSceneCheck.vue') },
+  { path: '/checks/kanban-transfer', component: () => import('./pages/KanbanTransferCheck.vue') },
   { path: '/checks/kanban-lifecycle', component: () => import('./pages/KanbanLifecycleCheck.vue') },
   { path: '/checks/touch', component: () => import('./pages/TouchCheck.vue') },
   { path: '/checks/header-clip', component: () => import('./pages/HeaderClipCheck.vue') },
   { path: '/checks/combined-values', component: () => import('./pages/CombinedValuesCheck.vue') },
   { path: '/checks/virtual-changes', component: () => import('./pages/VirtualChangesCheck.vue') },
+  { path: '/checks/scroll-sources', component: () => import('./pages/ScrollSourcesCheck.vue') },
   { path: '/checks/scroll-execution', component: () => import('./pages/ScrollExecutionCheck.vue') },
   { path: '/checks/scroll-keyboard', component: () => import('./pages/ScrollKeyboardCheck.vue') },
   { path: '/checks/crop-export', component: () => import('./pages/CropExportCheck.vue') },
@@ -20,7 +23,14 @@ export const catalogRoutes = [
   { path: '/checks/discovery', component: () => import('./pages/DiscoveryCheck.vue') },
   { path: '/checks/collections', component: () => import('./pages/CollectionCheck.vue') },
   { path: '/showcase/field', component: () => import('./pages/Field.vue') },
+  { path: '/showcase/postcards', component: () => import('./pages/Postcards.vue') },
+  {
+    path: '/showcase/postcards/:id',
+    component: () => import('./pages/PostcardPhoto.vue'),
+    props: true,
+  },
   { path: '/showcase/voyage', component: () => import('./pages/Voyage.vue') },
+  { path: '/checks/shared-entry', component: () => import('./pages/SharedEntryCheck.vue') },
   {
     path: '/checks/shared-navigation',
     component: () => import('./pages/SharedNavigationCheck.vue'),
@@ -28,6 +38,10 @@ export const catalogRoutes = [
   {
     path: '/checks/gesture-relations',
     component: () => import('./pages/GestureRelationsCheck.vue'),
+  },
+  {
+    path: '/checks/surface-ownership',
+    component: () => import('./pages/SurfaceOwnershipCheck.vue'),
   },
   { path: '/checks/image-origin', component: () => import('./pages/ImageOriginCheck.vue') },
   { path: '/checks/glyph-lifetime', component: () => import('./pages/GlyphLifetimeCheck.vue') },

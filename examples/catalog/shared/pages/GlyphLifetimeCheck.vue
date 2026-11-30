@@ -1,14 +1,22 @@
 <script setup lang="ts">
 import { KeepAlive, markRaw, onBeforeUnmount, ref } from 'vue'
-import { createMotionSurface, type MotionShape } from '@getcortexlabs/mavis-core/experimental'
+import {
+  createMotionSurface,
+  type MotionDrawing,
+  type MotionShape,
+} from '@getcortexlabs/mavis-core/experimental'
 import type { IconName } from '@getcortexlabs/mavis-core'
 import GlyphLifetimeScene from './GlyphLifetimeScene.vue'
 
 const active = ref(true),
   mounted = ref(true),
+  replace = ref(true),
   tone = ref<'text' | 'primary' | 'accent'>('text'),
   icon = ref<IconName>('sun'),
   events = ref<string[]>([])
+const longText = ref(false)
+const combining = 'e\u0301'
+const textValue = () => combining.repeat(longText.value ? 257 : 32)
 const record = (event: string) => {
   events.value = [...events.value, event]
 }
@@ -32,7 +40,39 @@ const leaverShown = ref(true),
 let kept: MotionShape | undefined,
   starred = false
 
+const drawing = markRaw(createMotionSurface({ lifetime: 'retained' }))
+const released = ref(0)
+const drawingState = ref('')
+function readDrawing() {
+  drawingState.value = batch
+    ? [
+        batch.suspended ? 'paused' : 'playing',
+        batch.snapshot().attached ? 'attached' : 'detached',
+        batch.snapshot().items,
+      ].join(' · ')
+    : 'released'
+}
+let batch: MotionDrawing | undefined
+const dot = (x: number) => ({
+  id: 'point',
+  kind: 'circle' as const,
+  style: 'ink',
+  cx: x,
+  cy: 16,
+  radius: 6,
+})
 const stop = [
+  drawing.use((surface) => {
+    batch = surface.drawing({
+      viewBox: [0, 0, 48, 32],
+      styles: { ink: { fill: '#4262C4' } },
+      items: [dot(8)],
+    })
+    return () => {
+      released.value++
+      batch = undefined
+    }
+  }),
   keeper.use((motion) => {
     kept = motion.shape(shapeOptions(round))
     return () => {
@@ -89,12 +129,32 @@ function runFailing() {
           @click="icon = icon === 'sun' ? 'moon' : 'sun'"
           >Swap icon</m-button
         >
+        <m-button id="lt-replace" variant="secondary" @click="replace = !replace">{{
+          replace ? 'Disable icon transition' : 'Enable icon transition'
+        }}</m-button>
       </m-row>
-      <m-column v-if="mounted" :height="200">
+      <m-column v-if="mounted">
         <KeepAlive>
-          <GlyphLifetimeScene v-if="active" :tone="tone" :icon="icon" @event="record" />
+          <GlyphLifetimeScene
+            v-if="active"
+            :tone="tone"
+            :icon="icon"
+            :replace="replace"
+            :drawing="drawing"
+            @event="record"
+          />
         </KeepAlive>
       </m-column>
+      <m-row wrap gap="sm">
+        <m-button id="lt-edit-drawing" @click="batch?.update([dot(36)])"
+          >Move retained point</m-button
+        >
+        <m-button id="lt-pause-drawing" @click="batch?.suspend()">Pause drawing</m-button>
+        <m-button id="lt-play-drawing" @click="batch?.resume()">Resume drawing</m-button>
+      </m-row>
+      <m-button id="lt-read-drawing" @click="readDrawing">Read drawing state</m-button>
+      <m-text id="lt-drawing-state">{{ drawingState }}</m-text>
+      <m-text id="lt-drawing-releases">{{ released }}</m-text>
       <m-text id="lt-events" variant="caption">{{ events.join(' ') }}</m-text>
       <m-row gap="md">
         <m-box id="lt-keeper" :motionSurface="keeper" :width="80" :height="80" />
@@ -110,6 +170,9 @@ function runFailing() {
       </m-row>
       <m-text id="lt-morphs" variant="caption">{{ morphs }}</m-text>
       <m-text id="lt-stopped" variant="caption">{{ stopped }}</m-text>
+      <m-button id="lt-text-budget" @click="longText = !longText">Change text length</m-button>
+      <m-animated-text id="lt-budget-heading" :text="textValue()" by="letter" />
+      <m-number-flow id="lt-budget-counter" :value="longText ? 2 : 1" :formatValue="textValue" />
       <m-text id="lt-failure" variant="caption">{{ failure }}</m-text>
     </m-column>
   </m-screen>

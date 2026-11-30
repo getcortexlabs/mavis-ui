@@ -9,6 +9,11 @@ import {
   type MotionStateTransition,
   type MotionStatesAdapter,
 } from './experimental-playback.js'
+import {
+  createMotionScene,
+  type MotionSceneStep,
+  type MotionSceneInput,
+} from './experimental-scene.js'
 import { motionCleanupError } from './motion-errors.js'
 import type { MotionPlayback } from './experimental.js'
 import type {
@@ -224,6 +229,10 @@ export interface MotionRegion extends Available {
   reorder(options: MotionReorderOptions): MotionReorder
   sequence(steps: readonly MotionStep[]): MotionPlayback
   timeline(steps: readonly MotionTimelineStep[]): MotionTimeline
+  seekableTimeline(
+    steps: readonly MotionSceneStep[],
+    options?: { paused?: boolean },
+  ): import('./experimental-playback.js').MotionControlledPlayback
   states<const S extends MotionStateDefinitions>(
     targets: Record<string, MotionSurface>,
     definitions: S,
@@ -249,6 +258,10 @@ export interface MotionRegionAdapter {
   ): Omit<MotionReorder, 'disposed'>
   readonly kind: 'web' | 'native'
   sequence?(steps: readonly MotionStep<MotionSurfaceAdapter>[]): MotionPlayback
+  seekableTimeline?(
+    steps: readonly MotionSceneStep<MotionSurfaceAdapter, MotionSceneInput>[],
+    options: { paused?: boolean },
+  ): MotionPlayback
   timeline?(steps: readonly MotionTimelineStep<MotionSurfaceAdapter>[]): MotionPlayback
   states?(
     targets: Record<string, MotionSurfaceAdapter | null>,
@@ -494,33 +507,38 @@ export function createMotionRegion(): MotionRegion {
         ...body,
         target: motionSurfaceAdapter(target),
       }))
-      const raw = await state.adapter.physicsWorld(mapped, options)
-      if (
-        !state.valid ||
-        bodies.some(
-          (body, index) =>
-            !body.target.available || motionSurfaceAdapter(body.target) !== mapped[index]!.target,
-        )
-      ) {
-        raw.dispose()
-        throw new Error('Physics presentation changed while waiting for layout.')
-      }
-      let stop: (() => void) | undefined
-      const control = owned(state, {
-        ...raw,
-        get paused() {
-          return raw.paused
-        },
-        dispose() {
-          stop?.()
-          raw.dispose()
-        },
-      })
-      stop = whenMotionAvailable(
+      // A renderer may reuse its adapter after a body is unmounted and rebound.
+      // Observe the original presentations before waiting for native measurement.
+      let replaced = false
+      let control: MotionPhysicsWorld | undefined
+      const unsubscribe = whenMotionAvailable(
         bodies.map((body) => body.target),
-        () => () => control.dispose(),
+        () => () => {
+          replaced = true
+          control?.dispose()
+        },
       )
-      return control
+      try {
+        const raw = await state.adapter.physicsWorld(mapped, options)
+        if (!state.valid || replaced) {
+          raw.dispose()
+          throw new Error('Physics presentation changed while waiting for layout.')
+        }
+        control = owned(state, {
+          ...raw,
+          get paused() {
+            return raw.paused
+          },
+          dispose() {
+            unsubscribe()
+            raw.dispose()
+          },
+        })
+        return control
+      } catch (error) {
+        unsubscribe()
+        throw error
+      }
     },
     onAvailable(setup) {
       let cleanup: (() => void) | undefined
@@ -627,6 +645,7 @@ export function createMotionRegion(): MotionRegion {
       return control
     },
     timeline: (steps) => group(region, steps, true) as MotionTimeline,
+    seekableTimeline: (steps, options = {}) => createMotionScene(region, steps, options),
     states(targets, definitions, options) {
       const state = regionState(region)
       if (!state.adapter.states) throw new Error('Named motion states are unavailable.')

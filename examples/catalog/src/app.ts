@@ -23,8 +23,10 @@ declare const __PLATFORM_CHECK__: boolean
 if (__PLATFORM_CHECK__) require('./platform-check')
 declare const __JOLT15_CHECK__: boolean
 if (__JOLT15_CHECK__) require('./jolt15-check')
+declare const __EFFECTS_CHECK__: boolean
 declare const __VISUAL_CHECK__: boolean
 if (__VISUAL_CHECK__) require('./visual-check')
+if (__EFFECTS_CHECK__) require('./effects-check')
 declare const __POINTER_CHECK__: boolean
 if (__POINTER_CHECK__) require('./pointer-check')
 declare const __DEPTH_CHECK__: boolean
@@ -36,6 +38,8 @@ import { appIconChoices, appIconsKey } from '../shared/app-icons'
 import { createApp } from 'nativescript-vue'
 import { createMavis } from '@getcortexlabs/mavis/vue'
 import { mavis, midnight } from '@getcortexlabs/mavis-core'
+import { Frame, type View } from '@nativescript/core'
+import { useNavigationFocus } from 'vue-router-ns'
 import { router } from './router'
 import App from './App.vue'
 import { createCatalog, catalogKey } from '../shared/context'
@@ -68,6 +72,7 @@ if (__COLLECTION_CHECK__) app.config.errorHandler = require('./collection-check'
 if (__PLATFORM_CHECK__) app.config.errorHandler = require('./platform-check').recordError
 if (__JOLT15_CHECK__) app.config.errorHandler = require('./jolt15-check').recordError
 if (__CONFIGURATOR_CHECK__) app.config.errorHandler = require('./configurator-check').recordError
+if (__EFFECTS_CHECK__) app.config.errorHandler = require('./effects-check').recordError
 if (__VISUAL_CHECK__) app.config.errorHandler = require('./visual-check').recordError
 if (__DEPTH_CHECK__) app.config.errorHandler = require('./depth-check').recordError
 if (__POINTER_CHECK__) {
@@ -77,7 +82,15 @@ if (__POINTER_CHECK__) {
 app
   .provide(
     catalogLocaleKey,
-    createCatalogLocale(__VISUAL_CHECK__ ? require('./visual-check').language : undefined),
+    createCatalogLocale(
+      __EFFECTS_CHECK__
+        ? require('./effects-check').language
+        : __VISUAL_CHECK__
+          ? require('./visual-check').language
+          : __PLATFORM_CHECK__
+            ? require('./platform-check').language
+            : undefined,
+    ),
   )
   .provide(appIconsKey, createAppIcons({ primary: 'mavis', icons: appIconChoices }))
   .use(
@@ -92,6 +105,40 @@ app
     createCatalog({
       push: (path, options) => router.push(path, options),
       back: (_fallback, options) => router.back(options),
+      useReturnFocus(current, fallback) {
+        const focus = useNavigationFocus({
+          return() {
+            const page = Frame.topmost()?.currentPage
+            if (!page) return
+            const request = current()
+            const list = request && page.getViewById<View>(request.list)
+            let control: View | undefined
+            const find = (view: View) => {
+              if (view.sharedTransitionTag === request?.tag && view.isLoaded) {
+                for (
+                  let node: View | undefined = view;
+                  node && node !== list;
+                  node = node.parent as View | undefined
+                ) {
+                  if (node.accessible && ['button', 'link'].includes(node.accessibilityRole)) {
+                    control = node
+                    return
+                  }
+                }
+              }
+              view.eachChildView((child) => {
+                find(child)
+                return !control
+              })
+            }
+            if (list) find(list)
+            return control ?? page.getViewById<View>(fallback)
+          },
+        })
+        return () => {
+          focus.focus('return')
+        }
+      },
     }),
   )
   .use(router)

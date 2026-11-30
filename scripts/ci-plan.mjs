@@ -94,6 +94,13 @@ const rules = [
     /^(scripts\/check-(macos-creator|macos-adoption|portable-conformance|directory-startup)\.mjs|scripts\/portable-(host|keys|native-runner|selection)\.mjs|scripts\/lib\/installed-artifact\.mjs|test\/(portable|portable-startup)\/.*)$/,
     [],
   ],
+  // Documentation media is verified by the always-on build job.
+  [/^scripts\/check-docs-media\.mjs$/, []],
+  // Native planner tests run in the plan job. System input drivers have separate device protocols.
+  [
+    /^(scripts\/native-(?:adapter|jolt)-plan\.mjs|test\/native-(?:adapter|jolt)-plan\.test\.mjs|scripts\/check-(horizontal-sortable|postcard-gallery)-android\.py)$/,
+    [],
+  ],
   [/^scripts\/verify-parity(\.test)?\.mjs$/, []],
   [/^scripts\/check-chart-browser(\.test)?\.mjs$/, []],
   // Runtime inventory generators are compared with their committed outputs by unit tests.
@@ -141,10 +148,12 @@ function shards(project, count) {
 export function planChecks({
   files = [],
   full = false,
+  draft = false,
   headBranch = '',
   exists = () => true,
 } = {}) {
   full ||= headBranch.startsWith('release/')
+  draft &&= !full
   const reasons = new Map()
   const select = (impact, file) => {
     if (!reasons.has(impact)) reasons.set(impact, file)
@@ -155,7 +164,7 @@ export function planChecks({
       if (!impact.startsWith('spec:') || exists(file)) select(impact, file)
     }
   }
-  const selected = (impact) => full || reasons.has(impact)
+  const selected = (impact) => !draft && (full || reasons.has(impact))
   const specs = [...reasons.keys()]
     .filter((impact) => impact.startsWith('spec:'))
     .map((impact) => impact.slice('spec:'.length))
@@ -166,7 +175,7 @@ export function planChecks({
     browsers = [...shards('chromium', 3), ...shards('webkit', 3), ...shards('firefox-motion', 1)]
   // Five shards keep the slowest job of an ordinary push near three minutes.
   else if (selected('browser')) browsers = shards('chromium', 5)
-  else {
+  else if (!draft) {
     if (selected('docs'))
       browsers.push({ label: 'chromium docs', project: 'chromium', shard: '1/1', filters: 'docs' })
     // A test-only change usually targets an engine-specific failure, so run the
@@ -194,6 +203,7 @@ export function planChecks({
       : representativeCreators
   return {
     full,
+    draft,
     browser: browsers.length > 0,
     browsers: { include: browsers },
     consumers,
@@ -217,7 +227,7 @@ export function summarize(plan, fileCount) {
       ? 'full run'
       : 'changed docs or browser specs'
   return [
-    `Mode: **${plan.full ? 'full (release branch or manual run)' : 'changed files'}** (${fileCount} file(s) in the diff).`,
+    `Mode: **${plan.full ? 'full (release branch or manual run)' : plan.draft ? 'draft (format, types, unit tests and documentation build)' : 'changed files'}** (${fileCount} file(s) in the diff).`,
     '',
     '| Check | Runs | Selected by |',
     '| --- | --- | --- |',
@@ -294,6 +304,7 @@ if (
   }
   const plan = planChecks({
     files,
+    draft: process.env.CI_DRAFT === 'true',
     full: CI_FULL === 'true',
     headBranch: CI_HEAD_BRANCH,
     exists: existsSync,

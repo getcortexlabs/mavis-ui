@@ -13,7 +13,7 @@ description: Superfícies experimentais do Jolt para imagens, partículas, forma
 | ---------------------------------- | --------------------------------------------------- | ---------------------------------- | ------------------------------------ |
 | `particles`, `confetti`            | Canvas do Jolt                                      | Emissor nativo                     | Emissor nativo                       |
 | `blur`                             | Filtro CSS                                          | Material nativo                    | Blur de conteúdo; depende do backend |
-| `glass`                            | Filtro CSS do fundo; fallback sólido                | Sem suporte; conteúdo preservado   | Sem suporte; conteúdo preservado     |
+| `glass`                            | Filtro CSS do fundo; fallback sólido                | Fundo opaco                        | Fundo opaco                          |
 | `shape`                            | SVG                                                 | Paths nativos                      | Paths nativos                        |
 | `drawing` (lote limitado)          | Um path SVG por item                                | Uma superfície nativa              | Uma superfície nativa                |
 | `gradientText` em MText            | Recorte CSS do texto; texto comum em cores forçadas | Máscara dos glifos                 | Máscara dos glifos                   |
@@ -47,7 +47,7 @@ Decorações expõem `supported` e `dispose()` idempotente. Blur informa seu bac
 
 `particles()` emite dentro da superfície: na Web um canvas 2D limitado ocupa o elemento, é recortado pelo raio, acompanha redimensionamentos no quadro seguinte e nunca recebe toque; no nativo o emissor pertence à camada da própria view. Controles dentro de uma superfície com partículas continuam clicáveis, como o _Fazer um pedido_ do Prism. Sem `duration` a emissão é contínua; com `duration` o emissor para e deixa as partículas vivas terminarem.
 
-`confetti()` é uma explosão finita. A origem é o centro da superfície no momento da chamada; rolar depois não a move. Na Web ela é desenhada numa camada fixa e inerte sobre o viewport, e no iOS e Android sobre a janela, então não é recortada pela superfície. Com movimento reduzido, a explosão Web não acontece. Guarde sempre o resultado que importa no seu estado, como a linha _Celebrado n×_ do Prism, sem depender da decoração. Nenhum componente emite partículas por padrão; MConfetti, MParticleField e o `celebrate` do FilePicker são opcionais. Na Web as partículas rodam na thread de JavaScript pelo laço de quadros do Jolt, e no nativo no renderizador da plataforma, então taxas altas custam de forma diferente em cada um.
+`confetti()` é uma explosão finita. A origem é o centro da superfície no momento da chamada; rolar depois não a move. Na Web ela é desenhada numa camada fixa e inerte sobre o viewport, e no iOS e Android sobre a janela, então não é recortada pela superfície. Movimento reduzido suprime a explosão nos três renderizadores. Uma nova explosão libera a anterior e mantém o emissor contínuo da mesma superfície. Guarde sempre o resultado que importa no seu estado, como a linha _Celebrado n×_ do Prism, sem depender da decoração. Nenhum componente emite partículas por padrão; MConfetti, MParticleField e o `celebrate` do FilePicker são opcionais. Na Web as partículas rodam na thread de JavaScript pelo laço de quadros do Jolt, e no nativo no renderizador da plataforma, então taxas altas custam de forma diferente em cada um.
 
 ### Vidro
 
@@ -64,9 +64,25 @@ const stop = pane.use((motion) => {
 })
 ```
 
-`glass()` coloca um fundo de vidro atrás do conteúdo da superfície, que continua nítido e interativo. A intensidade vai de 0 a 1 e o raio de 1 a 64; os dois renderizadores rejeitam outros valores do mesmo jeito. Na Web é um filtro CSS do fundo com `tint` translúcido. Com cores forçadas, transparência reduzida ou navegador sem esse filtro, vira um `fallbackColor` sólido, e `snapshot()` informa `backend: 'solid'` com o motivo. O NativeScript informa `supports('glass') === false` e `backend: 'none'`: o Liquid Glass nativo do Jolt é uma view contêiner, não um efeito sobre uma view existente, por isso não é adotado aqui. Use `supports('glass')` para desenhar sua própria camada opaca onde não há vidro, como o Prism faz, em vez de testar a plataforma.
+`glass()` coloca um fundo de vidro atrás do conteúdo da superfície, que continua nítido e interativo. A intensidade vai de 0 a 1 e o raio de 1 a 64; os dois renderizadores rejeitam outros valores do mesmo jeito. Na Web é um filtro CSS do fundo com `tint` translúcido. Com cores forçadas, transparência reduzida ou navegador sem esse filtro, vira um `fallbackColor` sólido, e `snapshot()` informa `backend: 'solid'` com o motivo. No iOS e no Android, o MBox declarado pinta `fallbackColor` opaco atrás dos filhos. O snapshot informa `backend: 'solid'` e `reason: 'unsupported'`. O contêiner Liquid Glass nativo usa sua própria hierarquia. `supports('glass')` indica se a superfície existente consegue filtrar seu fundo. Para suavizar conteúdo, o iOS usa um material do sistema. O Android exige API 31 ou superior e uma view com aceleração de hardware. Consulte `supports('blur')` após a montagem.
 
 O vidro é dono do fundo da superfície. Declare-o num `MBox` sem `backgroundColor`; os dois renderizadores recusam uma superfície que já pinta um fundo, porque o Vue reescreve estilos inline a cada atualização e tomaria o fundo de volta. Um vidro por superfície; blur e vidro usam superfícies separadas. Descarte, substituição, desativação por KeepAlive e navegação restauram o estilo inline anterior. Na Web isto não é o Liquid Glass do UIKit: não há fusão nem refração entre painéis.
+
+## Gravações dos efeitos de superfície
+
+O Prism mantém o botão de pedido ativo durante a emissão, mostra o resultado da celebração, altera o blur e a intensidade do vidro, transforma o contorno e confirma a imagem decodificada após avançar a transição.
+
+**Simulador iPhone 17 Pro, iOS 26.2.** O teste aciona os controles do catálogo. O vidro usa o fundo opaco.
+
+<video controls playsinline preload="none" aria-label="Simulador iPhone 17 Pro, iOS 26.2" style="width:100%;max-width:390px" src="/media/surface-effects-ios-pt.mp4"></video>
+
+**Emulador Android API 36.** O teste aciona os controles do catálogo. O vidro usa o fundo opaco.
+
+<video controls playsinline preload="none" aria-label="Emulador Android API 36" style="width:100%;max-width:390px" src="/media/surface-effects-android-pt.mp4"></video>
+
+**Chromium.** Cliques automatizados de mouse. O vidro usa o filtro CSS do fundo.
+
+<video controls playsinline preload="none" aria-label="Chromium" style="width:100%;max-width:390px" src="/media/surface-effects-web-pt.mp4"></video>
 
 ## Glifos: pintura do texto, desenhos e ícones
 
@@ -127,7 +143,7 @@ Por padrão, os recursos de uma superfície terminam quando a view sai, inclusiv
 />
 ```
 
-Com `replace` e uma `motionSurface`, uma mudança de `name` (ou de `systemName` no iOS) toca a troca de símbolo do Jolt em vez de trocar na hora. O nome, o rótulo e o estado continuam seus e mudam imediatamente; a arte sempre termina no nome atual, também depois de mudanças rápidas, cancelamento ou movimento reduzido (que troca na hora). Na Web só uma camada decorativa dentro do ícone é trocada; no iOS roda a transição de conteúdo do SF Symbol; no Android e em ícones de glifo a troca é imediata. Um efeito controla o ícone por vez, então uma troca cancela um bounce ou pulse em andamento; dê ao efeito repetido um ícone próprio. `bounce`, `pulse`, `scale` mantido (até `stop()`) e `variableColor` (uma camada por glifo do Mavis na Web) continuam como antes. Um ícone dentro de um `MButton` pressionado mantém o próprio efeito enquanto o botão mantém a pressão. `replace` é lido quando o ícone monta.
+Com `replace` e uma `motionSurface`, uma mudança de `name` (ou de `systemName` no iOS) toca a troca de símbolo do Jolt em vez de trocar na hora. O nome, o rótulo e o estado continuam seus e mudam imediatamente; a arte sempre termina no nome atual, também depois de mudanças rápidas, cancelamento ou movimento reduzido (que troca na hora). Na Web só uma camada decorativa dentro do ícone é trocada; no iOS roda a transição de conteúdo do SF Symbol; no Android e em ícones de glifo a troca é imediata. Um efeito controla o ícone por vez, então uma troca cancela um bounce ou pulse em andamento; dê ao efeito repetido um ícone próprio. `bounce`, `pulse`, `scale` mantido (até `stop()`) e `variableColor` (uma camada por glifo do Mavis na Web) continuam como antes. Um ícone dentro de um `MButton` pressionado mantém o próprio efeito enquanto o botão mantém a pressão. Alterne `replace` com o ícone montado para mudar a apresentação da próxima troca.
 
 ## Imagens e estado do app
 
@@ -148,15 +164,36 @@ A conclusão no sentido normal emite `update:src`; o app precisa aceitar a atual
 
 Efeitos de pixel são donos da imagem enquanto rodam. Não os use numa imagem com zoom do ImageViewer: o visualizador usa seu próprio elemento de foto, e o Jolt recusa um segundo dono do mesmo alvo. A distorção por toque define `touch-action: none` e captura o ponteiro só enquanto roda; parar, concluir ou descartar restaura o estilo de toque e libera a captura. Prefira `fit="cover"` ou `"contain"` sem transformações extras na própria imagem. Um destino de outra origem precisa de cabeçalhos CORS e de uma CSP `img-src`/`connect-src` que o permita; caso contrário a decodificação falha e o modelo mantém a fonte atual.
 
+Uma mudança no ajuste ou no tamanho medido do MImage Web cancela a animação de pixels em curso. O renderizador nativo mede a imagem novamente após redimensioná-la e cancela ao mudar o modo de ajuste. O aplicativo aceita o pedido de dissolve mais recente. Se uma transição anterior terminar durante a decodificação da próxima imagem, seu playback resolve `false` e o modelo preserva a última imagem aceita.
+
 `liquid()` também exige MImage carregada; Android informa ausência de suporte. MIcon preserva `name` como glifo portátil; `systemName="heart.fill"` seleciona uma imagem de sistema no iOS. `supports('symbol')` consulta a arte disponível naquele momento.
 
 ## Teclado e física
 
 `region.onKeyboard(callback)` informa visibilidade, altura, backend e precisão. O visual viewport Web fornece uma estimativa. No nativo, a precisão inicial é `unavailable` até chegar um evento. Use `motion.followKeyboard({ offset: 12 })` em uma superfície dedicada ao compositor, sem outra translação; o escopo remove a assinatura. Um observador dentro de uma view em KeepAlive é liberado enquanto a view está fora e volta a se ligar, uma vez, quando ela retorna, informando o teclado naquele momento. A observação não pausa com a página oculta; ela só deixa de receber eventos.
 
-Um `MScreen` com rolagem e um `MSheet` já mantêm o campo em foco livre do teclado nos dois renderers, então um `MComposer` com `followKeyboard` dentro deles fica parado em vez de se mover duas vezes; use o acompanhamento para um compositor sobreposto a uma tela sem rolagem. `height` é a parte inferior coberta pelo teclado, então pode valer 0 com `visible` verdadeiro, como no teclado flutuante do iPad ou num navegador que redimensionou o viewport de layout. Na Web, `duration` é 0 e o backend é `virtual-keyboard` (exato) ou `visual-viewport` (estimado); um navegador de desktop sem teclado virtual informa `hidden` e 0. Descartar o observador, desmontar sua região ou sair da rota remove os listeners do viewport. Teclados reais de celular, teclados físicos, zoom e orientação ainda precisam de verificação em aparelho. <a href="/playground/#/checks/scroll-keyboard">Abra a verificação de rolagem e teclado</a>.
+Um `MScreen` com rolagem e um `MSheet` já mantêm o campo em foco livre do teclado nos dois renderers, então um `MComposer` com `followKeyboard` dentro deles fica parado em vez de se mover duas vezes; use o acompanhamento para um compositor sobreposto a uma tela sem rolagem. `height` é a parte inferior coberta pelo teclado, então pode valer 0 com `visible` verdadeiro, como no teclado flutuante do iPad ou num navegador que redimensionou o viewport de layout. Na Web, `duration` é 0 e o backend é `virtual-keyboard` (exato) ou `visual-viewport` (estimado); um navegador de desktop sem teclado virtual informa `hidden` e 0. Descartar o observador, desmontar sua região ou sair da rota remove os listeners do viewport. No simulador de iPhone, um editor focado no Safari informou 337 px CSS de cobertura inferior. O Chrome com Gboard no emulador Android informou 376 px CSS. Ambos voltaram a 0 ao dispensar o teclado e mantiveram o rascunho. No simulador de iPad Air de 11 polegadas (iOS 26.2), o Safari em paisagem informou 422 px CSS para o teclado acoplado. Com o teclado flutuante de 320 × 225,5 aberto nas duas orientações, a cobertura estimada ficou em 0 e a visibilidade em `hidden`. Após dispensar o teclado e ampliar para 1,68× com dois dedos, a cobertura ficou em 0 e o texto foi preservado. O Chrome também recebeu digitação, Backspace e correção de um teclado USB emulado que o Android identificou como externo. O rascunho manteve o foco, a cobertura ficou em 0 e o viewport visual em 782,48 px CSS. Esses testes usaram aparelhos simulados. <a href="/playground/#/checks/scroll-keyboard">Abra a verificação de rolagem e teclado</a>.
 
 `await region.physicsWorld(bodies, options)` aguarda o layout nativo e rejeita apresentações antigas. Use de 1 a 16 filhos diretos quadrados, com tamanho igual ao diâmetro, cada um com sua superfície, raio e centro. Host e ancestrais devem estar sem transformação; não combine gestos ou animações de transform concorrentes. O controle oferece impulso, reset, pausa/retomada, vínculos, molas, snaps e snapshot. Jolt controla colisões, input, tempo e reduced motion. Substituir um corpo descarta seu mundo.
+
+### Gravações da física no Orbit
+
+O palco mede as esferas antes de instalar o mundo. Se uma esfera trocar de apresentação durante a medição, o pedido antigo termina e libera seus recursos.
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/orbit-motion-ios-pt.mp4"></video>
+<figcaption>Simulador iOS 26.2. Pausa, impulso e remontagem do palco com esferas nativas.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/orbit-motion-android-pt.mp4"></video>
+<figcaption>Emulador Android. Pausa, impulso e remontagem do palco com esferas nativas.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/orbit-motion-web-pt.mp4"></video>
+<figcaption>Chromium. Impulso, pausa, continuação e reinicialização.</figcaption>
+</figure>
 
 ## Sheet, Dialog e navegação
 
@@ -164,7 +201,7 @@ MSheet Web delega snaps de conteúdo, arraste, scroll interno e posicionamento c
 
 A prop opcional `interactive` de MDialog usa a apresentação Web do Jolt e um gesto para baixo no título. Fechamento respeita `dismissible`, loading e a decisão do app, com o novo motivo `swipe`. NativeScript mantém o modal acessível existente na página; essa prop não cria um modal UIKit/Core.
 
-O gesto do Dialog interativo pede o fechamento uma única vez: um arraste curto volta a ficar aberto sem atualizar o modelo, e um gesto recusado (o app mantém `open`) assenta de volta com o foco ainda preso no diálogo. Um diálogo bloqueado ou carregando ignora o gesto. Um `dialog.close()` externo chega como `escape`, e guardar a página em KeepAlive fecha o diálogo com `navigation` e devolve o scroll da página. No NativeScript, o modal interativo do Jolt conduz apresentações `showModal` do Core em tela cheia, que o MDialog não usa; por isso `interactive` continua só na Web (`targetCapabilities.developmentMotion.features.interactiveDialog`).
+O gesto do Dialog interativo pede o fechamento uma única vez: um arraste curto volta a ficar aberto sem atualizar o modelo, e um gesto recusado (o app mantém `open`) assenta de volta com o foco ainda preso no diálogo. Um diálogo bloqueado ou carregando ignora o gesto. Um `dialog.close()` externo chega como `escape`, e guardar a página em KeepAlive fecha o diálogo com `navigation` e devolve o scroll da página. Um formulário com `method="dialog"` segue o mesmo pedido de fechamento. Se o app recusar o pedido ou bloquear o fechamento, o MDialog recupera a camada modal, o foco e os gestos. No NativeScript, o Jolt arrasta pelo título o painel que fica na página. [Veja as gravações nativas e do navegador](../components/dialog#interaction-recordings).
 
 ### Navegação compartilhada entre rotas
 
@@ -190,9 +227,55 @@ const { status, navigated, committed } = await voo.finished
 - Web: um runtime do Jolt por aplicação leva uma cópia estática por cima das duas rotas, então a página de origem pode sair durante a rota; o body do documento contém as duas telas. NativeScript: um controlador do Jolt por Frame, com `sharedTransitionTag` em cada página; use uma tag por página. Não coloque `sharedTag` num MBox que também tem `motionSurface`; envolva o que anima.
 - Mídia ao vivo, campos de formulário e SVG viram cópias estáticas. Os botões de histórico do navegador e o voltar do sistema não fazem parte do voo; só rotas iniciadas por `navigate()` voam. O retorno por arraste da borda do Passage (`scope.interactiveNavigation()` via `useMavisWebMotion`) continua sendo uma receita só da Web.
 
+### Retorno interativo no Voyage
+
+O Voyage declara uma região de movimento na imagem do detalhe. A mesma chave do cartão identifica um `MBox :sharedTag` em cada rota. Um arraste curto devolve a imagem à posição inicial. Um arraste mais longo pede o retorno ao cartão daquela chave. O botão Voltar oferece a mesma ação e aceita ativação pelo teclado. Na Web, cliques com modificadores no cartão preservam o comportamento do navegador.
+
+```ts
+const entry = shared.entry({
+  tag: item.tag,
+  region: pictureRegion,
+  axis: 'y',
+  canBegin: () => !editorBusy.value,
+  back: ({ signal, ...transition }) => signal.aborted ? false : router.back(transition),
+  realize: ({ key, signal }) => collection.showItem(key, { signal }),
+})
+await entry.open(({ signal, ...transition }) =>
+  signal.aborted ? false : router.push(item.href, transition),
+)
+```
+
+Use uma região dedicada, sem campos editáveis. Com `axis: 'x'`, o navegador responde a partir da borda inicial. Com `'y'`, ele acompanha a imagem. No NativeScript, o Jolt trata o retorno de sistema quando disponível e usa a imagem declarada para o retorno vertical. No Android, o progresso do gesto preditivo depende da versão do sistema e do host. O roteador continua responsável pelo histórico do navegador.
+
+A aplicação confirma a rota. Uma guarda pode devolver `false` ou rejeitar a Promise para manter o detalhe utilizável. Encaminhe a transição ao roteador nativo. Respeite o sinal de cancelamento nas guardas assíncronas e ao localizar itens por chave. Em uma lista virtualizada, exiba o item atual antes de localizar sua superfície. Quando o item foi removido, a rota ainda pode voltar à coleção. Use `entry.cancel()` para interromper o trabalho e `dispose()` quando substituir o dono da rota. Editores, reprodutores de mídia e SVG interativos precisam de uma superfície adequada para a cópia visual.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-return-ios-pt.mp4"></video>
+
+Simulador de iPhone. O arraste curto mantém o detalhe aberto, e o mais longo volta aos destinos.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-return-android-pt.mp4"></video>
+
+Emulador Android. A imagem recebe o primeiro arraste e o gesto mais longo reabre a coleção.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-return-web-pt.mp4"></video>
+
+Chromium. O teclado abre o cartão. Ao arrastar a imagem, o primeiro gesto cancela e o segundo confirma o retorno.
+
 ### Relações entre gestos
 
 `relateMotionGestures()` declara, antes do toque começar, como dois `surface.drag()` vivos dividem o mesmo toque: `waitFor` (este arraste só começa se o outro falhar), `block` (este arraste interrompe o outro) ou `simultaneous`. O Jolt decide; a relação termina com qualquer um dos arrastes ou com a apresentação dele, e uma tela remontada relaciona os novos arrastes de novo. <a href="/playground/#/checks/gesture-relations?lang=pt">Dois gestos, um toque</a> mostra a espera aninhada nos dois sentidos.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-photo-ios-pt.mp4"></video>
+
+Simulador de iPhone. Dois contatos ampliam a foto enquanto a folha permanece na mesma altura. Trocar a foto recupera o enquadramento inicial.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-photo-android-pt.mp4"></video>
+
+Emulador Android. Dois contatos ampliam a foto enquanto a folha permanece na mesma altura. Trocar a foto recupera o enquadramento inicial.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-photo-web-pt.mp4"></video>
+
+Chromium. Dois contatos ampliam a foto enquanto a folha permanece na mesma altura. Trocar a foto recupera o enquadramento inicial.
 
 ```ts
 const bandeja = bandejaMotion.drag({ axis: 'x', snap: { x: [0] } })
@@ -277,3 +360,17 @@ void gravity.requestPermission()
 Por padrão, os sensores pausam com movimento reduzido (`reducedMotion: 'continue'` os mantém). Segundo plano, pause/resume, troca de ref, KeepAlive, troca de rota e uma resposta de permissão que chega depois do descarte liberam ou ignoram exatamente o que aquela apresentação possuía. Um emulador, um evento injetado ou uma reprodução não comprovam dados físicos de sensor; a entrega real do navegador num aparelho físico ainda está sendo validada no Jolt em [#385](https://github.com/rafaelaugustos/jolt/issues/385).
 
 Telas compartilhadas usam `motion.glass()` (acima). Gallery usa o `scope.glass()` exclusivo da Web via `useMavisWebMotion`, com fallback sólido em forced colors, transparência reduzida ou falta de suporte. Controles filhos continuam interativos. É filtro CSS do fundo, não Liquid Glass nativo. `sharedNavigationEntry()` e `resolveListTarget()` reencontram a miniatura pela chave após paginação/reordenação; exclusão devolve foco ao título da coleção. Zoom/dispensa usam `zoomable()` do Jolt. Callbacks verificam abort antes de navegar; o app possui o histórico. Passage também usa `interactiveNavigation()` para retorno pela borda ou botão. As receitas Web não adicionam adapter nativo de Frame nem componente de vidro.
+
+## Comparação de gráficos de barras na Web
+
+Comparamos o SVG de produção de `MChart` com uma camada decorativa de barras que usa `surface.drawing()`. Os dois exemplos usam `chartGeometry`, largura de 600 px, altura de 200 px, dados idênticos e atualizações completas. Executamos seis aquecimentos e 30 atualizações medidas para 14, 128 e 576 barras por navegador. A tabela mostra o caso de 576 barras.
+
+| Navegador | Descendentes do SVG / lote | Tempo mediano por atualização, SVG / lote |
+| --- | --- | --- |
+| Chromium | 678 / 584 | 3.5 / 6.8 ms |
+| Firefox | 678 / 584 | 5 / 124 ms |
+| WebKit | 678 / 584 | 5 / 13 ms |
+
+O tempo inclui geração dos dados e envio das alterações até o próximo ciclo do Vue. A contagem abrange a árvore do gráfico, inclusive os alvos de interação do SVG. O lote é decorativo. As três execuções com 576 barras favoreceram o SVG em tempo de atualização. A comparação de Android físico continua pendente. O gráfico mantém o SVG na Web e a implementação nativa atual. O comando `node test/performance/drawing-bars/run.mjs` grava todos os resultados, incluindo intervalos entre callbacks de animação.
+
+Na mesma carga de 576 barras, o gráfico nativo continha 582 descendentes e o lote decorativo continha um. No simulador iOS 26.2, o tempo mediano de atualização foi 19,520 ms no gráfico e 10,509 ms no lote. No emulador Android 16 foi 56,137 e 46,789 ms, respectivamente. A compilação era de desenvolvimento. Os intervalos entre callbacks de animação foram registrados separadamente. A execução não mediu utilização de CPU, alocações ou quadros apresentados pela GPU. Compile o catálogo com `--env.chartBarsCheck` e use `node scripts/check-native-chart-bars.mjs <ios|android> <device>` para repetir.

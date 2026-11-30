@@ -24,7 +24,15 @@ export default defineConfig({
     },
   ],
   base: '/playground/',
-  resolve: { dedupe: ['vue', '@vue/runtime-core', '@vue/reactivity', '@vue/shared'] },
+  resolve: {
+    dedupe: [
+      '@getcortexlabs/mavis-core',
+      'vue',
+      '@vue/runtime-core',
+      '@vue/reactivity',
+      '@vue/shared',
+    ],
+  },
   build: {
     outDir: '../../docs/.vitepress/dist/playground',
     emptyOutDir: true,

@@ -15,6 +15,7 @@ declare const __PLATFORM_CHECK__: boolean
 declare const __JOLT15_CHECK__: boolean
 declare const __POINTER_CHECK__: boolean
 declare const __DEPTH_CHECK__: boolean
+declare const __EFFECTS_CHECK__: boolean
 declare const __VISUAL_CHECK__: boolean
 declare const __COMPOSITION_CHECK__: boolean
 declare const __MOTION_CHECK__: string
@@ -32,6 +33,7 @@ declare const __TOAST_CHECK__: boolean
 declare const __SELECT_CHECK__: boolean
 declare const __PERFORMANCE_CHECK__: boolean
 
+declare const __CHART_BARS_CHECK__: boolean
 declare const __CATALOG_INTERACTION_CHECK__: boolean
 let initial = '/'
 if (__PREFERENCE_CHECK__) initial = '/checks/preference/native'
@@ -47,9 +49,10 @@ else if (__DISCOVERY_CHECK__) initial = '/checks/discovery'
 else if (__GRID_CHECK__) initial = '/checks/grid/native'
 else if (__POINTER_CHECK__) initial = '/showcase/afterglow'
 else if (__DEPTH_CHECK__) initial = '/checks/depth'
-else if (__PLATFORM_CHECK__) initial = '/showcase/prism'
+else if (__CHART_BARS_CHECK__) initial = '/checks/chart-bars'
+else if (__PLATFORM_CHECK__) initial = '/checks/inspection'
 else if (__JOLT15_CHECK__) initial = '/checks/scroll-execution'
-else if (__VISUAL_CHECK__) initial = '/showcase/lustre'
+else if (__VISUAL_CHECK__ || __EFFECTS_CHECK__) initial = '/showcase/lustre'
 else if (__CONFIGURATOR_CHECK__) initial = '/showcase/forma'
 else if (__MOTION_CHECK__ === 'lustre' || __MOTION_CHECK__ === 'current')
   initial = `/showcase/${__MOTION_CHECK__}`
@@ -92,7 +95,18 @@ else if (__INPUT_CHECK__) initial = '/showcase/profile'
 else if (__ACCESSIBILITY_CHECK__) initial = '/checks/accessibility'
 else if (__SCREEN_CHECK__) initial = '/checks/screen'
 else if (__LAYOUT_CHECK__) initial = __LAYOUT_NATIVE__ ? '/checks/layout/native' : '/checks/layout'
-if (__CATALOG_INTERACTION_CHECK__) initial = '/checks/catalog-interaction'
+if (__CATALOG_INTERACTION_CHECK__) {
+  const { knownFolders } = require('@nativescript/core') as typeof import('@nativescript/core')
+  const folder = knownFolders.documents()
+  const route = folder.contains('catalog-adoption-route.json')
+    ? JSON.parse(folder.getFile('catalog-adoption-route.json').readTextSync())
+    : undefined
+  if (route && (route.lang === 'en' || route.lang === 'pt')) {
+    const { useCatalogLocale } = require('../shared/locale') as typeof import('../shared/locale')
+    useCatalogLocale().setLanguage(route.lang)
+  }
+  initial = route?.path || '/checks/catalog-interaction'
+}
 </script>
 
 <template>

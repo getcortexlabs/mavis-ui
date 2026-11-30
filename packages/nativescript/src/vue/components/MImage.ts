@@ -12,6 +12,7 @@ import type { EventData, View, ImageSource, Image } from '@nativescript/core'
 import {
   createArrival,
   imageProps,
+  useImageReturn,
   useImageReveal,
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
@@ -39,10 +40,13 @@ export const MImage = defineComponent({
   },
   setup(props, { attrs, emit }) {
     const { theme } = useMavisTheme()
+    const imageReturn = useImageReturn(
+      () => props.src,
+      () => props.returnEntry,
+    )
     const reveal = useImageReveal(() => props.reveal, false)
     const image = shallowRef<ImageSource | null>(null)
     const status = ref<'loading' | 'ready' | 'error'>('loading')
-    const width = ref(typeof props.width === 'number' ? props.width : 0)
     let generation = 0,
       loaded = false
     let releaseImage: (() => void) | undefined,
@@ -71,7 +75,7 @@ export const MImage = defineComponent({
         viewport: target.parent as View,
         scale: [1, props.zoom],
         doubleTap: Math.min(2.5, props.zoom),
-        dismiss: false,
+        ...imageReturn(),
       })
       void connectZoom()
     }
@@ -88,7 +92,7 @@ export const MImage = defineComponent({
       })
     }
     watch(
-      () => [props.zoom, props.gesture],
+      () => [props.zoom, props.gesture, props.returnEntry],
       () => {
         if (currentImage) startZoom(currentImage)
         else releaseZoom()
@@ -142,7 +146,9 @@ export const MImage = defineComponent({
       checkPhotoZoom(props.zoom, props.motionSurface)
       const radius = resolveRadius(theme.value, props.radius)
       const box = Object.fromEntries(
-        Object.entries(props).filter(([key]) => key !== 'zoom' && key !== 'gesture'),
+        Object.entries(props).filter(
+          ([key]) => !['zoom', 'gesture', 'sharedTag', 'returnEntry'].includes(key),
+        ),
       )
       return h(
         MBox,
@@ -150,7 +156,8 @@ export const MImage = defineComponent({
           ...box,
           motionSurface: undefined,
           width: props.width ?? '100%',
-          height: props.height ?? width.value / props.aspectRatio,
+          height: props.height,
+          imageAspectRatio: props.height === undefined ? props.aspectRatio : 0,
           backgroundColor: props.backgroundColor || theme.value.colors.elevated,
           accessible: Boolean(props.alt),
           accessibilityRole: 'image',
@@ -167,15 +174,12 @@ export const MImage = defineComponent({
             void load()
           },
           onUnloaded: unload,
-          onLayoutChanged: (event: EventData) => {
-            const next = (event.object as View).getActualSize().width
-            if (next > 0 && Math.abs(next - width.value) > 0.1) width.value = next
-          },
         }),
         () =>
           image.value
             ? [
                 h('Image', {
+                  sharedTransitionTag: props.sharedTag,
                   key: generation,
                   imageSource: image.value,
                   width: '100%',

@@ -15,4 +15,23 @@ Uma tela compartilhada para movimento físico. Uma bola cai com gravidade de ver
 
 Sem sensores, como na maioria dos navegadores de computador, a cena continua útil: a gravidade e a inclinação de exemplo funcionam, e as linhas de sensor dizem qual entrada falta.
 
+## Gravações do catálogo
+
+Em cada execução, observe a trajetória da bola, o resultado do pedido tátil e a origem exibida após reproduzir a inclinação. O pedido tátil registra a resposta da plataforma. Uma gravação de tela não mede vibração física. O roteiro de ciclo de vida também confere pausa, troca e descarte de uma reprodução enquanto outro sensor continua ativo.
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/field-motion-ios-pt.mp4"></video>
+<figcaption>Simulador iOS 26.2. O roteiro pausa e redireciona a queda, solicita um impacto e reproduz a inclinação sintética.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/field-motion-android-pt.mp4"></video>
+<figcaption>Emulador Android. O roteiro usa controles nativos e a tela identifica a amostra mesmo quando há um sensor emulado ativo.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/field-motion-web-pt.mp4"></video>
+<figcaption>Chromium. Um clique aciona a queda, o pedido tátil e a amostra de inclinação no navegador.</figcaption>
+</figure>
+
 <<< @/../examples/catalog/shared/field/FieldScene.vue

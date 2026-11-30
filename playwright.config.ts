@@ -22,8 +22,15 @@ export default defineConfig({
       use: { browserName: 'firefox' },
       testMatch: [
         '**/editor-controls.browser.ts',
+        '**/inspection.browser.ts',
+        '**/scroll-sources.browser.ts',
         '**/motion-lifecycle.browser.ts',
         '**/motion-depth.browser.ts',
+        '**/jolt-values.browser.ts',
+        '**/horizontal-sortable.browser.ts',
+        '**/list-exits.browser.ts',
+        '**/seekable-scene.browser.ts',
+        '**/jolt-scroll-execution.browser.ts',
         '**/reduced-motion.browser.ts',
         '**/preference-race.browser.ts',
         '**/configurator.browser.ts',
@@ -35,13 +42,17 @@ export default defineConfig({
         '**/physical-motion.browser.ts',
         '**/adoption.browser.ts',
         '**/kanban-drop.browser.ts',
+        '**/kanban-transfer.browser.ts',
         '**/layout-motion.browser.ts',
         '**/glyph-lifetime.browser.ts',
+        '**/glyph.browser.ts',
         '**/scroll-keyboard.browser.ts',
         '**/image-origin.browser.ts',
         '**/dialog.browser.ts',
+        '**/sheet-close.browser.ts',
         '**/interactive-dialog.browser.ts',
         '**/shared-navigation.browser.ts',
+        '**/postcard-gallery.browser.ts',
         '**/gesture-relations.browser.ts',
         '**/swipe-actions.browser.ts',
         '**/viewer-disposal.browser.ts',
@@ -54,10 +65,14 @@ export default defineConfig({
       url: 'http://127.0.0.1:4174/playground/',
       reuseExistingServer: !process.env.CI,
     },
-    {
-      command: 'npm run docs:preview -- --host 127.0.0.1 --port 4173',
-      url: 'http://127.0.0.1:4173',
-      reuseExistingServer: !process.env.CI,
-    },
+    ...(process.env.MAVIS_PLAYGROUND_ONLY
+      ? []
+      : [
+          {
+            command: 'npm run docs:preview -- --host 127.0.0.1 --port 4173',
+            url: 'http://127.0.0.1:4173',
+            reuseExistingServer: !process.env.CI,
+          },
+        ]),
   ],
 })

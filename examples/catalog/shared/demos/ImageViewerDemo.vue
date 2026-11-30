@@ -2,11 +2,13 @@
 import { computed, ref } from 'vue'
 import type { ChoiceValue, ViewerImage } from '@getcortexlabs/mavis-core'
 import { mountains, lake, coast } from '../atlas/photos'
+import { useCatalog } from '../context'
 import { useCatalogLocale } from '../locale'
 const props = defineProps<{ lang?: 'en' | 'pt' }>()
 const { locale } = useCatalogLocale(() => props.lang)
 const pt = computed(() => (props.lang ?? locale.value) === 'pt')
 const t = (en: string, br: string) => (pt.value ? br : en)
+const { navigation } = useCatalog()
 const current = ref<ChoiceValue>('mountains')
 const open = ref(false)
 const images = computed<ViewerImage[]>(() => [
@@ -61,6 +63,12 @@ const images = computed<ViewerImage[]>(() => [
       :resetLabel="t('Reset zoom', 'Restaurar zoom')"
       :errorLabel="t('Image unavailable', 'Imagem indisponível')"
     />
+    <MButton
+      id="postcards-link"
+      variant="secondary"
+      @click="navigation.push('/showcase/postcards')"
+      >{{ t('Open the postcard collection', 'Abrir a coleção de cartões') }}</MButton
+    >
     <MText id="viewer-value" :text="`${current}:${open}`" variant="caption" tone="muted" />
   </MColumn>
 </template>

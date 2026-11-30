@@ -12,8 +12,10 @@
     "../examples/catalog-web/src/Horizons*.vue",
     "../examples/catalog-web/src/Passage*.vue",
     "../examples/catalog-web/src/WebMotion.vue",
+    "../examples/catalog-web/src/InspectorHost.vue",
     "../examples/catalog-web/src/AdoptionCheck.vue",
     "../examples/catalog-web/src/PreferenceRaceCheck.vue",
+    "../examples/catalog-web/src/SheetCloseCheck.vue",
     "../examples/catalog-web/src/PlatformMotionHost.vue",
     "./types/**/*.vue",
     "./consumers/WebForms.vue"

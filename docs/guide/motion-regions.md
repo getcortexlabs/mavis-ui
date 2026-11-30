@@ -105,3 +105,64 @@ Afterglow's diagnostics are exposed only at `/checks/lifecycles`. The normal sho
 ## Sheets inside animated content
 
 Jolt RC.7 understands the modal top-layer boundary. `MSelect` and `MSheet` can therefore live inside a card with application scale or scroll-linked opacity. Focus, keyboard input, Escape and scroll ownership remain with Mavis. If motion setup fails, Sheet releases its partial motion resources and keeps a usable static dialog. Arbitrary transforms on the actual panel/input space remain unsupported.
+
+## Seek and rewind a scene
+
+Declare one enclosing motion region and give each animated surface a stable reference. The scene takes finite numeric keyframes for transform and opacity, writable numbers created on those surfaces, and groups with offsets in milliseconds. A value can also drive a color binding. Pause the scene and set `progress` from 0 to 1 to inspect either endpoint, then rewind or resume. A later write owns its individual channel. Disposal of a participant or region stops the scene and releases its registrations. Jolt owns the clock on Web and NativeScript. With reduced motion enabled, spatial tracks settle at their destination. Scrubbing still updates opacity and the numeric value driving the decoration.
+
+```ts
+const scene = region.seekableTimeline([
+  { target: cover, keyframes: { x: [-36, 36] }, transition: { duration: 1600 } },
+  { value: tint, keyframes: [0, 1], transition: { duration: 1600 } },
+  { at: 400, steps: [{ target: stamp, keyframes: { opacity: [0.4, 1] } }] },
+], { paused: true })
+
+scene.progress = 1
+scene.progress = 0
+scene.resume()
+```
+
+<a href="/playground/#/checks/seekable-scene?lang=en">Open the shared scene</a>.
+
+### Catalog recordings
+
+The two surfaces share a clock. The scene seeks to both endpoints, then a new owner takes position and color before the last seek.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/seekable-scene-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**iOS Simulator**
+
+<video controls playsinline preload="none" aria-label="iOS Simulator" src="/media/seekable-scene-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Android emulator**
+
+<video controls playsinline preload="none" aria-label="Android emulator" src="/media/seekable-scene-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+## Development inspection and editing
+
+Import `inspectMavisMotion` from `@getcortexlabs/mavis-web/inspector` on Web or `@getcortexlabs/mavis/inspector` on NativeScript. Pass a declared region, `{ development: true }` and a setup callback. Call `watch` to register a surface and `track` to register an application animation. Pause, play, seek and stop by its registered ID. The `tune` callback receives the spring settings the application can apply and copy. Disconnecting preserves the region’s existing diagnostic collector.
+
+On Web, moving a mounted element outside the region ends inspection of its surface and playback on the next read, sample or control request. The application retains its playback.
+
+On Web, `sample`, `samples` and `plot` read computed style on request. An unsupported transform leaves a gap in the plot. On native, `select` and `read` inspect the selected channel. Each synthetic drag checks positions 0, 80 and 120 and reports its remaining resources. The 64-read measurement covers elapsed JavaScript call time in that environment. Timing on a recent physical Android device remains open.
+
+One English catalog run took 3.17 ms for 64 reads on the iOS simulator, 10.47 ms on the Android emulator, 2.40 ms in Chromium, 3.00 ms in Firefox and 2.00 ms in WebKit. These are local call-batch timings and depend on system load.
+
+<a href="/playground/#/checks/inspection?lang=en">Open the catalog inspector</a>.
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/inspection-motion-ios-en.mp4"></video>
+<figcaption>iOS 26.2 simulator. Selected native channel, spring tuning and synthetic drag.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/inspection-motion-android-en.mp4"></video>
+<figcaption>Android emulator. Seek by ID and verify the drag checkpoints.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/inspection-motion-web-en.mp4"></video>
+<figcaption>Chromium. Computed-style observation, replay and on-demand measurement.</figcaption>
+</figure>

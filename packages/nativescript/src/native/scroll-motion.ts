@@ -1,4 +1,4 @@
-import type { EventData, ScrollView, View } from '@nativescript/core'
+import type { EventData, ListView, ScrollView, View } from '@nativescript/core'
 import {
   bind,
   scrollValue,
@@ -15,6 +15,33 @@ import {
 } from '@getcortexlabs/mavis-core/experimental'
 
 const sources = new WeakMap<MotionScrollAdapter, ScrollView>()
+const lists = new WeakMap<
+  MotionScrollAdapter,
+  { view: ListView; rowHeight: number; count(): number }
+>()
+export function attachNativeListScrollSource(
+  reference: MotionScrollSource,
+  view: ListView,
+  rowHeight: number,
+  count: () => number,
+) {
+  const adapter: MotionScrollAdapter = { kind: 'native' }
+  lists.set(adapter, { view, rowHeight, count })
+  try {
+    const unbind = bindMotionScrollSource(reference, adapter)
+    return () => {
+      try {
+        unbind()
+      } finally {
+        lists.delete(adapter)
+      }
+    }
+  } catch (error) {
+    lists.delete(adapter)
+    throw error
+  }
+}
+
 export function nativeScrollElement(adapter: MotionScrollAdapter) {
   const source = sources.get(adapter)
   if (!source) throw new TypeError('Use a scrolling native MScreen.')
@@ -36,11 +63,20 @@ export function nativeScrollMotion(
   target: View,
   frames: MotionScrollFrames,
   options: MotionScrollOptions,
+  settledAtEnd = false,
 ) {
-  const source = sources.get(adapter)
-  if (!source) throw new TypeError('Use a scrolling MScreen in this renderer.')
+  const scroll = sources.get(adapter)
+  const list = lists.get(adapter)
+  const source = scroll ?? list?.view
+  if (!source)
+    throw new TypeError('Use a scrolling MScreen or a fixed-row MVirtualList in this renderer.')
+  if (list && (options.axis === 'x' || options.execution === 'scheduler'))
+    throw new TypeError('A native fixed-row MVirtualList supports vertical native execution only.')
+  let range = options.range
   const offset = scrollValue(source, {
-    execution: options.execution === 'scheduler' ? 'javascript' : 'auto',
+    execution: list ? 'native' : options.execution === 'scheduler' ? 'javascript' : 'auto',
+    ...(options.axis && { axis: options.axis }),
+    ...(list && { rowHeight: list.rowHeight }),
   })
   const active = new Map<string, readonly number[]>()
   for (const [key, values] of Object.entries(frames)) {
@@ -67,12 +103,12 @@ export function nativeScrollMotion(
     try {
       for (const [key, output] of active) {
         const input = output.map(
-          (_, index) =>
-            options.range[0] +
-            (index * (options.range[1] - options.range[0])) / (output.length - 1),
+          (_, index) => range[0] + (index * (range[1] - range[0])) / (output.length - 1),
         )
         const values =
-          reducedMotion() && key !== 'opacity' ? output.map(() => output.at(-1)!) : output
+          settledAtEnd || (reducedMotion() && key !== 'opacity')
+            ? output.map(() => output.at(-1)!)
+            : output
         const mapped = bounded.to(input, values)
         let release: () => void
         try {
@@ -91,14 +127,30 @@ export function nativeScrollMotion(
       throw error
     }
   }
-  const refresh = () => {
+  const refresh = (geometry?: { range: readonly [number, number]; settled: boolean }) => {
     if (disposed) return
-    const next = Math.max(0, source.scrollableHeight)
-    const changed = maximum !== next
+    const next = Math.max(
+      0,
+      list
+        ? list.count() * list.rowHeight - (list.view.getActualSize()?.height ?? 0)
+        : options.axis === 'x'
+          ? scroll!.scrollableWidth
+          : scroll!.scrollableHeight,
+    )
+    const changed =
+      maximum !== next ||
+      (geometry &&
+        (range[0] !== geometry.range[0] ||
+          range[1] !== geometry.range[1] ||
+          settledAtEnd !== geometry.settled))
+    if (geometry) {
+      range = geometry.range
+      settledAtEnd = geometry.settled
+    }
     maximum = next
-    if (content !== source.content) {
+    if (content !== scroll?.content) {
       content?.off('layoutChanged', layout)
-      content = source.content
+      content = scroll?.content
       content?.on('layoutChanged', layout)
     }
     if (changed) apply()

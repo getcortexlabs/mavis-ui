@@ -4,6 +4,8 @@ export interface KanbanColumn {
   id: string
   title: string
   limit?: number
+  /** A fixed vertical viewport for this column, in DIPs or CSS pixels. */
+  scrollHeight?: number
 }
 export interface KanbanCard {
   id: string
@@ -53,6 +55,11 @@ export function validateKanban(columns: readonly KanbanColumn[], cards: readonly
   if (!columns.length || columns.length > 12 || cards.length > 500)
     throw new RangeError('Kanban supports 1–12 columns and at most 500 cards.')
   for (const column of columns) {
+    if (
+      column.scrollHeight !== undefined &&
+      (!Number.isFinite(column.scrollHeight) || column.scrollHeight <= 0)
+    )
+      throw new RangeError('Scrollable columns need a finite positive height.')
     if (!column.title.trim()) throw new TypeError('Kanban columns need a title.')
     if (column.limit !== undefined && (!Number.isInteger(column.limit) || column.limit < 1))
       throw new RangeError('Column limits must be positive integers.')

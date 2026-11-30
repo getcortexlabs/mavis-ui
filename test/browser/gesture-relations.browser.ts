@@ -115,7 +115,6 @@ test('a photo in a sheet yields its pan at minimum scale and keeps it when zoome
   expect((await photoPose(page)).scale).toBe(1)
   await page.mouse.move(x, y, { steps: 6 })
   await page.mouse.up()
-  // A tap that catches the sheet mid-settle leaves it off rest (rafaelaugustos/jolt#548).
   expect(await settledPanel(page)).toBe(rest)
 
   await page.mouse.dblclick(x, y)
@@ -241,4 +240,152 @@ test('a held handle reorders and a swipe finishes a row, each committing once', 
   await expect(state).toHaveText(/^map,pack,water · reorders 1 · done pack · rows connected$/)
   await expect.poll(openRows).toEqual([])
   expect(errors).toEqual([])
+})
+
+// Keep these catalog journeys independently runnable by the pinned Jolt consumer gate.
+for (const childWins of [false, true]) {
+  test(`caught sheet resumes after ${childWins ? 'child double-tap' : 'heading tap'}`, async ({
+    page,
+  }) => {
+    await page.goto('/playground/#/checks/gesture-relations?lang=en')
+    await page.locator('#relation-open-photo').click()
+    const panel = page.locator('.m-sheet-panel')
+    const photo = page.locator('#relation-photo')
+    await expect(page.locator('#relation-photo-link')).toHaveText('photo connected')
+    const offset = () =>
+      panel.evaluate((e) => new DOMMatrixReadOnly(getComputedStyle(e).transform).m42)
+    // Establish rest independently of the contact we will interrupt.
+    await expect
+      .poll(async () => {
+        const previous = await offset()
+        await page.waitForTimeout(100)
+        return previous === (await offset())
+      })
+      .toBe(true)
+    const rest = await offset()
+    const box = (await panel.getByRole('slider').boundingBox())!
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y + 64, { steps: 8 })
+    await expect.poll(offset).toBeGreaterThan(rest + 40)
+    // Release from a displaced, stationary pointer. This avoids dismissal velocity.
+    await page.waitForTimeout(120)
+    await page.mouse.up()
+    const hit = childWins ? photo : panel.getByRole('heading', { name: 'Above the clouds' })
+    const target = (await hit.boundingBox())!
+    const px = target.x + target.width / 2,
+      py = target.y + target.height / 2
+    await page.mouse.move(px, py)
+    await page.mouse.down()
+    expect(
+      Math.abs((await offset()) - rest),
+      'the contact caught an in-flight return',
+    ).toBeGreaterThan(1)
+    await page.mouse.up()
+    if (childWins) {
+      await page.mouse.down({ clickCount: 2 })
+      await page.mouse.up({ clickCount: 2 })
+      await expect
+        .poll(() =>
+          photo
+            .locator('img')
+            .evaluate((e) => new DOMMatrixReadOnly(getComputedStyle(e).transform).a),
+        )
+        .toBeGreaterThan(2)
+    }
+    await expect.poll(offset).toBeCloseTo(rest, 0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page.locator('#relation-photo-link')).toHaveText('photo waiting')
+  })
+}
+
+test('a drag catches the opening Mavis sheet and stays in control until release', async ({
+  page,
+}) => {
+  await page.goto('/playground/#/checks/gesture-relations?lang=en')
+  const launcher = page.locator('#relation-open-photo')
+  const panel = page.locator('.m-sheet-panel')
+  const dialog = page.getByRole('dialog')
+  await launcher.click()
+  const offset = () =>
+    panel.evaluate((node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).f)
+  await expect(page.locator('#relation-photo-link')).toHaveText('photo connected')
+  await expect
+    .poll(async () => {
+      const before = await offset()
+      await page.waitForTimeout(100)
+      return before === (await offset())
+    })
+    .toBe(true)
+  const rest = await offset()
+  const box = (await panel.getByRole('heading').boundingBox())!
+  const point = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + 90) }
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await launcher.focus()
+  await page.mouse.move(point.x, point.y)
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(
+    ({ point, rest }) => {
+      const node = document.querySelector('.m-sheet-panel')
+      if (!node || !node.contains(document.elementFromPoint(point.x, point.y))) return false
+      return new DOMMatrixReadOnly(getComputedStyle(node).transform).f > rest + 20
+    },
+    { point, rest },
+    { polling: 'raf', timeout: 4000 },
+  )
+  await page.mouse.down()
+  const caught = await offset()
+  expect(caught).toBeGreaterThan(rest + 1)
+  await page.mouse.move(point.x, point.y + 30, { steps: 6 })
+  await expect.poll(offset).toBeGreaterThan(caught + 12)
+  // Return slowly enough that velocity does not instruct the sheet to dismiss.
+  await page.mouse.move(point.x, point.y - 12, { steps: 6 })
+  await page.waitForTimeout(120)
+  await page.mouse.up()
+  await expect.poll(offset).toBeCloseTo(rest, 0)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('#relation-photo-link')).toHaveText('photo waiting')
+})
+
+test('two touch contacts zoom the sheet photo without snapping or dismissing its parent', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== 'chromium',
+    'Independently positioned touch contacts require Chromium CDP',
+  )
+  const touch = await page.context().newCDPSession(page)
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+  await page.goto('/playground/#/checks/gesture-relations?lang=en')
+  const open = page.locator('#relation-open-photo')
+  await open.click()
+  await expect(page.locator('#relation-photo-link')).toHaveText('photo connected')
+  const rest = await settledPanel(page)
+  const photo = page.locator('#relation-photo')
+  const box = (await photo.boundingBox())!
+  const x = Math.round(box.x + box.width / 2),
+    y = Math.round(box.y + box.height / 2)
+  const pair = (radius: number) => [
+    { id: 1, x: x - radius, y },
+    { id: 2, x: x + radius, y },
+  ]
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pair(15) })
+  for (const radius of [20, 24, 30, 34, 40, 45]) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pair(radius) })
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(async () => (await photoPose(page)).scale).toBeGreaterThan(1.8)
+  expect(await panelOffset(page)).toBeCloseTo(rest, 0)
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.locator('#relation-swap-photo').click()
+  await expect.poll(async () => (await photoPose(page)).scale).toBe(1)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(open).toBeFocused()
 })

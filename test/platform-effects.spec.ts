@@ -94,30 +94,34 @@ it('keeps image progress accessors live and stops the operation on presentation 
   second()
 })
 
-it('disposes a physics world if a body changes while native layout is pending', async () => {
-  const region = createMotionRegion(),
-    body = createMotionSurface(),
-    dispose = vi.fn()
-  let resolve!: (
-    value: Awaited<ReturnType<NonNullable<MotionRegionAdapter['physicsWorld']>>>,
-  ) => void
-  const unbind = bindMotionRegion(region, {
-    ...regionAdapter(),
-    physicsWorld: () =>
-      new Promise((done) => {
-        resolve = done
-      }),
-  })
-  const old = bindMotionSurface(body, surfaceAdapter())
-  const pending = region.physicsWorld([{ id: 'a', target: body, x: 20, y: 20, radius: 10 }])
-  const replacement = bindMotionSurface(body, surfaceAdapter())
-  resolve(physics(dispose))
-  await expect(pending).rejects.toThrow(/changed/)
-  expect(dispose).toHaveBeenCalledOnce()
-  old()
-  replacement()
-  unbind()
-})
+it.each([false, true])(
+  'disposes a stale physics world after a body rebind (adapter reused: %s)',
+  async (reuse) => {
+    const region = createMotionRegion(),
+      body = createMotionSurface(),
+      dispose = vi.fn()
+    let resolve!: (
+      value: Awaited<ReturnType<NonNullable<MotionRegionAdapter['physicsWorld']>>>,
+    ) => void
+    const unbind = bindMotionRegion(region, {
+      ...regionAdapter(),
+      physicsWorld: () =>
+        new Promise((done) => {
+          resolve = done
+        }),
+    })
+    const adapter = surfaceAdapter()
+    const old = bindMotionSurface(body, adapter)
+    const pending = region.physicsWorld([{ id: 'a', target: body, x: 20, y: 20, radius: 10 }])
+    const replacement = bindMotionSurface(body, reuse ? adapter : surfaceAdapter())
+    resolve(physics(dispose))
+    await expect(pending).rejects.toThrow(/changed/)
+    expect(dispose).toHaveBeenCalledOnce()
+    old()
+    replacement()
+    unbind()
+  },
+)
 
 it('owns particles, keyboard subscriptions and a settled physics world through detach', async () => {
   const region = createMotionRegion(),

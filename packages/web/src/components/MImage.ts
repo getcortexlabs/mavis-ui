@@ -8,7 +8,12 @@ import {
   shallowRef,
   watch,
 } from 'vue'
-import { imageProps, useImageReveal, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import {
+  imageProps,
+  useImageReturn,
+  useImageReveal,
+  useMavisTheme,
+} from '@getcortexlabs/mavis-core/vue'
 import {
   checkPhotoZoom,
   momentMotion,
@@ -21,6 +26,7 @@ import { registerMotionImage } from '../image-effects.js'
 import { useMotionContext } from '../motion-context.js'
 import { useConnectedMotion } from '../connected-motion.js'
 import { relateWebGestures } from '../gesture-relate.js'
+import { useSharedTag } from '../shared-navigation.js'
 import { attachMotionGesture } from '@getcortexlabs/mavis-core/experimental'
 import { LoadingDecoration } from './LoadingDecoration.js'
 import { ArrivingContent } from './ArrivingContent.js'
@@ -36,8 +42,16 @@ export const MImage = defineComponent({
   },
   setup(props, { attrs, emit }) {
     const { theme } = useMavisTheme()
+    const imageReturn = useImageReturn(
+      () => props.src,
+      () => props.returnEntry,
+    )
     const reveal = useImageReveal(() => props.reveal, true)
     const status = ref<'loading' | 'ready' | 'error'>('loading')
+    const shared = useSharedTag(
+      () => (status.value === 'ready' ? props.sharedTag : undefined),
+      () => undefined,
+    )
     let generation = 0,
       alive = true
     let currentImage: HTMLImageElement | undefined,
@@ -53,7 +67,7 @@ export const MImage = defineComponent({
     }
     watch(status, syncPhoto, { flush: 'post' })
     watch(
-      () => [props.zoom, props.gesture],
+      () => [props.zoom, props.gesture, props.returnEntry],
       () => {
         photo.value = undefined
         void nextTick(syncPhoto)
@@ -65,13 +79,33 @@ export const MImage = defineComponent({
         viewport: image.parentElement!,
         scale: [1, props.zoom],
         doubleTap: Math.min(2.5, props.zoom),
-        dismiss: false,
+        ...imageReturn(),
       })
+      const entry = props.returnEntry
+      const document = image.ownerDocument
+      const cancelContact = () => {
+        if (entry?.state === 'returning') entry.cancel()
+        // Jolt freezes a cancelled gesture at its current pose. A base-scale
+        // dismissal exposes the collection, so restore the photograph on blur.
+        if (zoom.ready && zoom.state.scale <= 1.001 && (zoom.state.y || zoom.state.pending)) {
+          zoom.cancel()
+          zoom.reset(false)
+        }
+      }
+      const visibility = () => {
+        if (document.hidden) cancelContact()
+      }
+      if (entry) {
+        document.defaultView?.addEventListener('blur', cancelContact)
+        document.addEventListener('visibilitychange', visibility)
+      }
       const slot = props.gesture
       const detach = slot
         ? attachMotionGesture(slot, { gesture: zoom, relate: relateWebGestures })
         : () => {}
       return () => {
+        document.defaultView?.removeEventListener('blur', cancelContact)
+        document.removeEventListener('visibilitychange', visibility)
         detach()
         zoom.dispose()
       }
@@ -140,6 +174,7 @@ export const MImage = defineComponent({
           src.trim()
             ? h('img', {
                 key: current,
+                'data-mavis-shared-tag': status.value === 'ready' ? props.sharedTag : undefined,
                 src,
                 srcset: props.srcset,
                 sizes: props.sizes,
@@ -159,6 +194,7 @@ export const MImage = defineComponent({
                 },
                 onError: () => settle(false),
                 onVnodeMounted: (node) => {
+                  shared.onVnodeMounted(node)
                   const image = node.el as HTMLImageElement
                   currentImage = image
                   releaseImage?.()
@@ -193,6 +229,7 @@ export const MImage = defineComponent({
                   }
                 },
                 onVnodeBeforeUnmount: () => {
+                  shared.onVnodeBeforeUnmount()
                   if (photo.value === currentImage) photo.value = undefined
                   motion.onVnodeBeforeUnmount()
                   releaseImage?.()

@@ -9,7 +9,7 @@ import { describeVoyage, lastVoyage, voyageStops, voyageTag } from '../voyage'
 
 const props = defineProps<{ id: string }>()
 const { locale } = useCatalogLocale()
-const { navigation } = useCatalog()
+const { navigation, voyage } = useCatalog()
 const shared = useSharedNavigation()
 const pt = computed(() => locale.value === 'pt')
 const stop = computed(() => voyageStops.find((item) => item.id === props.id) ?? voyageStops[0]!)
@@ -22,6 +22,10 @@ onBeforeUnmount(() => {
 
 function back() {
   if (busy.value) return
+  if (voyage.entry.value && !['disposed', 'returned'].includes(voyage.entry.value.state)) {
+    voyage.entry.value.back()
+    return
+  }
   busy.value = true
   flight = shared.navigate({
     tag: voyageTag(stop.value.id),
@@ -38,7 +42,18 @@ function back() {
 <template>
   <m-screen scroll>
     <m-column padding="lg" gap="xl">
-      <VoyageArt :stop="stop" size="hero" />
+      <m-box id="voyage-return-region" :motionRegion="voyage.region">
+        <VoyageArt :stop="stop" size="hero" />
+      </m-box>
+      <m-text v-if="voyage.entry.value" variant="caption" tone="muted">{{
+        voyage.axis.value === 'y'
+          ? pt
+            ? 'Puxe a imagem para baixo para voltar.'
+            : 'Pull the picture down to return.'
+          : pt
+            ? 'Volte pela borda ou pelo botão abaixo.'
+            : 'Return from the edge or use the button below.'
+      }}</m-text>
       <m-column gap="sm">
         <m-text variant="overline" tone="accent">VOYAGE</m-text>
         <m-text as="h1" variant="display">{{ pt ? stop.name.pt : stop.name.en }}</m-text>

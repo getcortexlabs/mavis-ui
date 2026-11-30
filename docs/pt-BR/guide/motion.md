@@ -135,9 +135,25 @@ const stop = surface.use((motion) => {
 
 Operandos precisam ser constantes finitas ou valores numéricos vivos da mesma superfície/apresentação. Descartar uma saída mantém suas entradas emprestadas vivas; descartar uma entrada também descarta suas derivações e bindings. `sin`/`cos` recebem radianos. A velocidade usa unidades da origem por segundo; a derivada do próprio nó de velocidade é zero, sem estimar aceleração. O Jolt resolve divisão por zero e resultados aritméticos não finitos como zero; o Mavis rejeita constantes não finitas e limites inválidos antes de criar a expressão.
 
-A RC.15 tem uma diferença conhecida ao pausar uma mola: a Web expõe a velocidade retida e o nativo expõe zero ([Jolt #508](https://github.com/rafaelaugustos/jolt/issues/508)). Não presuma derivadas pausadas iguais entre plataformas. <a href="/playground/#/checks/combined-values">Teste o exemplo compartilhado</a>.
+Nos adaptadores atuais para Web e NativeScript, pausar a mola ou enviar o aplicativo ao segundo plano congela sua posição. Tanto `follower.getVelocity()` quanto `follower.mul(2).velocity().get()` retornam zero durante a pausa. Ao retomar, a mola conserva o impulso em direção ao alvo atual. <a href="/playground/#/checks/combined-values">Teste o exemplo compartilhado</a>.
 
 `bind` controla os canais de base; press continua como multiplicador separado. Um `animate`, `set` ou binding posterior no mesmo canal assume esse canal. Drag controla o deslocamento durante o gesto. Prefira canais separados para efeitos simultâneos, como no Kinetic: drag em `x`, mola em `scale` com mapeamentos de `y`/`opacity` e entrada em `rotate`. `drag.cancel()` interrompe gesto/release na posição atual; `pause()` também desativa a entrada até `resume()`. Pausa/retomada e descarte terminal são o contrato comum das molas; `jump`/`stop`, exclusivos da Web, não são expostos. O playback finito mantém `stop()`.
+
+### Gravações do catálogo
+
+Alteração do destino, pausa da mola e retomada até a mesma posição final. A leitura exibe as velocidades direta e duplicada.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/combined-values-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Simulador iOS**
+
+<video controls playsinline preload="none" aria-label="Simulador iOS" src="/media/combined-values-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Emulador Android**
+
+<video controls playsinline preload="none" aria-label="Emulador Android" src="/media/combined-values-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
 
 ### Kinetic: uma receita compartilhada
 

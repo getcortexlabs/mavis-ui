@@ -135,9 +135,25 @@ const stop = surface.use((motion) => {
 
 Operands must be finite constants or live numeric values from the same surface/presentation. Disposing an output keeps its borrowed inputs alive; disposing an input also disposes its dependent graphs and bindings. `sin`/`cos` take radians. Velocity uses source units per second; a velocity node's own derivative is zero, not estimated acceleration. Jolt settles division by zero and nonfinite arithmetic results to zero; Mavis rejects nonfinite constants and invalid clamp bounds before creating a graph.
 
-RC.15 has a known difference when a spring is paused: Web exposes its retained speed while native exposes zero ([Jolt #508](https://github.com/rafaelaugustos/jolt/issues/508)). Do not assume equal paused derivative output across targets. <a href="/playground/#/checks/combined-values">Try the shared combined-values example</a>.
+On the current Web and NativeScript adapters, pausing or backgrounding a follower freezes its position. Both `follower.getVelocity()` and `follower.mul(2).velocity().get()` report zero while held. Resuming restores its momentum toward the current target. <a href="/playground/#/checks/combined-values">Try the shared combined-values example</a>.
 
 `bind` owns base channels; press remains a separate multiplier. A later `animate`, `set` or binding on the same channel takes that channel over. A drag owns translation while input is active. Prefer separate channels for concurrent effects, as in Kinetic: drag owns `x`, one follower owns `scale` plus mapped `y`/`opacity`, and entry owns `rotate`. `drag.cancel()` freezes input/release; `pause()` also disables recognition until `resume()`. Follower pause/resume and terminal disposal are the common native/Web contract; the Web-only `jump`/`stop` controls are not exposed here. Finite playback still has `stop()`.
+
+### Catalog recordings
+
+Changing the target, pausing the spring and resuming to the same destination. The readout samples the direct and doubled velocities.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/combined-values-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**iOS Simulator**
+
+<video controls playsinline preload="none" aria-label="iOS Simulator" src="/media/combined-values-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Android emulator**
+
+<video controls playsinline preload="none" aria-label="Android emulator" src="/media/combined-values-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
 
 ### Kinetic: one shared recipe
 

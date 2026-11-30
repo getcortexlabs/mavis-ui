@@ -1,6 +1,7 @@
 import { nativeDestination, navigateNative } from '../navigation.js'
 import { ownsCardTap } from '../card-input.js'
 import { resolveSpace, resolveRadius, shadowStyle } from '@getcortexlabs/mavis-core'
+import { checkSharedTag } from '@getcortexlabs/mavis-core/experimental'
 import { ActionChildren } from '../accessibility.js'
 import { defineComponent, getCurrentInstance, h, mergeProps } from 'nativescript-vue'
 import {
@@ -39,6 +40,7 @@ export const MCard = defineComponent({
         interactive: action,
         disabled,
         elevation,
+        sharedTag,
         motionSurface,
         href,
         navigate,
@@ -46,6 +48,11 @@ export const MCard = defineComponent({
         rel,
         ...layout
       } = props
+      if (sharedTag !== undefined) {
+        checkSharedTag(sharedTag)
+        if (motionSurface)
+          throw new TypeError('Place sharedTag and motionSurface on separate surfaces.')
+      }
       const interactive = action || href !== undefined
       // A labelled card with no action wired is read as one element, like a labelled action.
       // An explicit accessible attribute decides otherwise.
@@ -78,6 +85,7 @@ export const MCard = defineComponent({
           attrs,
           lifecycle,
           surface,
+          { sharedTransitionTag: sharedTag },
           {
             onLoaded: (event: EventData) => {
               view = event.object as View

@@ -9,10 +9,13 @@ import {
 import { sharedLayout } from '@rafaelaugusto/jolt/shared-layout'
 import {
   bindMotionRegion,
+  mapMotionScene,
   type MotionRegion,
   type MotionRegionAdapter,
   type MotionSurfaceAdapter,
 } from '@getcortexlabs/mavis-core/experimental'
+import { seekableTimeline } from '@rafaelaugusto/jolt'
+import { nativeSceneInput } from './motion-surface.js'
 import { nativeScrollElement } from './scroll-motion.js'
 import { nativeCollectionMotion } from './collection-motion.js'
 import { nativePlatformMotion } from './platform-motion.js'
@@ -32,6 +35,7 @@ export function assertNativeRegion(adapter: MotionRegionAdapter, target: View) {
 export function registerNativeSurface(adapter: MotionSurfaceAdapter, target: View) {
   targets.set(adapter, target)
 }
+export { resolve as nativeSurfaceTarget }
 function resolve(adapter: MotionSurfaceAdapter) {
   const target = targets.get(adapter)
   if (!target?.isLoaded) throw new Error('Use a loaded native motion surface.')
@@ -211,6 +215,14 @@ export function attachNativeMotionRegion(reference: MotionRegion, target: View) 
     ...nativeCollectionMotion(target, resolveChild, scope),
     sequence: (items) =>
       scope.sequence(steps(items) as unknown as Parameters<typeof scope.sequence>[0]),
+    seekableTimeline: (items, options) =>
+      seekableTimeline(
+        mapMotionScene(items, resolveChild, ({ owner, value }) => {
+          resolveChild(owner)
+          return nativeSceneInput(value)
+        }),
+        options,
+      ),
     timeline: (items) =>
       scope.timeline(steps(items) as unknown as Parameters<typeof scope.timeline>[0]),
     states(targets, definitions, options) {

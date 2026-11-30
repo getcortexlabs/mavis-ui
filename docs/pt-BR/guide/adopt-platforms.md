@@ -123,6 +123,24 @@ const list = useMavisListMotion({
 
 Essa API é para filhos diretos não virtualizados. [MVirtualList](../components/virtual-list) usa seu controlador `listChanges`; não acrescente `animateLayout` às mesmas linhas recicladas. Arraste para reordenação e entradas de `animateItems` são contratos separados. <a href="/playground/#/checks/portable">Teste as saídas por chave</a>. Essas adições fazem parte do Mavis RC.14 experimental; a geração de saídas em Swift continua separada.
 
+### Gravações do catálogo
+
+A mesma coleção remove e restaura um cartão. A mudança seguinte insere, remove, redimensiona e reordena os vizinhos.
+
+O cartão removido sai imediatamente da coleção acessível. No simulador com iOS 27, o VoiceOver anunciou os três cartões restantes em ordem. No emulador Android, o TalkBack percorreu os quatro cartões na nova ordem após uma atualização da coleção. Na cena final, Reveal anima a altura real da nota e o item seguinte volta à posição original quando a nota fecha. A gravação do iOS registra posições intermediárias no fechamento. A do Android as registra na abertura. Com `size: false`, a linha que cresce mantém as bordas iniciais enquanto a vizinha muda de posição.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/list-exits-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Simulador iOS**
+
+<video controls playsinline preload="none" aria-label="Simulador iOS" src="/media/list-exits-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Emulador Android**
+
+<video controls playsinline preload="none" aria-label="Emulador Android" src="/media/list-exits-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
 ## Vincular movimento à passagem de uma seção
 
 Declare a região estável separadamente do filho animado:
@@ -163,6 +181,22 @@ O checkout atual também aceita `execution: 'auto' | 'scheduler'` no movimento p
 
 A seção é uma `MotionRegion`, não um elemento, então o mesmo código compartilhado roda nos dois renderers: a Web mede pelo DOM e o NativeScript pelo layout, em DIPs. Várias ligações podem ler a mesma fonte do `MScreen` ao mesmo tempo, por exemplo uma arte ligada à seção e uma barra de progresso da página; cada uma é resolvida depois da montagem, mede de novo quando o conteúdo acima ou a própria seção muda de tamanho e libera seus observadores junto com a superfície, a seção, a fonte ou a rota. Os dois renderers seguem só a rolagem vertical, e uma seção fixa (sticky) ou transformada não serve de âncora estável. <a href="/playground/#/checks/scroll-keyboard">Abra a verificação de rolagem e teclado</a>.
 
+### Gravações do catálogo
+
+A rolagem nos dois sentidos move dois cartões. Um usa a execução selecionada automaticamente e o outro usa o agendador.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/section-scroll-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Simulador iOS**
+
+<video controls playsinline preload="none" aria-label="Simulador iOS" src="/media/section-scroll-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Emulador Android**
+
+<video controls playsinline preload="none" aria-label="Emulador Android" src="/media/section-scroll-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
 ## Declarar transições de navegação uma vez
 
 Compartilhe uma política na aplicação:
@@ -184,3 +218,5 @@ No plugin Nuxt, use `createNuxtMavisNavigation(nuxtApp, { transition: pageTransi
 As políticas são `fade`, `slide` ou `none`, com duração em milissegundos. A Web usa View Transitions do navegador quando disponíveis; navegadores sem suporte e movimento reduzido mantêm navegação e foco sem os snapshots. NativeScript delega transições, cancelamento, retorno interativo e foco de acessibilidade ao vue-router-ns. A Web observa navegações confirmadas, preserva falhas dos guards e histórico, foca o novo título e restaura o foco anterior conectado ou identificado ao voltar. Use `id` estável ou `data-mavis-focus-key` no acionador que será remontado. `focus()` permite escolher outro destino. Mudanças deliberadas de foco são respeitadas.
 
 São transições de cada plataforma, sem promessa de pixels idênticos ou uma segunda pilha de histórico. Mantenha apresentações específicas e gestos do aparelho no roteador nativo. Valide cancelamentos, redirecionamentos, navegação rápida e foco nos hosts usados pelo aplicativo.
+
+No teste da rolagem horizontal, as posições do produtor nativo e do scheduler coincidiram também em RTL. Ao tentar ultrapassar o início, o simulador iOS reportou −24 DIP e o emulador Android reportou 0. Nos dois sistemas o vínculo numérico permaneceu no primeiro valor. A lista nativa de linhas fixas usa o produtor vertical do Jolt. [Gravações e API da lista](../components/virtual-list#rolagem-ligada-a-uma-superficie).

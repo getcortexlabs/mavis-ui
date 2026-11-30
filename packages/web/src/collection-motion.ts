@@ -82,9 +82,16 @@ export function webCollectionMotion(
       }
     },
     reorder(options) {
-      const { container, scroll, items, accessibility, gesture, ...rest } = options
+      const { container, scroll, items, accessibility, gesture, direction, ...rest } = options
+      const row = resolve(container)
+      if (
+        direction &&
+        rest.axis === 'x' &&
+        row.ownerDocument.defaultView!.getComputedStyle(row).direction !== direction
+      )
+        throw new TypeError('A horizontal reorder must use the same direction as its container.')
       const read = () => mapMotionItems(items(), resolve)
-      const control = runtime.reorder(resolve(container), {
+      const control = runtime.reorder(row, {
         ...rest,
         items: read,
         scrollContainer: webScrollElement(scroll),

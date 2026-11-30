@@ -80,3 +80,5 @@ Este arquivo também é executado no catálogo NativeScript e na prévia Web.
 ## Origem experimental de movimento
 
 `motionScroll` aceita uma referência de `createMotionScrollSource()` quando `scroll` está ativo. Não expõe objetos de plataforma; desativar scroll libera seus vínculos. Veja o [contrato de movimento](../guide/motion) e [Field Guide](../showcase/field-guide).
+
+Uma tela com `scroll` e `scrollAxis="x"` permite vincular uma superfície ao deslocamento horizontal com `scrollLinked(..., { axis: "x", range })`. [Exemplo com lista e tela horizontal](./virtual-list#rolagem-ligada-a-uma-superficie).

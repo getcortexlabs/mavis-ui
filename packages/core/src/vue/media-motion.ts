@@ -1,4 +1,5 @@
-import { markRaw, nextTick, onScopeDispose, watch } from '@vue/runtime-core'
+import type { SharedNavigationEntry, SharedPhotoDismissal } from '../shared-navigation-entry.js'
+import { markRaw, nextTick, onDeactivated, onScopeDispose, watch } from '@vue/runtime-core'
 import { createMotionSurface, type MotionBlur, type MotionPlayback } from '../experimental.js'
 import { componentMotion } from '../motion.js'
 import type { MavisTheme } from '../theme/types.js'
@@ -6,6 +7,58 @@ import { useMavisTheme } from './theme.js'
 
 export type ImageReveal = 'fade' | 'settle' | 'none'
 export const imageReveals: readonly ImageReveal[] = ['fade', 'settle', 'none']
+
+/**
+ * A zoom intent belongs to one decoded image and one route. A live replacement
+ * cancels its guard. Ordinary route unmount during a committed return must finish.
+ */
+export function useImageReturn(
+  source: () => string,
+  current: () => SharedNavigationEntry | undefined,
+) {
+  let revision = 0
+  let pending: { entry: SharedNavigationEntry } | undefined
+  watch(
+    () => [source(), current()],
+    () => {
+      revision++
+      pending?.entry.cancel()
+      pending = undefined
+    },
+    { flush: 'sync' },
+  )
+  const releaseContact = () => {
+    revision++
+    pending = undefined
+  }
+  onDeactivated(releaseContact)
+  onScopeDispose(releaseContact)
+  return () => {
+    const entry = current(),
+      owner = revision
+    if (!entry) return { dismiss: false as const }
+    return {
+      dismiss: 'vertical' as const,
+      onDismiss(intent: SharedPhotoDismissal) {
+        if (owner !== revision || pending || intent.state.scale > 1.001) {
+          intent.cancel()
+          return
+        }
+        const held = (pending = { entry })
+        function finish(complete: boolean) {
+          if (pending === held) pending = undefined
+          return complete ? intent.complete() : intent.cancel()
+        }
+        entry.returnPhoto({
+          state: intent.state,
+          velocity: intent.velocity,
+          cancel: () => finish(false),
+          complete: () => finish(true),
+        })
+      },
+    }
+  }
+}
 
 /** The motion of a decoded photo settling into its frame. */
 export function imageRevealMotion(theme: Readonly<MavisTheme>, reveal: ImageReveal) {

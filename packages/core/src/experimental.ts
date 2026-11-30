@@ -11,6 +11,7 @@ export { sectionScrollRange } from './section-scroll.js'
 export { motionCleanupError } from './motion-errors.js'
 export type { SectionScrollOptions, ScrollEdge } from './section-scroll.js'
 export * from './experimental-playback.js'
+export * from './experimental-scene.js'
 export * from './experimental-effects.js'
 export * from './experimental-collections.js'
 export * from './experimental-surfaces.js'
@@ -322,9 +323,10 @@ export interface MotionSurfaceAdapter
   ): Pick<MotionReadable, 'get' | 'dispose'>
 }
 
-/** CSS pixels on Web, device-independent pixels on NativeScript. Vertical only. */
+/** CSS pixels on Web, device-independent pixels on NativeScript. Numeric links use the selected source axis. */
 export type MotionScrollFrames = Partial<Record<keyof MotionPlanarValues, readonly number[]>>
 export interface MotionScrollOptions {
+  axis?: 'x' | 'y'
   range: readonly [number, number]
   execution?: 'auto' | 'scheduler'
 }
@@ -427,6 +429,8 @@ export function bindMotionScrollSource(
 }
 
 function validateScroll(frames: MotionScrollFrames, options: MotionScrollOptions) {
+  if (options?.axis !== undefined && !['x', 'y'].includes(options.axis))
+    throw new TypeError('Scroll axis must be x or y.')
   const range = options?.range
   if (
     !Array.isArray(range) ||
@@ -455,10 +459,12 @@ function validateScroll(frames: MotionScrollFrames, options: MotionScrollOptions
 }
 
 type Resource = { dispose(): void }
+type DecorationKind = 'particles' | 'confetti'
 type Binding = {
   adapter: MotionSurfaceAdapter
   active: Set<MotionPlayback>
   resources: Set<Resource>
+  decorations?: Partial<Record<DecorationKind, MotionBinding>>
   cleanup: Set<() => void>
   valid: boolean
   context: object
@@ -499,8 +505,29 @@ type ValueState = {
   dependents: Set<Resource>
 }
 const values = new WeakMap<MotionReadable | MotionColor, ValueState>()
+/** Renderer bridge for a declared, live, writable numeric scene input. */
+export function motionSceneInput(
+  value: MotionValue,
+): import('./experimental-scene.js').MotionSceneInput {
+  const state = values.get(value)
+  if (
+    !state?.binding.valid ||
+    !state.input ||
+    !state.numeric ||
+    value.disposed ||
+    !('set' in state.raw)
+  )
+    throw new TypeError('A scene needs a live writable value from a mounted motion surface.')
+  return { owner: state.binding.adapter, value: state.raw as MotionValueAdapter }
+}
 const dependencies = new WeakMap<Resource, Set<Set<Resource>>>()
 const playbackOwners = new WeakMap<MotionPlayback, Binding>()
+/** Renderer bridge for development tools. Never register playback from a stale presentation. */
+export function motionPlaybackSurfaceAdapter(handle: MotionPlayback): MotionSurfaceAdapter {
+  const owner = playbackOwners.get(handle)
+  if (!owner?.valid) throw new TypeError('Use live application-owned surface playback.')
+  return owner.adapter
+}
 const rawResources = new WeakMap<object, object>()
 const disposeHooks = new WeakMap<object, Set<() => void>>()
 /** Renderer side: the adapter object behind a public motion resource. */
@@ -571,6 +598,27 @@ function own<T extends Resource>(binding: Binding, raw: T): T & MotionBinding {
   }) as T & MotionBinding
   rawResources.set(handle, raw)
   binding.resources.add(handle)
+  return handle
+}
+
+/** Jolt replaces the emitter of the same kind on a presentation. Release its public handle too. */
+function ownDecoration(
+  binding: Binding,
+  kind: DecorationKind,
+  raw: { supported: boolean; dispose(): void },
+) {
+  const slots = (binding.decorations ??= {})
+  const handle = own(binding, raw)
+  try {
+    slots[kind]?.dispose()
+  } catch (error) {
+    handle.dispose()
+    throw error
+  }
+  slots[kind] = handle
+  onMotionResourceDispose(handle, () => {
+    if (slots[kind] === handle) delete slots[kind]
+  })
   return handle
 }
 
@@ -823,12 +871,12 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
     particles(options) {
       const binding = current()
       if (!binding.adapter.particles) throw new Error('Particles are unavailable.')
-      return own(binding, binding.adapter.particles(options))
+      return ownDecoration(binding, 'particles', binding.adapter.particles(options))
     },
     confetti(options) {
       const binding = current()
       if (!binding.adapter.confetti) throw new Error('Confetti is unavailable.')
-      return own(binding, binding.adapter.confetti(options))
+      return ownDecoration(binding, 'confetti', binding.adapter.confetti(options))
     },
     blur(options) {
       const binding = current()
@@ -892,7 +940,9 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
         throw new TypeError('A text gradient needs two to eight colors.')
       const raw = binding.adapter.gradientText(options)
       return own<Omit<MotionTextGradient, 'disposed'>>(binding, {
-        supported: raw.supported,
+        get supported() {
+          return raw.supported
+        },
         get suspended() {
           return raw.suspended
         },

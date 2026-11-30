@@ -15,15 +15,13 @@ export const MIcon = defineComponent({
   setup(props, { attrs }) {
     const { theme } = useMavisTheme()
     const motion = useMotionSurface(() => props.motionSurface)
-    // Read once. Jolt writes the new SF Symbol before Vue patches the same src, so the
-    // native content transition runs instead of an immediate image swap.
-    const replacing = props.replace && props.motionSurface !== undefined
-    if (replacing && isIOS)
+    if (isIOS)
       watch(
         () => props.systemName,
         (name, previous) => {
           const surface = props.motionSurface
-          if (!name || !previous || name === previous || !surface?.available) return
+          if (!props.replace || !name || !previous || name === previous || !surface?.available)
+            return
           if (!surface.supports('symbol')) return
           try {
             replaceMotionSymbol(surface, { replace: `sys://${name}` })
@@ -41,7 +39,12 @@ export const MIcon = defineComponent({
           { onLoaded: motion.onLoaded, onUnloaded: motion.onUnloaded },
           {
             id: props.id,
-            key: props.systemName && isIOS ? (replacing ? 'symbol' : props.systemName) : 'glyph',
+            key:
+              props.systemName && isIOS
+                ? props.replace && props.motionSurface
+                  ? 'symbol'
+                  : props.systemName
+                : 'glyph',
             ...(props.systemName && isIOS
               ? {
                   src: `sys://${props.systemName}`,

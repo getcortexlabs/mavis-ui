@@ -209,6 +209,7 @@ export const stackProps = {
   responsive: { type: [Object, Array] as PropType<StackResponsive>, default: undefined },
 }
 export const cardProps = {
+  sharedTag: { type: String, default: undefined },
   ...vueProps(navigationContract),
   motionSurface: { type: Object as PropType<MotionSurface>, default: undefined },
   ...boxProps,
@@ -388,6 +389,11 @@ export const screenProps = {
   motionScroll: { type: Object as PropType<MotionScrollSource>, default: undefined },
   ...viewProps,
   scroll: Boolean,
+  scrollAxis: {
+    type: String as PropType<'x' | 'y'>,
+    default: 'y',
+    validator: (axis: string) => axis === 'x' || axis === 'y',
+  },
   /** Puts the software keyboard away on a tap outside the editor and, with `scroll`, on a drag towards it. */
   dismissKeyboard: { type: Boolean, default: true },
 }

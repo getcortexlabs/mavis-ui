@@ -1,6 +1,7 @@
 import { onBeforeUnmount, provide, shallowRef, watch, type VNode } from 'vue'
 import {
   bindMotionRegion,
+  mapMotionScene,
   type MotionRegion,
   type MotionRegionAdapter,
 } from '@getcortexlabs/mavis-core/experimental'
@@ -8,12 +9,19 @@ import { createMotionContext, motionContextKey, useMotionContext } from './motio
 import { isComponentMotionRegion } from '@getcortexlabs/mavis-core/vue'
 import { webSurfaceTarget } from './motion-surface.js'
 import { webScrollElement } from './scroll-motion.js'
-import type { WebRuntime } from '@rafaelaugusto/jolt/web'
+import type { WebRuntime, WebDiagnostics } from '@rafaelaugusto/jolt/web'
 import { useConnectedMotion } from './connected-motion.js'
 import { webCollectionMotion } from './collection-motion.js'
 import { webPlatformMotion } from './platform-motion.js'
 
 const regions = new WeakMap<MotionRegionAdapter, { target: HTMLElement; runtime: WebRuntime }>()
+const collectors = new WeakMap<
+  WebRuntime,
+  { control: WebDiagnostics; releasing: Set<() => void> }
+>()
+export function webRegionDiagnostics(runtime: WebRuntime) {
+  return collectors.get(runtime)
+}
 export function webRegion(adapter: MotionRegionAdapter) {
   const region = regions.get(adapter)
   if (!region) throw new TypeError('Use a mounted Web motion region.')
@@ -49,6 +57,14 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
     ...webCollectionMotion(runtime, target, resolve),
     sequence: (items) =>
       runtime.sequence(steps(items) as unknown as Parameters<WebRuntime['sequence']>[0]),
+    seekableTimeline: (items, options) =>
+      runtime.seekableTimeline(
+        mapMotionScene(items, resolve, ({ owner, value }) => {
+          resolve(owner)
+          return value as import('@rafaelaugusto/jolt/web').WebMotionValue
+        }),
+        options,
+      ),
     timeline: (items) =>
       runtime.timeline(steps(items) as unknown as Parameters<WebRuntime['timeline']>[0]),
     states(targets, definitions, options) {
@@ -137,6 +153,8 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
     },
     diagnostics(options) {
       const control = runtime.diagnostics(options)
+      const releasing = new Set<() => void>()
+      collectors.set(runtime, { control, releasing })
       return {
         snapshot: () => ({
           ...control.snapshot(),
@@ -144,7 +162,15 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
           execution: 'jolt-web' as const,
         }),
         clear: () => control.clear(),
-        dispose: () => control.dispose(),
+        dispose() {
+          try {
+            for (const release of releasing) release()
+          } finally {
+            releasing.clear()
+            if (collectors.get(runtime)?.control === control) collectors.delete(runtime)
+            control.dispose()
+          }
+        },
       }
     },
   }

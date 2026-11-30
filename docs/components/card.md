@@ -71,3 +71,5 @@ A plain card stays still. An interactive card (or one with `href`) answers the p
 ## Navigation
 
 Set `href` to render a single Web anchor. `navigate`, `target` and `rel` follow the [Link contract](./link), including RouterLink/NuxtLink custom slots, modified clicks and native host routing. `error` reports rejected navigation. A linked card must not contain other controls.
+
+A link card can provide a labelled `sharedTag` for [navigation back to a virtualized photo](./image-viewer#returning-to-a-virtualized-photo-collection). On Web the shared transition owns the tagged card’s transform during activation.

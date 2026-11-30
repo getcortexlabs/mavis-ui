@@ -1,7 +1,7 @@
 name: Native masonry layout
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, ready_for_review, converted_to_draft]
     paths:
       - '.github/workflows/masonry.yml'
       - 'packages/core/src/advanced-collections.ts'

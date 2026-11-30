@@ -11,6 +11,15 @@ import org.nativescript.widgets.GridLayout;
 public class Box extends GridLayout implements MeasureMemo.Owner {
     private final MeasureMemo memo = new MeasureMemo();
 
+    private double imageAspectRatio;
+
+    public void setImageAspectRatio(double ratio) {
+        if (imageAspectRatio != ratio) {
+            imageAspectRatio = ratio;
+            requestLayout();
+        }
+    }
+
     public Box(Context context) {
         super(context);
     }
@@ -75,7 +84,14 @@ public class Box extends GridLayout implements MeasureMemo.Owner {
             return;
         }
         int contentHeightSpec = heightSpec;
-        if (MeasureSpec.getMode(heightSpec) == MeasureSpec.AT_MOST && isAutoHeight()) {
+        if (imageAspectRatio > 0 && MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED
+                && MeasureSpec.getMode(heightSpec) != MeasureSpec.EXACTLY) {
+            int height = (int) Math.round(MeasureSpec.getSize(widthSpec) / imageAspectRatio);
+            if (MeasureSpec.getMode(heightSpec) == MeasureSpec.AT_MOST) {
+                height = Math.min(height, MeasureSpec.getSize(heightSpec));
+            }
+            contentHeightSpec = MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY);
+        } else if (MeasureSpec.getMode(heightSpec) == MeasureSpec.AT_MOST && isAutoHeight()) {
             contentHeightSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
         }
         try (ContentWidth widths = ContentWidth.resolve(this, widthSpec, false)) {

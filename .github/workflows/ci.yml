@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
     inputs:
       full:
@@ -31,6 +32,7 @@ jobs:
     timeout-minutes: 3
     outputs:
       full: ${{ steps.plan.outputs.full }}
+      draft: ${{ steps.plan.outputs.draft }}
       browser: ${{ steps.plan.outputs.browser }}
       browsers: ${{ steps.plan.outputs.browsers }}
       consumers: ${{ steps.plan.outputs.consumers }}
@@ -46,12 +48,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.23.3
-      - run: node --test test/ci-plan.test.mjs test/publish-release.test.mjs
+      - run: node --test test/ci-plan.test.mjs test/native-adapter-plan.test.mjs test/native-jolt-plan.test.mjs test/publish-release.test.mjs
       - id: plan
         run: node scripts/ci-plan.mjs
         env:
           CI_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           CI_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          CI_DRAFT: ${{ github.event.pull_request.draft == true }}
           CI_HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
           CI_FULL: ${{ inputs.full == true }}
 
@@ -88,15 +91,21 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       # Builds the packages, the docs and the playground.
+      - name: Check embedded documentation videos
+        run: |
+          if ! command -v ffprobe >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          npm run docs:check-media
       - run: npm run docs:build
       - run: node scripts/pack-release.mjs
         if: needs.plan.outputs.pack == 'true'
       - name: Archive this commit's build for downstream jobs
+        if: needs.plan.outputs.draft != 'true'
         run: |
           paths=(packages/core/dist packages/nativescript/dist packages/web/dist packages/react-nativescript/dist packages/angular-nativescript/dist packages/svelte-nativescript/dist packages/solid-nativescript/dist docs/.vitepress/dist)
           if [[ -d artifacts/release/packages ]]; then paths+=(artifacts/release/packages); fi
           tar -czf ci-build.tar.gz "${paths[@]}"
       - uses: actions/upload-artifact@v4
+        if: needs.plan.outputs.draft != 'true'
         with:
           name: ci-build
           path: ci-build.tar.gz

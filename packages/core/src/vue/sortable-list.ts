@@ -32,6 +32,8 @@ export const sortableScrollProps = {
     required: true as const,
   },
   height: { type: Number, required: true as const },
+  orientation: sortableListProps.orientation,
+  direction: sortableListProps.direction,
 }
 export function createSortableList(
   ui: {
@@ -56,6 +58,16 @@ export function createSortableList(
     },
     setup(props, { attrs, slots, emit }) {
       const { theme } = useMavisTheme()
+      const grid = computed(() => {
+        if (!Number.isSafeInteger(props.gridColumns) || props.gridColumns < 1)
+          throw new RangeError('gridColumns must be a positive integer.')
+        if (props.gridColumns === 1) return false
+        if (platform === 'native')
+          throw new TypeError('Native grid reorder requires a CollectionView-backed source.')
+        if (props.orientation !== 'vertical')
+          throw new TypeError('Grid reorder requires vertical scrolling.')
+        return true
+      })
       const keys = computed(() => virtualKeys(props.modelValue, props.itemKey))
       const region = markRaw(createMotionRegion())
       const container = markRaw(createMotionSurface())
@@ -130,6 +142,9 @@ export function createSortableList(
             control = region.reorder({
               container,
               scroll,
+              axis: props.orientation === 'horizontal' ? 'x' : 'y',
+              direction: props.orientation === 'horizontal' ? props.direction : undefined,
+              ...(grid.value ? { layout: 'grid' } : {}),
               gesture: props.gesture,
               items: () =>
                 keys.value.map((key) => ({ key: choiceKey(key), ...rows.get(choiceKey(key))! })),
@@ -156,7 +171,12 @@ export function createSortableList(
           }),
         )
       watch(
-        () => props.gesture,
+        [
+          () => props.gesture,
+          () => props.orientation,
+          () => props.direction,
+          () => props.gridColumns,
+        ],
         () => {
           dispose()
           schedule()
@@ -231,6 +251,15 @@ export function createSortableList(
         if (control) control.move(choiceKey(key), beforeId)
         else commit(choiceKey(key), beforeId)
       }
+      const horizontal = () => props.orientation === 'horizontal'
+      const previousIcon = () =>
+        horizontal() ? (props.direction === 'rtl' ? 'chevron-right' : 'chevron-left') : 'chevron-up'
+      const nextIcon = () =>
+        horizontal()
+          ? props.direction === 'rtl'
+            ? 'chevron-left'
+            : 'chevron-right'
+          : 'chevron-down'
       const input =
         ui.input?.(() => {
           // Jolt suppresses the click synthesized by a completed drag. A distinct
@@ -252,121 +281,167 @@ export function createSortableList(
               : { accessibilityLabel: props.label }),
           }),
           () => [
-            h(ui.Scroll, { source: scroll, height: positiveSize(props.height, 'height') }, () =>
-              h(
-                ui.ListBody,
-                {
-                  ...input,
-                  motionSurface: container,
-                  ...(platform === 'web'
-                    ? {
-                        role: 'list',
-                        style: {
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '8px',
-                          padding: '6px',
-                        },
-                      }
-                    : {}),
-                },
-                () =>
-                  keys.value.length
-                    ? keys.value.map((key, index) => {
-                        const row = rows.get(choiceKey(key))!
-                        const label = labelAt(index)
-                        return h(
-                          ui.Box,
-                          {
-                            key: choiceKey(key),
-                            motionSurface: row.target,
-                            radius: 'md',
-                            padding: 'sm',
-                            backgroundColor: theme.value.colors.surface,
-                            ...(platform === 'web'
+            h(
+              ui.Scroll,
+              {
+                key: props.orientation + props.direction,
+                source: scroll,
+                height: positiveSize(props.height, 'height'),
+                orientation: props.orientation,
+                direction: props.direction,
+              },
+              () =>
+                h(
+                  ui.ListBody,
+                  {
+                    ...input,
+                    motionSurface: container,
+                    ...(platform === 'native'
+                      ? { orientation: props.orientation, direction: props.direction }
+                      : {}),
+                    ...(platform === 'web'
+                      ? {
+                          role: 'list',
+                          style: {
+                            ...(grid.value
                               ? {
-                                  role: 'listitem',
-                                  'data-key': String(key),
-                                  style: { border: `1px solid ${theme.value.colors.border}` },
+                                  display: 'grid',
+                                  gridTemplateColumns: `repeat(${props.gridColumns}, minmax(0, 1fr))`,
+                                  gridAutoRows: '1fr',
                                 }
-                              : { marginBottom: 8 }),
+                              : {
+                                  display: 'flex',
+                                  flexDirection: horizontal() ? 'row' : 'column',
+                                }),
+                            ...(horizontal()
+                              ? { width: 'max-content', direction: props.direction }
+                              : {}),
+                            gap: '8px',
+                            padding: '6px',
                           },
-                          () => [
-                            h(ui.Box, {
-                              motionSurface: row.landing,
+                        }
+                      : {}),
+                  },
+                  () =>
+                    keys.value.length
+                      ? keys.value.map((key, index) => {
+                          const row = rows.get(choiceKey(key))!
+                          const label = labelAt(index)
+                          return h(
+                            ui.Box,
+                            {
+                              key: choiceKey(key),
+                              motionSurface: row.target,
                               radius: 'md',
-                              backgroundColor: theme.value.colors.primarySoft,
-                              accessibilityHidden: true,
+                              padding: 'sm',
+                              backgroundColor: theme.value.colors.surface,
                               ...(platform === 'web'
                                 ? {
-                                    'aria-hidden': 'true',
+                                    role: 'listitem',
+                                    'data-key': String(key),
                                     style: {
-                                      gridArea: '1 / 1',
-                                      alignSelf: 'stretch',
-                                      margin: '-8px',
-                                      pointerEvents: 'none',
-                                      boxShadow: `inset 3px 0 0 ${theme.value.colors.primary}`,
+                                      border: `1px solid ${theme.value.colors.border}`,
+                                      ...(grid.value ? { gridArea: 'auto', minWidth: 0 } : {}),
                                     },
                                   }
-                                : {
-                                    margin: -8,
-                                    borderLeftWidth: 3,
-                                    borderColor: theme.value.colors.primary,
-                                    isUserInteractionEnabled: false,
-                                  }),
-                            }),
-                            h(
-                              ui.Row,
-                              {
-                                gap: 'sm',
-                                align: 'center',
+                                : horizontal()
+                                  ? { flexShrink: 0, marginRight: 8 }
+                                  : { marginBottom: 8 }),
+                            },
+                            () => [
+                              h(ui.Box, {
+                                motionSurface: row.landing,
+                                radius: 'md',
+                                backgroundColor: theme.value.colors.primarySoft,
+                                accessibilityHidden: true,
                                 ...(platform === 'web'
-                                  ? { style: { position: 'relative', zIndex: 1 } }
-                                  : {}),
-                              },
-                              () => [
-                                h(ui.Button, {
-                                  text: '⋮⋮',
-                                  variant: 'ghost',
-                                  reorderHandle: true,
-                                  ...(platform === 'web' ? { 'data-sort-handle': '' } : {}),
-                                  motionSurface: row.handle,
-                                  disabled: props.disabled,
-                                  accessibilityLabel: `${props.handleLabel}: ${label}`,
-                                }),
-                                h(
-                                  ui.Column,
-                                  { grow: 1, shrink: 1 },
-                                  () =>
-                                    slots.default?.({
-                                      item: props.modelValue[index],
-                                      index,
-                                      itemKey: key,
-                                    }) ?? h(ui.Text, { text: label }),
-                                ),
-                                h(ui.Column, { gap: 'xs' }, () => [
+                                  ? {
+                                      'aria-hidden': 'true',
+                                      style: {
+                                        gridArea: '1 / 1',
+                                        alignSelf: 'stretch',
+                                        margin: '-8px',
+                                        pointerEvents: 'none',
+                                        boxShadow: `inset 3px 0 0 ${theme.value.colors.primary}`,
+                                      },
+                                    }
+                                  : {
+                                      margin: -8,
+                                      borderLeftWidth: 3,
+                                      borderColor: theme.value.colors.primary,
+                                      isUserInteractionEnabled: false,
+                                    }),
+                              }),
+                              h(
+                                ui.Row,
+                                {
+                                  gap: 'sm',
+                                  align: 'center',
+                                  ...(platform === 'web'
+                                    ? {
+                                        style: {
+                                          position: 'relative',
+                                          zIndex: 1,
+                                          ...(grid.value
+                                            ? {
+                                                display: 'grid',
+                                                gridTemplateColumns: 'minmax(0, 1fr) auto',
+                                                alignContent: 'space-between',
+                                              }
+                                            : {}),
+                                        },
+                                      }
+                                    : {}),
+                                },
+                                () => [
                                   h(ui.Button, {
-                                    icon: 'chevron-up',
+                                    text: '⋮⋮',
                                     variant: 'ghost',
-                                    disabled: props.disabled || index === 0,
-                                    accessibilityLabel: `${props.moveUpLabel}: ${label}`,
-                                    onClick: () => move(index, -1),
+                                    reorderHandle: true,
+                                    ...(platform === 'web' ? { 'data-sort-handle': '' } : {}),
+                                    motionSurface: row.handle,
+                                    disabled: props.disabled,
+                                    accessibilityLabel: `${props.handleLabel}: ${label}`,
                                   }),
-                                  h(ui.Button, {
-                                    icon: 'chevron-down',
-                                    variant: 'ghost',
-                                    disabled: props.disabled || index === keys.value.length - 1,
-                                    accessibilityLabel: `${props.moveDownLabel}: ${label}`,
-                                    onClick: () => move(index, 1),
-                                  }),
-                                ]),
-                              ],
-                            ),
-                          ],
-                        )
-                      })
-                    : (slots.empty?.() ?? h(ui.Text, { text: props.emptyLabel, tone: 'muted' })),
-              ),
+                                  h(
+                                    ui.Column,
+                                    {
+                                      grow: 1,
+                                      shrink: 1,
+                                      ...(grid.value
+                                        ? { style: { gridRow: 1, gridColumn: '1 / -1' } }
+                                        : {}),
+                                    },
+                                    () =>
+                                      slots.default?.({
+                                        item: props.modelValue[index],
+                                        index,
+                                        itemKey: key,
+                                      }) ?? h(ui.Text, { text: label }),
+                                  ),
+                                  h(grid.value ? ui.Row : ui.Column, { gap: 'xs' }, () => [
+                                    h(ui.Button, {
+                                      icon: previousIcon(),
+                                      variant: 'ghost',
+                                      disabled: props.disabled || index === 0,
+                                      accessibilityLabel: `${props.moveUpLabel}: ${label}`,
+                                      onClick: () => move(index, -1),
+                                    }),
+                                    h(ui.Button, {
+                                      icon: nextIcon(),
+                                      variant: 'ghost',
+                                      disabled: props.disabled || index === keys.value.length - 1,
+                                      accessibilityLabel: `${props.moveDownLabel}: ${label}`,
+                                      onClick: () => move(index, 1),
+                                    }),
+                                  ]),
+                                ],
+                              ),
+                            ],
+                          )
+                        })
+                      : (slots.empty?.() ?? h(ui.Text, { text: props.emptyLabel, tone: 'muted' })),
+                ),
             ),
             h(ui.Text, {
               text: announcement.value,

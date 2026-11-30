@@ -1,3 +1,4 @@
+import { attachNativeListScrollSource } from '../../native/scroll-motion.js'
 import type { VirtualListComponent } from '@getcortexlabs/mavis-core/vue'
 import {
   defineComponent,
@@ -12,9 +13,11 @@ import {
 } from 'nativescript-vue'
 import {
   isAndroid,
+  isIOS,
   ListView as NativeList,
   type EventData,
   type ItemEventData,
+  type View,
 } from '@nativescript/core'
 import { listChanges, type ListChanges } from '@rafaelaugusto/jolt'
 import { useMavisTheme, virtualListProps } from '@getcortexlabs/mavis-core/vue'
@@ -25,7 +28,48 @@ import {
   virtualWindow,
   type VirtualListHandle,
 } from '@getcortexlabs/mavis-core'
+import type { SharedEntrySignal } from '@getcortexlabs/mavis-core/experimental'
+import { resolveListTarget } from '@rafaelaugusto/jolt/shared-navigation'
+import { findSharedTag } from '../shared-tag.js'
 import { MText } from './MText.js'
+
+declare const NSIndexPath: { indexPathForRowInSection(row: number, section: number): unknown }
+
+function visibleBounds(target: View | undefined, list: NativeList) {
+  if (!target?.isLoaded || target.page !== list.page) return
+  const point = target.getLocationInWindow(),
+    origin = list.getLocationInWindow()
+  if (!point || !origin) return
+  const size = target.getActualSize(),
+    viewport = list.getActualSize()
+  if (
+    size.width <= 0 ||
+    size.height <= 0 ||
+    viewport.width <= 0 ||
+    viewport.height <= 0 ||
+    point.x + size.width <= origin.x ||
+    point.x >= origin.x + viewport.width ||
+    point.y + size.height <= origin.y ||
+    point.y >= origin.y + viewport.height
+  )
+    return
+  return [point.x, point.y, size.width, size.height]
+}
+
+function nextFrame(signal: SharedEntrySignal, remaining: number) {
+  return new Promise<void>((resolve) => {
+    const finish = () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+      signal.removeEventListener('abort', finish)
+      resolve()
+    }
+    const frame = requestAnimationFrame(finish)
+    const timer = setTimeout(finish, remaining)
+    signal.addEventListener('abort', finish, { once: true })
+    if (signal.aborted) finish()
+  })
+}
 
 // Core owns placement/recycling. Vue owns the contents, with no independent items watcher.
 registerElement('MavisVirtualList', () => NativeList, { viewFlags: 8 })
@@ -39,6 +83,29 @@ const VirtualList = defineComponent({
     const list = shallowRef<NativeList>()
     let rendered: readonly unknown[] = [...props.items]
     let controller: ListChanges<unknown> | undefined
+    let releaseSource: (() => void) | undefined
+    function bindSource() {
+      releaseSource?.()
+      releaseSource = undefined
+      if (props.motionScroll && list.value?.isLoaded)
+        releaseSource = attachNativeListScrollSource(
+          props.motionScroll,
+          list.value,
+          props.rowHeight,
+          () => rendered.length,
+        )
+    }
+    const clearSource = () => {
+      releaseSource?.()
+      releaseSource = undefined
+    }
+    watch(() => [props.motionScroll, props.rowHeight], bindSource, { flush: 'post' })
+    watch(
+      () => props.items.length,
+      () => props.motionScroll?.refresh(),
+      { flush: 'post' },
+    )
+    onBeforeUnmount(clearSource)
     let requested = props.initialIndex
     const key = (item: unknown) => virtualKeys([item], props.itemKey)[0]!
     const templates = useItemTemplates({
@@ -92,7 +159,73 @@ const VirtualList = defineComponent({
       controller?.stop()
       list.value?.scrollToIndex(index)
     }
-    expose({ scrollToIndex } satisfies VirtualListHandle)
+    expose({
+      scrollToIndex,
+      async realizeKey(context) {
+        const view = list.value
+        if (!view?.isLoaded || !view.page || context.signal.aborted) return false
+        controller?.stop()
+        const page = view.page
+        const deadline = Date.now() + 1400
+        const stableKey = choiceKey(context.key)
+        const indexOf = (id: string) => rendered.findIndex((item) => choiceKey(key(item)) === id)
+        let requestedIndex = -1
+        let previous: { index: number; target: View; bounds: number[] } | undefined
+        while (
+          !context.signal.aborted &&
+          view === list.value &&
+          view.isLoaded &&
+          Date.now() < deadline &&
+          indexOf(stableKey) >= 0
+        ) {
+          if (isIOS) {
+            const index = indexOf(stableKey)
+            const row = NSIndexPath.indexPathForRowInSection(index, 0)
+            // Core's eachChildView enumerates recycled objects in UITableView's cache.
+            // Ask the table for this row and wait for Vue/UIImageSource to finish decoding.
+            // Repeated synchronous scroll/layout requests can starve the decoder.
+            const cell = view.ios.cellForRowAtIndexPath(row) as { view?: View } | undefined
+            const root = cell?.view
+            const item = root?.bindingContext
+            const target =
+              root && item != null && choiceKey(key(item)) === stableKey
+                ? findSharedTag(root, context.tag)
+                : undefined
+            const bounds = visibleBounds(target, view)
+            if (target && bounds) {
+              if (
+                previous?.index === index &&
+                previous.target === target &&
+                bounds.every((value, i) => Math.abs(value - previous!.bounds[i]!) < 0.5)
+              )
+                return true
+              previous = { index, target, bounds }
+            } else {
+              previous = undefined
+            }
+            if (requestedIndex !== index) {
+              if (!bounds) view.scrollToIndex(index)
+              requestedIndex = index
+            }
+            await nextFrame(context.signal, Math.max(0, deadline - Date.now()))
+            continue
+          }
+          const target = await resolveListTarget(
+            { ...context, key: stableKey, page },
+            {
+              list: view,
+              indexOf,
+              viewForKey: () => findSharedTag(view, context.tag),
+            },
+          ).catch(() => null)
+          if (target === null) return false
+          if (target) return !context.signal.aborted
+          if (typeof requestAnimationFrame === 'function')
+            await nextFrame(context.signal, Math.max(0, deadline - Date.now()))
+        }
+        return false
+      },
+    } satisfies VirtualListHandle)
     watch(
       () => props.items.map((item) => ({ item, key: key(item) })),
       () => {
@@ -139,12 +272,14 @@ const VirtualList = defineComponent({
             view.on(NativeList.itemLoadingEvent, renderItem)
             view.items = [...rendered]
             attach()
+            bindSource()
             void nextTick(() => {
               if (view.isLoaded && rendered.length)
                 view.scrollToIndex(Math.min(requested, rendered.length - 1))
             })
           },
           onUnloaded: () => {
+            clearSource()
             clear()
             list.value = undefined
           },

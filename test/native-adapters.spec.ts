@@ -67,6 +67,7 @@ const native = vi.hoisted(() => {
 })
 vi.mock('@nativescript/core', () => native)
 vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ sharedNavigation: vi.fn() }))
+vi.mock('../packages/nativescript/src/vue/shared-entry.js', () => ({ nativeSharedEntry: vi.fn() }))
 const resources = vi.hoisted(() => ({ press: 0, region: 0, surface: 0 }))
 vi.mock('../packages/nativescript/src/native/press.js', () => ({
   attachPressFeedback: () => {
