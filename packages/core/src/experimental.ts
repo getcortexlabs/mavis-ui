@@ -11,6 +11,7 @@ export { sectionScrollRange } from './section-scroll.js'
 export { motionCleanupError } from './motion-errors.js'
 export type { SectionScrollOptions, ScrollEdge } from './section-scroll.js'
 export * from './experimental-playback.js'
+export * from './experimental-scene.js'
 export * from './experimental-effects.js'
 export * from './experimental-collections.js'
 export * from './experimental-surfaces.js'
@@ -499,6 +500,21 @@ type ValueState = {
   dependents: Set<Resource>
 }
 const values = new WeakMap<MotionReadable | MotionColor, ValueState>()
+/** Renderer bridge for a declared, live, writable numeric scene input. */
+export function motionSceneInput(
+  value: MotionValue,
+): import('./experimental-scene.js').MotionSceneInput {
+  const state = values.get(value)
+  if (
+    !state?.binding.valid ||
+    !state.input ||
+    !state.numeric ||
+    value.disposed ||
+    !('set' in state.raw)
+  )
+    throw new TypeError('A scene needs a live writable value from a mounted motion surface.')
+  return { owner: state.binding.adapter, value: state.raw as MotionValueAdapter }
+}
 const dependencies = new WeakMap<Resource, Set<Set<Resource>>>()
 const playbackOwners = new WeakMap<MotionPlayback, Binding>()
 /** Renderer bridge for development tools. Never register playback from a stale presentation. */

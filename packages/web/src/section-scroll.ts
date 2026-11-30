@@ -12,10 +12,10 @@ export function webSectionScroll(
   target: HTMLElement,
   frames: MotionScrollFrames,
   options: SectionScrollOptions,
+  observe: (section: Element) => () => void,
 ) {
   if (!source.contains(section))
     throw new TypeError('The section must belong to the scrolling MScreen.')
-  const view = source.ownerDocument.defaultView!
   let link: ReturnType<WebMotionScope['scrollLinked']> | undefined
   let previous = '',
     disposed = false
@@ -25,7 +25,6 @@ export function webSectionScroll(
     if (!active.has('scaleY')) active.set('scaleY', active.get('scale')!)
     active.delete('scale')
   }
-  const observed = new Set<Element>()
   const refresh = () => {
     if (disposed || !section.isConnected) return
     const bounds = section.getBoundingClientRect(),
@@ -54,59 +53,15 @@ export function webSectionScroll(
     })
     previous = key
   }
-  // Replacing a Jolt link installs its geometry observers. Do that outside
-  // ResizeObserver delivery so WebKit cannot deliver the new observer in the
-  // same resize cycle, and coalesce content and geometry invalidations.
-  let pendingFrame: number | undefined
-  const scheduleRefresh = () => {
-    if (disposed || pendingFrame !== undefined) return
-    pendingFrame = view.requestAnimationFrame(() => {
-      pendingFrame = undefined
-      refresh()
-    })
-  }
-  const resize = new view.ResizeObserver(scheduleRefresh)
-  const observe = () => {
-    const wanted = new Set<Element>([source, ...source.children])
-    for (
-      let node: Element | null = section;
-      node && source.contains(node);
-      node = node.parentElement
-    ) {
-      wanted.add(node)
-      for (const sibling of node.parentElement?.children ?? []) wanted.add(sibling)
-    }
-    for (const node of observed)
-      if (!wanted.has(node)) {
-        resize.unobserve(node)
-        observed.delete(node)
-      }
-    for (const node of wanted)
-      if (!observed.has(node)) {
-        resize.observe(node)
-        observed.add(node)
-      }
-    scheduleRefresh()
-  }
-  const mutations = new view.MutationObserver(observe)
+  const releaseAnchor = observe(section)
   const dispose = () => {
     if (disposed) return
     disposed = true
-    if (pendingFrame !== undefined) view.cancelAnimationFrame(pendingFrame)
-    resize.disconnect()
-    mutations.disconnect()
-    observed.clear()
-    view.removeEventListener('resize', scheduleRefresh)
-    source.ownerDocument.fonts?.removeEventListener('loadingdone', scheduleRefresh)
+    releaseAnchor()
     link?.dispose()
   }
   try {
-    observe()
-    // Initial execution is observable immediately to the shared controller.
     refresh()
-    mutations.observe(source, { childList: true, characterData: true, subtree: true })
-    view.addEventListener('resize', scheduleRefresh)
-    source.ownerDocument.fonts?.addEventListener('loadingdone', scheduleRefresh)
   } catch (error) {
     dispose()
     throw error

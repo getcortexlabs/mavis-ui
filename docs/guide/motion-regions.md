@@ -105,3 +105,21 @@ Afterglow's diagnostics are exposed only at `/checks/lifecycles`. The normal sho
 ## Sheets inside animated content
 
 Jolt RC.7 understands the modal top-layer boundary. `MSelect` and `MSheet` can therefore live inside a card with application scale or scroll-linked opacity. Focus, keyboard input, Escape and scroll ownership remain with Mavis. If motion setup fails, Sheet releases its partial motion resources and keeps a usable static dialog. Arbitrary transforms on the actual panel/input space remain unsupported.
+
+## Seek and rewind a scene
+
+Declare one enclosing motion region and give each animated surface a stable reference. The scene takes finite numeric keyframes for transform and opacity, writable numbers created on those surfaces, and groups with offsets in milliseconds. A value can also drive a color binding. Pause the scene and set `progress` from 0 to 1 to inspect either endpoint, then rewind or resume. A later write owns its individual channel. Disposal of a participant or region stops the scene and releases its registrations. Jolt owns the clock on Web and NativeScript.
+
+```ts
+const scene = region.seekableTimeline([
+  { target: cover, keyframes: { x: [-36, 36] }, transition: { duration: 1600 } },
+  { value: tint, keyframes: [0, 1], transition: { duration: 1600 } },
+  { at: 400, steps: [{ target: stamp, keyframes: { opacity: [0.4, 1] } }] },
+], { paused: true })
+
+scene.progress = 1
+scene.progress = 0
+scene.resume()
+```
+
+<a href="/playground/#/checks/seekable-scene?lang=en">Open the shared scene</a>.

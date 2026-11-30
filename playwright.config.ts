@@ -25,6 +25,8 @@ export default defineConfig({
         '**/inspection.browser.ts',
         '**/motion-lifecycle.browser.ts',
         '**/motion-depth.browser.ts',
+        '**/jolt-values.browser.ts',
+        '**/horizontal-sortable.browser.ts',
         '**/reduced-motion.browser.ts',
         '**/preference-race.browser.ts',
         '**/configurator.browser.ts',

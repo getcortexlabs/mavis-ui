@@ -22,6 +22,7 @@ Included in Mavis 0.1.0-rc.11.1 for Vue + Vite, Nuxt and NativeScript iOS/Androi
 | `itemLabel`                                              | `(item: T) => string`                | Accessible row name; defaults to its key.           |
 | `height / disabled`                                      | `number / boolean`                   | `360 / false`. Bounded scrolling viewport.          |
 | `handleLabel / moveUpLabel / moveDownLabel / emptyLabel` | `string`                             | Localizable controls.                               |
+| `orientation / direction` | `vertical / horizontal`, `ltr / rtl` | Defaults to a vertical list. Horizontal rows scroll and reorder in their declared logical order. |
 | `gesture` | `MotionGesture` | Experimental. Receives the handle long press, for [gesture relations](/guide/platform-motion#gesture-relations). |
 
 Drag the dedicated handle. Jolt owns lifting, neighboring item placement, edge scrolling and cancellation; the app accepts the new order through `v-model`. Move buttons provide the same operation without dragging. `reorder` emits `{ key, beforeKey, fromIndex, toIndex }` after a valid move. Unknown identities and unchanged moves do not commit. The input array is never mutated.

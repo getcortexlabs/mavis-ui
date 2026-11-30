@@ -19,8 +19,7 @@ export function nativeSectionScroll(
   while (ancestor && ancestor !== source) ancestor = ancestor.parent as View | undefined
   if (ancestor !== source) throw new TypeError('The section must belong to the scrolling MScreen.')
   let link: ReturnType<typeof nativeScrollMotion> | undefined
-  let previous = '',
-    disposed = false
+  let disposed = false
   const active = new Map(Object.entries(frames))
   if (active.has('scale')) {
     if (!active.has('scaleX')) active.set('scaleX', active.get('scale')!)
@@ -39,22 +38,18 @@ export function nativeSectionScroll(
       Math.max(0, source.scrollableHeight),
       options,
     )
-    const key = `${measured.range}:${measured.settled}`
-    if (key === previous) {
-      link?.refresh()
-      return
-    }
-    const values = measured.settled
-      ? Object.fromEntries(
-          [...active].map(([property, values]) => [property, [values.at(-1)!, values.at(-1)!]]),
-        )
-      : Object.fromEntries(active)
-    link?.dispose()
-    link = nativeScrollMotion(adapter, target, values, {
-      range: measured.range,
-      execution: options.execution,
-    })
-    previous = key
+    if (link) link.refresh(measured)
+    else
+      link = nativeScrollMotion(
+        adapter,
+        target,
+        Object.fromEntries(active),
+        {
+          range: measured.range,
+          execution: options.execution,
+        },
+        measured.settled,
+      )
   }
   for (let view: View | undefined = section; view; view = view.parent as View | undefined) {
     observed.add(view)

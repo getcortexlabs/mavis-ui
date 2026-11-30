@@ -1,4 +1,5 @@
 import {
+  Application,
   Button,
   Frame,
   GestureTypes,
@@ -72,7 +73,9 @@ function required(id: string) {
 }
 const text = (id: string) => (find(id) as Label | undefined)?.text ?? ''
 function tap(id: string) {
-  const view = required(id)
+  tapView(required(id))
+}
+function tapView(view: View) {
   const taps = view.getGestureObservers(GestureTypes.tap) ?? []
   if (!(view instanceof Button) && taps.length)
     for (const tap of taps)
@@ -342,6 +345,8 @@ type CombinedState = {
   total: number | null
   position: number | null
   scale: number | null
+  directSpeed: number
+  doubledSpeed: number | null
   paused: boolean
   moving: boolean
   inputDisposed: boolean
@@ -373,6 +378,37 @@ async function combinedValues() {
   await navigate('/checks/combined-values', 'combined-surface')
   await until(() => combined().generation === 1, 'initial combined graph')
   await settled(20)
+  for (const interrupt of ['pause', 'background'] as const) {
+    tap('combined-a')
+    await until(() => {
+      tap('combined-read')
+      return Math.abs(combined().directSpeed) > 1
+    }, 'retargeted spring is moving')
+    if (interrupt === 'pause') tap('combined-pause')
+    else Application.notify({ eventName: Application.suspendEvent, object: Application })
+    let held: CombinedState
+    let still: CombinedState
+    try {
+      held = await readCombined()
+      await wait(90)
+      still = await readCombined()
+    } finally {
+      if (interrupt === 'pause') tap('combined-resume')
+      else Application.notify({ eventName: Application.resumeEvent, object: Application })
+    }
+    const resumed = await readCombined()
+    record(
+      `${interrupt} freezes position and direct/derived velocity; resume retains momentum`,
+      { held, still, resumed },
+      held.directSpeed === 0 &&
+        held.doubledSpeed === 0 &&
+        still.directSpeed === 0 &&
+        still.doubledSpeed === 0 &&
+        still.position === held.position &&
+        Math.abs(resumed.directSpeed) > 0 &&
+        near(resumed.doubledSpeed ?? 0, resumed.directSpeed * 2, 0.002),
+    )
+  }
   tap('combined-pause')
   await wait(50)
   const held = pose('combined-surface').x
@@ -432,6 +468,37 @@ async function combinedValues() {
   )
 }
 
+async function horizontalSort() {
+  await navigate('/components/sortable-list', 'sort-orientation')
+  tap('sort-orientation')
+  await until(() => !!find('sort-direction')?.isLoaded, 'horizontal list')
+  const named = (name: string) => views().find((view) => view.accessibilityLabel === name)
+  for (const direction of ['ltr', 'rtl']) {
+    if (direction === 'rtl') tap('sort-direction')
+    const positions = () =>
+      ['Morning light', 'Coast to coast'].map((title) =>
+        named('Reorder: ' + title)?.getLocationOnScreen(),
+      )
+    await until(() => {
+      const [a, b] = positions()
+      return !!a && !!b && Math.abs(a.y - b.y) < 2 && (direction === 'ltr' ? a.x < b.x : a.x > b.x)
+    }, `horizontal ${direction} row geometry`)
+    const rowGeometry = positions()
+    const move = named('Move later: Morning light')
+    if (!move) throw new Error('Missing logical move action')
+    tapView(move)
+    await until(() => text('sort-order') === 'coast,morning,blue,home', 'logical forward move')
+    record(
+      `horizontal ${direction} preserves key order`,
+      { rowGeometry, order: text('sort-order') },
+      true,
+    )
+    const previous = named('Move earlier: Morning light')!
+    tapView(previous)
+    await until(() => text('sort-order') === 'morning,coast,blue,home', 'logical back move')
+  }
+}
+
 async function run() {
   save()
   configure({ reducedMotion: 'never' })
@@ -440,6 +507,7 @@ async function run() {
     ['virtual changes', virtualChanges],
     ['list exits', exits],
     ['combined values', combinedValues],
+    ['horizontal reorder', horizontalSort],
   ] as const) {
     active = name
     deadline = Date.now() + 45_000
