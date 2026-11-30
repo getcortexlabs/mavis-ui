@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { statSync, writeFileSync } from 'node:fs'
+import { rmSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 async function androidRecording(device, file) {
@@ -70,11 +71,45 @@ async function androidRecording(device, file) {
 }
 
 /** Capture the simulator/emulator framebuffer; this is not physical-device evidence. */
-export async function nativeRecording(platform, device, file) {
+export async function nativeRecording(platform, device, file, { fixedRateEmulator = false } = {}) {
+  if (platform === 'android' && fixedRateEmulator && device.startsWith('emulator-')) {
+    // Guest screenrecord omits unchanged frames. Capture the host display so static poses have their actual dwell time.
+    const intermediate = resolve(dirname(file), 'display.webm')
+    rmSync(intermediate, { force: true })
+    const adb = (...args) =>
+      execFileSync('adb', ['-s', device, 'emu', 'screenrecord', ...args], { timeout: 10000 })
+    adb('start', '--fps', '30', intermediate)
+    return () => {
+      adb('stop')
+      execFileSync(
+        'ffmpeg',
+        [
+          '-v',
+          'error',
+          '-y',
+          '-i',
+          intermediate,
+          '-an',
+          '-c:v',
+          'libx264',
+          '-pix_fmt',
+          'yuv420p',
+          '-crf',
+          '19',
+          file,
+        ],
+        { timeout: 120000 },
+      )
+    }
+  }
   if (platform === 'android') return androidRecording(device, file)
-  const process = spawn('xcrun', ['simctl', 'io', device, 'recordVideo', '--codec=h264', file], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
+  const process = spawn(
+    'xcrun',
+    ['simctl', 'io', device, 'recordVideo', '--codec=h264', '--force', file],
+    {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  )
   if (platform === 'ios') {
     // simctl can take longer to attach the recorder than the app's entire probe.
     // Launching only after this acknowledgement keeps the transitions in the video.

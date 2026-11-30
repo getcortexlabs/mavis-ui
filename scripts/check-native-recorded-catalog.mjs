@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { nativeRecording } from './native-recording.mjs'
 
-export async function runRecordedCatalog({ name, directory, video }) {
+export async function runRecordedCatalog({ name, directory, video, fixedRateEmulator = false }) {
   const [platform, device, language = 'en'] = process.argv.slice(2)
   if (!['android', 'ios'].includes(platform) || !device)
     throw new Error('Expected a platform (android|ios) and a device identifier')
@@ -58,7 +58,9 @@ export async function runRecordedCatalog({ name, directory, video }) {
     read = () => JSON.parse(readFileSync(file, 'utf8'))
   }
   let report, acceptanceError
-  const stopRecording = await nativeRecording(platform, device, resolve(output, video))
+  const stopRecording = await nativeRecording(platform, device, resolve(output, video), {
+    fixedRateEmulator,
+  })
   try {
     launch()
     for (let attempt = 0; attempt < 90; attempt++) {
