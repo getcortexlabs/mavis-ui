@@ -289,39 +289,30 @@ function successfulChecks(plan) {
     nuxt: { result: plan.nuxt ? 'success' : 'skipped' },
     performance: { result: plan.performance ? 'success' : 'skipped' },
     creator: { result: plan.cli ? 'success' : 'skipped' },
-    appkit: { result: plan.appkit ? 'success' : 'skipped' },
   }
 }
 
-test('AppKit acceptance is selected for its host/shared inputs and required at the stable gate', () => {
+test('AppKit runs in its own workflow and never holds the merge gate', () => {
   for (const file of [
     'examples/appkit/src/host.mjs',
     'scripts/check-appkit.mjs',
     'test/appkit-renderer.spec.ts',
-    'packages/create-mavis/templates/directory/shared/Edit.vue',
-    'packages/core/src/theme/themes.ts',
-    'package-lock.json',
-  ]) {
-    const plan = planChecks({ files: [file] })
-    assert.equal(plan.appkit, true, file)
-    const results = successfulChecks(plan)
-    assert.deepEqual(checkFailures(results), [])
-    for (const result of ['skipped', 'failure', 'cancelled']) {
-      assert.ok(checkFailures({ ...results, appkit: { result } }).includes(`appkit: ${result}`))
-    }
-    delete results.appkit
-    assert.ok(checkFailures(results).includes('appkit: missing'))
-  }
-  assert.equal(planChecks({ files: ['docs/index.md'] }).appkit, false)
-  assert.equal(planChecks({ full: true }).appkit, true)
-  assert.deepEqual(jobs(planChecks({ files: ['examples/appkit/src/host.mjs'] })), [])
+    '.github/workflows/appkit.yml',
+  ])
+    assert.deepEqual(jobs(planChecks({ files: [file] })), [], file)
+  assert.equal('appkit' in planChecks({ full: true }), false)
+  const results = successfulChecks(planChecks({ files: ['docs/index.md'] }))
+  assert.deepEqual(checkFailures(results), [])
+  assert.ok(
+    checkFailures({ ...results, appkit: { result: 'failure' } }).includes('appkit: failure'),
+  )
 })
 
-test('the stable check allows only intentional skips and requires each selected native job', () => {
+test('the stable check allows only intentional skips and requires each selected job', () => {
   assert.deepEqual(checkFailures(successfulChecks(planChecks({ files: ['docs/index.md'] }))), [])
-  const results = successfulChecks(planChecks({ files: ['scripts/check-appkit.mjs'] }))
+  const results = successfulChecks(planChecks({ files: ['examples/catalog/app.ts'] }))
   assert.deepEqual(checkFailures(results), [])
-  for (const job of ['plan', 'verify', 'build', 'appkit']) {
+  for (const job of ['plan', 'verify', 'build', 'consumers']) {
     for (const result of ['skipped', 'failure', 'cancelled']) {
       assert.ok(
         checkFailures({ ...results, [job]: { ...results[job], result } }).includes(
@@ -337,20 +328,20 @@ test('the stable check allows only intentional skips and requires each selected 
     checkFailures({ ...results, future: { result: 'failure' } }).includes('future: failure'),
   )
   const malformed = structuredClone(results)
-  delete malformed.plan.outputs.appkit
-  assert.ok(checkFailures(malformed).includes('plan: missing/invalid appkit'))
+  delete malformed.plan.outputs.consumers
+  assert.ok(checkFailures(malformed).includes('plan: missing/invalid consumers'))
 })
 
-test('the required check CLI returns failure when a selected native job was skipped', () => {
+test('the required check CLI returns failure when a selected job was skipped', () => {
   const script = fileURLToPath(new URL('../scripts/ci-plan.mjs', import.meta.url))
-  const results = successfulChecks(planChecks({ files: ['scripts/check-appkit.mjs'] }))
+  const results = successfulChecks(planChecks({ files: ['examples/catalog/app.ts'] }))
   const run = () =>
     execFileSync(process.execPath, [script, '--check-results'], {
       encoding: 'utf8',
       stdio: 'pipe',
       env: { ...process.env, CI_CHECK_RESULTS: JSON.stringify(results) },
     })
-  assert.match(run(), /appkit: success/)
-  results['appkit'].result = 'skipped'
-  assert.throws(run, (error) => error.status === 1 && /appkit: skipped/.test(error.stderr))
+  assert.match(run(), /consumers: success/)
+  results.consumers.result = 'skipped'
+  assert.throws(run, (error) => error.status === 1 && /consumers: skipped/.test(error.stderr))
 })
