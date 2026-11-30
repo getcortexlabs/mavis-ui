@@ -16,7 +16,10 @@ const groups = {
   solid: ['solid-js', '@nativescript-community/solid-js', 'dominative', '@solidjs/universal'],
 }
 const packed = name => `file:${join(root, 'artifacts/release/packages', `${name.slice(1).replace('/', '-')}-${version}.tgz`)}`
-for (const [framework, peers] of Object.entries(groups)) {
+const requested = process.argv.find(argument => argument.startsWith('--frameworks='))?.slice('--frameworks='.length).split(',') ?? Object.keys(groups)
+assert(requested.length && requested.every(framework => Object.hasOwn(groups, framework)), 'Unknown adapter installation group')
+for (const framework of new Set(requested)) {
+  const peers = groups[framework]
   const folder = join(base, framework)
   if (!process.argv.includes('--verify')) {
     mkdirSync(folder, { recursive: true })

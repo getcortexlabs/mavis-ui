@@ -1,6 +1,7 @@
 name: Native Jolt compatibility
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - '.github/workflows/native-jolt.yml'
       - 'package.json'
@@ -9,6 +10,8 @@ on:
       - 'packages/core/**'
       - 'examples/catalog/**'
       - 'scripts/check-native-jolt*.mjs'
+      - 'scripts/native-jolt-plan.mjs'
+      - 'test/native-jolt-plan.test.mjs'
       - 'scripts/check-native-pointer.mjs'
       - 'scripts/check-native-screen-components.mjs'
       - 'scripts/check-native-touch.mjs'
@@ -32,7 +35,48 @@ concurrency:
   group: native-jolt-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  prepare:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || startsWith(github.head_ref, 'release/')
+    name: Select probes and build shared packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      native: ${{ steps.plan.outputs.native }}
+      browser: ${{ steps.plan.outputs.browser }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.3
+          cache: npm
+      - run: node --test test/native-jolt-plan.test.mjs
+      - id: plan
+        run: node scripts/native-jolt-plan.mjs
+        env:
+          CI_BASE: ${{ github.event.pull_request.base.sha }}
+          CI_HEAD: ${{ github.event.pull_request.head.sha }}
+          CI_HEAD_BRANCH: ${{ github.head_ref }}
+          CI_FULL: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Build the packages used by these jobs
+        if: steps.plan.outputs.native == 'true' || steps.plan.outputs.browser == 'true'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          node scripts/pack-release.mjs
+          tar -czf native-jolt-packages.tar.gz packages/core/dist packages/nativescript/dist packages/web/dist artifacts/release/packages
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.native == 'true' || steps.plan.outputs.browser == 'true'
+        with:
+          name: native-jolt-build
+          path: native-jolt-packages.tar.gz
+          compression-level: 0
+          retention-days: 3
   browser-acceptance:
+    needs: prepare
+    if: needs.prepare.outputs.browser == 'true'
     name: Layout and motion on Chromium, WebKit and Firefox
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -46,11 +90,13 @@ jobs:
           node-version: 22.23.3
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run docs:build
-      - run: node scripts/pack-release.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-jolt-build
+      - run: tar -xzf native-jolt-packages.tar.gz
       - run: node scripts/install-acceptance-tarballs.mjs web
       - run: npm run web:build
-      - run: npx playwright test layout-motion.browser.ts reduced-motion.browser.ts preference-race.browser.ts kanban-drop.browser.ts component-motion.browser.ts
+      - run: MAVIS_PLAYGROUND_ONLY=1 npx playwright test layout-motion.browser.ts reduced-motion.browser.ts preference-race.browser.ts kanban-drop.browser.ts component-motion.browser.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -59,27 +105,15 @@ jobs:
             artifacts/browser
             artifacts/release/packages/installed-web.json
   ios:
-    name: Jolt on iOS simulator (${{ matrix.probe }})
+    needs: prepare
+    if: needs.prepare.outputs.native == 'true'
+    name: Jolt on iOS simulator (${{ join(matrix.probes, ', ') }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - probe: jolt15
-            flag: jolt15Check
-          - probe: pointer
-            flag: pointerCheck
-          - probe: screen-components
-            flag: screenComponentsCheck
-          - probe: touch
-            flag: touchCheck
-          - probe: visuals
-            flag: visualCheck
-          - probe: dashboard
-            flag: dashboardCheck
-          - probe: preference
-            flag: preferenceCheck
+        include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -92,47 +126,41 @@ jobs:
       - run: gem install xcodeproj cocoapods --no-document
       - run: npm install --global nativescript@9.1.2
       - run: npm ci --no-audit --no-fund
-      - run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-jolt-build
+      - run: tar -xzf native-jolt-packages.tar.gz
       - run: npm ci --prefix examples/catalog --no-audit --no-fund
-      - run: node scripts/pack-release.mjs
-        if: contains(fromJSON('["preference", "dashboard", "visuals"]'), matrix.probe)
       - run: node scripts/install-acceptance-tarballs.mjs native
-        if: contains(fromJSON('["preference", "dashboard", "visuals"]'), matrix.probe)
-      - name: Rebuild the iOS catalog
-        working-directory: examples/catalog
-        run: ns build ios --for-device false --env.${{ matrix.flag }}
-      - name: Run the existing native compatibility probe
-        run: node scripts/check-native-jolt-ci.mjs ios --probe=${{ matrix.probe }}
+        if: matrix.packed
+      - name: Rebuild and run the selected iOS probes
+        run: node scripts/check-native-jolt-ci.mjs ios --build --probe=${{ join(matrix.probes, ',') }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.probe }}-ios-acceptance
+          name: ${{ matrix.probes[0] }}-ios-acceptance
           path: |
-            artifacts/${{ matrix.probe }}/ios
-            !artifacts/${{ matrix.probe }}/ios/build
+            artifacts/${{ matrix.probes[0] }}/ios
+            !artifacts/${{ matrix.probes[0] }}/ios/build
+            artifacts/release/packages/installed-native.json
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.probes[1] != ''
+        with:
+          name: ${{ matrix.probes[1] }}-ios-acceptance
+          path: |
+            artifacts/${{ matrix.probes[1] }}/ios
+            !artifacts/${{ matrix.probes[1] }}/ios/build
             artifacts/release/packages/installed-native.json
   android:
-    name: Jolt on Android emulator (${{ matrix.probe }})
+    needs: prepare
+    if: needs.prepare.outputs.native == 'true'
+    name: Jolt on Android emulator (${{ join(matrix.probes, ', ') }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - probe: jolt15
-            flag: jolt15Check
-          - probe: pointer
-            flag: pointerCheck
-          - probe: screen-components
-            flag: screenComponentsCheck
-          - probe: touch
-            flag: touchCheck
-          - probe: visuals
-            flag: visualCheck
-          - probe: dashboard
-            flag: dashboardCheck
-          - probe: preference
-            flag: preferenceCheck
+        include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -150,12 +178,13 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - run: npm install --global nativescript@9.1.2
       - run: npm ci --no-audit --no-fund
-      - run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-jolt-build
+      - run: tar -xzf native-jolt-packages.tar.gz
       - run: npm ci --prefix examples/catalog --no-audit --no-fund
-      - run: node scripts/pack-release.mjs
-        if: contains(fromJSON('["preference", "dashboard", "visuals"]'), matrix.probe)
       - run: node scripts/install-acceptance-tarballs.mjs native
-        if: contains(fromJSON('["preference", "dashboard", "visuals"]'), matrix.probe)
+        if: matrix.packed
       - name: Rebuild and run the existing native compatibility probe
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -164,18 +193,27 @@ jobs:
           target: google_apis
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: node scripts/check-native-jolt-ci.mjs android --probe=${{ matrix.probe }} --build
+          script: node scripts/check-native-jolt-ci.mjs android --probe=${{ join(matrix.probes, ',') }} --build
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.probe }}-android-acceptance
+          name: ${{ matrix.probes[0] }}-android-acceptance
           path: |
-            artifacts/${{ matrix.probe }}/android
+            artifacts/${{ matrix.probes[0] }}/android
+            !artifacts/${{ matrix.probes[0] }}/android/build
+            artifacts/release/packages/installed-native.json
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.probes[1] != ''
+        with:
+          name: ${{ matrix.probes[1] }}-android-acceptance
+          path: |
+            artifacts/${{ matrix.probes[1] }}/android
+            !artifacts/${{ matrix.probes[1] }}/android/build
             artifacts/release/packages/installed-native.json
       - name: Save a reproducible catalog for a failed Android screen check
-        if: failure() && matrix.probe == 'screen-components'
+        if: failure() && contains(matrix.probes, 'screen-components')
         uses: actions/upload-artifact@v4
         with:
           name: screen-components-debug-apk
-          path: examples/catalog/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          path: artifacts/screen-components-debug/app-debug.apk
           retention-days: 3

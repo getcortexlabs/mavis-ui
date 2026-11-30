@@ -85,6 +85,14 @@ component, search and mobile layout in English and Portuguese. The same smoke te
 runs in PRs. A successful smoke test is required before publishing the Pages
 artifact. Run it manually from Actions when needed.
 
+Draft PR pushes run formatting, types, unit tests and the documentation build. Marking a PR ready for review starts the tests selected from its full diff, including scheduled native device jobs. Each later push to a ready PR uses the same selection. Release branches and explicit full runs retain their complete matrices. Converting a PR back to draft cancels superseded runs.
+
+## Native Jolt job selection
+
+A change confined to a named native probe runs that probe on iOS and Android. A change confined to one of the five Jolt browser specs runs the packed Web catalog. Shared runtime changes, release branches, and manual runs cover all seven native probes on both platforms.
+
+The workflow builds the Mavis packages once on Linux. Native runners restore those package outputs, then build the platform-specific catalog with the original flag for each probe. Groups of up to two compatible probes share a runner, dependency installation, simulator boot and the native build cache. The runner removes the catalog between probes, reports failures independently and uploads the original per-probe artifacts. The tablet checks keep their iPad and Android tablet configuration. The browser job builds only the packed playground it serves.
+
 ## Releases
 
 `Release` (`.github/workflows/release.yml`) publishes the eight packages to npm when a
