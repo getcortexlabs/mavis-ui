@@ -166,6 +166,65 @@ test('a page chosen from the keyboard does not travel while it keeps focus', asy
   expect(errors).toEqual([])
 })
 
+test('a page receiving focus during a window change immediately settles its row', async ({
+  page,
+}) => {
+  await page.goto('/playground/#/preview/pagination?lang=en')
+  const nav = page.getByRole('navigation', { name: 'Destination pages' })
+  const second = nav.getByRole('button', { name: 'Page 2', exact: true })
+  const last = nav.getByRole('button', { name: 'Page 5', exact: true })
+  await second.click()
+  await expect(second).toHaveAttribute('aria-current', 'page')
+  // The app accepts asynchronously. Move focus outside the pager first so the
+  // upcoming window is allowed to animate, then return while it is in flight.
+  await last.click()
+  await page.getByRole('textbox').focus()
+  const sample = await last.evaluate(async (button) => {
+    const wrapper = button.parentElement!
+    const translation = () => {
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(wrapper).transform)
+      return Math.hypot(matrix.e, matrix.f)
+    }
+    const deadline = performance.now() + 3000
+    while (performance.now() < deadline) {
+      await new Promise(requestAnimationFrame)
+      const moving = translation()
+      if (moving < 2 || button.getAttribute('aria-current') !== 'page') continue
+      button.focus({ preventScroll: true })
+      const focused = translation()
+      await new Promise(requestAnimationFrame)
+      return { moving, focused, next: translation() }
+    }
+    throw new Error('Page 5 never presented the pending page-window animation.')
+  })
+  expect(sample.moving).toBeGreaterThan(2)
+  expect(sample.focused).toBeLessThan(0.25)
+  expect(sample.next).toBeLessThan(0.25)
+  await expect(last).toBeFocused()
+  await expect(nav.getByRole('button', { name: 'Page 4', exact: true })).toBeVisible()
+})
+
+test('pagination restores a disabled action after loading and respects focus outside the pager', async ({
+  page,
+}) => {
+  await page.goto('/playground/#/preview/pagination?lang=en')
+  const nav = page.getByRole('navigation', { name: 'Destination pages' })
+  const button = (name: string) => nav.getByRole('button', { name, exact: true })
+  const field = page.getByRole('textbox')
+  const last = button('Page 5')
+  await last.click()
+  await field.focus()
+  await expect(last).toHaveAttribute('aria-current', 'page')
+  await expect(field).toBeFocused()
+  await button('Page 4').click()
+  await expect(button('Page 4')).toHaveAttribute('aria-current', 'page')
+  await button('Next').focus()
+  await page.keyboard.press('Enter')
+  await expect(button('Next')).toBeDisabled()
+  await expect(last).toBeFocused()
+  await expect(last).toHaveAttribute('aria-current', 'page')
+})
+
 test('reduced motion settles every item gesture immediately', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const errors = watchErrors(page)

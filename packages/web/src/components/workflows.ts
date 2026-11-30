@@ -5,11 +5,12 @@ import { MText } from './MText.js'
 import { MButton } from './MButton.js'
 
 /** Restore only a focus lost because pagination removed/disabled its own action. */
-function preserveFocus(root: unknown, currentId: string) {
+function preserveFocus(root: unknown) {
   const element = (root as { $el?: HTMLElement } | undefined)?.$el
   const previous = element?.ownerDocument.activeElement as HTMLButtonElement | null
-  if (!element || !previous || !element.contains(previous)) return () => {}
-  return () => {
+  if (!element || !previous || !element.contains(previous)) return
+  return (currentId: string, loading: boolean) => {
+    if (loading) return
     const document = element.ownerDocument
     if (
       element.isConnected &&
@@ -22,11 +23,11 @@ function preserveFocus(root: unknown, currentId: string) {
   }
 }
 
-/** A visible keyboard focus inside pagination; pointer activation keeps the layout motion. */
+/** A focused action must stay in place throughout a page-window change. */
 function holdsFocus(root: unknown) {
   const element = (root as { $el?: HTMLElement } | undefined)?.$el
   const active = element?.ownerDocument.activeElement
-  return !!element && !!active && element.contains(active) && active.matches(':focus-visible')
+  return !!element && !!active && element.contains(active)
 }
 
 export const { MFormGroup, MFormErrors, MSteps, MPagination } = createWorkflows(
