@@ -36,9 +36,11 @@ export function nativeScrollMotion(
   target: View,
   frames: MotionScrollFrames,
   options: MotionScrollOptions,
+  settledAtEnd = false,
 ) {
   const source = sources.get(adapter)
   if (!source) throw new TypeError('Use a scrolling MScreen in this renderer.')
+  let range = options.range
   const offset = scrollValue(source, {
     execution: options.execution === 'scheduler' ? 'javascript' : 'auto',
   })
@@ -67,12 +69,12 @@ export function nativeScrollMotion(
     try {
       for (const [key, output] of active) {
         const input = output.map(
-          (_, index) =>
-            options.range[0] +
-            (index * (options.range[1] - options.range[0])) / (output.length - 1),
+          (_, index) => range[0] + (index * (range[1] - range[0])) / (output.length - 1),
         )
         const values =
-          reducedMotion() && key !== 'opacity' ? output.map(() => output.at(-1)!) : output
+          settledAtEnd || (reducedMotion() && key !== 'opacity')
+            ? output.map(() => output.at(-1)!)
+            : output
         const mapped = bounded.to(input, values)
         let release: () => void
         try {
@@ -91,10 +93,19 @@ export function nativeScrollMotion(
       throw error
     }
   }
-  const refresh = () => {
+  const refresh = (geometry?: { range: readonly [number, number]; settled: boolean }) => {
     if (disposed) return
     const next = Math.max(0, source.scrollableHeight)
-    const changed = maximum !== next
+    const changed =
+      maximum !== next ||
+      (geometry &&
+        (range[0] !== geometry.range[0] ||
+          range[1] !== geometry.range[1] ||
+          settledAtEnd !== geometry.settled))
+    if (geometry) {
+      range = geometry.range
+      settledAtEnd = geometry.settled
+    }
     maximum = next
     if (content !== source.content) {
       content?.off('layoutChanged', layout)

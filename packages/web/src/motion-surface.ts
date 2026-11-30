@@ -1,4 +1,4 @@
-import { webScrollElement } from './scroll-motion.js'
+import { webScrollElement, webScrollGeometry } from './scroll-motion.js'
 import { webSectionScroll } from './section-scroll.js'
 import type {
   WebReadableValue,
@@ -209,6 +209,7 @@ export function webMotionSurface(
         target,
         frames,
         options,
+        webScrollGeometry(source).anchor,
       )
       sections.add(link)
       return {

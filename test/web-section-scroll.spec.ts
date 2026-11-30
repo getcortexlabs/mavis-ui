@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { scrollGeometry } from '../packages/web/src/scroll-geometry.js'
 import { webSectionScroll } from '../packages/web/src/section-scroll.js'
 
 it('coalesces geometry changes outside resize delivery and cancels pending work on disposal', () => {
@@ -52,6 +53,7 @@ it('coalesces geometry changes outside resize delivery and cancels pending work 
       dispose,
     }),
   )
+  const geometry = scrollGeometry(source as never, () => link.refresh())
   const link = webSectionScroll(
     { scrollLinked } as never,
     source as never,
@@ -59,6 +61,7 @@ it('coalesces geometry changes outside resize delivery and cancels pending work 
     {} as HTMLElement,
     { y: [0, -80], opacity: [0.4, 1] },
     {},
+    geometry.anchor,
   )
   expect(scrollLinked).toHaveBeenCalledOnce()
   height = 800
@@ -83,6 +86,47 @@ it('coalesces geometry changes outside resize delivery and cancels pending work 
   resize()
   expect(frames.size).toBe(1)
   link.dispose()
+  geometry.dispose()
   expect(frames.size).toBe(0)
   expect(dispose).toHaveBeenCalledTimes(3)
+})
+
+it('shares the measured ancestor path across two links and releases it after the last owner', () => {
+  const observe = vi.fn(),
+    unobserve = vi.fn(),
+    disconnect = vi.fn()
+  const resize = vi.fn(function () {
+    return { observe, unobserve, disconnect }
+  })
+  const mutations = vi.fn(function () {
+    return { observe: vi.fn(), disconnect: vi.fn() }
+  })
+  const source = {
+    children: [] as unknown[],
+    contains: () => true,
+    ownerDocument: {
+      defaultView: {
+        ResizeObserver: resize,
+        MutationObserver: mutations,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+    },
+  }
+  const parent = { children: [] as unknown[], parentElement: source }
+  const section = { parentElement: parent }
+  parent.children.push(section)
+  source.children.push(parent)
+  const geometry = scrollGeometry(source as never, vi.fn())
+  const first = geometry.anchor(section as never)
+  const second = geometry.anchor(section as never)
+  expect(resize).toHaveBeenCalledTimes(1)
+  expect(mutations).toHaveBeenCalledTimes(1)
+  expect(observe.mock.calls.filter(([node]) => node === section)).toHaveLength(1)
+  first()
+  expect(unobserve).not.toHaveBeenCalledWith(section)
+  second()
+  expect(unobserve).toHaveBeenCalledWith(section)
+  geometry.dispose()
+  expect(disconnect).toHaveBeenCalledOnce()
 })
