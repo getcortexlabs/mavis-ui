@@ -5,6 +5,7 @@ export const catalogRoutes = [
   { path: '/checks/header-clip', component: () => import('./pages/HeaderClipCheck.vue') },
   { path: '/checks/combined-values', component: () => import('./pages/CombinedValuesCheck.vue') },
   { path: '/checks/virtual-changes', component: () => import('./pages/VirtualChangesCheck.vue') },
+  { path: '/checks/scroll-sources', component: () => import('./pages/ScrollSourcesCheck.vue') },
   { path: '/checks/scroll-execution', component: () => import('./pages/ScrollExecutionCheck.vue') },
   { path: '/checks/scroll-keyboard', component: () => import('./pages/ScrollKeyboardCheck.vue') },
   { path: '/checks/crop-export', component: () => import('./pages/CropExportCheck.vue') },

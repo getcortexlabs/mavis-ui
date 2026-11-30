@@ -323,9 +323,10 @@ export interface MotionSurfaceAdapter
   ): Pick<MotionReadable, 'get' | 'dispose'>
 }
 
-/** CSS pixels on Web, device-independent pixels on NativeScript. Vertical only. */
+/** CSS pixels on Web, device-independent pixels on NativeScript. Numeric links use the selected source axis. */
 export type MotionScrollFrames = Partial<Record<keyof MotionPlanarValues, readonly number[]>>
 export interface MotionScrollOptions {
+  axis?: 'x' | 'y'
   range: readonly [number, number]
   execution?: 'auto' | 'scheduler'
 }
@@ -428,6 +429,8 @@ export function bindMotionScrollSource(
 }
 
 function validateScroll(frames: MotionScrollFrames, options: MotionScrollOptions) {
+  if (options?.axis !== undefined && !['x', 'y'].includes(options.axis))
+    throw new TypeError('Scroll axis must be x or y.')
   const range = options?.range
   if (
     !Array.isArray(range) ||

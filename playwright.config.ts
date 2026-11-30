@@ -23,6 +23,7 @@ export default defineConfig({
       testMatch: [
         '**/editor-controls.browser.ts',
         '**/inspection.browser.ts',
+        '**/scroll-sources.browser.ts',
         '**/motion-lifecycle.browser.ts',
         '**/motion-depth.browser.ts',
         '**/jolt-values.browser.ts',

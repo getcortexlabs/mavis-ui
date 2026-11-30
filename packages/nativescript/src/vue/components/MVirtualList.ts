@@ -1,3 +1,4 @@
+import { attachNativeListScrollSource } from '../../native/scroll-motion.js'
 import type { VirtualListComponent } from '@getcortexlabs/mavis-core/vue'
 import {
   defineComponent,
@@ -39,6 +40,29 @@ const VirtualList = defineComponent({
     const list = shallowRef<NativeList>()
     let rendered: readonly unknown[] = [...props.items]
     let controller: ListChanges<unknown> | undefined
+    let releaseSource: (() => void) | undefined
+    function bindSource() {
+      releaseSource?.()
+      releaseSource = undefined
+      if (props.motionScroll && list.value?.isLoaded)
+        releaseSource = attachNativeListScrollSource(
+          props.motionScroll,
+          list.value,
+          props.rowHeight,
+          () => rendered.length,
+        )
+    }
+    const clearSource = () => {
+      releaseSource?.()
+      releaseSource = undefined
+    }
+    watch(() => [props.motionScroll, props.rowHeight], bindSource, { flush: 'post' })
+    watch(
+      () => props.items.length,
+      () => props.motionScroll?.refresh(),
+      { flush: 'post' },
+    )
+    onBeforeUnmount(clearSource)
     let requested = props.initialIndex
     const key = (item: unknown) => virtualKeys([item], props.itemKey)[0]!
     const templates = useItemTemplates({
@@ -139,12 +163,14 @@ const VirtualList = defineComponent({
             view.on(NativeList.itemLoadingEvent, renderItem)
             view.items = [...rendered]
             attach()
+            bindSource()
             void nextTick(() => {
               if (view.isLoaded && rendered.length)
                 view.scrollToIndex(Math.min(requested, rendered.length - 1))
             })
           },
           onUnloaded: () => {
+            clearSource()
             clear()
             list.value = undefined
           },

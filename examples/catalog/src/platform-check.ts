@@ -292,6 +292,42 @@ async function run() {
   tap('prism-dissolve')
   await until(() => text('prism-status') === 'completed', 'reduced dissolve')
   record('reduced motion commits destination', text('prism-status'), true)
+  configure({ reducedMotion: 'never' })
+  await router.replace('/checks/scroll-sources')
+  await until(() => text('sources-mode') === 'native', 'fixed-row list source')
+  chapter('scrollSources')
+  await delay(600)
+  tap('sources-jump')
+  await until(() => position('sources-marker').x > 70, 'fixed-row list drives the marker')
+  record('fixed rows drive native presentation', position('sources-marker').x, true)
+  await delay(800)
+  tap('sources-reset')
+  await until(() => Math.abs(position('sources-marker').x) < 1, 'fixed row source resets')
+  await delay(500)
+  tap('sources-toggle')
+  await until(() => text('sources-mode') === 'native · scheduler', 'horizontal bindings')
+  const horizontal = views().find(
+    (view): view is ScrollView => view instanceof ScrollView && view.orientation === 'horizontal',
+  )
+  if (!horizontal) throw new Error('Missing horizontal scroll view.')
+  horizontal.scrollToHorizontalOffset(120, false)
+  await until(() => {
+    const x = position('sources-marker').x
+    return x > 20 && Math.abs(x - position('sources-peer').x) < 2
+  }, 'horizontal native and scheduler offsets agree')
+  record(
+    'horizontal native and scheduler agree',
+    {
+      offset: horizontal.horizontalOffset,
+      native: position('sources-marker').x,
+      scheduler: position('sources-peer').x,
+    },
+    true,
+  )
+  await delay(750)
+  horizontal.scrollToHorizontalOffset(0, false)
+  await delay(400)
+  chapter('scrollSourcesEnd')
   await router.replace('/showcase')
   await delay(100)
   record(

@@ -1,3 +1,4 @@
+import { useScrollMotion } from '../scroll-motion.js'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { useMotionContext } from '../motion-context.js'
 import { useConnectedMotion } from '../connected-motion.js'
@@ -36,6 +37,11 @@ const VirtualList = defineComponent({
     const rendered = shallowRef<readonly unknown[]>([...props.items])
     const keys = computed(() => virtualKeys(rendered.value, props.itemKey))
     const root = ref<HTMLElement>()
+    useScrollMotion(
+      root,
+      () => props.motionScroll,
+      () => !!props.motionScroll,
+    )
     let controller: ListChanges<unknown> | undefined
     let notifyRecycling: ((target: HTMLElement) => void) | undefined
     const rowElements = new Map<string, HTMLElement>()

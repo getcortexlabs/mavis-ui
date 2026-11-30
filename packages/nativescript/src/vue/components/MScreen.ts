@@ -145,7 +145,13 @@ export const MScreen = defineComponent({
               props.scroll
                 ? h(
                     'MavisScreenScroll',
-                    { iosOverflowSafeArea: false, accessibilityHidden: covered, ...scrollMotion },
+                    {
+                      key: props.scrollAxis,
+                      orientation: props.scrollAxis === 'x' ? 'horizontal' : 'vertical',
+                      iosOverflowSafeArea: false,
+                      accessibilityHidden: covered,
+                      ...scrollMotion,
+                    },
                     [content],
                   )
                 : content,

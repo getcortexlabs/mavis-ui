@@ -1,4 +1,4 @@
-import type { EventData, ScrollView, View } from '@nativescript/core'
+import type { EventData, ListView, ScrollView, View } from '@nativescript/core'
 import {
   bind,
   scrollValue,
@@ -15,6 +15,33 @@ import {
 } from '@getcortexlabs/mavis-core/experimental'
 
 const sources = new WeakMap<MotionScrollAdapter, ScrollView>()
+const lists = new WeakMap<
+  MotionScrollAdapter,
+  { view: ListView; rowHeight: number; count(): number }
+>()
+export function attachNativeListScrollSource(
+  reference: MotionScrollSource,
+  view: ListView,
+  rowHeight: number,
+  count: () => number,
+) {
+  const adapter: MotionScrollAdapter = { kind: 'native' }
+  lists.set(adapter, { view, rowHeight, count })
+  try {
+    const unbind = bindMotionScrollSource(reference, adapter)
+    return () => {
+      try {
+        unbind()
+      } finally {
+        lists.delete(adapter)
+      }
+    }
+  } catch (error) {
+    lists.delete(adapter)
+    throw error
+  }
+}
+
 export function nativeScrollElement(adapter: MotionScrollAdapter) {
   const source = sources.get(adapter)
   if (!source) throw new TypeError('Use a scrolling native MScreen.')
@@ -38,11 +65,18 @@ export function nativeScrollMotion(
   options: MotionScrollOptions,
   settledAtEnd = false,
 ) {
-  const source = sources.get(adapter)
-  if (!source) throw new TypeError('Use a scrolling MScreen in this renderer.')
+  const scroll = sources.get(adapter)
+  const list = lists.get(adapter)
+  const source = scroll ?? list?.view
+  if (!source)
+    throw new TypeError('Use a scrolling MScreen or a fixed-row MVirtualList in this renderer.')
+  if (list && (options.axis === 'x' || options.execution === 'scheduler'))
+    throw new TypeError('A native fixed-row MVirtualList supports vertical native execution only.')
   let range = options.range
   const offset = scrollValue(source, {
-    execution: options.execution === 'scheduler' ? 'javascript' : 'auto',
+    execution: list ? 'native' : options.execution === 'scheduler' ? 'javascript' : 'auto',
+    ...(options.axis && { axis: options.axis }),
+    ...(list && { rowHeight: list.rowHeight }),
   })
   const active = new Map<string, readonly number[]>()
   for (const [key, values] of Object.entries(frames)) {
@@ -95,7 +129,14 @@ export function nativeScrollMotion(
   }
   const refresh = (geometry?: { range: readonly [number, number]; settled: boolean }) => {
     if (disposed) return
-    const next = Math.max(0, source.scrollableHeight)
+    const next = Math.max(
+      0,
+      list
+        ? list.count() * list.rowHeight - (list.view.getActualSize()?.height ?? 0)
+        : options.axis === 'x'
+          ? scroll!.scrollableWidth
+          : scroll!.scrollableHeight,
+    )
     const changed =
       maximum !== next ||
       (geometry &&
@@ -107,9 +148,9 @@ export function nativeScrollMotion(
       settledAtEnd = geometry.settled
     }
     maximum = next
-    if (content !== source.content) {
+    if (content !== scroll?.content) {
       content?.off('layoutChanged', layout)
-      content = source.content
+      content = scroll?.content
       content?.on('layoutChanged', layout)
     }
     if (changed) apply()
