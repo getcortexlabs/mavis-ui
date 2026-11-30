@@ -53,7 +53,13 @@ async function until(predicate: () => boolean, name: string) {
     if (predicate()) return
     await delay(100)
   }
-  throw new Error(`Timed out: ${name}; ${text('orbit-error')} ${text('prism-error')}`)
+  const details = [
+    text('orbit-ready'),
+    text('orbit-error'),
+    text('prism-ready'),
+    text('prism-error'),
+  ].filter(Boolean)
+  throw new Error(`Timed out: ${name}. ${details.join(' · ')}`)
 }
 function tap(id: string) {
   const view = find(id)!

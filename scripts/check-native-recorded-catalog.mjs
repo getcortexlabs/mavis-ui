@@ -61,6 +61,7 @@ export async function runRecordedCatalog({ name, directory, video, fixedRateEmul
   const stopRecording = await nativeRecording(platform, device, resolve(output, video), {
     fixedRateEmulator,
   })
+  const recordingStartedAt = Date.now()
   try {
     launch()
     for (let attempt = 0; attempt < 90; attempt++) {
@@ -73,7 +74,7 @@ export async function runRecordedCatalog({ name, directory, video, fixedRateEmul
       if (report.done) break
     }
     if (report) {
-      const result = JSON.stringify(report, null, 2)
+      const result = JSON.stringify({ ...report, recordingStartedAt }, null, 2)
       writeFileSync(resolve(output, 'report.json'), result)
       if ((name === 'visual' || name === 'platform') && !process.argv[4])
         writeFileSync(resolve(output, '..', 'report.json'), result)

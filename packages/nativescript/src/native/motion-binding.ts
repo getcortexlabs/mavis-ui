@@ -13,6 +13,7 @@ import {
 } from '@getcortexlabs/mavis-core/experimental'
 import { nativeContinuousSurface } from './motion-surface.js'
 import { nativeMotionOwner } from './motion-owner.js'
+import { hasNativeMotionLayout } from './motion-layout.js'
 import { takeShadow } from './moved-shadow.js'
 
 export function createNativeMotionSurface(
@@ -65,12 +66,7 @@ export function createNativeMotionSurface(
     const target = view
     const reference = surface()
     if (!target || !reference) return
-    if (
-      afterLayout &&
-      (!target.isLayoutValid ||
-        target.getActualSize().width <= 0 ||
-        target.getActualSize().height <= 0)
-    ) {
+    if (afterLayout && !hasNativeMotionLayout(target)) {
       if (layoutView !== target) {
         clearLayout()
         layoutView = target
