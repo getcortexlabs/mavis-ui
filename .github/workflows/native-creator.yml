@@ -1,6 +1,7 @@
 name: Generated native framework starters
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
       - 'packages/create-mavis/**'
       - 'scripts/*native-creator*'
@@ -14,6 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   packages:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || startsWith(github.head_ref, 'release/')
     name: Creator packages (${{ matrix.manager }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -46,6 +48,7 @@ jobs:
           name: creator-consumers-${{ matrix.manager }}
           path: artifacts/native-creator/consumer-report.json
   ios:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || startsWith(github.head_ref, 'release/')
     name: Created ${{ matrix.framework }} on iOS
     runs-on: macos-15
     env:
@@ -91,6 +94,7 @@ jobs:
             artifacts/native-creator/ios/${{ matrix.framework }}
             artifacts/release/packages/installed-adapters.json
   android:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || startsWith(github.head_ref, 'release/')
     name: Created ${{ matrix.framework }} on Android
     runs-on: ubuntu-latest
     env:
