@@ -276,6 +276,18 @@ const exitRows = () =>
     .map((view) => view.id)
 const sameRows = (ids: number[]) =>
   JSON.stringify(exitRows()) === JSON.stringify(ids.map((id) => `exit-card-${id}`))
+// The installed Jolt classes expose the number of actual window snapshot overlays.
+function nativeExitCopies(): number {
+  const globals = globalThis as typeof globalThis & {
+    JoltSharedLayoutFlight?: { activeCount(): number }
+    org?: { rafaelaugusto: { jolt: { SharedLayoutFlight: { activeCount(): number } } } }
+  }
+  const flight = isIOS
+    ? globals.JoltSharedLayoutFlight
+    : globals.org?.rafaelaugusto.jolt.SharedLayoutFlight
+  if (!flight) throw new Error('The installed Jolt native layout flight class is unavailable.')
+  return Number(flight.activeCount())
+}
 async function exits() {
   await navigate('/checks/portable', 'exit-list')
   await until(() => sameRows([1, 2, 3, 4]), 'initial exit rows')
@@ -285,8 +297,17 @@ async function exits() {
   scroller.scrollToVerticalOffset(offset, false)
   await wait(100)
   const survivor = required('exit-card-3')
+  const baselineCopies = nativeExitCopies()
   tap('exit-remove')
-  await until(() => sameRows([2, 3, 4]), 'removed original')
+  await until(
+    () => sameRows([2, 3, 4]) && nativeExitCopies() === baselineCopies + 1,
+    'one real static exit copy after removing the original',
+  )
+  record(
+    'one native exit copy while the survivor remains mounted',
+    { before: baselineCopies, active: nativeExitCopies(), keys: exitRows() },
+    required('exit-card-3') === survivor,
+  )
   tap('exit-restore')
   await until(
     () => sameRows([1, 2, 3, 4]) && text('exit-status') === 'complete',
@@ -296,6 +317,11 @@ async function exits() {
     'reinsertion keeps the surviving native view',
     required('exit-card-3') === survivor,
     required('exit-card-3') === survivor,
+  )
+  record(
+    'reinsertion releases the old native copy',
+    nativeExitCopies(),
+    nativeExitCopies() === baselineCopies,
   )
   tap('exit-mix')
   await until(
@@ -309,6 +335,12 @@ async function exits() {
   )
   tap('exit-budget')
   tap('exit-remove')
+  await until(() => sameRows([4, 3, 1]), 'tiny budget removes the original')
+  record(
+    'a one-pixel budget creates no native overlay',
+    nativeExitCopies(),
+    nativeExitCopies() === baselineCopies,
+  )
   await until(
     () => sameRows([4, 3, 1]) && text('exit-status') === 'complete',
     'pixel budget fallback',
@@ -336,6 +368,11 @@ async function exits() {
   tap('exit-toggle')
   await until(() => sameRows([2, 3, 4]), 'exit region remount')
   record('remount follows the retained model', exitRows(), sameRows([2, 3, 4]))
+  record(
+    'no native exit overlay remains after remount',
+    nativeExitCopies(),
+    nativeExitCopies() === baselineCopies,
+  )
 }
 
 type CombinedState = {
@@ -472,19 +509,29 @@ async function horizontalSort() {
   await navigate('/components/sortable-list', 'sort-orientation')
   tap('sort-orientation')
   await until(() => !!find('sort-direction')?.isLoaded, 'horizontal list')
-  const named = (name: string) => views().find((view) => view.accessibilityLabel === name)
+  const named = (...names: string[]) =>
+    views().find((view) => names.includes(view.accessibilityLabel ?? ''))
   for (const direction of ['ltr', 'rtl']) {
     if (direction === 'rtl') tap('sort-direction')
     const positions = () =>
-      ['Morning light', 'Coast to coast'].map((title) =>
-        named('Reorder: ' + title)?.getLocationOnScreen(),
-      )
+      ['morning', 'coast'].map((key) => find('sort-track-' + key)?.getLocationOnScreen())
     await until(() => {
       const [a, b] = positions()
       return !!a && !!b && Math.abs(a.y - b.y) < 2 && (direction === 'ltr' ? a.x < b.x : a.x > b.x)
-    }, `horizontal ${direction} row geometry`)
+    }, `horizontal ${direction} row geometry`).catch((error) => {
+      throw new Error(
+        String(error) +
+          JSON.stringify({
+            positions: positions(),
+            labels: views()
+              .map((v) => v.accessibilityLabel)
+              .filter(Boolean)
+              .slice(0, 45),
+          }),
+      )
+    })
     const rowGeometry = positions()
-    const move = named('Move later: Morning light')
+    const move = named('Move later: Morning light', 'Mover para depois: Morning light')
     if (!move) throw new Error('Missing logical move action')
     tapView(move)
     await until(() => text('sort-order') === 'coast,morning,blue,home', 'logical forward move')
@@ -493,10 +540,59 @@ async function horizontalSort() {
       { rowGeometry, order: text('sort-order') },
       true,
     )
-    const previous = named('Move earlier: Morning light')!
+    const previous = named('Move earlier: Morning light', 'Mover para antes: Morning light')!
     tapView(previous)
     await until(() => text('sort-order') === 'morning,coast,blue,home', 'logical back move')
   }
+}
+
+async function seekableScene() {
+  await navigate('/checks/seekable-scene', 'scene-cover')
+  const state = () => JSON.parse(text('scene-state') || '{}')
+  const seek = async (control: string, x: number, value: number, opacity: number) => {
+    tap(control)
+    await until(
+      () =>
+        near(pose('scene-cover').x, x, 0.2) &&
+        near(pose('scene-stamp').opacity, opacity, 0.02) &&
+        near(state().value, value, 0.001),
+      control + ' presentation',
+    )
+    record(
+      control,
+      { x: pose('scene-cover').x, value: state().value, opacity: pose('scene-stamp').opacity },
+      true,
+    )
+  }
+  await seek('scene-end', 36, 1, 1)
+  await seek('scene-start', -36, 0, 0.4)
+  await seek('scene-mid', 0, 0.5, 0.7)
+  tap('scene-play')
+  await wait(100)
+  tap('scene-pause')
+  await wait(50)
+  record(
+    'play then pause',
+    state(),
+    state().paused && state().progress > 0.5 && state().progress < 1,
+  )
+  tap('scene-takeover')
+  await seek('scene-end', 9, 0.2, 1)
+  await seek('scene-start', 9, 0.2, 0.4)
+  tap('scene-toggle')
+  await until(() => !find('scene-cover'), 'scene detached')
+  tap('scene-toggle')
+  await until(() => state().generation === 2, 'new independent scene')
+  tap('scene-stale')
+  await until(() => text('scene-state') === 'released', 'stale scene rejected')
+  configure({ reducedMotion: 'always' })
+  tap('scene-toggle')
+  await until(() => !find('scene-cover'), 'scene detached before reduced motion')
+  tap('scene-toggle')
+  await until(() => state().generation === 3, 'reduced scene mounted')
+  await seek('scene-start', 36, 0, 0.4)
+  await seek('scene-mid', 36, 0.5, 0.7)
+  await seek('scene-end', 36, 1, 1)
 }
 
 async function run() {
@@ -508,6 +604,7 @@ async function run() {
     ['list exits', exits],
     ['combined values', combinedValues],
     ['horizontal reorder', horizontalSort],
+    ['seekable scene', seekableScene],
   ] as const) {
     active = name
     deadline = Date.now() + 45_000

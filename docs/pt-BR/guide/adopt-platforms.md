@@ -123,6 +123,22 @@ const list = useMavisListMotion({
 
 Essa API é para filhos diretos não virtualizados. [MVirtualList](../components/virtual-list) usa seu controlador `listChanges`; não acrescente `animateLayout` às mesmas linhas recicladas. Arraste para reordenação e entradas de `animateItems` são contratos separados. <a href="/playground/#/checks/portable">Teste as saídas por chave</a>. Essas adições fazem parte do Mavis RC.14 experimental; a geração de saídas em Swift continua separada.
 
+### Gravações do catálogo
+
+A mesma coleção remove e restaura um cartão. A mudança seguinte insere, remove, redimensiona e reordena os vizinhos.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/list-exits-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Simulador iOS**
+
+<video controls playsinline preload="none" aria-label="Simulador iOS" src="/media/list-exits-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Emulador Android**
+
+<video controls playsinline preload="none" aria-label="Emulador Android" src="/media/list-exits-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
 ## Vincular movimento à passagem de uma seção
 
 Declare a região estável separadamente do filho animado:
@@ -162,6 +178,22 @@ Os adaptadores acompanham alterações de layout e delegam a animação numéric
 O checkout atual também aceita `execution: 'auto' | 'scheduler'` no movimento por seção. `scheduler` força o caminho JavaScript do Jolt nos dois renderers; `auto` seleciona o backend suportado. Um canal assumido por uma animação posterior continua com ela quando a geometria da seção muda. <a href="/playground/#/checks/scroll-execution">Compare execução automática e fallback</a>.
 
 A seção é uma `MotionRegion`, não um elemento, então o mesmo código compartilhado roda nos dois renderers: a Web mede pelo DOM e o NativeScript pelo layout, em DIPs. Várias ligações podem ler a mesma fonte do `MScreen` ao mesmo tempo, por exemplo uma arte ligada à seção e uma barra de progresso da página; cada uma é resolvida depois da montagem, mede de novo quando o conteúdo acima ou a própria seção muda de tamanho e libera seus observadores junto com a superfície, a seção, a fonte ou a rota. Os dois renderers seguem só a rolagem vertical, e uma seção fixa (sticky) ou transformada não serve de âncora estável. <a href="/playground/#/checks/scroll-keyboard">Abra a verificação de rolagem e teclado</a>.
+
+### Gravações do catálogo
+
+A rolagem nos dois sentidos move dois cartões. Um usa a execução selecionada automaticamente e o outro usa o agendador.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/section-scroll-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Simulador iOS**
+
+<video controls playsinline preload="none" aria-label="Simulador iOS" src="/media/section-scroll-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Emulador Android**
+
+<video controls playsinline preload="none" aria-label="Emulador Android" src="/media/section-scroll-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
 
 ## Declarar transições de navegação uma vez
 

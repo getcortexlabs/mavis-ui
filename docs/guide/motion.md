@@ -139,6 +139,22 @@ On the current Web and NativeScript adapters, pausing or backgrounding a followe
 
 `bind` owns base channels; press remains a separate multiplier. A later `animate`, `set` or binding on the same channel takes that channel over. A drag owns translation while input is active. Prefer separate channels for concurrent effects, as in Kinetic: drag owns `x`, one follower owns `scale` plus mapped `y`/`opacity`, and entry owns `rotate`. `drag.cancel()` freezes input/release; `pause()` also disables recognition until `resume()`. Follower pause/resume and terminal disposal are the common native/Web contract; the Web-only `jump`/`stop` controls are not exposed here. Finite playback still has `stop()`.
 
+### Catalog recordings
+
+Changing the target, pausing the spring and resuming to the same destination. The readout samples the direct and doubled velocities.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/combined-values-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**iOS Simulator**
+
+<video controls playsinline preload="none" aria-label="iOS Simulator" src="/media/combined-values-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Android emulator**
+
+<video controls playsinline preload="none" aria-label="Android emulator" src="/media/combined-values-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
 ### Kinetic: one shared recipe
 
 <a href="/playground/#/showcase/kinetic">Open Kinetic</a>. Drag, snap, catch a release, retarget while pressing, then remove the card during motion. Left/Center/Right provide the same destinations without dragging. Genuine taps and keyboard activation remain available; a drag suppresses its follow-on click.

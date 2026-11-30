@@ -28,6 +28,8 @@ export default defineConfig({
         '**/motion-depth.browser.ts',
         '**/jolt-values.browser.ts',
         '**/horizontal-sortable.browser.ts',
+        '**/seekable-scene.browser.ts',
+        '**/jolt-scroll-execution.browser.ts',
         '**/reduced-motion.browser.ts',
         '**/preference-race.browser.ts',
         '**/configurator.browser.ts',

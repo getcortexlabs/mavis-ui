@@ -31,4 +31,20 @@ O slot padrão recebe `{ item, index, itemKey }`; filhos com estado mantêm sua 
 
 Uma linha movida acende onde chega e volta ao normal, seja por arraste, pelos botões de mover ou pelo teclado. Linhas adicionadas depois da primeira renderização brilham uma vez ao chegar, em sequência. O brilho é uma camada decorativa atrás do conteúdo e só muda a opacidade, por isso também aparece com movimento reduzido. No NativeScript, soltar uma linha gera um toque háptico leve.
 
+### Gravações do catálogo
+
+O navegador arrasta uma faixa da direita para a esquerda. O catálogo nativo muda de orientação e desloca uma faixa pelo comando acessível.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/horizontal-sortable-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Simulador iOS**
+
+<video controls playsinline preload="none" aria-label="Simulador iOS" src="/media/horizontal-sortable-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Emulador Android**
+
+<video controls playsinline preload="none" aria-label="Emulador Android" src="/media/horizontal-sortable-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
 <<< @/../examples/catalog/shared/demos/SortableListDemo.vue

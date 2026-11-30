@@ -25,6 +25,10 @@ test('uses a static exit while one Vue update inserts, removes, reorders and res
   await expect(page.locator('#exit-card-2')).toHaveCount(0)
   await expect(copies(page)).toHaveCSS('pointer-events', 'none')
   expect(
+    await copies(page).evaluate((copy) => Boolean(copy.closest('[inert][aria-hidden="true"]'))),
+  ).toBe(true)
+  expect(await page.locator('body').ariaSnapshot()).not.toContain('Idea 2')
+  expect(
     await survivor!.evaluate((element) => element === document.getElementById('exit-card-1')),
   ).toBe(true)
   await expect(page.locator('#exit-status')).toHaveText('complete')

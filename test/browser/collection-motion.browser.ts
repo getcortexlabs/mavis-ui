@@ -117,50 +117,75 @@ test('timeline skips arrivals under reduced motion, ripples a new current step a
   expect(errors).toEqual([])
 })
 
-test('a timeline entry that grows and stops being the last keeps its top edge', async ({
-  page,
-}) => {
-  const errors = watchErrors(page)
-  await page.setViewportSize({ width: 390, height: 1400 })
-  await page.goto('/playground/#/preview/timeline?lang=en')
-  const entries = page.locator('.m-timeline-entry')
-  await expect(entries).toHaveCount(4)
-  const launch = entries.filter({ hasText: 'Ready for the world' })
-  await expect.poll(() => opacity(launch)).toBe(1)
-  const before = await launch.evaluate((node) => node.getBoundingClientRect())
-  await page.evaluate(() => {
-    const node = [...document.querySelectorAll('.m-timeline-entry')].find((entry) =>
-      entry.textContent?.includes('Ready for the world'),
-    )!
-    const tops: number[] = []
-    Object.assign(window, { tops, sampled: false })
-    let start: number | undefined
-    const step = (now: number) => {
-      start ??= now
-      tops.push(node.getBoundingClientRect().top)
-      if (now - start < 1000) requestAnimationFrame(step)
-      else (window as unknown as { sampled: boolean }).sampled = true
-    }
-    requestAnimationFrame(step)
+for (const direction of ['ltr', 'rtl'] as const) {
+  test(`a growing timeline entry holds its leading edges and the command keeps focus in ${direction}`, async ({
+    page,
+  }) => {
+    const errors = watchErrors(page)
+    await page.setViewportSize({ width: 390, height: 1400 })
+    await page.goto('/playground/#/preview/timeline?lang=en')
+    await page
+      .locator('#timeline-card')
+      .evaluate((card, dir) => card.setAttribute('dir', dir), direction)
+    const entries = page.locator('.m-timeline-entry')
+    await expect(entries).toHaveCount(4)
+    const launch = entries.filter({ hasText: 'Ready for the world' })
+    await expect.poll(() => opacity(launch)).toBe(1)
+    const before = await launch.evaluate((node) => node.getBoundingClientRect())
+    const command = page.getByRole('button', { name: 'Approve and continue' })
+    await command.focus()
+    await page.evaluate((dir) => {
+      const node = [...document.querySelectorAll('.m-timeline-entry')].find((entry) =>
+        entry.textContent?.includes('Ready for the world'),
+      )!
+      const focused = document.activeElement
+      const frames: { top: number; start: number; focused: boolean }[] = []
+      Object.assign(window, { timelineSamples: frames, sampled: false })
+      let start: number | undefined
+      function sample(now: number) {
+        start ??= now
+        const box = node.getBoundingClientRect()
+        frames.push({
+          top: box.top,
+          start: dir === 'rtl' ? box.right : box.left,
+          focused: document.activeElement === focused,
+        })
+        if (now - start < 1000) requestAnimationFrame(sample)
+        else (window as unknown as { sampled: boolean }).sampled = true
+      }
+      requestAnimationFrame(sample)
+    }, direction)
+    await command.press('Enter')
+    await expect(entries).toHaveCount(5)
+    await page.waitForFunction(() => (window as unknown as { sampled?: boolean }).sampled === true)
+    const frames = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            timelineSamples: { top: number; start: number; focused: boolean }[]
+          }
+        ).timelineSamples,
+    )
+    expect(frames.every((sample) => sample.focused)).toBe(true)
+    expect(Math.max(...frames.map((sample) => Math.abs(sample.top - before.top)))).toBeLessThan(1)
+    const inlineStart = direction === 'rtl' ? before.right : before.left
+    expect(Math.max(...frames.map((sample) => Math.abs(sample.start - inlineStart)))).toBeLessThan(
+      1,
+    )
+    const after = await launch.evaluate((node) => node.getBoundingClientRect())
+    expect(after.height).toBeGreaterThan(before.height + 10)
+    await page.getByRole('button', { name: 'Start again' }).click()
+    await expect(entries).toHaveCount(4)
+    const timeline = page.locator('.m-timeline')
+    const card = timeline.locator('xpath=..')
+    const gap =
+      (await card.getByRole('button', { name: 'Approve and continue' }).boundingBox())!.y -
+      (await timeline.boundingBox())!.y -
+      (await timeline.boundingBox())!.height
+    expect(gap).toBeGreaterThan(0)
+    expect(errors).toEqual([])
   })
-  await page.getByRole('button', { name: 'Approve and continue' }).click()
-  await expect(entries).toHaveCount(5)
-  await page.waitForFunction(() => (window as unknown as { sampled?: boolean }).sampled === true)
-  const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops)
-  expect(Math.max(...tops.map((top) => Math.abs(top - before.top)))).toBeLessThan(1)
-  const after = await launch.evaluate((node) => node.getBoundingClientRect())
-  expect(after.height).toBeGreaterThan(before.height + 10)
-  await page.getByRole('button', { name: 'Start again' }).click()
-  await expect(entries).toHaveCount(4)
-  const timeline = page.locator('.m-timeline')
-  const card = timeline.locator('xpath=..')
-  const gap =
-    (await card.getByRole('button', { name: 'Approve and continue' }).boundingBox())!.y -
-    (await timeline.boundingBox())!.y -
-    (await timeline.boundingBox())!.height
-  expect(gap).toBeGreaterThan(0)
-  expect(errors).toEqual([])
-})
+}
 
 test('a sorted column flips its arrow with a spring and the selection count bumps', async ({
   page,

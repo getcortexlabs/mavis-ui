@@ -52,3 +52,22 @@ test('a shared scene rewinds a paused endpoint, preserves later owners and rejec
   expect(await snapshot(page)).toMatchObject({ generation: 2, x: -36, value: 0, stamp: 0.4 })
   expect(errors).toEqual([])
 })
+
+test('reduced motion settles spatial tracks while the scene still scrubs opacity and color', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/playground/#/checks/seekable-scene?lang=en')
+  await expect(page.locator('#scene-state')).toContainText('"generation":1')
+  const initial = await snapshot(page)
+  expect(initial).toMatchObject({ paused: true, x: 36, value: 0, stamp: 0.4 })
+  await page.locator('#scene-mid').click()
+  const middle = await snapshot(page)
+  expect(middle.x).toBe(36)
+  expect(middle.value).toBeCloseTo(0.5, 2)
+  expect(middle.stamp).toBeCloseTo(0.7, 2)
+  await page.locator('#scene-end').click()
+  expect(await snapshot(page)).toMatchObject({ x: 36, value: 1, stamp: 1 })
+  await page.locator('#scene-start').click()
+  expect(await snapshot(page)).toEqual(initial)
+})
