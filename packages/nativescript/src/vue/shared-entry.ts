@@ -154,6 +154,7 @@ export function nativeSharedEntry(
           }),
         navigate,
         timeout,
+        globalThis,
       )
     },
     back() {

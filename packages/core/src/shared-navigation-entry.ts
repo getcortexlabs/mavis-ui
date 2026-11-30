@@ -3,9 +3,22 @@ import type { SharedNavigationRaw, SharedNavigationResult } from './shared-navig
 
 export interface SharedEntrySignal {
   readonly aborted: boolean
-  addEventListener(type: 'abort', listener: () => void): void
+  addEventListener(type: 'abort', listener: () => void, options?: { once?: boolean }): void
   removeEventListener(type: 'abort', listener: () => void): void
 }
+
+interface SharedEntryAbortController {
+  readonly signal: SharedEntrySignal
+  abort(): void
+}
+
+/** The timers and cancellation primitive supplied by each execution environment. */
+export interface SharedEntryHost {
+  AbortController: new () => SharedEntryAbortController
+  setTimeout(callback: () => void, milliseconds: number): unknown
+  clearTimeout(timer: unknown): void
+}
+const defaultHost = globalThis as unknown as SharedEntryHost
 
 /** Pass these options through to the native router. The app decides when the route commits. */
 export interface SharedEntryRouteOptions {
@@ -40,6 +53,7 @@ export async function openSharedEntry(
   run: (route: SharedEntryRoute) => Promise<SharedNavigationRaw>,
   navigate: SharedEntryRoute,
   timeout = 3000,
+  host: SharedEntryHost = defaultHost,
 ): Promise<SharedNavigationResult> {
   let invoked = false
   let committed = false
@@ -57,16 +71,16 @@ export async function openSharedEntry(
     })
     if (pending && result.navigated && result.reason !== 'navigation-timeout') {
       // A native Frame can finish presenting before its router resolves the guard/push promise.
-      let timer: ReturnType<typeof setTimeout> | undefined
+      let timer: unknown
       try {
         await Promise.race([
           pending,
           new Promise<void>((resolve) => {
-            timer = setTimeout(resolve, timeout)
+            timer = host.setTimeout(resolve, timeout)
           }),
         ])
       } finally {
-        clearTimeout(timer)
+        host.clearTimeout(timer)
       }
     }
     return {
@@ -81,8 +95,11 @@ export async function openSharedEntry(
 }
 
 /** SSR, an unmounted Frame and a renderer without snapshots still perform the requested route. */
-export function directSharedEntry(options: SharedEntryOptions): SharedNavigationEntry {
-  let active: AbortController | undefined
+export function directSharedEntry(
+  options: SharedEntryOptions,
+  host: SharedEntryHost = defaultHost,
+): SharedNavigationEntry {
+  let active: SharedEntryAbortController | undefined
   let state: SharedEntryState = 'ready'
   const notify = (value: SharedEntryState) => {
     state = value
@@ -95,19 +112,24 @@ export function directSharedEntry(options: SharedEntryOptions): SharedNavigation
     async open(navigate) {
       if (state !== 'ready')
         return { status: 'unavailable', reason: 'busy', navigated: false, committed: false }
-      const operation = (active = new AbortController())
+      const operation = (active = new host.AbortController())
       notify('opening')
-      const result = await openSharedEntry(async (route) => {
-        const aborted = new Promise<void>((resolve) =>
-          operation.signal.addEventListener('abort', () => resolve(), { once: true }),
-        )
-        await Promise.race([route({ animated: false, signal: operation.signal }), aborted])
-        return {
-          status: 'unavailable',
-          reason: 'unsupported',
-          navigated: !operation.signal.aborted,
-        }
-      }, navigate)
+      const result = await openSharedEntry(
+        async (route) => {
+          const aborted = new Promise<void>((resolve) =>
+            operation.signal.addEventListener('abort', () => resolve(), { once: true }),
+          )
+          await Promise.race([route({ animated: false, signal: operation.signal }), aborted])
+          return {
+            status: 'unavailable',
+            reason: 'unsupported',
+            navigated: !operation.signal.aborted,
+          }
+        },
+        navigate,
+        undefined,
+        host,
+      )
       if (operation.signal.aborted) return { ...result, status: 'cancelled', reason: 'cancelled' }
       active = undefined
       notify(result.committed ? 'idle' : 'ready')
@@ -115,7 +137,7 @@ export function directSharedEntry(options: SharedEntryOptions): SharedNavigation
     },
     back() {
       if (state !== 'idle' || options.canBegin?.() === false) return
-      const operation = (active = new AbortController())
+      const operation = (active = new host.AbortController())
       notify('returning')
       void Promise.resolve()
         .then(() => {

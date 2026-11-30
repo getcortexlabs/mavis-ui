@@ -104,7 +104,7 @@ export function webSharedEntry(
       return state
     },
     open(navigate) {
-      return openSharedEntry((route) => entry.open(route), navigate, timeout)
+      return openSharedEntry((route) => entry.open(route), navigate, timeout, globalThis)
     },
     back() {
       void back()
