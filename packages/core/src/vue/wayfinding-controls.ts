@@ -1,4 +1,5 @@
 import {
+  layoutKeys,
   useComponentLayout,
   useComponentLayoutWith,
   useComponentMoment,
@@ -380,7 +381,13 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
     emits: { error: (_error: unknown) => true },
     setup(props, { attrs, emit }) {
       const expanded = ref(false)
-      const layout = useComponentLayoutWith(() => [props.items, expanded.value], {
+      const parts = computed(() => breadcrumbParts(props.items, props.maxItems))
+      const entries = computed(() => {
+        return expanded.value || !parts.value.hidden.length
+          ? props.items
+          : [...parts.value.before, null, ...parts.value.after]
+      })
+      const layout = useComponentLayoutWith(() => entries.value.map((item) => item?.key ?? null), {
         exit: { opacity: 0, scale: 0.9 },
       })
       const links = new Map<string, unknown>()
@@ -390,19 +397,14 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
         ready = true
       })
       watch(
-        () => props.items.map((item) => choiceKey(item.key)).join('|'),
+        layoutKeys(() => props.items.map((item) => item.key)),
         () => {
           expanded.value = false
         },
       )
       return () => {
         if (!props.label.trim()) throw new TypeError('Breadcrumb requires a label.')
-        const parts = breadcrumbParts(props.items, props.maxItems)
-        const entries =
-          expanded.value || !parts.hidden.length
-            ? props.items
-            : [...parts.before, null, ...parts.after]
-        const keys = entries.map((item) => (item === null ? 'expand' : choiceKey(item.key)))
+        const keys = entries.value.map((item) => (item === null ? 'expand' : choiceKey(item.key)))
         const previous = shown
         shown = new Set(keys)
         let arriving = 0
@@ -420,7 +422,7 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
               : { accessibilityLabel: props.label },
           ),
           () =>
-            entries.map((item, index) =>
+            entries.value.map((item, index) =>
               h(
                 Crumb,
                 {
@@ -438,7 +440,7 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
                         size: 'sm',
                         onClick: () => {
                           expanded.value = true
-                          const first = parts.hidden[0]
+                          const first = parts.value.hidden[0]
                           if (first) void nextTick(() => ui.focus(links.get(choiceKey(first.key))))
                         },
                       })
@@ -670,8 +672,7 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
     setup(props, { attrs, slots }) {
       // Entries arrive on their own as they come into view; layout only moves those that stay,
       // and only when entries are added, removed or reordered.
-      const keys = computed(() => props.items.map((item) => choiceKey(item.key)).join('\n'))
-      const layout = useComponentLayout(() => keys.value, false)
+      const layout = useComponentLayout(() => props.items.map((item) => item.key), false)
       return () => {
         validateTimeline(props.items)
         if (!props.label.trim()) throw new TypeError('Timeline requires a label.')

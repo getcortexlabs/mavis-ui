@@ -579,11 +579,6 @@ export function createTransferList(
     setup(props, { attrs, emit }) {
       const checked = ref<ChoiceValue[]>([]),
         search = ref(['', ''])
-      const region = useComponentLayout(
-        () => [props.modelValue, props.options, search.value],
-        true,
-        () => props.animated,
-      )
       watch(
         () => [props.options, props.modelValue],
         () => {
@@ -595,14 +590,21 @@ export function createTransferList(
       )
       const side = (selected: boolean) =>
         props.options.filter((option) => props.modelValue.includes(option.value) === selected)
+      const visibleSide = (selected: boolean) =>
+        side(selected).filter((option) =>
+          option.label.toLowerCase().includes(search.value[Number(selected)]!.trim().toLowerCase()),
+        )
+      const keys = (selected: boolean) => visibleSide(selected).map((option) => option.value)
+      const region = useComponentLayout(
+        () => [keys(false), keys(true)],
+        true,
+        () => props.animated,
+      )
       // A list closes the gap a moved option leaves; the option arrives in the other list, one
       // after another, and that list's count bumps to confirm where it went.
       const lists = [false, true].map((selected) =>
         useCollectionLayout(
-          () => [
-            side(selected).map((option) => choiceKey(option.value)),
-            search.value[Number(selected)],
-          ],
+          () => keys(selected),
           () => props.animated,
           false,
         ),
@@ -669,11 +671,7 @@ export function createTransferList(
                   default: () =>
                     [false, true].map((selected, index) => {
                       const label = selected ? props.selectedLabel : props.availableLabel
-                      const visible = side(selected).filter((option) =>
-                        option.label
-                          .toLowerCase()
-                          .includes(search.value[index]!.trim().toLowerCase()),
-                      )
+                      const visible = visibleSide(selected)
                       const arrival = arrivals[index]!
                       return h(
                         ui.Card,

@@ -13,7 +13,7 @@ import {
 } from '@vue/runtime-core'
 import { createMotionSurface, type MotionPlayback, type MotionValues } from '../experimental.js'
 import { componentMotion, momentMotion, momentStagger, type MomentMotion } from '../motion.js'
-import { useComponentLayout } from './component-motion.js'
+import { useComponentLayoutWith } from './component-motion.js'
 import { useChipMark } from './item-motion.js'
 import { useMavisTheme } from './theme.js'
 
@@ -30,28 +30,7 @@ export function useCollectionLayout(
   enabled: () => boolean = () => true,
   exit = true,
 ) {
-  const { theme } = useMavisTheme()
-  const region = useComponentLayout(
-    () => 0,
-    false,
-    () => false,
-  )
-  let active: MotionPlayback | undefined
-  watch(
-    source,
-    () => {
-      if (enabled() && region.available)
-        active = region.animateLayout(() => {}, {
-          transition: componentMotion(theme.value, 'layout'),
-          size: false,
-          enter: false,
-          exit: exit ? collectionExit : false,
-        })
-    },
-    { deep: true, flush: 'pre' },
-  )
-  onScopeDispose(() => active?.stop())
-  return region
+  return useComponentLayoutWith(source, { exit: exit ? collectionExit : false }, enabled)
 }
 
 /** True once the owner has mounted: later children arrived through a change, not a first paint. */

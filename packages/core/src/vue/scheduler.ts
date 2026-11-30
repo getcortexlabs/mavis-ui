@@ -79,7 +79,21 @@ export function createScheduler(ui: AdvancedUI, platform: 'web' | 'native', cloc
         ),
       )
       const region = useComponentLayout(
-        () => [shown.value, props.date, props.days, props.hourHeight],
+        () => [
+          props.date,
+          props.days,
+          props.hourHeight,
+          props.dayWidth,
+          layout.value.map((day) =>
+            day.segments.map(({ event, top, bottom, lane, lanes }) => [
+              event.id,
+              top,
+              bottom,
+              lane,
+              lanes,
+            ]),
+          ),
+        ],
         false,
         () => props.animated && !dragging.value,
       )

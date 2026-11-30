@@ -45,7 +45,7 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
     props: formGroupProps,
     setup(props, { attrs, slots }) {
       const generatedId = `m-form-group-${useId()}`
-      const layout = useComponentLayout(() => props.description, false)
+      const layout = useComponentLayout(() => Boolean(props.description), false)
       return () => {
         if (!props.label.trim()) throw new TypeError('Form groups require a visible label.')
         const id = props.id ?? generatedId
@@ -82,7 +82,10 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
       const { theme } = useMavisTheme()
       const id = `m-form-errors-${useId()}`
       const revision = shallowRef(0)
-      const layout = useComponentLayout(() => revision.value)
+      const layout = useComponentLayout(() => {
+        void revision.value
+        return props.form.state.errors.map((error, index) => `${error.field}:${index}`)
+      })
       const arrival = useComponentContent(undefined, true)
       let release: (() => void) | undefined
       watch(
@@ -277,7 +280,7 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
     props: stepsProps,
     emits: { 'update:modelValue': (_value: ChoiceValue) => true },
     setup(props, { attrs, emit }) {
-      const layout = useComponentLayout(() => [props.steps, props.modelValue])
+      const layout = useComponentLayout(() => props.steps.map((step) => step.value))
       return () => {
         if (!props.label.trim()) throw new TypeError('Steps require a navigation label.')
         validateSteps(props.steps, props.modelValue)

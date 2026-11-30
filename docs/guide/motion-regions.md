@@ -9,6 +9,8 @@ These experimental additions require **Jolt 0.1.0-rc.7 or later**. They are incl
 
 `MBox :motionRegion` declares a stable region. Its descendant `MCard` and `MButton` surfaces borrow one Jolt context on Web. Each component retains its press layer; application interactions have their own cleanup. No DOM element, native View, selector or frame loop belongs in the shared recipe.
 
+Built-in Vue components compare the keys of a layout region in their rendered order. Replacing an array with new records that have the same keys leaves the children in place, including when an item label changes. Insertion, removal and reordering can animate. Components with explicit geometry inputs, such as a responsive grid or a scheduler, also react when those positions change.
+
 ```vue
 <script setup lang="ts">
 import { markRaw, onBeforeUnmount, ref } from 'vue'
