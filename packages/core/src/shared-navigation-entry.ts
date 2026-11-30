@@ -1,3 +1,4 @@
+import type { ChoiceValue } from './choice.js'
 import type { MotionRegion } from './experimental-regions.js'
 import type { SharedNavigationRaw, SharedNavigationResult } from './shared-navigation.js'
 
@@ -29,21 +30,44 @@ export interface SharedEntryRouteOptions {
 export type SharedEntryRoute = (options: SharedEntryRouteOptions) => unknown
 export type SharedEntryState =
   'ready' | 'opening' | 'idle' | 'tracking' | 'returning' | 'returned' | 'disposed'
+export interface SharedPhotoDismissal {
+  readonly state: Readonly<{
+    x: number
+    y: number
+    scale: number
+    progress: number
+    pending: boolean
+  }>
+  readonly velocity: number
+  cancel(): boolean
+  complete(): boolean
+}
+
+export interface SharedReturnContext {
+  key: ChoiceValue
+  tag: string
+  signal: SharedEntrySignal
+}
 export interface SharedEntryOptions {
   tag: string
   /** A dedicated, non-editable detail surface that owns the return gesture. */
   region: MotionRegion
   axis?: 'x' | 'y'
+  /** The zoomed image owns the gesture; return from its held dismissal. */
+  gesture?: 'region' | 'photo'
+  key?: ChoiceValue
+  fallbackFocusId?: string
   canBegin?: () => boolean
   back: SharedEntryRoute
   /** Bring the tagged item back into the source list before resolving it. */
-  realize?: (context: { key: string; signal: SharedEntrySignal }) => void | Promise<void>
+  realize?: (context: SharedReturnContext) => void | boolean | Promise<void | boolean>
   onState?: (state: SharedEntryState) => void
 }
 export interface SharedNavigationEntry {
   readonly state: SharedEntryState
   open(navigate: SharedEntryRoute): Promise<SharedNavigationResult>
   back(): void
+  returnPhoto(intent: SharedPhotoDismissal): void
   cancel(): void
   dispose(): void
 }
@@ -105,6 +129,39 @@ export function directSharedEntry(
     state = value
     options.onState?.(value)
   }
+  function requestBack(intent?: SharedPhotoDismissal) {
+    if (state !== 'idle' || options.canBegin?.() === false) {
+      intent?.cancel()
+      return
+    }
+    const operation = (active = new host.AbortController())
+    const abort = () => {
+      intent?.cancel()
+    }
+    operation.signal.addEventListener('abort', abort, { once: true })
+    notify('returning')
+    void Promise.resolve().then(async () => {
+      try {
+        if (operation.signal.aborted) return
+        const result = await options.back({ animated: false, signal: operation.signal })
+        if (operation.signal.aborted) return
+        if (result === false || result instanceof Error) {
+          intent?.cancel()
+          notify('idle')
+        } else {
+          intent?.complete()
+          notify('returned')
+        }
+      } catch {
+        if (!operation.signal.aborted) {
+          intent?.cancel()
+          notify('idle')
+        }
+      } finally {
+        operation.signal.removeEventListener('abort', abort)
+      }
+    })
+  }
   return {
     get state() {
       return state
@@ -135,25 +192,8 @@ export function directSharedEntry(
       notify(result.committed ? 'idle' : 'ready')
       return result
     },
-    back() {
-      if (state !== 'idle' || options.canBegin?.() === false) return
-      const operation = (active = new host.AbortController())
-      notify('returning')
-      void Promise.resolve()
-        .then(() => {
-          if (operation.signal.aborted) return false
-          return options.back({ animated: false, signal: operation.signal })
-        })
-        .then(
-          (value) => {
-            if (!operation.signal.aborted)
-              notify(value === false || value instanceof Error ? 'idle' : 'returned')
-          },
-          () => {
-            if (!operation.signal.aborted) notify('idle')
-          },
-        )
-    },
+    back: () => requestBack(),
+    returnPhoto: requestBack,
     cancel() {
       if (!active || state === 'disposed') return
       active.abort()

@@ -85,3 +85,12 @@ test('drafts keep Linux package checks and release drafts retain all devices', (
   assert.deepEqual(planNativeAdapters(change, { draft: true, full: true }).ios, all)
   assert.deepEqual(planNativeAdapters(change, { draft: false }).ios, ['react'])
 })
+
+test('an unavailable PR diff selects all package checks and still respects draft mode', () => {
+  assert.deepEqual(planNativeAdapters(null, { draft: true }), {
+    ios: [],
+    android: [],
+    installations: [...all, 'vue'],
+  })
+  assert.deepEqual(planNativeAdapters(null).ios, all)
+})

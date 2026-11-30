@@ -1,6 +1,7 @@
 import type { PropType } from '@vue/runtime-core'
 import type { ChoiceOption, ChoiceValue } from '../choice.js'
 import type { NumberLocale } from '../number-input.js'
+import type { SharedNavigationEntry } from '../shared-navigation-entry.js'
 import type { MotionSurface } from '../experimental.js'
 import { inputProps, boxProps, gestureProp } from './props.js'
 
@@ -45,6 +46,8 @@ export const multiSelectProps = {
   removeLabel: { type: String, default: 'Remove' },
 }
 export const imageProps = {
+  sharedTag: { type: String, default: undefined },
+  returnEntry: { type: Object as PropType<SharedNavigationEntry>, default: undefined },
   /** Web image-selection and request hints, forwarded to the inner img. */
   srcset: { type: String, default: undefined },
   sizes: { type: String, default: undefined },

@@ -209,6 +209,7 @@ export const stackProps = {
   responsive: { type: [Object, Array] as PropType<StackResponsive>, default: undefined },
 }
 export const cardProps = {
+  sharedTag: { type: String, default: undefined },
   ...vueProps(navigationContract),
   motionSurface: { type: Object as PropType<MotionSurface>, default: undefined },
   ...boxProps,

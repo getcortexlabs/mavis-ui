@@ -26,6 +26,8 @@ import {
   virtualWindow,
   type VirtualListHandle,
 } from '@getcortexlabs/mavis-core'
+import { resolveListTarget } from '@rafaelaugusto/jolt/shared-navigation'
+import { findSharedTag } from '../shared-tag.js'
 import { MText } from './MText.js'
 
 // Core owns placement/recycling. Vue owns the contents, with no independent items watcher.
@@ -116,7 +118,37 @@ const VirtualList = defineComponent({
       controller?.stop()
       list.value?.scrollToIndex(index)
     }
-    expose({ scrollToIndex } satisfies VirtualListHandle)
+    expose({
+      scrollToIndex,
+      async realizeKey(context) {
+        const view = list.value
+        if (!view?.isLoaded || !view.page || context.signal.aborted) return false
+        controller?.stop()
+        const page = view.page
+        const deadline = Date.now() + 1400
+        const stableKey = choiceKey(context.key)
+        const indexOf = (id: string) => rendered.findIndex((item) => choiceKey(key(item)) === id)
+        while (
+          !context.signal.aborted &&
+          view === list.value &&
+          view.isLoaded &&
+          Date.now() < deadline &&
+          indexOf(stableKey) >= 0
+        ) {
+          const target = await resolveListTarget(
+            { ...context, key: stableKey, page },
+            {
+              list: view,
+              indexOf,
+              viewForKey: () => findSharedTag(view, context.tag),
+            },
+          ).catch(() => null)
+          if (target === null) return false
+          if (target) return !context.signal.aborted
+        }
+        return false
+      },
+    } satisfies VirtualListHandle)
     watch(
       () => props.items.map((item) => ({ item, key: key(item) })),
       () => {

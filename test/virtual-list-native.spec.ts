@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
+import { resolveListTarget } from '@rafaelaugusto/jolt/shared-navigation'
+import type { VirtualListHandle } from '@getcortexlabs/mavis-core'
+import type { View } from '@nativescript/core'
 import { renderer, node, find, fire } from './renderer.js'
 
 const evidence = vi.hoisted(() => ({ events: [] as string[], controls: [] as any[] }))
+vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ resolveListTarget: vi.fn() }))
+
 vi.mock('nativescript-vue', async () => ({
   ...(await import('vue')),
   registerElement() {},
@@ -51,6 +56,7 @@ vi.mock('@rafaelaugusto/jolt', () => ({
 import { MVirtualList } from '../packages/nativescript/src/vue/components/MVirtualList.js'
 
 class FakeList {
+  page = {}
   isLoaded = true
   rowHeight = 56
   handlers = new Set<(event: any) => void>()
@@ -117,5 +123,40 @@ describe('native list data ownership', () => {
     app.unmount()
     expect(owner.dispose).toHaveBeenCalledTimes(1)
     expect(view.handlers.size).toBe(0)
+  })
+  it('looks up a moved numeric key separately from its string equivalent and stops on abort', async () => {
+    const items = ref([{ id: 8 }, { id: '8' }])
+    const list = ref<VirtualListHandle>()
+    const app = renderer.createApp({
+      render: () =>
+        h(MVirtualList, {
+          ref: list,
+          items: items.value,
+          label: 'Rows',
+          rowHeight: 56,
+          height: 56,
+        }),
+    })
+    const root = node('root')
+    app.mount(root)
+    const view = new FakeList()
+    fire(find(root, 'MavisVirtualList'), 'onLoaded', { object: view })
+    await nextTick()
+    items.value = [...items.value].reverse()
+    await nextTick()
+    const resolver = vi.mocked(resolveListTarget)
+    resolver.mockImplementationOnce(async (context, options) => {
+      expect(context.key).toBe('n:8')
+      expect(options.indexOf(context.key)).toBe(1)
+      expect(options.indexOf('s:8')).toBe(0)
+      return {} as View
+    })
+    const controller = new AbortController()
+    const request = { key: 8, tag: 'postcard-eight', signal: controller.signal }
+    await expect(list.value!.realizeKey(request)).resolves.toBe(true)
+    controller.abort()
+    await expect(list.value!.realizeKey(request)).resolves.toBe(false)
+    expect(resolver).toHaveBeenCalledTimes(1)
+    app.unmount()
   })
 })

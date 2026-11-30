@@ -1,3 +1,4 @@
+import type { SharedReturnContext } from './shared-navigation-entry.js'
 import { choiceKey, type ChoiceValue } from './choice.js'
 import type { IconName } from './icon.js'
 import { linkDestination, type LinkNavigate } from './link.js'
@@ -42,6 +43,8 @@ export interface VirtualItemSlot<T = unknown> {
 }
 export interface VirtualListHandle {
   scrollToIndex(index: number): void
+  /** Locate the current virtual row by key and wait for its tagged surface to settle. */
+  realizeKey(context: SharedReturnContext): Promise<boolean>
 }
 export function virtualKeys<T>(items: readonly T[], itemKey: VirtualItemKey<T>): ChoiceValue[] {
   const seen = new Set<string>()

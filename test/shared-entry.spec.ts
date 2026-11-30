@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, KeepAlive, nextTick, ref } from 'vue'
+import { useImageReturn } from '@getcortexlabs/mavis-core/vue'
+import { node, renderer } from './renderer.js'
 import {
   createMotionRegion,
   createSharedNavigation,
@@ -56,6 +59,43 @@ describe('application-owned shared entries', () => {
     shared.dispose()
   })
 
+  it('settles only the held photo intent that owns the pending return', async () => {
+    let settle: ((value: boolean) => void) | undefined
+    const shared = createSharedNavigation(() => undefined)
+    const navigateBack = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          settle = resolve
+        }),
+    )
+    const entry = shared.entry({ ...options(), gesture: 'photo', back: navigateBack })
+    const dismissal = () => ({
+      state: { x: 0, y: 101, progress: 0.6, pending: true, scale: 1 },
+      velocity: 320,
+      complete: vi.fn(() => true),
+      cancel: vi.fn(() => true),
+    })
+    await entry.open(() => true)
+    const owner = dismissal(),
+      duplicate = dismissal()
+    entry.returnPhoto(owner)
+    entry.returnPhoto(duplicate)
+    await vi.waitFor(() => expect(navigateBack).toHaveBeenCalledOnce())
+    expect(duplicate.cancel).toHaveBeenCalledOnce()
+    settle!(false)
+    await vi.waitFor(() => expect(owner.cancel).toHaveBeenCalledOnce())
+    expect(entry.state).toBe('idle')
+    const replacement = dismissal()
+    entry.returnPhoto(replacement)
+    await vi.waitFor(() => expect(navigateBack).toHaveBeenCalledTimes(2))
+    entry.dispose()
+    expect(replacement.cancel).toHaveBeenCalledOnce()
+    settle!(true)
+    await vi.waitFor(() => expect(replacement.cancel).toHaveBeenCalledOnce())
+    expect(replacement.complete).not.toHaveBeenCalled()
+    shared.dispose()
+  })
+
   it('waits for the application router after the native surface is already presented', async () => {
     const signal = new AbortController().signal
     const result = await openSharedEntry(
@@ -84,6 +124,46 @@ describe('application-owned shared entries', () => {
       }),
     ).toMatchObject({ status: 'failed', committed: false })
     expect(rejected.state).toBe('ready')
+    shared.dispose()
+  })
+  it('a cached photo releases its previous dismissal owner and reacquires after activation', async () => {
+    const shared = createSharedNavigation(() => undefined)
+    const request = options()
+    const entry = shared.entry({ ...request, gesture: 'photo' })
+    await entry.open(() => true)
+    let read!: ReturnType<typeof useImageReturn>
+    const Photo = defineComponent({
+      setup() {
+        read = useImageReturn(
+          () => 'mountains',
+          () => entry,
+        )
+        return () => h('photo')
+      },
+    })
+    const active = ref(true)
+    const app = renderer.createApp({
+      render: () => h(KeepAlive, null, () => (active.value ? h(Photo) : null)),
+    })
+    app.mount(node('root'))
+    const cached = read()
+    const intent = {
+      state: { x: 0, y: 90, scale: 1, progress: 0.6, pending: true },
+      velocity: 120,
+      cancel: vi.fn(() => true),
+      complete: vi.fn(() => true),
+    }
+    active.value = false
+    await nextTick()
+    active.value = true
+    await nextTick()
+    cached.onDismiss?.(intent)
+    expect(intent.cancel).toHaveBeenCalledOnce()
+    expect(request.back).not.toHaveBeenCalled()
+    read().onDismiss?.(intent)
+    await vi.waitFor(() => expect(intent.complete).toHaveBeenCalledOnce())
+    expect(request.back).toHaveBeenCalledOnce()
+    app.unmount()
     shared.dispose()
   })
 })

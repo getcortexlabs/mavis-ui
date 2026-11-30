@@ -23,6 +23,12 @@ export const catalogRoutes = [
   { path: '/checks/discovery', component: () => import('./pages/DiscoveryCheck.vue') },
   { path: '/checks/collections', component: () => import('./pages/CollectionCheck.vue') },
   { path: '/showcase/field', component: () => import('./pages/Field.vue') },
+  { path: '/showcase/postcards', component: () => import('./pages/Postcards.vue') },
+  {
+    path: '/showcase/postcards/:id',
+    component: () => import('./pages/PostcardPhoto.vue'),
+    props: true,
+  },
   { path: '/showcase/voyage', component: () => import('./pages/Voyage.vue') },
   { path: '/checks/shared-entry', component: () => import('./pages/SharedEntryCheck.vue') },
   {

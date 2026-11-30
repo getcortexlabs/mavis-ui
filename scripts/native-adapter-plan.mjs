@@ -14,8 +14,8 @@ export function planNativeAdapters(files, { full = false, draft = false } = {}) 
       if (framework !== 'vue') for (const target of targets) selected[target].add(framework)
     }
   }
-  if (full) include(consumers)
-  for (const file of files) {
+  if (full || files === null) include(consumers)
+  for (const file of files ?? []) {
     if (/\.md$|(?:^|\/)LICENSE$/.test(file)) continue
     const framework =
       file.match(/^packages\/(react|angular|svelte|solid)-nativescript\//)?.[1] ??
@@ -68,7 +68,7 @@ export function planNativeAdapters(files, { full = false, draft = false } = {}) 
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  let full =
+  const full =
     process.env.GITHUB_EVENT_NAME !== 'pull_request' ||
     process.env.GITHUB_HEAD_REF?.startsWith('release/')
   let files = []
@@ -82,8 +82,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         .split('\0')
         .filter(Boolean)
     } catch {
-      console.warn('PR base unavailable. Running all direct native adapters.')
-      full = true
+      console.warn('PR base unavailable. Selecting all applicable adapter checks.')
+      files = null
     }
   }
   const plan = planNativeAdapters(files, { full, draft: process.env.CI_DRAFT === 'true' })

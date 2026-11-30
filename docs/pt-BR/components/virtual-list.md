@@ -42,6 +42,8 @@ O Mavis RC.15 usa `listChanges` do Jolt RC.17 nas mudanças dos dados. Linhas vi
 Use `:animated="false"` para atualizar a apresentação imediatamente, preservando as chaves e a âncora de rolagem. Movimento reduzido também finaliza imediatamente. A reciclagem limpa o movimento do item anterior antes de reutilizar a linha; ocultar/desmontar a lista libera o controlador e as cópias de saída. O estado que precisa sobreviver continua nos dados ou numa store por chave.
 
 
+Para retornar a uma foto por chave, chame `realizeKey({ key, tag, signal })` na lista montada. O resultado é `true` quando a linha atual da chave apresenta uma superfície marcada e estável, e `false` em caso de remoção, interrupção ou expiração do prazo. A chave pode ser um número finito ou uma string. [Exemplo da coleção de fotos](./image-viewer#retorno-a-uma-colecao-virtualizada-de-fotos).
+
 <<< @/../examples/catalog/shared/demos/VirtualListDemo.vue
 
 ## Rolagem ligada a uma superfície

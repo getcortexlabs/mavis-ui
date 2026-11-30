@@ -2,7 +2,6 @@ import {
   Frame,
   isAndroid,
   type EventData,
-  type Page,
   type TouchGestureEventData,
   type View,
 } from '@nativescript/core'
@@ -15,24 +14,8 @@ import {
   type SharedEntryState,
   type SharedNavigationEntry,
 } from '@getcortexlabs/mavis-core/experimental'
+import { findSharedTag } from './shared-tag.js'
 import { nativeRegionTarget } from '../native/motion-region.js'
-
-function findTag(page: Page, tag: string) {
-  let result: View | undefined
-  function visit(view: View) {
-    if (view.sharedTransitionTag === tag && !view.sharedTransitionIgnore) {
-      result = view
-      return
-    }
-    if (view !== page && (view.typeName === 'Frame' || view.typeName === 'Page')) return
-    view.eachChildView((child) => {
-      visit(child)
-      return !result
-    })
-  }
-  visit(page)
-  return result
-}
 
 export function nativeSharedEntry(
   options: SharedEntryOptions,
@@ -64,10 +47,12 @@ export function nativeSharedEntry(
       return value !== false && !(value instanceof Error)
     },
     returnTarget: {
-      key: options.tag,
+      key: String(options.key ?? options.tag),
+      fallbackFocus: (page) =>
+        options.fallbackFocusId ? page.getViewById<View>(options.fallbackFocusId) : undefined,
       async resolve({ key, page, signal }) {
-        await options.realize?.({ key, signal })
-        return signal.aborted ? undefined : findTag(page, key)
+        const found = await options.realize?.({ key: options.key ?? key, tag: options.tag, signal })
+        return signal.aborted || found === false ? undefined : findSharedTag(page, options.tag)
       },
     },
     onState(event) {
@@ -91,7 +76,7 @@ export function nativeSharedEntry(
       if (action === 'up' || action === 'cancel')
         target.android?.getParent()?.requestDisallowInterceptTouchEvent(false)
     }
-    if (options.axis === 'y') {
+    if (options.axis === 'y' && options.gesture !== 'photo') {
       if (isAndroid) target.on('touch', grantContact)
       const handle = drag(target, {
         axis: 'y',
@@ -119,7 +104,7 @@ export function nativeSharedEntry(
       vertical = handle
     }
     return () => {
-      if (isAndroid && options.axis === 'y') {
+      if (isAndroid && options.axis === 'y' && options.gesture !== 'photo') {
         target.off('touch', grantContact)
         target.android?.getParent()?.requestDisallowInterceptTouchEvent(false)
       }
@@ -159,6 +144,21 @@ export function nativeSharedEntry(
     },
     back() {
       if (!lifetime.signal.aborted && options.canBegin?.() !== false) entry.back()
+    },
+    returnPhoto(intent) {
+      if (disposed || entry.state !== 'idle' || options.canBegin?.() === false) {
+        intent.cancel()
+        return
+      }
+      void entry.returnToSource({ velocity: { x: 0, y: intent.velocity } }).then(
+        (result) => {
+          if (result.navigated) intent.complete()
+          else intent.cancel()
+        },
+        () => {
+          intent.cancel()
+        },
+      )
     },
     cancel() {
       pendingRoute?.abort()

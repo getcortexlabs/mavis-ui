@@ -218,7 +218,13 @@ export function createSharedNavigation(
         !options.region ||
         typeof options.region.onAvailable !== 'function' ||
         typeof options.back !== 'function' ||
-        (options.axis !== undefined && !['x', 'y'].includes(options.axis))
+        (options.axis !== undefined && !['x', 'y'].includes(options.axis)) ||
+        (options.gesture !== undefined && !['region', 'photo'].includes(options.gesture)) ||
+        (options.key !== undefined &&
+          !(typeof options.key === 'string' && options.key.trim()) &&
+          !(typeof options.key === 'number' && Number.isFinite(options.key))) ||
+        (options.fallbackFocusId !== undefined &&
+          (typeof options.fallbackFocusId !== 'string' || !options.fallbackFocusId.trim()))
       )
         throw new TypeError(
           'A shared navigation entry requires a detail region, return route and valid axis.',
@@ -239,6 +245,7 @@ export function createSharedNavigation(
         },
         open: (route) => entry.open(route),
         back: () => entry.back(),
+        returnPhoto: (intent) => entry.returnPhoto(intent),
         cancel: () => entry.cancel(),
         dispose() {
           if (entries.delete(managed)) entry.dispose()

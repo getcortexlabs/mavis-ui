@@ -85,6 +85,7 @@ export { useItemState, useChipMark, useAvatarPhoto } from './item-motion.js'
 export { inputDecorationKey, type InputDecoration } from './input-decoration.js'
 export { appBarCondensePose } from './wayfinding-motion.js'
 export {
+  useImageReturn,
   useImageReveal,
   useCompareHandle,
   useCropGrid,
