@@ -141,10 +141,12 @@ function shards(project, count) {
 export function planChecks({
   files = [],
   full = false,
+  draft = false,
   headBranch = '',
   exists = () => true,
 } = {}) {
   full ||= headBranch.startsWith('release/')
+  draft &&= !full
   const reasons = new Map()
   const select = (impact, file) => {
     if (!reasons.has(impact)) reasons.set(impact, file)
@@ -155,7 +157,7 @@ export function planChecks({
       if (!impact.startsWith('spec:') || exists(file)) select(impact, file)
     }
   }
-  const selected = (impact) => full || reasons.has(impact)
+  const selected = (impact) => !draft && (full || reasons.has(impact))
   const specs = [...reasons.keys()]
     .filter((impact) => impact.startsWith('spec:'))
     .map((impact) => impact.slice('spec:'.length))
@@ -165,7 +167,7 @@ export function planChecks({
   if (full)
     browsers = [...shards('chromium', 3), ...shards('webkit', 3), ...shards('firefox-motion', 1)]
   else if (selected('browser')) browsers = shards('chromium', 3)
-  else {
+  else if (!draft) {
     if (selected('docs'))
       browsers.push({ label: 'chromium docs', project: 'chromium', shard: '1/1', filters: 'docs' })
     // A test-only change usually targets an engine-specific failure, so run the
@@ -183,13 +185,14 @@ export function planChecks({
   const consumers = selected('consumers')
   const nuxt = selected('nuxt')
   const appkit =
-    full ||
-    files.length === 0 ||
-    files.some((file) =>
-      /^(examples\/appkit\/|scripts\/(check-appkit|ci-plan)\.mjs$|test\/appkit-renderer\.spec\.ts$|package(-lock)?\.json$|\.github\/workflows\/ci\.yml$|packages\/core\/src\/theme\/|packages\/create-mavis\/templates\/directory\/)/.test(
-        file,
-      ),
-    )
+    !draft &&
+    (full ||
+      files.length === 0 ||
+      files.some((file) =>
+        /^(examples\/appkit\/|scripts\/(check-appkit|ci-plan)\.mjs$|test\/appkit-renderer\.spec\.ts$|package(-lock)?\.json$|\.github\/workflows\/ci\.yml$|packages\/core\/src\/theme\/|packages\/create-mavis\/templates\/directory\/)/.test(
+          file,
+        ),
+      ))
   const creators = !cli
     ? []
     : full
@@ -201,6 +204,7 @@ export function planChecks({
       : representativeCreators
   return {
     full,
+    draft,
     browser: browsers.length > 0,
     browsers: { include: browsers },
     consumers,
@@ -225,7 +229,7 @@ export function summarize(plan, fileCount) {
       ? 'full run'
       : 'changed docs or browser specs'
   return [
-    `Mode: **${plan.full ? 'full (release branch or manual run)' : 'changed files'}** (${fileCount} file(s) in the diff).`,
+    `Mode: **${plan.full ? 'full (release branch or manual run)' : plan.draft ? 'draft (format, types, unit tests and documentation build)' : 'changed files'}** (${fileCount} file(s) in the diff).`,
     '',
     '| Check | Runs | Selected by |',
     '| --- | --- | --- |',
@@ -307,6 +311,7 @@ if (
   }
   const plan = planChecks({
     files,
+    draft: process.env.CI_DRAFT === 'true',
     full: CI_FULL === 'true',
     headBranch: CI_HEAD_BRANCH,
     exists: existsSync,

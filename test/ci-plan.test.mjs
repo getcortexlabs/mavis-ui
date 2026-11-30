@@ -354,3 +354,23 @@ test('the required check CLI returns failure when a selected native job was skip
   results['appkit'].result = 'skipped'
   assert.throws(run, (error) => error.status === 1 && /appkit: skipped/.test(error.stderr))
 })
+
+test('draft pushes run verification and build until review, while releases retain full coverage', () => {
+  const files = [
+    'packages/core/src/motion.ts',
+    'examples/appkit/src/host.mjs',
+    'test/browser/new.browser.ts',
+  ]
+  const draft = planChecks({ files, draft: true })
+  assert.deepEqual(jobs(draft), [])
+  assert.equal(draft.appkit, false)
+  assert.equal(draft.pack, false)
+  const ready = planChecks({ files })
+  assert.equal(ready.browser, true)
+  assert.equal(ready.appkit, true)
+  const release = planChecks({ files, draft: true, headBranch: 'release/0.1.0-rc.18' })
+  assert.equal(release.full, true)
+  assert.equal(release.draft, false)
+  assert.equal(release.appkit, true)
+  assert.equal(release.browsers.include.length, 7)
+})
