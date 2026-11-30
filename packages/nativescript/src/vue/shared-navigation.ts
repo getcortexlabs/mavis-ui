@@ -1,3 +1,4 @@
+import { nativeSharedEntry } from './shared-entry.js'
 import { Frame } from '@nativescript/core'
 import { sharedNavigation, type SharedNavigation } from '@rafaelaugusto/jolt/shared-navigation'
 import {
@@ -37,6 +38,9 @@ export function createNativeSharedNavigation(
     },
     get state() {
       return disposed ? 'disposed' : (last?.state ?? 'idle')
+    },
+    entry(request) {
+      return nativeSharedEntry(request, options.navigationTimeout)
     },
     navigate(request) {
       const frame = Frame.topmost()

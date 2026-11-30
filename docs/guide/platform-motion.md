@@ -155,7 +155,7 @@ Pixel effects own the image while they run. Do not run them on an image that Ima
 
 `region.onKeyboard(callback)` reports visibility, height, backend and accuracy. Web visual-viewport information is an estimate, not proof that a keyboard is present. Native observation starts with accuracy `unavailable` until an event arrives. Use `motion.followKeyboard({ offset: 12 })` on a dedicated untranslated composer, and let the scope release it. An observer inside a KeepAlive view is released while the view is away and attached again, once, when it returns; it reports the keyboard as it is then. Observation does not pause while the page is hidden; it simply receives no events.
 
-A scrolling `MScreen` and an `MSheet` already keep the focused editor clear of the keyboard on both renderers, so an `MComposer` with `followKeyboard` inside them stays put instead of moving twice; use following for a composer overlaid on a non-scrolling screen. `height` is the keyboard's bottom coverage, so it can be 0 while `visible` is true, as with a floating iPad keyboard or a browser that resized its layout viewport. Web `duration` is 0 and its backend is `virtual-keyboard` (exact) or `visual-viewport` (estimated); a desktop browser without a software keyboard reports `hidden` and 0. Disposing the observer, unmounting its region or leaving the route removes its viewport listeners. Real mobile keyboards, hardware keyboards, zoom and orientation still need a device check. <a href="/playground/#/checks/scroll-keyboard">Open the scroll and keyboard check</a>.
+A scrolling `MScreen` and an `MSheet` already keep the focused editor clear of the keyboard on both renderers, so an `MComposer` with `followKeyboard` inside them stays put instead of moving twice; use following for a composer overlaid on a non-scrolling screen. `height` is the keyboard's bottom coverage, so it can be 0 while `visible` is true, as with a floating iPad keyboard or a browser that resized its layout viewport. Web `duration` is 0 and its backend is `virtual-keyboard` (exact) or `visual-viewport` (estimated); a desktop browser without a software keyboard reports `hidden` and 0. Disposing the observer, unmounting its region or leaving the route removes its viewport listeners. On iPhone Simulator, focusing an editor in Safari reported 337 CSS px of bottom coverage. Chrome with Gboard on the Android emulator reported 376 CSS px. Both returned to 0 on dismissal and retained the draft. In iPad Air 11-inch Simulator (iOS 26.2), landscape Safari reported 422 CSS px for the docked keyboard. A floating 320 × 225.5 keyboard left the estimated coverage at 0 and visibility at `hidden` in both orientations. After dismissal, a pinch to 1.68× kept coverage at 0 and preserved the text. Physical keyboards and devices were outside these runs. <a href="/playground/#/checks/scroll-keyboard">Open the scroll and keyboard check</a>.
 
 `await region.physicsWorld(bodies, options)` waits for native layout and rejects stale presentations. Each body names a distinct motion surface, a radius and a center. Use 1–16 square direct children sized to the circle diameter, inside an untransformed host and ancestors. Do not attach competing gestures or transform animations. The controller offers impulse, reset, pause/resume, attachments, springs, snaps and a diagnostic snapshot. Jolt owns collision solving, native input, timing and reduced-motion behavior. A body replacement disposes its world.
 
@@ -190,6 +190,40 @@ const { status, navigated, committed } = await flight.finished
 - When no flight can start (SSR, no native Frame, a missing source, reduced motion), the route still runs and the destination is intact; the result says `unavailable` and why.
 - Web: one Jolt runtime per application flies a static copy above both routes, so the source page can unmount during the route; the document body contains both screens. NativeScript: one Jolt controller per Frame, with `sharedTransitionTag` on each page; keep one tag per page. Do not put `sharedTag` on an MBox that also has `motionSurface`; wrap the animated one.
 - Live media, form controls and SVG are copied as static snapshots. Browser history buttons and system back are not part of the flight; only routes started through `navigate()` fly. Passage's edge-drag return (`scope.interactiveNavigation()` through `useMavisWebMotion`) remains a Web-only recipe.
+
+### Interactive return in Voyage
+
+Voyage declares a motion region on the detail picture. The same card key identifies one `MBox :sharedTag` on each route. A short pull springs the picture back. A longer pull requests a return to the keyed card. The same action is available from the Back button and its keyboard activation. Modified clicks on the source card keep their browser meaning.
+
+```ts
+const entry = shared.entry({
+  tag: item.tag,
+  region: pictureRegion,
+  axis: 'y',
+  canBegin: () => !editorBusy.value,
+  back: ({ signal, ...transition }) => signal.aborted ? false : router.back(transition),
+  realize: ({ key, signal }) => collection.showItem(key, { signal }),
+})
+await entry.open(({ signal, ...transition }) =>
+  signal.aborted ? false : router.push(item.href, transition),
+)
+```
+
+Use a dedicated non-editable region. With `axis: 'x'` the browser listens at its leading edge. With `'y'` it follows the picture. NativeScript delegates eligible system back to Jolt and uses the declared picture for vertical return. Android predictive progress depends on OS and host support. Browser history stays with the router.
+
+The app owns route commitment. A guard may return `false` or reject to leave the detail usable. Pass the native transition to the router. Honor abort signals in async guards and keyed realization. Resolve a virtualized item from current data before its surface is looked up. A missing item can still return to the collection. Call `entry.cancel()` to interrupt work and `dispose()` when the route owner is replaced. Avoid sharing a live editor, media player or SVG subtree as a snapshot.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-return-ios-en.mp4"></video>
+
+iPhone Simulator. A short pull stays on the detail. A longer pull returns to the destinations.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-return-android-en.mp4"></video>
+
+Android emulator. The picture keeps the first drag, then the longer pull reopens the collection.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-return-web-en.mp4"></video>
+
+Chromium. Keyboard activation opens the card. Dragging the picture cancels and then commits the return.
 
 ### Gesture relations
 
