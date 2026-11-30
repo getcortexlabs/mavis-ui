@@ -1,7 +1,7 @@
 name: Native Jolt compatibility
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    types: [opened, synchronize, reopened, labeled, ready_for_review, converted_to_draft]
     paths:
       - '.github/workflows/native-jolt.yml'
       - 'package.json'
@@ -106,7 +106,8 @@ jobs:
             artifacts/release/packages/installed-web.json
   ios:
     needs: prepare
-    if: needs.prepare.outputs.native == 'true'
+    # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
+    if: needs.prepare.outputs.native == 'true' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native'))
     name: Jolt on iOS simulator (${{ join(matrix.probes, ', ') }})
     strategy:
       fail-fast: false
@@ -153,7 +154,8 @@ jobs:
             artifacts/release/packages/installed-native.json
   android:
     needs: prepare
-    if: needs.prepare.outputs.native == 'true'
+    # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
+    if: needs.prepare.outputs.native == 'true' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native'))
     name: Jolt on Android emulator (${{ join(matrix.probes, ', ') }})
     strategy:
       fail-fast: false

@@ -30,7 +30,7 @@ const spec = /^test\/browser\/[a-z0-9-]+\.browser\.ts$/
 const rules = [
   // The dedicated native workflow rebuilds and runs the compatibility probe on both mobile SDKs.
   [
-    /^\.github\/workflows\/(native-jolt|native-adapters|native-creator|desktop-creator|masonry)\.yml$/,
+    /^\.github\/workflows\/(native-jolt|native-adapters|native-creator|desktop-creator|masonry|appkit)\.yml$/,
     [],
   ],
   [/^examples\/native-adapters\//, []],
@@ -64,7 +64,7 @@ const rules = [
   [/^examples\/catalog\/shared\//, ['browser', 'consumers', 'nuxt']],
   [/^examples\/catalog-web\//, ['browser', 'nuxt', 'performance']],
   [/^examples\/catalog\//, ['consumers']],
-  // AppKit has its own native acceptance job, selected below; it is not a mobile bundle.
+  // AppKit has its own workflow on a Mac; it is not a mobile bundle.
   [/^(examples\/appkit\/|scripts\/check-appkit\.mjs$)/, []],
   [
     /^(docs\/|README\.md$|\.github\/workflows\/deploy\.yml$|playwright\.site\.config\.ts$)/,
@@ -97,7 +97,10 @@ const rules = [
   // Documentation media is verified by the always-on build job.
   [/^scripts\/check-docs-media\.mjs$/, []],
   // Native planner tests run in the plan job. System input drivers have separate device protocols.
-  [/^(scripts\/native-(?:adapter|jolt)-plan\.mjs|test\/native-(?:adapter|jolt)-plan\.test\.mjs|scripts\/check-(horizontal-sortable|postcard-gallery)-android\.py)$/, []],
+  [
+    /^(scripts\/native-(?:adapter|jolt)-plan\.mjs|test\/native-(?:adapter|jolt)-plan\.test\.mjs|scripts\/check-(horizontal-sortable|postcard-gallery)-android\.py)$/,
+    [],
+  ],
   [/^scripts\/verify-parity(\.test)?\.mjs$/, []],
   [/^scripts\/check-chart-browser(\.test)?\.mjs$/, []],
   // Runtime inventory generators are compared with their committed outputs by unit tests.
@@ -170,7 +173,8 @@ export function planChecks({
   let browsers = []
   if (full)
     browsers = [...shards('chromium', 3), ...shards('webkit', 3), ...shards('firefox-motion', 1)]
-  else if (selected('browser')) browsers = shards('chromium', 3)
+  // Five shards keep the slowest job of an ordinary push near three minutes.
+  else if (selected('browser')) browsers = shards('chromium', 5)
   else if (!draft) {
     if (selected('docs'))
       browsers.push({ label: 'chromium docs', project: 'chromium', shard: '1/1', filters: 'docs' })
@@ -188,15 +192,6 @@ export function planChecks({
   const cli = selected('cli')
   const consumers = selected('consumers')
   const nuxt = selected('nuxt')
-  const appkit =
-    !draft &&
-    (full ||
-      files.length === 0 ||
-      files.some((file) =>
-        /^(examples\/appkit\/|scripts\/(check-appkit|ci-plan)\.mjs$|test\/appkit-renderer\.spec\.ts$|package(-lock)?\.json$|\.github\/workflows\/ci\.yml$|packages\/core\/src\/theme\/|packages\/create-mavis\/templates\/directory\/)/.test(
-          file,
-        ),
-      ))
   const creators = !cli
     ? []
     : full
@@ -216,7 +211,6 @@ export function planChecks({
     performance: selected('performance'),
     cli,
     creators: { include: creators },
-    appkit,
     pack: consumers || nuxt || cli,
     reasons: Object.fromEntries(reasons),
   }
@@ -243,12 +237,8 @@ export function summarize(plan, fileCount) {
     row('Nuxt SSR and static', plan.nuxt, because('nuxt')),
     row('Web performance', plan.performance, because('performance')),
     row(`CLI installs (${plan.creators.include.length})`, plan.cli, because('cli')),
-    row(
-      'AppKit packaged native acceptance',
-      plan.appkit,
-      plan.appkit ? 'AppKit host, Directory, theme, dependencies or CI' : '',
-    ),
     '',
+    'Simulators, emulators and Macs are not part of this check: label the PR `native` to run them.',
     'A path without a rule in `scripts/ci-plan.mjs` keeps every job. See test/ci.md.',
     '',
   ].join('\n')
@@ -263,7 +253,6 @@ export function checkFailures(results) {
     nuxt: 'nuxt',
     performance: 'performance',
     creator: 'cli',
-    appkit: 'appkit',
   }
   const required = new Set(['plan', 'verify', 'build'])
   const failures = []

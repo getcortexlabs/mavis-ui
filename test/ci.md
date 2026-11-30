@@ -16,17 +16,44 @@ tarballs outside the checkout, checks npm/pnpm/Yarn installations and bundles, a
 runs native iOS/Android acceptance. Those workflows are independent required review
 evidence for creator changes; the library `check` aggregate covers its own jobs.
 
-| Changed                                                            | Browser                          | Packed consumers | Nuxt | Performance   | CLI installs |
-| ------------------------------------------------------------------ | -------------------------------- | ---------------- | ---- | ------------- | ------------ |
-| `packages/core`, `packages/web`, dependencies, CI planner/workflow | All Chromium tests, three shards | Yes              | Yes  | Yes           | Yes          |
-| `packages/nativescript`                                            | —                                | Yes              | —    | —             | Yes          |
-| `packages/create-mavis`                                            | —                                | —                | —    | —             | Yes          |
-| `examples/catalog/shared`                                          | All Chromium tests               | Yes              | Yes  | Workload only | —            |
-| `examples/catalog-web`                                             | All Chromium tests               | —                | Yes  | Yes           | —            |
-| `examples/catalog` (native app)                                    | —                                | Yes              | —    | —             | —            |
-| `docs`, README, deploy workflow                                    | Chromium documentation tests     | —                | —    | —             | —            |
-| One `test/browser/*.browser.ts` file                               | That file, every engine          | —                | —    | —             | —            |
-| Unit/type tests, device protocols, CHANGELOG                       | —                                | —                | —    | —             | —            |
+## Device acceptance
+
+iOS simulators, Android emulators and Mac jobs do not start on an ordinary PR push. The
+organization shares five hosted Macs and twenty concurrent jobs across every repository.
+One push to a branch that touched `packages/core` used to queue nineteen Mac jobs and
+eighteen emulator jobs. Jobs that take one minute to run waited fifty minutes for a
+runner, and the Linux gate waited behind the emulators.
+
+These jobs run in two cases:
+
+- The PR has the `native` label. Adding the label starts them for the current commit,
+  and every later push runs them again until the label is removed.
+- Someone starts the workflow by hand: `gh workflow run native-jolt.yml --ref <branch>`.
+
+Release branches follow the same rule. Label a release PR `native` once its Linux checks
+pass, instead of running every device on every push to it.
+
+The path filters still apply, so a labelled PR runs only the workflows that can observe
+its files. The jobs are `ios` and `android` in `native-jolt.yml`, `native-adapters.yml`
+and `native-creator.yml`, `android` in `masonry.yml`, the macOS entry of
+`generated-desktop` in `desktop-creator.yml`, and `appkit.yml`. The Linux and Windows
+jobs of those workflows (packed installs, the three-engine Jolt browser run, the Windows
+desktop apps) still run on every push that matches their paths.
+
+Adding any other label to a PR also restarts the matching workflows, because GitHub
+cannot filter the `labeled` event by label name.
+
+| Changed                                                            | Browser                         | Packed consumers | Nuxt | Performance   | CLI installs |
+| ------------------------------------------------------------------ | ------------------------------- | ---------------- | ---- | ------------- | ------------ |
+| `packages/core`, `packages/web`, dependencies, CI planner/workflow | All Chromium tests, five shards | Yes              | Yes  | Yes           | Yes          |
+| `packages/nativescript`                                            | —                               | Yes              | —    | —             | Yes          |
+| `packages/create-mavis`                                            | —                               | —                | —    | —             | Yes          |
+| `examples/catalog/shared`                                          | All Chromium tests              | Yes              | Yes  | Workload only | —            |
+| `examples/catalog-web`                                             | All Chromium tests              | —                | Yes  | Yes           | —            |
+| `examples/catalog` (native app)                                    | —                               | Yes              | —    | —             | —            |
+| `docs`, README, deploy workflow                                    | Chromium documentation tests    | —                | —    | —             | —            |
+| One `test/browser/*.browser.ts` file                               | That file, every engine         | —                | —    | —             | —            |
+| Unit/type tests, device protocols, CHANGELOG                       | —                               | —                | —    | —             | —            |
 
 A change to one job's own harness (its scripts, fixtures or Playwright config) runs
 only that job. The rules are the `rules` list in `scripts/ci-plan.mjs`; the first
@@ -62,11 +89,8 @@ generation as two parallel jobs, each with its own consumer install. Browser job
 the official Playwright image, pinned to the version in `package.json`, instead of
 installing browsers and OS libraries in every job.
 
-The stable `check` job aggregates every selected job, including NativeScript AppKit when selected.
-It also requires `AppKit packaged native acceptance` when the experimental host,
-its shared Directory/theme inputs, dependencies or CI change. This arm64 Mac job
-builds and relocates the standalone app before driving AppKit input; a host-only
-diagnostic does not satisfy it.
+The stable `check` job aggregates every selected job. All of them run on Linux, so the
+merge gate never waits for a Mac.
 Failure, cancellation, missing results, and a selected job being skipped all fail
 the gate. Only jobs that the planner did not select may be skipped. Keep `check`
 as the required branch-protection check; individual matrix names vary by run mode.

@@ -1,7 +1,7 @@
 name: Generated native framework starters
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    types: [opened, synchronize, reopened, labeled, ready_for_review, converted_to_draft]
     paths:
       - 'packages/create-mavis/**'
       - 'scripts/*native-creator*'
@@ -48,7 +48,8 @@ jobs:
           name: creator-consumers-${{ matrix.manager }}
           path: artifacts/native-creator/consumer-report.json
   ios:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || startsWith(github.head_ref, 'release/')
+    # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native')
     name: Created ${{ matrix.framework }} on iOS
     runs-on: macos-15
     env:
@@ -94,7 +95,8 @@ jobs:
             artifacts/native-creator/ios/${{ matrix.framework }}
             artifacts/release/packages/installed-adapters.json
   android:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || startsWith(github.head_ref, 'release/')
+    # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native')
     name: Created ${{ matrix.framework }} on Android
     runs-on: ubuntu-latest
     env:
