@@ -24,7 +24,7 @@ The consumer pins Node 22.23.3, TypeScript 6.0.3, NativeScript iOS 9.1.0, Androi
 RC.15 creates direct iOS/Android starters: Replace `react` with `angular`, `svelte`, `solid` or `plain` (JS/TS). npm, pnpm and Yarn are supported; Web/desktop combinations with these frameworks are rejected. Desktop hosts use Vue; see [Mac and Windows](./native-desktop).
 
 ```sh
-npx @getcortexlabs/create-mavis@0.1.0-rc.17 phone --targets native --framework react
+npx @getcortexlabs/create-mavis@0.1.0-rc.18 phone --targets native --framework react
 cd phone
 npm install
 npm run ios

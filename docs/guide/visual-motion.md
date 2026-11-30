@@ -5,7 +5,7 @@ description: Gradients, loading, text, circular visibility and retained collecti
 
 # Visual motion and collections
 
-**Experimental in Mavis 0.1.0-rc.12.** The adapters in the source checkout require [Jolt 0.1.0-rc.18.2](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.18.2). Keep all Mavis packages at the same version and rebuild native applications after upgrading. The source templates pin Mavis RC.17 and Jolt RC.18. The optional `@rafaelaugusto/jolt-native` plugin is not required by these integrations.
+These integrations have been experimental since Mavis RC.12. In RC.18, the NativeScript renderer declares Jolt `^0.1.0-rc.18.2` and the Web renderer declares `^0.1.0-rc.18.4`. The templates pin Mavis RC.18 and Jolt RC.18.4. Keep all Mavis packages at the same version and rebuild native applications after upgrading. The `@rafaelaugusto/jolt-native` plugin is optional.
 
 | Capability                              | Web          | iOS          | Android                                      |
 | --------------------------------------- | ------------ | ------------ | -------------------------------------------- |

@@ -8,8 +8,8 @@ const { lang } = useData()
   <p class="catalog-legend">
     {{
       lang === 'pt-BR'
-        ? `A Mavis ${releaseVersion} dá movimento com o Jolt RC.18.2 à maioria dos componentes e traz, em fase experimental, navegação compartilhada entre rotas, relações entre gestos e zoom de imagem.`
-        : `Mavis ${releaseVersion} gives most components motion with Jolt RC.18.2 and adds experimental shared navigation between routes, gesture relations and image zoom.`
+        ? `A Mavis ${releaseVersion} permite percorrer cenas, transferir cartões entre colunas e inspecionar movimentos no catálogo. A grade reordenável aceita mouse e teclado na Web.`
+        : `Mavis ${releaseVersion} adds seekable scenes, drag transfers between columns and motion inspection. The sortable Web grid supports mouse and keyboard.`
     }}
   </p>
 </template>
