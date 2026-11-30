@@ -36,7 +36,10 @@ test('documentation changes run only the documentation browser tests', () => {
 test('Web runtime changes keep every Chromium test and representative real CLI installs', () => {
   const plan = planChecks({ files: ['packages/web/src/components/MButton.ts'] })
   assert.deepEqual(jobs(plan), ['browser', 'consumers', 'nuxt', 'performance', 'cli'])
-  assert.deepEqual(labels(plan), ['chromium 1/3', 'chromium 2/3', 'chromium 3/3'])
+  assert.deepEqual(
+    labels(plan),
+    [1, 2, 3, 4, 5].map((shard) => `chromium ${shard}/5`),
+  )
   assert.equal(plan.reasons.browser, 'packages/web/src/components/MButton.ts')
   assert.equal(plan.creators.include.length, 5)
   assert.deepEqual(
@@ -98,7 +101,7 @@ test('a changed browser spec runs alone in every engine; a deleted one runs noth
   ])
   const deleted = planChecks({ files: ['test/browser/old.browser.ts'], exists: () => false })
   assert.equal(deleted.browser, false)
-  assert.equal(planChecks({ files: ['test/browser/helpers.ts'] }).browsers.include.length, 3)
+  assert.equal(planChecks({ files: ['test/browser/helpers.ts'] }).browsers.include.length, 5)
 })
 
 test('harness changes select only their own job', () => {
@@ -183,7 +186,7 @@ test('dependencies, CI, unknown paths, deleted sources and missing history keep 
       ['browser', 'consumers', 'nuxt', 'performance', 'cli'],
       JSON.stringify(files),
     )
-    assert.equal(plan.browsers.include.length, 3, JSON.stringify(files))
+    assert.equal(plan.browsers.include.length, 5, JSON.stringify(files))
   }
   assert.deepEqual(jobs(planChecks({ files: ['LICENSE'] })), ['consumers', 'nuxt', 'cli'])
 })
@@ -266,7 +269,7 @@ test('GitHub outputs use the branch diff, including a source file renamed into d
     git('commit', '--quiet', '-m', 'move source')
     const plan = run('rename-output')
     assert.equal(plan.consumers, true)
-    assert.equal(plan.browsers.include.length, 3)
+    assert.equal(plan.browsers.include.length, 5)
     assert.match(readFileSync(join(outputs, 'summary'), 'utf8'), /packages\/core\/source\.ts/)
   } finally {
     rmSync(directory, { recursive: true, force: true })

@@ -20,7 +20,7 @@ jobs:
   appkit:
     name: AppKit packaged native acceptance
     # Hosted Macs are shared by the whole organization. See "Device acceptance" in test/ci.md.
-    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'native')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native')
     runs-on: macos-15
     timeout-minutes: 15
     steps:

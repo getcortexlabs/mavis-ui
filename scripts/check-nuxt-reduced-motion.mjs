@@ -20,6 +20,8 @@ export async function checkNuxtReducedMotion(origin, mode) {
       })
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await page.goto(`${origin}${route}`)
+      // A chart that may animate draws itself the first time it is seen.
+      await page.locator('#open .m-chart-plot').scrollIntoViewIfNeeded()
       await expect(page.locator('#open .m-chart-plot rect').first()).toBeVisible()
       const read = () =>
         page.evaluate(() =>
@@ -52,8 +54,6 @@ export async function checkNuxtReducedMotion(origin, mode) {
         })
         return read()
       }
-      // A chart enters the first time it is seen; bring the animated one into view first.
-      await page.locator('#open').scrollIntoViewIfNeeded()
       // Hydration attaches the regions; the first settled read follows it.
       await settled()
       let step = await after()

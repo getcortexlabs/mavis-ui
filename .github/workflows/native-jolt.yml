@@ -61,7 +61,7 @@ jobs:
             artifacts/release/packages/installed-web.json
   ios:
     # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
-    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'native')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native')
     name: Jolt on iOS simulator (${{ matrix.probe }})
     strategy:
       fail-fast: false
@@ -116,7 +116,7 @@ jobs:
             artifacts/release/packages/installed-native.json
   android:
     # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
-    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'native')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native')
     name: Jolt on Android emulator (${{ matrix.probe }})
     strategy:
       fail-fast: false

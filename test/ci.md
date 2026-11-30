@@ -24,12 +24,14 @@ One push to a branch that touched `packages/core` used to queue nineteen Mac job
 eighteen emulator jobs. Jobs that take one minute to run waited fifty minutes for a
 runner, and the Linux gate waited behind the emulators.
 
-These jobs run in three cases:
+These jobs run in two cases:
 
 - The PR has the `native` label. Adding the label starts them for the current commit,
   and every later push runs them again until the label is removed.
-- The PR comes from a `release/*` branch.
 - Someone starts the workflow by hand: `gh workflow run native-jolt.yml --ref <branch>`.
+
+Release branches follow the same rule. Label a release PR `native` once its Linux checks
+pass, instead of running every device on every push to it.
 
 The path filters still apply, so a labelled PR runs only the workflows that can observe
 its files. The jobs are `ios` and `android` in `native-jolt.yml`, `native-adapters.yml`
@@ -41,17 +43,17 @@ desktop apps) still run on every push that matches their paths.
 Adding any other label to a PR also restarts the matching workflows, because GitHub
 cannot filter the `labeled` event by label name.
 
-| Changed                                                            | Browser                          | Packed consumers | Nuxt | Performance   | CLI installs |
-| ------------------------------------------------------------------ | -------------------------------- | ---------------- | ---- | ------------- | ------------ |
-| `packages/core`, `packages/web`, dependencies, CI planner/workflow | All Chromium tests, three shards | Yes              | Yes  | Yes           | Yes          |
-| `packages/nativescript`                                            | —                                | Yes              | —    | —             | Yes          |
-| `packages/create-mavis`                                            | —                                | —                | —    | —             | Yes          |
-| `examples/catalog/shared`                                          | All Chromium tests               | Yes              | Yes  | Workload only | —            |
-| `examples/catalog-web`                                             | All Chromium tests               | —                | Yes  | Yes           | —            |
-| `examples/catalog` (native app)                                    | —                                | Yes              | —    | —             | —            |
-| `docs`, README, deploy workflow                                    | Chromium documentation tests     | —                | —    | —             | —            |
-| One `test/browser/*.browser.ts` file                               | That file, every engine          | —                | —    | —             | —            |
-| Unit/type tests, device protocols, CHANGELOG                       | —                                | —                | —    | —             | —            |
+| Changed                                                            | Browser                         | Packed consumers | Nuxt | Performance   | CLI installs |
+| ------------------------------------------------------------------ | ------------------------------- | ---------------- | ---- | ------------- | ------------ |
+| `packages/core`, `packages/web`, dependencies, CI planner/workflow | All Chromium tests, five shards | Yes              | Yes  | Yes           | Yes          |
+| `packages/nativescript`                                            | —                               | Yes              | —    | —             | Yes          |
+| `packages/create-mavis`                                            | —                               | —                | —    | —             | Yes          |
+| `examples/catalog/shared`                                          | All Chromium tests              | Yes              | Yes  | Workload only | —            |
+| `examples/catalog-web`                                             | All Chromium tests              | —                | Yes  | Yes           | —            |
+| `examples/catalog` (native app)                                    | —                               | Yes              | —    | —             | —            |
+| `docs`, README, deploy workflow                                    | Chromium documentation tests    | —                | —    | —             | —            |
+| One `test/browser/*.browser.ts` file                               | That file, every engine         | —                | —    | —             | —            |
+| Unit/type tests, device protocols, CHANGELOG                       | —                               | —                | —    | —             | —            |
 
 A change to one job's own harness (its scripts, fixtures or Playwright config) runs
 only that job. The rules are the `rules` list in `scripts/ci-plan.mjs`; the first

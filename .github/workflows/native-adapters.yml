@@ -39,7 +39,7 @@ jobs:
       - run: node scripts/check-native-adapter-installations.mjs
   ios:
     # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
-    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'native')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native')
     name: Direct ${{ matrix.framework }} on iOS
     runs-on: macos-15
     timeout-minutes: 35
@@ -73,7 +73,7 @@ jobs:
             artifacts/release/packages/installed-adapters.json
   android:
     # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
-    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'native')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native')
     name: Direct ${{ matrix.framework }} on Android
     runs-on: ubuntu-latest
     timeout-minutes: 35

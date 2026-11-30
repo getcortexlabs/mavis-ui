@@ -164,7 +164,8 @@ export function planChecks({
   let browsers = []
   if (full)
     browsers = [...shards('chromium', 3), ...shards('webkit', 3), ...shards('firefox-motion', 1)]
-  else if (selected('browser')) browsers = shards('chromium', 3)
+  // Five shards keep the slowest job of an ordinary push near three minutes.
+  else if (selected('browser')) browsers = shards('chromium', 5)
   else {
     if (selected('docs'))
       browsers.push({ label: 'chromium docs', project: 'chromium', shard: '1/1', filters: 'docs' })
