@@ -188,7 +188,7 @@ export const targetCapabilities = {
       manualSensorReplay: ['web', 'ios', 'android'],
       sharedNavigation: ['web', 'ios', 'android'],
       gestureRelations: ['web', 'ios', 'android'],
-      interactiveDialog: ['web'],
+      interactiveDialog: ['web', 'ios', 'android'],
     },
   },
   targets: [

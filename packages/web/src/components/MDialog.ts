@@ -138,6 +138,9 @@ export const MDialog = defineComponent({
         })
         motion.open()
       } else if (!dialog.open) dialog.showModal()
+      focusDialog(dialog)
+    }
+    function focusDialog(dialog: HTMLDialogElement) {
       const cancel = dialog.querySelector<HTMLButtonElement>('[data-dialog-cancel]')
       const panel = dialog.querySelector<HTMLElement>('.m-dialog-panel')
       ;(cancel && !cancel.disabled ? cancel : panel)?.focus({ preventScroll: true })
@@ -243,8 +246,22 @@ export const MDialog = defineComponent({
                     },
                     onClose: (event: Event) => {
                       const element = event.target as HTMLDialogElement
-                      if (element === current && !element.open && props.open)
-                        state.request('escape')
+                      if (element !== current || element.open || !props.open) return
+                      state.request('escape')
+                      void nextTick(() => {
+                        if (
+                          current !== element ||
+                          !element.isConnected ||
+                          element.open ||
+                          !props.open
+                        )
+                          return
+                        // A native form or external close already removed the dialog from the
+                        // top layer. Reopen it when the controlled model declines the request.
+                        if (motion) motion.open()
+                        else element.showModal()
+                        focusDialog(element)
+                      })
                     },
                     onKeydown: trap,
                     onPointerdown: (event: Event) => {

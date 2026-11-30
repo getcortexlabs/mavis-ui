@@ -83,6 +83,20 @@ Com `interactive`, arrastar o título para baixo o bastante, ou com um gesto rá
 
 Use um modal por vez. Não abra Dialog dentro de Sheet ou Select. Slots livres, formulários, empilhamento, serviço global e helpers de promises ficam fora deste primeiro contrato. Para conteúdo personalizado, use Sheet.
 
+## Gravações da interação {#interaction-recordings}
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-modal-ios-pt.mp4"></video>
+
+Simulador de iPhone. O primeiro arraste curto devolve o painel à posição inicial. O segundo arraste no título fecha o diálogo de publicação.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-modal-android-pt.mp4"></video>
+
+Emulador Android. O primeiro arraste curto devolve o painel à posição inicial. O segundo arraste no título fecha o diálogo de publicação.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-modal-web-pt.mp4"></video>
+
+Chromium. O primeiro arraste curto devolve o painel à posição inicial. O segundo arraste no título fecha o diálogo de publicação.
+
 ## Exemplo completo
 
 <details>
