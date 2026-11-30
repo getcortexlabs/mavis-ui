@@ -80,3 +80,5 @@ This file also runs in the NativeScript catalog and the Web preview.
 ## Experimental motion source
 
 `motionScroll` accepts a `createMotionScrollSource()` reference while `scroll` is enabled. It exposes no platform node; disabling scroll releases its links. See the [motion contract](../guide/motion) and [Field Guide](../showcase/field-guide).
+
+A screen with `scroll` and `scrollAxis="x"` can drive a numeric surface link with `scrollLinked(..., { axis: "x", range })`. [Fixed-row and horizontal screen example](./virtual-list#linking-scroll-to-a-surface).

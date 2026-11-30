@@ -43,3 +43,28 @@ Use `:animated="false"` for immediate visual updates while retaining key and scr
 
 
 <<< @/../examples/catalog/shared/demos/VirtualListDemo.vue
+
+## Linking scroll to a surface
+
+Pass a reference from `createMotionScrollSource()` to a fixed-row list through its `motionScroll` prop. A declared surface can follow the scrolling distance in CSS pixels on Web or DIP on native. Changing the row height or item count refreshes the bounds. On iOS and Android the fixed-row list requires Jolt’s native vertical source. Requesting the scheduler for that list throws. A scrolling `MScreen` also accepts `scrollAxis="x"` for horizontal scrolling. Use `axis: "x"` on a numeric link to that screen.
+
+```ts
+const indicator = marker.scrollLinked(listSource, { x: [0, 96] }, { range: [0, 240] })
+```
+
+<a href="/playground/#/checks/scroll-sources?lang=en">Open the scroll sources example</a>.
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/scroll-sources-ios-en.mp4"></video>
+<figcaption>iOS 26.2 simulator. The catalog jumps to row eight, returns to the start and compares two horizontal scroll indicators.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/scroll-sources-android-en.mp4"></video>
+<figcaption>Android emulator. The catalog jumps to row eight, returns to the start and compares two horizontal scroll indicators.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/scroll-sources-web-en.mp4"></video>
+<figcaption>Chromium. The catalog jumps to row eight, returns to the start and compares two horizontal scroll indicators.</figcaption>
+</figure>
