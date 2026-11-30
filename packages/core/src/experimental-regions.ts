@@ -494,33 +494,38 @@ export function createMotionRegion(): MotionRegion {
         ...body,
         target: motionSurfaceAdapter(target),
       }))
-      const raw = await state.adapter.physicsWorld(mapped, options)
-      if (
-        !state.valid ||
-        bodies.some(
-          (body, index) =>
-            !body.target.available || motionSurfaceAdapter(body.target) !== mapped[index]!.target,
-        )
-      ) {
-        raw.dispose()
-        throw new Error('Physics presentation changed while waiting for layout.')
-      }
-      let stop: (() => void) | undefined
-      const control = owned(state, {
-        ...raw,
-        get paused() {
-          return raw.paused
-        },
-        dispose() {
-          stop?.()
-          raw.dispose()
-        },
-      })
-      stop = whenMotionAvailable(
+      // A renderer may reuse its adapter after a body is unmounted and rebound.
+      // Observe the original presentations before waiting for native measurement.
+      let replaced = false
+      let control: MotionPhysicsWorld | undefined
+      const unsubscribe = whenMotionAvailable(
         bodies.map((body) => body.target),
-        () => () => control.dispose(),
+        () => () => {
+          replaced = true
+          control?.dispose()
+        },
       )
-      return control
+      try {
+        const raw = await state.adapter.physicsWorld(mapped, options)
+        if (!state.valid || replaced) {
+          raw.dispose()
+          throw new Error('Physics presentation changed while waiting for layout.')
+        }
+        control = owned(state, {
+          ...raw,
+          get paused() {
+            return raw.paused
+          },
+          dispose() {
+            unsubscribe()
+            raw.dispose()
+          },
+        })
+        return control
+      } catch (error) {
+        unsubscribe()
+        throw error
+      }
     },
     onAvailable(setup) {
       let cleanup: (() => void) | undefined
