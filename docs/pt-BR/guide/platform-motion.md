@@ -13,7 +13,7 @@ description: Superfícies experimentais do Jolt para imagens, partículas, forma
 | ---------------------------------- | --------------------------------------------------- | ---------------------------------- | ------------------------------------ |
 | `particles`, `confetti`            | Canvas do Jolt                                      | Emissor nativo                     | Emissor nativo                       |
 | `blur`                             | Filtro CSS                                          | Material nativo                    | Blur de conteúdo; depende do backend |
-| `glass`                            | Filtro CSS do fundo; fallback sólido                | Sem suporte; conteúdo preservado   | Sem suporte; conteúdo preservado     |
+| `glass`                            | Filtro CSS do fundo; fallback sólido                | Fundo opaco                        | Fundo opaco                          |
 | `shape`                            | SVG                                                 | Paths nativos                      | Paths nativos                        |
 | `drawing` (lote limitado)          | Um path SVG por item                                | Uma superfície nativa              | Uma superfície nativa                |
 | `gradientText` em MText            | Recorte CSS do texto; texto comum em cores forçadas | Máscara dos glifos                 | Máscara dos glifos                   |
@@ -47,7 +47,7 @@ Decorações expõem `supported` e `dispose()` idempotente. Blur informa seu bac
 
 `particles()` emite dentro da superfície: na Web um canvas 2D limitado ocupa o elemento, é recortado pelo raio, acompanha redimensionamentos no quadro seguinte e nunca recebe toque; no nativo o emissor pertence à camada da própria view. Controles dentro de uma superfície com partículas continuam clicáveis, como o _Fazer um pedido_ do Prism. Sem `duration` a emissão é contínua; com `duration` o emissor para e deixa as partículas vivas terminarem.
 
-`confetti()` é uma explosão finita. A origem é o centro da superfície no momento da chamada; rolar depois não a move. Na Web ela é desenhada numa camada fixa e inerte sobre o viewport, e no iOS e Android sobre a janela, então não é recortada pela superfície. Com movimento reduzido, a explosão Web não acontece. Guarde sempre o resultado que importa no seu estado, como a linha _Celebrado n×_ do Prism, sem depender da decoração. Nenhum componente emite partículas por padrão; MConfetti, MParticleField e o `celebrate` do FilePicker são opcionais. Na Web as partículas rodam na thread de JavaScript pelo laço de quadros do Jolt, e no nativo no renderizador da plataforma, então taxas altas custam de forma diferente em cada um.
+`confetti()` é uma explosão finita. A origem é o centro da superfície no momento da chamada; rolar depois não a move. Na Web ela é desenhada numa camada fixa e inerte sobre o viewport, e no iOS e Android sobre a janela, então não é recortada pela superfície. Movimento reduzido suprime a explosão nos três renderizadores. Uma nova explosão libera a anterior e mantém o emissor contínuo da mesma superfície. Guarde sempre o resultado que importa no seu estado, como a linha _Celebrado n×_ do Prism, sem depender da decoração. Nenhum componente emite partículas por padrão; MConfetti, MParticleField e o `celebrate` do FilePicker são opcionais. Na Web as partículas rodam na thread de JavaScript pelo laço de quadros do Jolt, e no nativo no renderizador da plataforma, então taxas altas custam de forma diferente em cada um.
 
 ### Vidro
 
@@ -64,9 +64,25 @@ const stop = pane.use((motion) => {
 })
 ```
 
-`glass()` coloca um fundo de vidro atrás do conteúdo da superfície, que continua nítido e interativo. A intensidade vai de 0 a 1 e o raio de 1 a 64; os dois renderizadores rejeitam outros valores do mesmo jeito. Na Web é um filtro CSS do fundo com `tint` translúcido. Com cores forçadas, transparência reduzida ou navegador sem esse filtro, vira um `fallbackColor` sólido, e `snapshot()` informa `backend: 'solid'` com o motivo. O NativeScript informa `supports('glass') === false` e `backend: 'none'`: o Liquid Glass nativo do Jolt é uma view contêiner, não um efeito sobre uma view existente, por isso não é adotado aqui. Use `supports('glass')` para desenhar sua própria camada opaca onde não há vidro, como o Prism faz, em vez de testar a plataforma.
+`glass()` coloca um fundo de vidro atrás do conteúdo da superfície, que continua nítido e interativo. A intensidade vai de 0 a 1 e o raio de 1 a 64; os dois renderizadores rejeitam outros valores do mesmo jeito. Na Web é um filtro CSS do fundo com `tint` translúcido. Com cores forçadas, transparência reduzida ou navegador sem esse filtro, vira um `fallbackColor` sólido, e `snapshot()` informa `backend: 'solid'` com o motivo. No iOS e no Android, o MBox declarado pinta `fallbackColor` opaco atrás dos filhos. O snapshot informa `backend: 'solid'` e `reason: 'unsupported'`. O contêiner Liquid Glass nativo usa sua própria hierarquia. `supports('glass')` indica se a superfície existente consegue filtrar seu fundo. Para suavizar conteúdo, o iOS usa um material do sistema. O Android exige API 31 ou superior e uma view com aceleração de hardware. Consulte `supports('blur')` após a montagem.
 
 O vidro é dono do fundo da superfície. Declare-o num `MBox` sem `backgroundColor`; os dois renderizadores recusam uma superfície que já pinta um fundo, porque o Vue reescreve estilos inline a cada atualização e tomaria o fundo de volta. Um vidro por superfície; blur e vidro usam superfícies separadas. Descarte, substituição, desativação por KeepAlive e navegação restauram o estilo inline anterior. Na Web isto não é o Liquid Glass do UIKit: não há fusão nem refração entre painéis.
+
+## Gravações dos efeitos de superfície
+
+O Prism mantém o botão de pedido ativo durante a emissão, mostra o resultado da celebração, altera o blur e a intensidade do vidro, transforma o contorno e confirma a imagem decodificada após avançar a transição.
+
+**Simulador iPhone 17 Pro, iOS 26.2.** O teste aciona os controles do catálogo. O vidro usa o fundo opaco.
+
+<video controls playsinline preload="none" aria-label="Simulador iPhone 17 Pro, iOS 26.2" style="width:100%;max-width:390px" src="/media/surface-effects-ios-pt.mp4"></video>
+
+**Emulador Android API 36.** O teste aciona os controles do catálogo. O vidro usa o fundo opaco.
+
+<video controls playsinline preload="none" aria-label="Emulador Android API 36" style="width:100%;max-width:390px" src="/media/surface-effects-android-pt.mp4"></video>
+
+**Chromium.** Cliques automatizados de mouse. O vidro usa o filtro CSS do fundo.
+
+<video controls playsinline preload="none" aria-label="Chromium" style="width:100%;max-width:390px" src="/media/surface-effects-web-pt.mp4"></video>
 
 ## Glifos: pintura do texto, desenhos e ícones
 
@@ -147,6 +163,8 @@ const committed = await operation.finished
 A conclusão no sentido normal emite `update:src`; o app precisa aceitar a atualização. Se recusar, a imagem anterior é restaurada e `finished` resolve `false`. Cancelamento, substituição, carregamento antigo e conclusão reversa não confirmam o destino. Efeitos finitos oferecem pausa, retomada, seek, reverse e finish; distortion guiado pelo ponteiro tem capacidades diferentes. Reduced motion ou backend sem suporte pode concluir imediatamente. Destinos Web precisam permitir CORS/CSP. Não há promessa de abortar a decodificação.
 
 Efeitos de pixel são donos da imagem enquanto rodam. Não os use numa imagem com zoom do ImageViewer: o visualizador usa seu próprio elemento de foto, e o Jolt recusa um segundo dono do mesmo alvo. A distorção por toque define `touch-action: none` e captura o ponteiro só enquanto roda; parar, concluir ou descartar restaura o estilo de toque e libera a captura. Prefira `fit="cover"` ou `"contain"` sem transformações extras na própria imagem. Um destino de outra origem precisa de cabeçalhos CORS e de uma CSP `img-src`/`connect-src` que o permita; caso contrário a decodificação falha e o modelo mantém a fonte atual.
+
+Uma mudança no ajuste ou no tamanho medido do MImage Web cancela a animação de pixels em curso. O renderizador nativo mede a imagem novamente após redimensioná-la e cancela ao mudar o modo de ajuste. O aplicativo aceita o pedido de dissolve mais recente. Se uma transição anterior terminar durante a decodificação da próxima imagem, seu playback resolve `false` e o modelo preserva a última imagem aceita.
 
 `liquid()` também exige MImage carregada; Android informa ausência de suporte. MIcon preserva `name` como glifo portátil; `systemName="heart.fill"` seleciona uma imagem de sistema no iOS. `supports('symbol')` consulta a arte disponível naquele momento.
 
