@@ -20,6 +20,7 @@ vi.mock('../packages/nativescript/src/vue/use-motion-surface.js', () => ({
 vi.mock('@nativescript/core', () => ({
   Utils: { dismissKeyboard: () => {} },
   isAndroid: false,
+  isIOS: true,
 }))
 vi.mock('../packages/nativescript/src/vue/components/MInput.js', () => ({
   MInput: defineComponent({

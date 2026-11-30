@@ -23,6 +23,7 @@ import { listItemLabel } from '../packages/core/src/list-item.js'
 import { renderer, node, fire, type TestNode } from './renderer.js'
 vi.mock('@nativescript/core', () => ({
   isAndroid: true,
+  isIOS: false,
 }))
 const press = vi.hoisted(() => ({ attach: vi.fn(), release: vi.fn() }))
 vi.mock('../packages/nativescript/src/native/press.ts', () => ({

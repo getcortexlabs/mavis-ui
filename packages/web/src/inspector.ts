@@ -89,6 +89,7 @@ export function inspectMavisMotion(
           return release
         },
       })
+      if (disposed) releaseApp?.()
     } catch (error) {
       close()
       throw error
