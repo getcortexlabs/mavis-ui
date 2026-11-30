@@ -58,6 +58,16 @@ export function createSortableList(
     },
     setup(props, { attrs, slots, emit }) {
       const { theme } = useMavisTheme()
+      const grid = computed(() => {
+        if (!Number.isSafeInteger(props.gridColumns) || props.gridColumns < 1)
+          throw new RangeError('gridColumns must be a positive integer.')
+        if (props.gridColumns === 1) return false
+        if (platform === 'native')
+          throw new TypeError('Native grid reorder requires a CollectionView-backed source.')
+        if (props.orientation !== 'vertical')
+          throw new TypeError('Grid reorder requires vertical scrolling.')
+        return true
+      })
       const keys = computed(() => virtualKeys(props.modelValue, props.itemKey))
       const region = markRaw(createMotionRegion())
       const container = markRaw(createMotionSurface())
@@ -134,6 +144,7 @@ export function createSortableList(
               scroll,
               axis: props.orientation === 'horizontal' ? 'x' : 'y',
               direction: props.orientation === 'horizontal' ? props.direction : undefined,
+              ...(grid.value ? { layout: 'grid' } : {}),
               gesture: props.gesture,
               items: () =>
                 keys.value.map((key) => ({ key: choiceKey(key), ...rows.get(choiceKey(key))! })),
@@ -159,10 +170,18 @@ export function createSortableList(
             return dispose
           }),
         )
-      watch([() => props.gesture, () => props.orientation, () => props.direction], () => {
-        dispose()
-        schedule()
-      })
+      watch(
+        [
+          () => props.gesture,
+          () => props.orientation,
+          () => props.direction,
+          () => props.gridColumns,
+        ],
+        () => {
+          dispose()
+          schedule()
+        },
+      )
       watch(
         keys,
         (next) => {
@@ -284,8 +303,16 @@ export function createSortableList(
                       ? {
                           role: 'list',
                           style: {
-                            display: 'flex',
-                            flexDirection: horizontal() ? 'row' : 'column',
+                            ...(grid.value
+                              ? {
+                                  display: 'grid',
+                                  gridTemplateColumns: `repeat(${props.gridColumns}, minmax(0, 1fr))`,
+                                  gridAutoRows: '1fr',
+                                }
+                              : {
+                                  display: 'flex',
+                                  flexDirection: horizontal() ? 'row' : 'column',
+                                }),
                             ...(horizontal()
                               ? { width: 'max-content', direction: props.direction }
                               : {}),
@@ -312,7 +339,10 @@ export function createSortableList(
                                 ? {
                                     role: 'listitem',
                                     'data-key': String(key),
-                                    style: { border: `1px solid ${theme.value.colors.border}` },
+                                    style: {
+                                      border: `1px solid ${theme.value.colors.border}`,
+                                      ...(grid.value ? { gridArea: 'auto', minWidth: 0 } : {}),
+                                    },
                                   }
                                 : horizontal()
                                   ? { flexShrink: 0, marginRight: 8 }

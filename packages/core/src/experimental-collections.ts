@@ -54,6 +54,8 @@ export interface MotionReorderOptions<T = MotionSurface, S = MotionScrollSource>
   /** The scroll source must share the axis. A horizontal row follows its logical item order. */
   axis?: 'x' | 'y'
   direction?: 'ltr' | 'rtl'
+  /** A mounted Web grid uses uniform cells in DOM order and a vertical scroll source. */
+  layout?: 'linear' | 'grid'
   items(): readonly MotionCollectionItem<T>[]
   scroll: S
   onCommit(move: MotionReorderMove): void

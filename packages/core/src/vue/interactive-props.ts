@@ -30,6 +30,8 @@ export const sortableListProps = {
   itemLabel: Function as PropType<(item: unknown) => string>,
   height: { type: Number, default: 360 },
   orientation: { type: String as PropType<'vertical' | 'horizontal'>, default: 'vertical' },
+  /** Uniform columns in a vertically scrolling, fully mounted Web grid. */
+  gridColumns: { type: Number, default: 1 },
   direction: { type: String as PropType<'ltr' | 'rtl'>, default: 'ltr' },
   disabled: Boolean,
   handleLabel: { type: String, default: 'Reorder' },
