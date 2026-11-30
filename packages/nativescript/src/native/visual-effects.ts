@@ -1,4 +1,4 @@
-import { Label, Image, isIOS, isAndroid, type View } from '@nativescript/core'
+import { Label, Image, Device, isIOS, isAndroid, type View } from '@nativescript/core'
 import { nativeSurfaceEffects } from './surface-effects.js'
 import { nativeGlyphEffects } from './glyph-effects.js'
 import {
@@ -45,14 +45,19 @@ export function nativeVisualEffects(
       if (effect === 'image') return target instanceof Image
       if (effect === 'liquid') return isIOS && target instanceof Image
       if (effect === 'glass') return false
+      if (effect === 'blur')
+        return (
+          isIOS ||
+          (isAndroid &&
+            Number(Device.sdkVersion) >= 31 &&
+            !!target.android?.isHardwareAccelerated())
+        )
       if (effect === 'shadow') {
         // Android draws CSS shadows from a cached shape and elevation is a different model.
         const shadows = (target as View & { boxShadow?: unknown }).boxShadow
         return isIOS && Array.isArray(shadows) && shadows.length === 1 && !shadows[0]?.inset
       }
-      return (
-        ['gradient', 'particles', 'confetti', 'blur', 'shape', 'keyboard'].includes(effect) || isIOS
-      )
+      return ['gradient', 'particles', 'confetti', 'shape', 'keyboard'].includes(effect) || isIOS
     },
     gradient(options) {
       const paint = gradient(target, options)
@@ -81,7 +86,17 @@ export function nativeVisualEffects(
     },
     shimmer: (options) => ({ supported: isIOS, dispose: shimmer(target, options) }),
     loader: (options) => ({ supported: isIOS, dispose: loader(target, options) }),
-    animateText: (options) => animateText(text(), options),
+    animateText(options) {
+      const label = text()
+      const playback = animateText(label, options)
+      // UIKit temporarily clears the UILabel while Jolt displays its word layers.
+      // Restore intrinsic sizing after UIKit restores the canonical text.
+      if (isIOS)
+        void playback.finished.then(() => {
+          if (label.isLoaded) label.requestLayout()
+        })
+      return playback
+    },
     rollTo: (value, options) => rollTo(text(), value, options),
     circular() {
       circles.get(target)?.dispose()

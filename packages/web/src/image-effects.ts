@@ -35,12 +35,12 @@ export async function webImageEffect(
   const { to, ...rest } = options
   if (to !== undefined && image.srcset?.trim())
     throw new TypeError('Dissolve source replacement requires an image without srcset.')
+  if (to !== undefined && (name !== 'dissolve' || !to.trim()))
+    throw new TypeError('Only dissolve accepts a nonempty destination source.')
   const preparation = {}
   preparations.set(image, preparation)
   let destination: HTMLImageElement | undefined
   if (to !== undefined) {
-    if (name !== 'dissolve' || !to.trim())
-      throw new TypeError('Only dissolve accepts a nonempty destination source.')
     destination = new image.ownerDocument.defaultView!.Image()
     destination.crossOrigin = image.crossOrigin ?? 'anonymous'
     destination.src = to
@@ -62,7 +62,7 @@ export async function webImageEffect(
   const finished = raw.finished.then(async (success) => {
     if (!success || !to || raw.progress !== 1) return success
     if (!presentation.current() || images.get(image) !== presentation) return false
-    if (!live()) {
+    if (!live() || preparations.get(image) !== preparation) {
       if (image.src === destination?.src) image.src = previous
       return false
     }

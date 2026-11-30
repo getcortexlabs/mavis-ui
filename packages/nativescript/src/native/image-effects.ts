@@ -52,7 +52,7 @@ export async function nativeImageEffect(
   const finished = raw.finished.then(async (success) => {
     if (!success || !to || raw.progress !== 1) return success
     if (!presentation.current() || images.get(image) !== presentation) return false
-    if (!live()) {
+    if (!live() || preparations.get(image) !== preparation) {
       if (image.imageSource === destination) image.imageSource = previous
       return false
     }

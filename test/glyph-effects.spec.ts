@@ -55,7 +55,7 @@ function backend() {
     update: ReturnType<typeof vi.fn>
   })[] = []
   const shapes: ReturnType<typeof suspendable>[] = []
-  const paints: ReturnType<typeof suspendable>[] = []
+  const paints: (ReturnType<typeof suspendable> & { supported: boolean })[] = []
   const symbol = vi.fn(complete)
   const adapter: MotionSurfaceAdapter = {
     animate: complete,
@@ -68,7 +68,7 @@ function backend() {
       return Object.assign(shape, { animate: complete, set() {}, stop() {} })
     },
     gradientText() {
-      const paint = suspendable()
+      const paint = Object.assign(suspendable(), { supported: true })
       paints.push(paint)
       return Object.assign(paint, {
         supported: true,
@@ -199,6 +199,8 @@ describe('text gradient', () => {
     expect(() => surface.gradientText({ colors: Array(9).fill('#000000') })).toThrow(TypeError)
     const paint = surface.gradientText({ colors: ['#000000', '#ffffff'], sheen: {} })
     expect(paint.supported).toBe(true)
+    paints[0]!.supported = false
+    expect(paint.supported).toBe(false)
     unbind()
     expect(paints[0]!.dispose).toHaveBeenCalledTimes(1)
     expect(paint.disposed).toBe(true)

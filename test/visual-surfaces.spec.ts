@@ -6,6 +6,8 @@ import {
   type MotionGlass,
   type MotionDecoration,
 } from '../packages/core/src/experimental.js'
+import { webVisualEffects } from '../packages/web/src/visual-effects.js'
+import { reviveDetachedEffects } from '../packages/web/src/detached-effects.js'
 import { webSurfaceEffects } from '../packages/web/src/surface-effects.js'
 
 function backend(supported: boolean) {
@@ -160,4 +162,56 @@ it('recreates a scoped gradient when a deactivated presentation comes back', () 
   stop()
   expect(released).toHaveBeenCalledTimes(2)
   reactivated()
+})
+
+it('releases replaced particle handles while continuous emission and bursts stay independent', () => {
+  const surface = createMotionSurface(),
+    host = backend(true)
+  const end = bindMotionSurface(surface, host.adapter)
+  const field = surface.particles({ rate: 8 }),
+    first = surface.confetti({ count: 10 })
+  const second = surface.confetti({ count: 12 })
+  expect(first.disposed).toBe(true)
+  expect(field.disposed).toBe(false)
+  expect(second.disposed).toBe(false)
+  first.dispose()
+  const finite = surface.particles({ duration: 200 })
+  expect(field.disposed).toBe(true)
+  expect(second.disposed).toBe(false)
+  end()
+  expect(finite.disposed).toBe(true)
+  expect(host.releaseConfetti).toHaveBeenCalledTimes(2)
+  expect(host.releaseParticles).toHaveBeenCalledTimes(2)
+})
+
+it('revives the last accepted gradient after a rejected color replacement', () => {
+  const create = vi.fn(() => ({
+    disposed: false,
+    type: 'linear',
+    dispose() {
+      this.disposed = true
+    },
+    suspend() {},
+    resume() {},
+    set() {
+      throw new RangeError('Stops must match colors')
+    },
+    animate() {
+      throw new RangeError('Cannot animate a different color count')
+    },
+  }))
+  const target = { isConnected: true } as HTMLElement
+  const owner = { gradient: create } as unknown as Parameters<typeof webVisualEffects>[0]
+  const effects = webVisualEffects(owner, target, new WeakMap(), () => false)
+  const colors = ['#010101', '#fefefe']
+  const gradient = effects.gradient({ type: 'linear', colors })
+  expect(() => gradient.set({ stops: [0] })).toThrow()
+  expect(() => gradient.animate({ colors: ['#abc'] })).toThrow()
+  create.mock.results[0]!.value.dispose()
+  reviveDetachedEffects(target)
+  expect(create).toHaveBeenLastCalledWith(target, expect.objectContaining({ colors }))
+  expect(create.mock.calls.at(-1)).not.toEqual(
+    expect.arrayContaining([expect.objectContaining({ stops: [0] })]),
+  )
+  gradient.dispose()
 })

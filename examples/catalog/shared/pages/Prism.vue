@@ -35,7 +35,6 @@ const mounted = ref(true),
   diamond = ref(false),
   frosted = ref(true),
   glassBackend = ref(''),
-  glassSupported = ref(false),
   wishes = ref(0),
   celebrated = ref(0)
 const src = ref(formaImage),
@@ -91,7 +90,6 @@ const stop = [
     }
   }),
   pane.use((motion) => {
-    glassSupported.value = motion.supports('glass')
     glassPanel = motion.glass({
       amount: frosted.value ? 0.85 : 0.25,
       radius: 22,
@@ -102,7 +100,6 @@ const stop = [
     return () => {
       glassPanel = undefined
       glassBackend.value = ''
-      glassSupported.value = false
     }
   }),
   outline.use((motion) => {
@@ -308,7 +305,6 @@ onBeforeUnmount(() => stop.forEach((off) => off()))
             />
             <m-column justify="end" padding="md">
               <m-box id="prism-glass" :motionSurface="pane" radius="lg">
-                <m-box v-if="!glassSupported" radius="lg" backgroundColor="#221C3D" />
                 <m-column gap="xs" padding="md">
                   <m-text variant="overline" :style="{ color: '#E9BF74' }">PRISM / 03</m-text>
                   <m-text variant="heading" :style="{ color: '#ffffff' }">{{
