@@ -41,6 +41,7 @@ export default defineConfig({
         '**/physical-motion.browser.ts',
         '**/adoption.browser.ts',
         '**/kanban-drop.browser.ts',
+        '**/kanban-transfer.browser.ts',
         '**/layout-motion.browser.ts',
         '**/glyph-lifetime.browser.ts',
         '**/glyph.browser.ts',
