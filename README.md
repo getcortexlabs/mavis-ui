@@ -358,9 +358,12 @@ The macOS preset produces an ad hoc signed `.app`. Windows produces an unsigned 
 
 These are excerpts from the English catalog recordings. Open the linked examples for the full playback and source.
 
-| iOS simulator · catch a moving card | Android emulator · reveal and activate a row action |
-| :---: | :---: |
-| [<img src="https://github.com/user-attachments/assets/66b0453c-70a5-442d-a240-7ed012678240" width="220" alt="Dragging and releasing a spring-driven card on iOS">](https://mavis-ui.getcortexlabs.com/showcase/kinetic#recordings) | [<img src="https://github.com/user-attachments/assets/40e1dc99-affc-4b7d-bb42-1702d69f9f28" width="220" alt="Revealing and activating the Star and Archive actions on Android">](https://mavis-ui.getcortexlabs.com/components/swipe-actions) |
+**iOS simulator and Android emulator.** On iOS, a drag catches the Kinetic card during its spring. On Android, swiping the row exposes its Star and Archive actions.
+
+<p align="center">
+  <a href="https://mavis-ui.getcortexlabs.com/showcase/kinetic#recordings"><img src="https://github.com/user-attachments/assets/66b0453c-70a5-442d-a240-7ed012678240" width="220" alt="Dragging and releasing a spring-driven card on iOS"></a>
+  <a href="https://mavis-ui.getcortexlabs.com/components/swipe-actions"><img src="https://github.com/user-attachments/assets/40e1dc99-affc-4b7d-bb42-1702d69f9f28" width="220" alt="Revealing and activating the Star and Archive actions on Android"></a>
+</p>
 
 **Web · reorder and transfer a Kanban card with the mouse**
 
