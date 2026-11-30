@@ -139,6 +139,22 @@ Nos adaptadores atuais para Web e NativeScript, pausar a mola ou enviar o aplica
 
 `bind` controla os canais de base; press continua como multiplicador separado. Um `animate`, `set` ou binding posterior no mesmo canal assume esse canal. Drag controla o deslocamento durante o gesto. Prefira canais separados para efeitos simultâneos, como no Kinetic: drag em `x`, mola em `scale` com mapeamentos de `y`/`opacity` e entrada em `rotate`. `drag.cancel()` interrompe gesto/release na posição atual; `pause()` também desativa a entrada até `resume()`. Pausa/retomada e descarte terminal são o contrato comum das molas; `jump`/`stop`, exclusivos da Web, não são expostos. O playback finito mantém `stop()`.
 
+### Gravações do catálogo
+
+Alteração do destino, pausa da mola e retomada até a mesma posição final. A leitura exibe as velocidades direta e duplicada.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/combined-values-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Simulador iOS**
+
+<video controls playsinline preload="none" aria-label="Simulador iOS" src="/media/combined-values-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Emulador Android**
+
+<video controls playsinline preload="none" aria-label="Emulador Android" src="/media/combined-values-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
 ### Kinetic: uma receita compartilhada
 
 <a href="/playground/#/showcase/kinetic">Abra o Kinetic</a>. Arraste, solte, pegue a animação em movimento, altere a escala durante a pressão e remova o cartão enquanto anima. Left/Center/Right chegam aos mesmos destinos sem arrastar. Toques reais e teclado continuam ativando; o drag suprime o clique que viria do gesto.

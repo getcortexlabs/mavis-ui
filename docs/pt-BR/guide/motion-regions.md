@@ -108,7 +108,7 @@ O candidato correspondente do Jolt reconhece o limite da top layer modal. Assim,
 
 ## Avançar e voltar em uma cena
 
-Declare uma região de movimento ao redor das superfícies e atribua uma referência estável a cada uma. A cena aceita quadros numéricos de transformação e opacidade, valores graváveis criados nas superfícies e grupos com deslocamentos em milissegundos. Um valor também pode controlar uma cor. Pause a cena e defina `progress` entre 0 e 1 para inspecionar o início ou o fim, voltar e retomar. Uma gravação posterior assume seu próprio canal. Desmontar um participante ou a região encerra a cena. O Jolt controla o relógio na Web e no NativeScript.
+Declare uma região de movimento ao redor das superfícies e atribua uma referência estável a cada uma. A cena aceita quadros numéricos de transformação e opacidade, valores graváveis criados nas superfícies e grupos com deslocamentos em milissegundos. Um valor também pode controlar uma cor. Pause a cena e defina `progress` entre 0 e 1 para inspecionar o início ou o fim, voltar e retomar. Uma gravação posterior assume seu próprio canal. Desmontar um participante ou a região encerra a cena. O Jolt controla o relógio na Web e no NativeScript. Com a redução de movimento ativada, as transformações espaciais ficam na posição final. Percorrer a cena ainda atualiza a opacidade e o valor numérico que controla a decoração.
 
 ```ts
 const scene = region.seekableTimeline([
@@ -123,3 +123,19 @@ scene.resume()
 ```
 
 <a href="/playground/#/checks/seekable-scene?lang=pt">Abrir a cena compartilhada</a>.
+
+### Gravações do catálogo
+
+Duas superfícies compartilham o relógio. A cena percorre os dois extremos, e uma nova animação assume posição e cor antes da última busca.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/seekable-scene-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Simulador iOS**
+
+<video controls playsinline preload="none" aria-label="Simulador iOS" src="/media/seekable-scene-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Emulador Android**
+
+<video controls playsinline preload="none" aria-label="Emulador Android" src="/media/seekable-scene-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>

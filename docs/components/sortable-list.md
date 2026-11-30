@@ -31,4 +31,20 @@ The default slot receives `{ item, index, itemKey }`; stateful children stay key
 
 A moved row lights up where it lands and fades back, whether it moved by drag, by the move buttons or by keyboard. Rows added after the first render glow once as they arrive, in sequence. The glow is a decorative layer behind the row's content and only changes opacity, so it also plays with reduced motion. On NativeScript a drop adds a light haptic.
 
+### Catalog recordings
+
+The browser drags a track in right-to-left order. The native catalog switches orientation and moves a track using the accessible move command.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/horizontal-sortable-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**iOS Simulator**
+
+<video controls playsinline preload="none" aria-label="iOS Simulator" src="/media/horizontal-sortable-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Android emulator**
+
+<video controls playsinline preload="none" aria-label="Android emulator" src="/media/horizontal-sortable-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
 <<< @/../examples/catalog/shared/demos/SortableListDemo.vue

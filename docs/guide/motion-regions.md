@@ -108,7 +108,7 @@ Jolt RC.7 understands the modal top-layer boundary. `MSelect` and `MSheet` can t
 
 ## Seek and rewind a scene
 
-Declare one enclosing motion region and give each animated surface a stable reference. The scene takes finite numeric keyframes for transform and opacity, writable numbers created on those surfaces, and groups with offsets in milliseconds. A value can also drive a color binding. Pause the scene and set `progress` from 0 to 1 to inspect either endpoint, then rewind or resume. A later write owns its individual channel. Disposal of a participant or region stops the scene and releases its registrations. Jolt owns the clock on Web and NativeScript.
+Declare one enclosing motion region and give each animated surface a stable reference. The scene takes finite numeric keyframes for transform and opacity, writable numbers created on those surfaces, and groups with offsets in milliseconds. A value can also drive a color binding. Pause the scene and set `progress` from 0 to 1 to inspect either endpoint, then rewind or resume. A later write owns its individual channel. Disposal of a participant or region stops the scene and releases its registrations. Jolt owns the clock on Web and NativeScript. With reduced motion enabled, spatial tracks settle at their destination. Scrubbing still updates opacity and the numeric value driving the decoration.
 
 ```ts
 const scene = region.seekableTimeline([
@@ -123,3 +123,19 @@ scene.resume()
 ```
 
 <a href="/playground/#/checks/seekable-scene?lang=en">Open the shared scene</a>.
+
+### Catalog recordings
+
+The two surfaces share a clock. The scene seeks to both endpoints, then a new owner takes position and color before the last seek.
+
+**Chromium**
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/seekable-scene-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**iOS Simulator**
+
+<video controls playsinline preload="none" aria-label="iOS Simulator" src="/media/seekable-scene-ios-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+**Android emulator**
+
+<video controls playsinline preload="none" aria-label="Android emulator" src="/media/seekable-scene-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
