@@ -26,7 +26,7 @@ import {
   kanbanDragProps,
   type KanbanRegistry,
 } from '@getcortexlabs/mavis-core/vue'
-import type { WebRuntime } from '@rafaelaugusto/jolt/web'
+import { listTransferOptions, listTransferScroll, type WebRuntime } from '@rafaelaugusto/jolt/web'
 import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import { MBox, MColumn, MRow } from './layout.js'
 import { useMotionContext } from '../motion-context.js'
@@ -137,11 +137,31 @@ const Zone = defineComponent({
   setup(props, { attrs, slots }) {
     const registry = inject(kanbanRegistryKey)! as KanbanRegistry<HTMLElement>,
       root = ref<HTMLElement>()
+    function scrollPort() {
+      const view = root.value
+      if (!props.scrollHeight || !view) {
+        registry.scrollPorts.delete(props.column)
+        return
+      }
+      registry.scrollPorts.set(props.column, {
+        ...listTransferScroll(view),
+        offset: () => view.scrollTop,
+      })
+    }
+    watch(
+      () => props.scrollHeight,
+      () => {
+        scrollPort()
+        registry.revision.value++
+      },
+    )
     onMounted(() => {
+      scrollPort()
       registry.zones.set(props.column, root.value!)
       registry.revision.value++
     })
     onBeforeUnmount(() => {
+      registry.scrollPorts.delete(props.column)
       registry.zones.delete(props.column)
       registry.revision.value++
     })
@@ -151,7 +171,13 @@ const Zone = defineComponent({
         mergeProps(attrs, {
           ref: root,
           'data-kanban-column': props.column,
-          style: { position: 'relative', zIndex: props.raised ? 20 : undefined },
+          style: {
+            position: 'relative',
+            zIndex: props.raised ? 20 : undefined,
+            height: props.scrollHeight && props.scrollHeight + 'px',
+            overflowY: props.scrollHeight ? 'auto' : undefined,
+            overflowAnchor: props.scrollHeight ? 'none' : undefined,
+          },
         }),
         slots.default?.(),
       )
@@ -178,16 +204,72 @@ const Drag = defineComponent({
     const interrupted = () => {
       if (live) cancel()
     }
+    const scrolled = (event: Event) => {
+      const scroller = event.composedPath()[0]
+      if (
+        scroller === document ||
+        scroller === window ||
+        (scroller instanceof Element && root.value && scroller.contains(root.value))
+      )
+        interrupted()
+    }
     function watchInput(on: boolean) {
       const listen = on ? 'addEventListener' : 'removeEventListener'
       window[listen]('keydown', escape as EventListener)
       window[listen]('blur', interrupted)
       window[listen]('resize', interrupted)
-      window[listen]('scroll', interrupted, true)
+      window[listen]('scroll', scrolled, true)
       document[listen]('visibilitychange', interrupted)
+    }
+    let lower: (() => void) | undefined
+    function lift(source: HTMLElement) {
+      const row = root.value
+      const column = row?.closest<HTMLElement>('[data-kanban-column]')
+      if (
+        !row ||
+        !column ||
+        !registry.scrollPorts.has(column.dataset.kanbanColumn!) ||
+        typeof source.showPopover !== 'function'
+      )
+        return
+      // A sibling column's scrollport clips normal descendants. The top layer keeps
+      // this same card, including Jolt's captured pointer and the application's DOM.
+      const bounds = row.getBoundingClientRect()
+      const paint = getComputedStyle(source)
+      const declarations: Record<string, string> = {
+        position: 'fixed',
+        inset: 'auto',
+        left: bounds.left + 'px',
+        top: bounds.top + 'px',
+        width: bounds.width + 'px',
+        height: bounds.height + 'px',
+        margin: '0',
+        padding: paint.padding,
+        border: paint.border,
+        'background-color': paint.backgroundColor,
+        color: paint.color,
+        overflow: 'visible',
+        'box-sizing': 'border-box',
+      }
+      const saved = new Map(
+        Object.keys(declarations).map((key) => [key, source.style.getPropertyValue(key)]),
+      )
+      const height = row.style.height
+      row.style.height = bounds.height + 'px'
+      for (const [key, value] of Object.entries(declarations)) source.style.setProperty(key, value)
+      source.setAttribute('popover', 'manual')
+      source.showPopover()
+      lower = () => {
+        if (source.matches(':popover-open')) source.hidePopover()
+        source.removeAttribute('popover')
+        for (const [key, value] of saved) source.style.setProperty(key, value)
+        row.style.height = height
+        lower = undefined
+      }
     }
     function settle() {
       if (live) watchInput(false)
+      lower?.()
       live = false
       dragging.value = false
     }
@@ -246,6 +328,7 @@ const Drag = defineComponent({
               }
               live = true
               dragging.value = true
+              lift(source)
               watchInput(true)
               if (surface.available) surface.set({ scale: 1.02 })
               lean = undefined
@@ -254,10 +337,10 @@ const Drag = defineComponent({
             registry.move(id, bounds)
           },
           onLeave: () => registry.leave(),
-          onDrop() {
+          onDrop({ id }) {
             settle()
             rest(false)
-            registry.drop()
+            registry.drop(id)
           },
           onReject() {
             settle()
@@ -443,4 +526,4 @@ const ui = {
 export const MDonutChart = createDonutChart(ui, 'web')
 export const MSparkline = createSparkline(ui, 'web')
 export const { MGradientBackground, MParticleField, MConfetti } = createDashboardEffects(ui, 'web')
-export const MKanban = createKanban({ ...ui, Zone, Drag, Menu: MMenu }, 'web')
+export const MKanban = createKanban({ ...ui, Zone, Drag, Menu: MMenu }, 'web', listTransferOptions)

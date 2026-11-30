@@ -13,13 +13,20 @@ import {
 import {
   Application,
   isAndroid,
+  ScrollView,
   type View,
   type EventData,
-  type LayoutBase,
   type TouchGestureEventData,
 } from '@nativescript/core'
 import { notifyAccessibilityLayout } from '../../native/accessibility-layout'
-import { dropZones, reducedMotion, onReducedMotion, type DropZones } from '@rafaelaugusto/jolt'
+import {
+  dropZones,
+  listTransferOptions,
+  listTransferScroll,
+  reducedMotion,
+  onReducedMotion,
+  type DropZones,
+} from '@rafaelaugusto/jolt'
 import {
   createDashboardShape,
   createDonutChart,
@@ -96,24 +103,52 @@ function rect(view?: View) {
     size = view.getActualSize()
   return p ? { ...p, ...size } : undefined
 }
-// A dragged card leaves its column: nothing between the card and the board may clip it.
-// On Android a clipped source counts as hidden and Jolt cancels the drag.
-function unclip(source: View, columns: readonly View[]) {
-  const show = (view: View) => {
-    if (isAndroid) {
-      const group = view.android as { setClipChildren?(clip: boolean): void } & {
-        setClipToPadding?(clip: boolean): void
-      }
-      group?.setClipChildren?.(false)
-      group?.setClipToPadding?.(false)
-    } else (view as LayoutBase).clipToBounds = false
-  }
-  for (let view = source.parent as View | undefined; view; view = view.parent as View | undefined) {
-    show(view)
-    if (columns.includes(view)) {
-      if (view.parent) show(view.parent as View)
-      break
+// Temporarily let the held card paint past its rounded or scrolling column.
+function liftKanbanCard(source: View, columns: readonly View[]) {
+  const restore: (() => void)[] = []
+  const column = columns.find((zone) => {
+    for (let view: View | undefined = source; view; view = view.parent as View | undefined)
+      if (view === zone) return true
+    return false
+  })
+  if (!column?.parent) return () => {}
+  const outer = (column.parent as View).nativeViewProtected
+  if (isAndroid) {
+    for (
+      let group = source.android.getParent();
+      group && group.getClipChildren;
+      group = group.getParent()
+    ) {
+      const children = group.getClipChildren(),
+        padding = group.getClipToPadding(),
+        outline = group.getClipToOutline()
+      group.setClipChildren(false)
+      group.setClipToPadding(false)
+      group.setClipToOutline(false)
+      const parent = group
+      restore.push(() => {
+        parent.setClipChildren(children)
+        parent.setClipToPadding(padding)
+        parent.setClipToOutline(outline)
+      })
+      if (group === outer) break
     }
+  } else {
+    type ClipView = { clipsToBounds: boolean; superview?: ClipView }
+    for (let parent = (source.ios as ClipView).superview; parent; parent = parent.superview) {
+      const current = parent,
+        clips = parent.clipsToBounds
+      // Setting NativeScript clipToBounds=false still clips backgrounds with
+      // rounded corners and UIScrollView. Apply the override to the actual view.
+      current.clipsToBounds = false
+      restore.push(() => {
+        current.clipsToBounds = clips
+      })
+      if (current === outer) break
+    }
+  }
+  return () => {
+    for (const reset of restore) reset()
   }
 }
 const Zone = defineComponent({
@@ -123,19 +158,28 @@ const Zone = defineComponent({
     const shrink = useLayoutShrink()
     const registry = inject(kanbanRegistryKey)! as KanbanRegistry<View>
     const leave = () => {
+      registry.scrollPorts.delete(props.column)
       if (registry.zones.delete(props.column)) registry.revision.value++
     }
     onBeforeUnmount(leave)
     return () =>
       h(
-        'GridLayout',
+        props.scrollHeight ? 'ScrollView' : 'GridLayout',
         mergeProps(attrs, {
+          height: props.scrollHeight,
           // Match the Web's equal zero-basis columns only in the horizontal stack.
           width: shrink.value ? 0 : 'auto',
           flexShrink: shrink.value,
           style: { zIndex: props.raised ? 20 : 0 },
           onLoaded: (e: EventData) => {
-            registry.zones.set(props.column, e.object as View)
+            const view = e.object as View
+            registry.zones.set(props.column, view)
+            if (view instanceof ScrollView) {
+              registry.scrollPorts.set(props.column, {
+                ...listTransferScroll(view),
+                offset: () => view.verticalOffset,
+              })
+            }
             registry.revision.value++
           },
           onUnloaded: leave,
@@ -155,9 +199,12 @@ const Drag = defineComponent({
       grip: View | undefined,
       zones: DropZones | undefined,
       live = false,
+      lower: (() => void) | undefined,
       queued = false,
       disposed = false
     function settle() {
+      lower?.()
+      lower = undefined
       live = false
       Application.off(Application.suspendEvent, cancel)
       if (view) view.style.zIndex = 0
@@ -165,6 +212,12 @@ const Drag = defineComponent({
     // Jolt can end a drag on its own (a cancelled touch, a source that went out of sight) and
     // leaves the card where it was; once the touch is over the board brings it back.
     const touched = (e: TouchGestureEventData) => {
+      if (isAndroid && !props.disabled && grip) {
+        const parent = grip.android?.getParent()
+        if (e.action === 'down') parent?.requestDisallowInterceptTouchEvent(true)
+        if (e.action === 'up' || e.action === 'cancel')
+          parent?.requestDisallowInterceptTouchEvent(false)
+      }
       if (e.action !== 'up' && e.action !== 'cancel') return
       setTimeout(() => {
         if (live && !zones?.dragging) cancel()
@@ -212,10 +265,6 @@ const Drag = defineComponent({
       if (props.disabled || !source?.isLoaded || !grip?.isLoaded) return
       const targets = registry.targets(props.cardId).filter(({ target }) => target.isLoaded)
       if (!targets.length) return
-      unclip(
-        source,
-        targets.map(({ target }) => target),
-      )
       zones = dropZones(source, {
         targets,
         drag: { handle: grip, snap: [0] },
@@ -226,6 +275,10 @@ const Drag = defineComponent({
               return
             }
             live = true
+            lower = liftKanbanCard(
+              source!,
+              targets.map(({ target }) => target),
+            )
             Application.on(Application.suspendEvent, cancel)
             if (view) view.style.zIndex = 20
             if (surface.available) surface.set({ scale: 1.02 })
@@ -235,10 +288,10 @@ const Drag = defineComponent({
           registry.move(id, bounds)
         },
         onLeave: () => registry.leave(),
-        onDrop() {
+        onDrop({ id }) {
           settle()
           rest(false)
-          registry.drop()
+          registry.drop(id)
         },
         onReject() {
           settle()
@@ -388,4 +441,8 @@ export const { MGradientBackground, MParticleField, MConfetti } = createDashboar
   ui,
   'native',
 )
-export const MKanban = createKanban({ ...ui, Zone, Drag, Menu: MMenu }, 'native')
+export const MKanban = createKanban(
+  { ...ui, Zone, Drag, Menu: MMenu },
+  'native',
+  listTransferOptions,
+)

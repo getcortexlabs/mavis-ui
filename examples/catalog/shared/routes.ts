@@ -1,5 +1,6 @@
 export const catalogRoutes = [
   { path: '/checks/seekable-scene', component: () => import('./pages/SeekableSceneCheck.vue') },
+  { path: '/checks/kanban-transfer', component: () => import('./pages/KanbanTransferCheck.vue') },
   { path: '/checks/kanban-lifecycle', component: () => import('./pages/KanbanLifecycleCheck.vue') },
   { path: '/checks/touch', component: () => import('./pages/TouchCheck.vue') },
   { path: '/checks/header-clip', component: () => import('./pages/HeaderClipCheck.vue') },
