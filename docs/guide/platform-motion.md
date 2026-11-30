@@ -177,6 +177,25 @@ A scrolling `MScreen` and an `MSheet` already keep the focused editor clear of t
 
 `await region.physicsWorld(bodies, options)` waits for native layout and rejects stale presentations. Each body names a distinct motion surface, a radius and a center. Use 1–16 square direct children sized to the circle diameter, inside an untransformed host and ancestors. Do not attach competing gestures or transform animations. The controller offers impulse, reset, pause/resume, attachments, springs, snaps and a diagnostic snapshot. Jolt owns collision solving, native input, timing and reduced-motion behavior. A body replacement disposes its world.
 
+### Orbit physics recordings
+
+Orbit measures the circles before installing its world. If a body changes presentation while layout is pending, the old request ends and releases its resources.
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/orbit-motion-ios-en.mp4"></video>
+<figcaption>iOS 26.2 simulator. Pause, impulse and remount of the native circle stage.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/orbit-motion-android-en.mp4"></video>
+<figcaption>Android emulator. Pause, impulse and remount of the native circle stage.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/orbit-motion-web-en.mp4"></video>
+<figcaption>Chromium. Impulse, pause, resume and reset.</figcaption>
+</figure>
+
 ## Sheets, dialogs and navigation
 
 MSheet Web now delegates content snaps, drag, nested scrolling and keyboard placement to Jolt. Its handle is keyboard accessible. Focus trapping, labels and the controlled `open` model remain Mavis responsibilities. A non-dismissible Web sheet closes immediately for an application request because Jolt ignores programmatic `dismiss()` when dismissal is disabled.

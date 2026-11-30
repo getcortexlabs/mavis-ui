@@ -123,3 +123,26 @@ scene.resume()
 ```
 
 <a href="/playground/#/checks/seekable-scene?lang=en">Open the shared scene</a>.
+
+## Development inspection and editing
+
+Import `inspectMavisMotion` from `@getcortexlabs/mavis-web/inspector` on Web or `@getcortexlabs/mavis/inspector` on NativeScript. Pass a declared region, `{ development: true }` and a setup callback. Call `watch` to register a surface and `track` to register an application animation. Pause, play, seek and stop by its registered ID. The `tune` callback receives the spring settings the application can apply and copy. Disconnecting preserves the region’s existing diagnostic collector.
+
+On Web, `sample`, `samples` and `plot` read computed style on request. An unsupported transform leaves a gap in the plot. On native, `select` and `read` inspect the selected channel. Each synthetic drag checks positions 0, 80 and 120 and reports its remaining resources. The 64-read measurement covers elapsed JavaScript call time in that environment. Timing on a recent physical Android device remains open.
+
+<a href="/playground/#/checks/inspection?lang=en">Open the catalog inspector</a>.
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/inspection-motion-ios-en.mp4"></video>
+<figcaption>iOS 26.2 simulator. Selected native channel, spring tuning and synthetic drag.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/inspection-motion-android-en.mp4"></video>
+<figcaption>Android emulator. Seek by ID and verify the drag checkpoints.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/inspection-motion-web-en.mp4"></video>
+<figcaption>Chromium. Computed-style observation, replay and on-demand measurement.</figcaption>
+</figure>

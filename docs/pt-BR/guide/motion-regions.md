@@ -123,3 +123,26 @@ scene.resume()
 ```
 
 <a href="/playground/#/checks/seekable-scene?lang=pt">Abrir a cena compartilhada</a>.
+
+## Inspeção e edição em desenvolvimento
+
+Importe `inspectMavisMotion` de `@getcortexlabs/mavis-web/inspector` na Web ou de `@getcortexlabs/mavis/inspector` no NativeScript. Passe a região declarada, `{ development: true }` e um callback. Use `watch` para registrar uma superfície e `track` para registrar uma animação criada pela aplicação. Os comandos de pausa, continuação, avanço e parada agem pelo ID cadastrado. O callback de `tune` recebe a configuração que a aplicação pode aplicar e copiar. Encerrar a inspeção preserva o coletor de diagnósticos da região.
+
+Na Web, `sample`, `samples` e `plot` consultam o estilo computado sob demanda. Uma transformação sem leitura válida gera uma lacuna no gráfico. No nativo, `select` e `read` consultam o canal escolhido. Cada execução do arraste sintético verifica as posições 0, 80 e 120 e informa quantos recursos ficaram ativos. A medição de 64 leituras inclui apenas o tempo da chamada JavaScript naquele ambiente. Desempenho em um Android físico recente continua em aberto.
+
+<a href="/playground/#/checks/inspection?lang=pt">Abrir o inspetor do catálogo</a>.
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/inspection-motion-ios-pt.mp4"></video>
+<figcaption>Simulador iOS 26.2. Canal nativo, ajuste da mola e arraste sintético.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/inspection-motion-android-pt.mp4"></video>
+<figcaption>Emulador Android. Avanço por ID e verificação do arraste.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/inspection-motion-web-pt.mp4"></video>
+<figcaption>Chromium. Observação do estilo computado, replay e medição por demanda.</figcaption>
+</figure>

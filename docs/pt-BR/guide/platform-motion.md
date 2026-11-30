@@ -176,6 +176,25 @@ Um `MScreen` com rolagem e um `MSheet` já mantêm o campo em foco livre do tecl
 
 `await region.physicsWorld(bodies, options)` aguarda o layout nativo e rejeita apresentações antigas. Use de 1 a 16 filhos diretos quadrados, com tamanho igual ao diâmetro, cada um com sua superfície, raio e centro. Host e ancestrais devem estar sem transformação; não combine gestos ou animações de transform concorrentes. O controle oferece impulso, reset, pausa/retomada, vínculos, molas, snaps e snapshot. Jolt controla colisões, input, tempo e reduced motion. Substituir um corpo descarta seu mundo.
 
+### Gravações da física no Orbit
+
+O palco mede as esferas antes de instalar o mundo. Se uma esfera trocar de apresentação durante a medição, o pedido antigo termina e libera seus recursos.
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/orbit-motion-ios-pt.mp4"></video>
+<figcaption>Simulador iOS 26.2. Pausa, impulso e remontagem do palco com esferas nativas.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/orbit-motion-android-pt.mp4"></video>
+<figcaption>Emulador Android. Pausa, impulso e remontagem do palco com esferas nativas.</figcaption>
+</figure>
+
+<figure>
+<video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/orbit-motion-web-pt.mp4"></video>
+<figcaption>Chromium. Impulso, pausa, continuação e reinicialização.</figcaption>
+</figure>
+
 ## Sheet, Dialog e navegação
 
 MSheet Web delega snaps de conteúdo, arraste, scroll interno e posicionamento com teclado ao Jolt. O handle aceita teclado. Mavis mantém foco, rótulos e estado controlado. O fechamento programático de um sheet Web não dispensável é imediato porque o Jolt ignora `dismiss()` com dismissal desabilitado.
