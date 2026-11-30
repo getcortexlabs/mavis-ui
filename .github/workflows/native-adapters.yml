@@ -1,19 +1,7 @@
 name: Direct NativeScript adapters
 on:
   pull_request:
-    paths:
-      - 'packages/nativescript/**'
-      - 'packages/*-nativescript/**'
-      - 'packages/core/**'
-      - 'examples/native-adapters/**'
-      - 'scripts/*native-adapters*'
-      - 'scripts/native-recording.mjs'
-      - 'test/native-recording.spec.ts'
-      - 'test/native-adapter-runner.spec.ts'
-      - 'scripts/build-svelte-adapter.mjs'
-      - 'scripts/install-acceptance-tarballs.mjs'
-      - 'package*.json'
-      - '.github/workflows/native-adapters.yml'
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,8 +9,34 @@ concurrency:
   group: native-adapters-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      ios: ${{ steps.plan.outputs.ios }}
+      android: ${{ steps.plan.outputs.android }}
+      installations: ${{ steps.plan.outputs.installations }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/native-adapter-plan.mjs
+            /test/native-adapter-plan.test.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.3
+      - run: node --test test/native-adapter-plan.test.mjs
+      - id: plan
+        run: node scripts/native-adapter-plan.mjs
+        env:
+          CI_BASE: ${{ github.event.pull_request.base.sha }}
+          CI_DRAFT: ${{ github.event.pull_request.draft }}
   packages:
-    name: Direct adapter isolated packages
+    needs: plan
+    if: needs.plan.outputs.installations != '[]'
+    name: Build direct adapter archives
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,29 +49,59 @@ jobs:
       - run: npm run build
       - run: node scripts/generate-native-adapters.mjs --check
       - run: node scripts/pack-release.mjs
-      - run: node scripts/check-native-adapter-installations.mjs
-  ios:
-    name: Direct ${{ matrix.framework }} on iOS
-    runs-on: macos-15
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        framework: [plain, react, angular, svelte, solid]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: direct-adapter-packages
+          path: artifacts/release/packages/
+          if-no-files-found: error
+  installations:
+    name: Direct adapter isolated packages
+    needs: [plan, packages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22.23.3
           cache: npm
+          cache-dependency-path: examples/native-adapters/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: direct-adapter-packages
+          path: artifacts/release/packages
+      - run: node scripts/check-native-adapter-installations.mjs --frameworks="${FRAMEWORKS}"
+        env:
+          FRAMEWORKS: ${{ join(fromJSON(needs.plan.outputs.installations), ',') }}
+  ios:
+    needs: [plan, packages]
+    if: needs.plan.outputs.ios != '[]'
+    name: Direct ${{ matrix.framework }} on iOS
+    runs-on: macos-15
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: ${{ fromJSON(needs.plan.outputs.ios) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.3
+          cache: npm
+          cache-dependency-path: examples/native-adapters/package-lock.json
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
       - run: gem install xcodeproj cocoapods --no-document
       - run: npm install --global nativescript@9.1.2
-      - run: npm ci --no-audit --no-fund
-      - run: npm run build
-      - run: node scripts/pack-release.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: direct-adapter-packages
+          path: artifacts/release/packages
+      - name: Verify packed archives
+        working-directory: artifacts/release/packages
+        run: shasum -a 256 -c SHA256SUMS
       - run: npm ci --prefix examples/native-adapters --no-audit --no-fund
       - run: node scripts/install-acceptance-tarballs.mjs adapters
       - run: node scripts/check-native-adapters.mjs ios ${{ matrix.framework }}
@@ -69,19 +113,22 @@ jobs:
             artifacts/native-adapters/ios/${{ matrix.framework }}
             artifacts/release/packages/installed-adapters.json
   android:
+    needs: [plan, packages]
+    if: needs.plan.outputs.android != '[]'
     name: Direct ${{ matrix.framework }} on Android
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        framework: [plain, react, angular, svelte, solid]
+        framework: ${{ fromJSON(needs.plan.outputs.android) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22.23.3
           cache: npm
+          cache-dependency-path: examples/native-adapters/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -92,9 +139,13 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - run: npm install --global nativescript@9.1.2
-      - run: npm ci --no-audit --no-fund
-      - run: npm run build
-      - run: node scripts/pack-release.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: direct-adapter-packages
+          path: artifacts/release/packages
+      - name: Verify packed archives
+        working-directory: artifacts/release/packages
+        run: shasum -a 256 -c SHA256SUMS
       - run: npm ci --prefix examples/native-adapters --no-audit --no-fund
       - run: node scripts/install-acceptance-tarballs.mjs adapters
       - uses: reactivecircus/android-emulator-runner@v2
