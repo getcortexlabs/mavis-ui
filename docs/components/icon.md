@@ -52,7 +52,7 @@ The Web stylesheet declares the `@font-face` and loads `lucide.woff2` from the p
 | `id` | string | none | Identifies the rendered icon. |
 | `systemName` | string | none | iOS SF Symbol artwork; `name` stays the portable fallback. |
 | `motionSurface` | `MotionSurface` | none | Experimental surface for `symbolEffect()`. |
-| `replace` | boolean | `false` | With a `motionSurface`, a change of `name` or iOS `systemName` plays Jolt's symbol replacement. Read on mount. |
+| `replace` | boolean | `false` | With a `motionSurface`, a change of `name` or iOS `systemName` plays Jolt's symbol replacement. Can change while mounted. |
 
 `class`, `style` and undeclared attributes apply to the rendered glyph. No default slot is consumed. The `IconName` type from `@getcortexlabs/mavis-core` lists the 1998 canonical names of Lucide 1.65.0; aliases are not included. Browse the set at [lucide.dev/icons](https://lucide.dev/icons/).
 
@@ -63,6 +63,20 @@ Icons are decorative by default: screen readers skip them, so pair them with tex
 ## Replacement
 
 With `replace` and a `motionSurface`, a change of `name` plays a symbol replacement instead of an instant swap: a decorative layer on Web, the SF Symbol content transition for `systemName` on iOS, an immediate swap on Android and for glyphs. The name and `label` are yours and change at once; the artwork always ends on the current name, after rapid changes, cancellation and reduced motion. See [icon replacement](../guide/platform-motion#icon-replacement) and the <a href="/playground/#/showcase/glyph?lang=en">Glyph</a> showcase.
+
+Glyph toggles notifications, rings the bell and changes the Like button. The screen owns the accessible name and button state. Changing `replace` affects the next artwork swap on the mounted icon.
+
+**iPhone 17 Pro simulator, iOS 26.2.** The catalog probe activates the native controls. The bell uses an SF Symbol.
+
+<video controls playsinline preload="metadata" aria-label="iPhone 17 Pro simulator, iOS 26.2" style="width:100%;max-width:390px" src="/media/gradient-glyph-ios-en.mp4#t=9.6"></video>
+
+**Android API 36 emulator.** The catalog probe activates native controls. The Lucide glyph swaps immediately and the Like button reflects the action.
+
+<video controls playsinline preload="metadata" aria-label="Android API 36 emulator" style="width:100%;max-width:390px" src="/media/gradient-glyph-android-en.mp4#t=9.7"></video>
+
+**Chromium.** Mouse clicks change the glyph and activate the effect on its decorative layer.
+
+<video controls playsinline preload="metadata" aria-label="Chromium" style="width:100%;max-width:390px" src="/media/gradient-glyph-web-en.mp4#t=9.0"></video>
 
 ## Bundle and license
 

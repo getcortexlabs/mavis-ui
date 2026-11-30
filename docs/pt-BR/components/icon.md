@@ -52,7 +52,7 @@ A folha de estilos Web declara o `@font-face` e carrega `lucide.woff2` do pacote
 | `id` | string | nenhum | Identifica o ícone renderizado. |
 | `systemName` | string | nenhum | Arte SF Symbol no iOS; `name` continua como alternativa portátil. |
 | `motionSurface` | `MotionSurface` | nenhum | Superfície experimental para `symbolEffect()`. |
-| `replace` | boolean | `false` | Com uma `motionSurface`, uma mudança de `name` ou do `systemName` no iOS toca a troca de símbolo do Jolt. Lido ao montar. |
+| `replace` | boolean | `false` | Com uma `motionSurface`, uma mudança de `name` ou do `systemName` no iOS toca a troca de símbolo do Jolt. Pode mudar após a montagem. |
 
 `class`, `style` e atributos não declarados aplicam-se ao glifo renderizado. Nenhum slot padrão é consumido. O tipo `IconName` de `@getcortexlabs/mavis-core` lista os 1998 nomes canônicos do Lucide 1.65.0; apelidos não estão incluídos. Explore o conjunto em [lucide.dev/icons](https://lucide.dev/icons/).
 
@@ -63,6 +63,20 @@ A folha de estilos Web declara o `@font-face` e carrega `lucide.woff2` do pacote
 ## Troca de ícone
 
 Com `replace` e uma `motionSurface`, uma mudança de `name` toca uma troca de símbolo em vez de trocar na hora: uma camada decorativa na Web, a transição de conteúdo do SF Symbol para `systemName` no iOS, troca imediata no Android e em glifos. O nome e o `label` são seus e mudam na hora; a arte sempre termina no nome atual, depois de mudanças rápidas, cancelamento e movimento reduzido. Veja [troca de ícone](../guide/platform-motion#troca-de-icone) e o showcase <a href="/playground/#/showcase/glyph?lang=pt">Glyph</a>.
+
+O Glyph alterna as notificações, aciona a campainha e atualiza o botão Curtir. A tela controla o nome acessível e o estado do botão. Mudar `replace` afeta a próxima troca de arte no mesmo ícone montado.
+
+**Simulador iPhone 17 Pro, iOS 26.2.** O teste aciona os controles nativos. A campainha usa um SF Symbol.
+
+<video controls playsinline preload="metadata" aria-label="Simulador iPhone 17 Pro, iOS 26.2" style="width:100%;max-width:390px" src="/media/gradient-glyph-ios-pt.mp4#t=9.7"></video>
+
+**Emulador Android API 36.** O teste aciona os controles nativos. O glifo Lucide muda imediatamente e o estado de Curtir acompanha a ação.
+
+<video controls playsinline preload="metadata" aria-label="Emulador Android API 36" style="width:100%;max-width:390px" src="/media/gradient-glyph-android-pt.mp4#t=10.7"></video>
+
+**Chromium.** Cliques de mouse mudam o glifo e acionam o efeito na camada decorativa do ícone.
+
+<video controls playsinline preload="metadata" aria-label="Chromium" style="width:100%;max-width:390px" src="/media/gradient-glyph-web-pt.mp4#t=9.1"></video>
 
 ## Pacote e licença
 
