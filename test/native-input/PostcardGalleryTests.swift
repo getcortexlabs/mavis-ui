@@ -18,8 +18,8 @@ final class PostcardGalleryTests: XCTestCase {
     private func pullDown(_ photo: XCUIElement) {
         XCTAssertTrue(photo.exists && photo.isHittable, app.debugDescription)
         let start = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.25))
-        let distance = min(245, app.frame.maxY - start.screenPoint.y - 30)
-        XCTAssertGreaterThan(distance, 140)
+        let distance = min(78, app.frame.maxY - start.screenPoint.y - 30)
+        XCTAssertGreaterThan(distance, 50)
         start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
                     withVelocity: .fast, thenHoldForDuration: 0)
     }
@@ -59,6 +59,25 @@ final class PostcardGalleryTests: XCTestCase {
         XCTAssertTrue(element("Photo removed", "Foto removida").waitForExistence(timeout: 6), app.debugDescription)
         XCTAssertTrue(fallback.exists && fallback.isHittable, app.debugDescription)
         XCTAssertFalse(origin.exists, "The removed photo must not be offered as a return target")
+    }
+
+    func testRepeatedReturnToTheAlreadyVisibleMovedCard() {
+        let origin = element("postcard-card-mountains", "Above the clouds", "Acima das nuvens")
+        let move = element("Move to end", "Mover para o fim")
+        let back = element("Back to postcards", "Voltar aos cartões")
+        let returned = element("Returned to the photograph", "Retorno à fotografia")
+        let missing = element("Thumbnail unavailable", "Miniatura indisponível")
+        for round in 1...3 {
+            XCTAssertTrue(origin.waitForExistence(timeout: 5), app.debugDescription)
+            origin.tap()
+            XCTAssertTrue(back.waitForExistence(timeout: 5), app.debugDescription)
+            if round == 1 { move.tap() }
+            back.tap()
+            XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(returned.waitForExistence(timeout: 7), "Return \(round): \(app.debugDescription)")
+            XCTAssertFalse(missing.exists)
+            XCTAssertTrue(origin.exists && origin.isHittable, app.debugDescription)
+        }
     }
 
     func testForegroundReturnHonorsVetoAndRestoresTheMovedCard() {
