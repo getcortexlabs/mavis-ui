@@ -1,6 +1,4 @@
-<p align="center"><a href="https://mavis-ui.getcortexlabs.com/"><img src="docs/public/favicon.svg" width="64" alt="Mavis UI"></a></p>
-
-# Mavis UI
+<h1><a href="https://mavis-ui.getcortexlabs.com/"><img alt="Mavis UI — Native apps and the web, built with Vue" src="https://github.com/user-attachments/assets/212a1fa2-369a-44d2-9d82-cc0af5310389" width="100%"></a></h1>
 
 Build apps for **iOS, Android, macOS, Windows and the Web** with Vue. Share screens, state and navigation across targets. Mavis renders native controls on mobile and desktop, and semantic HTML in the browser.
 
@@ -27,6 +25,12 @@ Use Node 22.23.3 or later. On a machine with the matching SDK, run `npm run ios`
 | **macOS** | A native AppKit application with system menus, keyboard shortcuts and a standalone `.app` bundle. [macOS packaging](https://mavis-ui.getcortexlabs.com/guide/native-desktop#package-the-app) |
 | **Windows** | A native XAML Islands application with keyboard navigation and a portable package that bundles its runtime. [Windows packaging](https://mavis-ui.getcortexlabs.com/guide/native-desktop#package-the-app) |
 | **Web** | Vue with Vite, or Nuxt with server rendering and static generation. [Vue Web](https://mavis-ui.getcortexlabs.com/guide/web) · [Nuxt](https://mavis-ui.getcortexlabs.com/guide/nuxt) |
+
+| macOS · AppKit | Windows · XAML Islands |
+| :---: | :---: |
+| [![Community Directory running as a native macOS app](https://github.com/user-attachments/assets/be15af8b-a4e8-4d88-b703-c3fc27fddff1)](https://mavis-ui.getcortexlabs.com/guide/native-desktop) | [![Community Directory running as a native Windows app](https://github.com/user-attachments/assets/0a714662-8113-4531-ad0e-4d3344b40f0a)](https://mavis-ui.getcortexlabs.com/guide/native-desktop) |
+
+Both windows above render the same [Directory.vue](packages/create-mavis/templates/directory/shared/Directory.vue).
 
 The desktop hosts implement **12 shared components**, including grid, inputs, cards and reveal animations. On iOS and Android, React, Angular, Svelte, Solid and plain JS/TS also have direct NativeScript adapters for six foundation components. [Desktop component contracts](https://mavis-ui.getcortexlabs.com/guide/native-desktop#shared-source-and-component-scope) · [Direct adapters](https://mavis-ui.getcortexlabs.com/guide/native-adapters)
 
