@@ -78,7 +78,7 @@ jobs:
     # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
     if: needs.plan.outputs.ios != '[]' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native'))
     name: Direct ${{ matrix.framework }} on iOS
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 35
     strategy:
       fail-fast: false
