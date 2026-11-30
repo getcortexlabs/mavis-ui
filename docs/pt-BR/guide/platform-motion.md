@@ -172,7 +172,7 @@ Uma mudança no ajuste ou no tamanho medido do MImage Web cancela a animação d
 
 `region.onKeyboard(callback)` informa visibilidade, altura, backend e precisão. O visual viewport Web fornece uma estimativa. No nativo, a precisão inicial é `unavailable` até chegar um evento. Use `motion.followKeyboard({ offset: 12 })` em uma superfície dedicada ao compositor, sem outra translação; o escopo remove a assinatura. Um observador dentro de uma view em KeepAlive é liberado enquanto a view está fora e volta a se ligar, uma vez, quando ela retorna, informando o teclado naquele momento. A observação não pausa com a página oculta; ela só deixa de receber eventos.
 
-Um `MScreen` com rolagem e um `MSheet` já mantêm o campo em foco livre do teclado nos dois renderers, então um `MComposer` com `followKeyboard` dentro deles fica parado em vez de se mover duas vezes; use o acompanhamento para um compositor sobreposto a uma tela sem rolagem. `height` é a parte inferior coberta pelo teclado, então pode valer 0 com `visible` verdadeiro, como no teclado flutuante do iPad ou num navegador que redimensionou o viewport de layout. Na Web, `duration` é 0 e o backend é `virtual-keyboard` (exato) ou `visual-viewport` (estimado); um navegador de desktop sem teclado virtual informa `hidden` e 0. Descartar o observador, desmontar sua região ou sair da rota remove os listeners do viewport. Teclados reais de celular, teclados físicos, zoom e orientação ainda precisam de verificação em aparelho. <a href="/playground/#/checks/scroll-keyboard">Abra a verificação de rolagem e teclado</a>.
+Um `MScreen` com rolagem e um `MSheet` já mantêm o campo em foco livre do teclado nos dois renderers, então um `MComposer` com `followKeyboard` dentro deles fica parado em vez de se mover duas vezes; use o acompanhamento para um compositor sobreposto a uma tela sem rolagem. `height` é a parte inferior coberta pelo teclado, então pode valer 0 com `visible` verdadeiro, como no teclado flutuante do iPad ou num navegador que redimensionou o viewport de layout. Na Web, `duration` é 0 e o backend é `virtual-keyboard` (exato) ou `visual-viewport` (estimado); um navegador de desktop sem teclado virtual informa `hidden` e 0. Descartar o observador, desmontar sua região ou sair da rota remove os listeners do viewport. No simulador de iPhone, um editor focado no Safari informou 337 px CSS de cobertura inferior. O Chrome com Gboard no emulador Android informou 376 px CSS. Ambos voltaram a 0 ao dispensar o teclado e mantiveram o rascunho. No simulador de iPad Air de 11 polegadas (iOS 26.2), o Safari em paisagem informou 422 px CSS para o teclado acoplado. Com o teclado flutuante de 320 × 225,5 aberto nas duas orientações, a cobertura estimada ficou em 0 e a visibilidade em `hidden`. Após dispensar o teclado e ampliar para 1,68× com dois dedos, a cobertura ficou em 0 e o texto foi preservado. Esses testes usaram simuladores e emulador, sem teclado físico. <a href="/playground/#/checks/scroll-keyboard">Abra a verificação de rolagem e teclado</a>.
 
 `await region.physicsWorld(bodies, options)` aguarda o layout nativo e rejeita apresentações antigas. Use de 1 a 16 filhos diretos quadrados, com tamanho igual ao diâmetro, cada um com sua superfície, raio e centro. Host e ancestrais devem estar sem transformação; não combine gestos ou animações de transform concorrentes. O controle oferece impulso, reset, pausa/retomada, vínculos, molas, snaps e snapshot. Jolt controla colisões, input, tempo e reduced motion. Substituir um corpo descarta seu mundo.
 
@@ -226,6 +226,40 @@ const { status, navigated, committed } = await voo.finished
 - Quando o voo não pode começar (SSR, sem Frame nativo, origem ausente, movimento reduzido), a rota roda assim mesmo e o destino aparece inteiro; o resultado diz `unavailable` e o motivo.
 - Web: um runtime do Jolt por aplicação leva uma cópia estática por cima das duas rotas, então a página de origem pode sair durante a rota; o body do documento contém as duas telas. NativeScript: um controlador do Jolt por Frame, com `sharedTransitionTag` em cada página; use uma tag por página. Não coloque `sharedTag` num MBox que também tem `motionSurface`; envolva o que anima.
 - Mídia ao vivo, campos de formulário e SVG viram cópias estáticas. Os botões de histórico do navegador e o voltar do sistema não fazem parte do voo; só rotas iniciadas por `navigate()` voam. O retorno por arraste da borda do Passage (`scope.interactiveNavigation()` via `useMavisWebMotion`) continua sendo uma receita só da Web.
+
+### Retorno interativo no Voyage
+
+O Voyage declara uma região de movimento na imagem do detalhe. A mesma chave do cartão identifica um `MBox :sharedTag` em cada rota. Um arraste curto devolve a imagem à posição inicial. Um arraste mais longo pede o retorno ao cartão daquela chave. O botão Voltar oferece a mesma ação e aceita ativação pelo teclado. Na Web, cliques com modificadores no cartão preservam o comportamento do navegador.
+
+```ts
+const entry = shared.entry({
+  tag: item.tag,
+  region: pictureRegion,
+  axis: 'y',
+  canBegin: () => !editorBusy.value,
+  back: ({ signal, ...transition }) => signal.aborted ? false : router.back(transition),
+  realize: ({ key, signal }) => collection.showItem(key, { signal }),
+})
+await entry.open(({ signal, ...transition }) =>
+  signal.aborted ? false : router.push(item.href, transition),
+)
+```
+
+Use uma região dedicada, sem campos editáveis. Com `axis: 'x'`, o navegador responde a partir da borda inicial. Com `'y'`, ele acompanha a imagem. No NativeScript, o Jolt trata o retorno de sistema quando disponível e usa a imagem declarada para o retorno vertical. No Android, o progresso do gesto preditivo depende da versão do sistema e do host. O roteador continua responsável pelo histórico do navegador.
+
+A aplicação confirma a rota. Uma guarda pode devolver `false` ou rejeitar a Promise para manter o detalhe utilizável. Encaminhe a transição ao roteador nativo. Respeite o sinal de cancelamento nas guardas assíncronas e ao localizar itens por chave. Em uma lista virtualizada, exiba o item atual antes de localizar sua superfície. Quando o item foi removido, a rota ainda pode voltar à coleção. Use `entry.cancel()` para interromper o trabalho e `dispose()` quando substituir o dono da rota. Editores, reprodutores de mídia e SVG interativos precisam de uma superfície adequada para a cópia visual.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-return-ios-pt.mp4"></video>
+
+Simulador de iPhone. O arraste curto mantém o detalhe aberto, e o mais longo volta aos destinos.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-return-android-pt.mp4"></video>
+
+Emulador Android. A imagem recebe o primeiro arraste e o gesto mais longo reabre a coleção.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-return-web-pt.mp4"></video>
+
+Chromium. O teclado abre o cartão. Ao arrastar a imagem, o primeiro gesto cancela e o segundo confirma o retorno.
 
 ### Relações entre gestos
 

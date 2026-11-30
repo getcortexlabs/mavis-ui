@@ -38,4 +38,18 @@ Motion stays decoration and follows reduced motion. The send button lifts when t
 
 On iPad, a standalone Composer with `followKeyboard` stays at rest when the keyboard floats. It follows the keyboard again when it docks at the bottom.
 
+## Editing in a sheet
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-keyboard-ios-en.mp4"></video>
+
+iPhone Simulator. The on-screen keyboard edits the draft. Closing and reopening the sheet preserves it.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-keyboard-android-en.mp4"></video>
+
+Android emulator. Gboard edits the sheet draft. The text survives keyboard dismissal and reopening the sheet.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-keyboard-web-en.mp4"></video>
+
+Desktop Chromium. Keyboard input updates the controlled draft, which remains available when the sheet reopens.
+
 <<< @/../examples/catalog/shared/demos/ComposerDemo.vue

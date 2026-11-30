@@ -1,6 +1,12 @@
-import { inject, ref, type InjectionKey } from 'vue'
+import {
+  createMotionRegion,
+  type SharedEntryRouteOptions,
+  type SharedNavigationEntry,
+  type SharedEntryState,
+} from '@getcortexlabs/mavis-core/experimental'
+import { inject, markRaw, ref, shallowRef, type InjectionKey } from 'vue'
 
-type RouteOptions = Readonly<{ animated: false }>
+type RouteOptions = Pick<SharedEntryRouteOptions, 'animated' | 'transition'>
 interface Navigation {
   /** Native routers take `options`; Web routers ignore it. */
   push(path: string, options?: RouteOptions): unknown
@@ -12,6 +18,12 @@ interface Navigation {
 export function createCatalog(navigation: Navigation) {
   return {
     navigation: { ...navigation, href: navigation.href ?? ((path: string) => path) },
+    voyage: {
+      entry: shallowRef<SharedNavigationEntry>(),
+      region: markRaw(createMotionRegion()),
+      axis: ref<'x' | 'y'>('x'),
+      state: ref<SharedEntryState>('ready'),
+    },
     memberName: ref('Alex'),
     locked: ref(true),
     climate: ref(true),

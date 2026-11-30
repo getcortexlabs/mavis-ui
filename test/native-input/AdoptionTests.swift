@@ -34,6 +34,48 @@ final class AdoptionTests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.8)
     }
 
+    func testVoyagePictureReturn() {
+        show(["Pull down", "Para baixo"]).tap()
+        let origin = show(["Misty Valley", "Vale das Brumas"])
+        origin.tap()
+        let back = element(["Back to destinations", "Voltar aos destinos"])
+        XCTAssertTrue(back.waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 0.7)
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.21))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 32)), withVelocity: .slow, thenHoldForDuration: 0.25)
+        XCTAssertTrue(back.exists)
+        Thread.sleep(forTimeInterval: 0.6)
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 220)), withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(back.waitForNonExistence(timeout: 7))
+        XCTAssertTrue(origin.waitForExistence(timeout: 5))
+    }
+
+    func testSheetKeyboardDraft() {
+        let open = show(["Edit in sheet", "Editar na folha"])
+        let draft = "studio"
+        open.tap()
+        let editor = app.textViews.matching(NSPredicate(format: "label IN %@", ["Draft in sheet", "Rascunho na folha"])).firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        let onboarding = app.buttons["Continue"].firstMatch
+        if onboarding.exists && onboarding.isHittable { onboarding.tap() }
+        for character in draft {
+            let key = app.keyboards.keys.matching(NSPredicate(format: "label ==[c] %@", String(character))).firstMatch
+            XCTAssertTrue(key.isHittable)
+            key.tap()
+        }
+        XCTAssertEqual((editor.value as? String)?.lowercased(), draft)
+        XCTAssertLessThanOrEqual(editor.frame.maxY, app.keyboards.firstMatch.frame.minY + 2)
+        let close = element(["Close draft", "Fechar rascunho"])
+        close.tap()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+        open.tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertEqual((editor.value as? String)?.lowercased(), draft)
+        close.tap()
+    }
+
     func testInteractiveDialog() {
         let open = show(["Publish collection", "Publicar coleção"])
         open.tap()

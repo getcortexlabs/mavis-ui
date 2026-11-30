@@ -38,4 +38,18 @@ O movimento é decoração e respeita a redução de movimento. O botão de envi
 
 No iPad, um Composer em uma camada própria com `followKeyboard` permanece na posição original enquanto o teclado flutua. Ele volta a acompanhar o teclado quando este se encaixa na borda inferior.
 
+## Edição na folha
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-keyboard-ios-pt.mp4"></video>
+
+Simulador de iPhone. O teclado na tela edita o rascunho. Fechar e reabrir a folha preserva o texto.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-keyboard-android-pt.mp4"></video>
+
+Emulador Android. O Gboard edita o rascunho na folha. O texto continua disponível após dispensar o teclado e reabrir a folha.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-keyboard-web-pt.mp4"></video>
+
+Chromium de desktop. O teclado atualiza o rascunho controlado. Ao reabrir a folha, o texto continua disponível.
+
 <<< @/../examples/catalog/shared/demos/ComposerDemo.vue

@@ -1,3 +1,5 @@
+import type { SharedNavigationEntry } from '@getcortexlabs/mavis-core/experimental'
+import { webSharedEntry } from './shared-entry.js'
 import { inject, onActivated, onDeactivated, watch, type VNode } from 'vue'
 import { createWebRuntime, type WebRuntime } from '@rafaelaugusto/jolt/web'
 import {
@@ -22,13 +24,14 @@ export function createWebSharedNavigation(
   const document = typeof globalThis.document === 'undefined' ? undefined : globalThis.document
   const tags = new Map<string, HTMLElement[]>()
   const attached = new Map<string, { target: HTMLElement; detach(): void }>()
+  let activeEntry: SharedNavigationEntry | undefined
   let runtime: WebRuntime | undefined,
     control: Navigation | undefined,
     disposed = false
   const ready = () => {
     if (disposed || !document?.body) return undefined
     if (!control) {
-      runtime = createWebRuntime(document)
+      runtime ??= createWebRuntime(document)
       control = runtime.sharedNavigation(document.body, {
         navigationTimeout: options.navigationTimeout ?? 3000,
         ...(options.transition ? { transition: options.transition as never } : {}),
@@ -60,7 +63,53 @@ export function createWebSharedNavigation(
     get state() {
       return control?.state ?? (disposed ? 'disposed' : 'idle')
     },
+    entry(request) {
+      if (disposed || !document?.body) return undefined
+      if (
+        (activeEntry && !['returned', 'disposed'].includes(activeEntry.state)) ||
+        (control && !['idle', 'disposed'].includes(control.state))
+      ) {
+        return {
+          state: 'ready',
+          open: async () => ({
+            status: 'unavailable',
+            reason: 'busy',
+            navigated: false,
+            committed: false,
+          }),
+          back() {},
+          cancel() {},
+          dispose() {},
+        }
+      }
+      activeEntry?.dispose()
+      for (const registration of attached.values()) registration.detach()
+      attached.clear()
+      control?.dispose()
+      control = undefined
+      runtime ??= createWebRuntime(document)
+      activeEntry = webSharedEntry(
+        runtime,
+        document.body,
+        request,
+        () =>
+          tags
+            .get(request.tag)
+            ?.filter((element) => element.isConnected)
+            .at(-1),
+        options.navigationTimeout,
+      )
+      return activeEntry
+    },
     navigate(request) {
+      if (activeEntry && !['returned', 'disposed'].includes(activeEntry.state)) {
+        return {
+          finished: Promise.resolve({ status: 'unavailable', reason: 'busy', navigated: false }),
+          cancel() {},
+        }
+      }
+      activeEntry?.dispose()
+      activeEntry = undefined
       const navigation = ready()
       if (!navigation) return undefined
       for (const tag of tags.keys()) if (!attached.get(tag)?.target.isConnected) attach(tag)

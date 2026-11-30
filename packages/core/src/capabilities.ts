@@ -187,6 +187,7 @@ export const targetCapabilities = {
       magneticField: ['ios', 'android'],
       manualSensorReplay: ['web', 'ios', 'android'],
       sharedNavigation: ['web', 'ios', 'android'],
+      interactiveSharedNavigation: ['web', 'ios', 'android'],
       gestureRelations: ['web', 'ios', 'android'],
       interactiveDialog: ['web', 'ios', 'android'],
     },
