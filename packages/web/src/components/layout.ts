@@ -8,7 +8,7 @@ import {
   motionBoxProps,
 } from '@getcortexlabs/mavis-core/vue'
 import { defineComponent, h, mergeProps, provide } from 'vue'
-import { resolveSpace } from '@getcortexlabs/mavis-core'
+import { nonNegative, resolveSpace } from '@getcortexlabs/mavis-core'
 import { resolvePerspective } from '@getcortexlabs/mavis-core/experimental'
 import { boxStyle, webAttrs } from '../style.js'
 import { useMotionRegion } from '../motion-region.js'
@@ -90,6 +90,13 @@ export const MBox = defineComponent({
             style: {
               ...boxStyle(theme.value, props, shrink.value),
               display: 'grid',
+              ...(props.borderWidth === undefined
+                ? {}
+                : {
+                    borderStyle: 'solid',
+                    borderWidth: `${nonNegative(props.borderWidth, 'borderWidth')}px`,
+                  }),
+              borderColor: props.borderColor,
               ...(props.perspective === undefined
                 ? {}
                 : { perspective: `${resolvePerspective(props.perspective)}px` }),

@@ -17,6 +17,8 @@
   export let width: MBoxProps['width'] = undefined
   export let height: MBoxProps['height'] = undefined
   export let backgroundColor: MBoxProps['backgroundColor'] = undefined
+  export let borderWidth: MBoxProps['borderWidth'] = undefined
+  export let borderColor: MBoxProps['borderColor'] = undefined
   export let motionSurface: MBoxProps['motionSurface'] = undefined
   export let motionRegion: MBoxProps['motionRegion'] = undefined
   export let perspective: MBoxProps['perspective'] = undefined
@@ -36,4 +38,4 @@
   onDestroy(() => element?.nativeView.disposeMavis())
 </script>
 
-<mavisbox bind:this={element} mavisTheme={theme ?? inherited?.scope} mavisEvents={events} mavisProps={{ id, accessibilityLabel, accessibilityHidden, grow, shrink, padding, paddingX, paddingY, radius, width, height, backgroundColor, motionSurface, motionRegion, perspective, sharedTag }}><slot /></mavisbox>
+<mavisbox bind:this={element} mavisTheme={theme ?? inherited?.scope} mavisEvents={events} mavisProps={{ id, accessibilityLabel, accessibilityHidden, grow, shrink, padding, paddingX, paddingY, radius, width, height, backgroundColor, borderWidth, borderColor, motionSurface, motionRegion, perspective, sharedTag }}><slot /></mavisbox>

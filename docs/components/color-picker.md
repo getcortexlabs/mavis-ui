@@ -26,4 +26,8 @@ Invalid editor drafts stay visible without changing the model. Sliders operate o
 
 The preview shows an `Aa` sample and the color code in near-black or white, whichever reads better over both gradient stops, and the gradient's angle follows the hue as you drag it. Choosing a palette color gives the preview a small bump and pops the chosen swatch's dot. The preview stays hidden from assistive technology; with `animated` off or reduced motion it simply changes.
 
+<video controls playsinline preload="none" aria-label="Chromium · ColorPicker palette" src="/media/color-picker-outline-web.mp4" style="width:100%;border-radius:16px"></video>
+
+Chromium, mouse input. Selecting a palette color changes the button background. The swatch keeps its one-pixel border from the active theme.
+
 <<< @/../examples/catalog/shared/demos/ColorPickerDemo.vue

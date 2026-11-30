@@ -83,6 +83,8 @@ export const boxContract = {
 }
 export const motionBoxContract = {
   ...boxContract,
+  borderWidth: number({ kind: 'number', units: 'layout', default: undefined }),
+  borderColor: optionalText,
   motionSurface: property<MotionSurface>()({
     kind: 'object',
     default: undefined,

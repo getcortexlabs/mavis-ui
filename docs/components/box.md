@@ -28,6 +28,8 @@ Alpha.8 adds the experimental `motionSurface` prop for visual effects and retain
 | ----------------- | ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `radius`          | token / number    | `none`  | Area corners.                                                                                                                                                                                                          |
 | `backgroundColor` | string            | `—`     | Optional background color.                                                                                                                                                                                             |
+| `borderWidth` | number | `—` | Width of the solid border in layout units. |
+| `borderColor` | string | `—` | Border color. |
 | `perspective`     | number            | `—`     | Projection distance for the `rotateX`/`rotateY` of direct children. See [paths, depth and shadows](../guide/motion-depth).                                                                                             |
 | `sharedTag`       | string            | `—`     | Experimental. Identity for [shared navigation](../guide/platform-motion#shared-navigation-between-routes): one per screen, a letter then up to 99 letters, digits, `_`, `.` or `-`. Not together with `motionSurface`. |
 | `width / height`  | number / auto / % | `auto`  | Area dimensions.                                                                                                                                                                                                       |
@@ -41,6 +43,8 @@ A Text placed directly in Box starts at the top of its layer. To center text ver
 ### Composition props
 
 `padding`, `paddingX`, `paddingY`, `radius`, `grow`, `shrink`, `width`, `height` and `backgroundColor` are also accepted. `paddingX` and `paddingY` override their respective sides. Row, Column and Box start without padding; Card starts at `lg`. `grow` defaults to 0; `shrink` follows the parent context. A prop that is not given leaves its style untouched, so a plain attribute such as `paddingTop` or `borderRadius`, or CSS on the Web, keeps applying across renders; once a prop is given it owns that style.
+
+In the source checkout for the next release, `borderWidth` and `borderColor` also draw the Box border on Web. The [ColorPicker palette](./color-picker) shows it on each swatch.
 
 ## Full example
 

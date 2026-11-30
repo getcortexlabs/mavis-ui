@@ -21,7 +21,7 @@ const timeControl = ref<InstanceType<typeof MTimePicker>>()
 timeControl.value?.focus()
 timeControl.value?.blur()
 
-import { MThemeProvider, MText, MSpan, MCard, MGrid, MImage } from 'mavis-renderer'
+import { MThemeProvider, MText, MSpan, MCard, MBox, MGrid, MImage } from 'mavis-renderer'
 import { mavis, midnight } from '@getcortexlabs/mavis-core'
 import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 const motionSurface = createMotionSurface()
@@ -207,6 +207,7 @@ fileInput.value?.picker
       ><MText :text="item.id.toFixed() + item.title.toUpperCase()" /></template
   ></MVirtualList>
 
+  <MBox :borderWidth="1" borderColor="#345678" />
   <MGrid :columns="3" :minColumnWidth="180" gap="md"><MText>Grid</MText></MGrid>
   <m-grid :columns="2" gap="sm" />
   <!-- @vue-expect-error: columns must be a number -->
