@@ -32,6 +32,7 @@ declare const __TOAST_CHECK__: boolean
 declare const __SELECT_CHECK__: boolean
 declare const __PERFORMANCE_CHECK__: boolean
 
+declare const __CATALOG_INTERACTION_CHECK__: boolean
 let initial = '/'
 if (__PREFERENCE_CHECK__) initial = '/checks/preference/native'
 if (__TOUCH_CHECK__) initial = '/checks/touch'
@@ -91,6 +92,7 @@ else if (__INPUT_CHECK__) initial = '/showcase/profile'
 else if (__ACCESSIBILITY_CHECK__) initial = '/checks/accessibility'
 else if (__SCREEN_CHECK__) initial = '/checks/screen'
 else if (__LAYOUT_CHECK__) initial = __LAYOUT_NATIVE__ ? '/checks/layout/native' : '/checks/layout'
+if (__CATALOG_INTERACTION_CHECK__) initial = '/checks/catalog-interaction'
 </script>
 
 <template>

@@ -11,6 +11,7 @@ module.exports = (env) => {
   })
   webpack.chainWebpack((config) => {
     config.plugin('DefinePlugin').tap((args) => {
+      args[0].__CATALOG_INTERACTION_CHECK__ = JSON.stringify(Boolean(env.catalogInteractionCheck))
       args[0].__PREFERENCE_CHECK__ = JSON.stringify(Boolean(env.preferenceCheck))
       args[0].__TOUCH_CHECK__ = JSON.stringify(Boolean(env.touchCheck))
       args[0].__CREATIVE_CHECK__ = JSON.stringify(Boolean(env.creativeCheck))
