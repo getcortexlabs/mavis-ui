@@ -1,6 +1,7 @@
 import { onBeforeUnmount, provide, shallowRef, watch, type VNode } from 'vue'
 import {
   bindMotionRegion,
+  mapMotionScene,
   type MotionRegion,
   type MotionRegionAdapter,
 } from '@getcortexlabs/mavis-core/experimental'
@@ -49,6 +50,14 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
     ...webCollectionMotion(runtime, target, resolve),
     sequence: (items) =>
       runtime.sequence(steps(items) as unknown as Parameters<WebRuntime['sequence']>[0]),
+    seekableTimeline: (items, options) =>
+      runtime.seekableTimeline(
+        mapMotionScene(items, resolve, ({ owner, value }) => {
+          resolve(owner)
+          return value as import('@rafaelaugusto/jolt/web').WebMotionValue
+        }),
+        options,
+      ),
     timeline: (items) =>
       runtime.timeline(steps(items) as unknown as Parameters<WebRuntime['timeline']>[0]),
     states(targets, definitions, options) {

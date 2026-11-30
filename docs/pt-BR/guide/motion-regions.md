@@ -105,3 +105,21 @@ O painel de diagnóstico do Afterglow só aparece em `/checks/lifecycles`. O sho
 ## Sheets dentro de conteúdo animado
 
 O candidato correspondente do Jolt reconhece o limite da top layer modal. Assim, `MSelect` e `MSheet` podem ficar dentro de um card com escala da aplicação ou opacidade ligada ao scroll. Foco, digitação, Escape e rolagem continuam sob controle do Mavis. Se a preparação do movimento falhar, a Sheet libera os recursos parciais e mantém um diálogo estático utilizável. Transformações arbitrárias no painel ou espaço de entrada em si continuam fora do suporte.
+
+## Avançar e voltar em uma cena
+
+Declare uma região de movimento ao redor das superfícies e atribua uma referência estável a cada uma. A cena aceita quadros numéricos de transformação e opacidade, valores graváveis criados nas superfícies e grupos com deslocamentos em milissegundos. Um valor também pode controlar uma cor. Pause a cena e defina `progress` entre 0 e 1 para inspecionar o início ou o fim, voltar e retomar. Uma gravação posterior assume seu próprio canal. Desmontar um participante ou a região encerra a cena. O Jolt controla o relógio na Web e no NativeScript.
+
+```ts
+const scene = region.seekableTimeline([
+  { target: cover, keyframes: { x: [-36, 36] }, transition: { duration: 1600 } },
+  { value: tint, keyframes: [0, 1], transition: { duration: 1600 } },
+  { at: 400, steps: [{ target: stamp, keyframes: { opacity: [0.4, 1] } }] },
+], { paused: true })
+
+scene.progress = 1
+scene.progress = 0
+scene.resume()
+```
+
+<a href="/playground/#/checks/seekable-scene?lang=pt">Abrir a cena compartilhada</a>.

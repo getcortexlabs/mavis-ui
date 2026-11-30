@@ -28,6 +28,13 @@ import type {
 
 import { relateNativeGestures as relateGestures } from './gesture-relate.js'
 
+const sceneInputs = new WeakMap<MotionValueAdapter, ReturnType<typeof motionValue>>()
+export function nativeSceneInput(value: MotionValueAdapter) {
+  const input = sceneInputs.get(value)
+  if (!input) throw new TypeError('Use a native motion value in this scene.')
+  return input
+}
+
 export function nativeContinuousSurface(
   target: View,
   enabled: () => boolean,
@@ -272,6 +279,7 @@ export function nativeContinuousSurface(
         dispose: () => source.dispose(),
       }
       sources.set(value, source)
+      sceneInputs.set(value, source)
       return value
     },
     springValue(input, options) {
