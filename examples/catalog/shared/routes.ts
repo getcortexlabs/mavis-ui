@@ -31,6 +31,10 @@ export const catalogRoutes = [
     path: '/checks/gesture-relations',
     component: () => import('./pages/GestureRelationsCheck.vue'),
   },
+  {
+    path: '/checks/surface-ownership',
+    component: () => import('./pages/SurfaceOwnershipCheck.vue'),
+  },
   { path: '/checks/image-origin', component: () => import('./pages/ImageOriginCheck.vue') },
   { path: '/checks/glyph-lifetime', component: () => import('./pages/GlyphLifetimeCheck.vue') },
   {

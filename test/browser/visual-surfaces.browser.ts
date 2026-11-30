@@ -137,3 +137,35 @@ test('a gradient card follows the theme, keeps its press feedback and can be pau
   await expect.poll(image).toContain('linear-gradient')
   expect(errors).toEqual([])
 })
+
+test('finite emission drains and blur seeking, disposal and replacement preserve the latest host filter', async ({
+  page,
+}) => {
+  const errors = errorsIn(page)
+  await page.goto('/playground/#/checks/surface-ownership')
+  const host = page.locator('#owner-target'),
+    filter = () => host.evaluate((node) => (node as HTMLElement).style.filter)
+  await page.locator('#owner-finite').click()
+  await expect(host.locator('canvas')).toHaveCount(1)
+  await expect(host.locator('canvas')).toHaveCount(0)
+  await host.evaluate((node) => {
+    ;(node as HTMLElement).style.filter = 'contrast(1.4)'
+  })
+  await page.locator('#owner-scrub').click()
+  await expect.poll(filter).toContain('blur(')
+  await expect
+    .poll(async () => Number(await page.locator('#owner-amount').innerText()))
+    .toBeCloseTo(0.5, 1)
+  await host.evaluate((node) => {
+    ;(node as HTMLElement).style.filter = 'brightness(1.25)'
+  })
+  await page.locator('#owner-stop').click()
+  expect(await filter()).toBe('brightness(1.25)')
+  await page.locator('#owner-scrub').click()
+  const old = await host.elementHandle()
+  await page.locator('#owner-replace').click()
+  expect(await old!.evaluate((node) => node.isConnected)).toBe(false)
+  expect(await filter()).not.toContain('blur(')
+  await expect(host).toHaveText('Original content')
+  expect(errors).toEqual([])
+})
