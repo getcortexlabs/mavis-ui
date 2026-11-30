@@ -10,7 +10,7 @@ afterEach(async () => {
 })
 
 // Exercise the real orchestrator without launching an SDK or native application.
-async function run(platform: 'android' | 'ios', failure: boolean, hangs = false) {
+async function run(platform: 'android' | 'ios', failure: boolean, hangs = false, reserved = '') {
   const cwd = await mkdtemp(join(tmpdir(), 'mavis-jolt-cleanup-'))
   temporary.push(cwd)
   const catalog = join(cwd, 'examples/catalog')
@@ -43,7 +43,9 @@ child.execFileSync = (command, args) => {
   }
   if (command === 'xcrun') {
     if (args.includes('list')) return JSON.stringify({ devices: { 'iOS-26': [
-      { isAvailable: true, name: 'iPhone Test', udid: 'test-phone', state: 'Shutdown' }
+      { isAvailable: true, name: 'iPhone Test', udid: 'test-phone', state: 'Shutdown' },
+      { isAvailable: true, name: 'Runner phone', udid: 'reserved-phone', state: 'Shutdown',
+        deviceTypeIdentifier: 'com.apple.CoreSimulator.SimDeviceType.iPhone-17' }
     ] } })
     if (args.includes('screenshot')) throw new Error('injected diagnostic failure')
     if (args.includes('launch')) {
@@ -69,6 +71,7 @@ syncBuiltinESMExports()
         ...process.env,
         PROBE_FAILURE: failure ? '1' : '0',
         SPRINGBOARD_HANGS: hangs ? '1' : '0',
+        MAVIS_IOS_SIMULATOR: reserved,
       },
     },
   )
@@ -117,4 +120,15 @@ it('proves that SpringBoard answers before the probe and restarts a simulator th
     'launch test-phone com.apple.Preferences',
     'terminate test-phone com.apple.Preferences',
   ])
+})
+
+it('uses the simulator reserved for this runner instead of the first one available', async () => {
+  const { cwd, result } = await run('ios', false, false, 'reserved-tablet,reserved-phone')
+  expect(result.status, result.stderr).toBe(0)
+  const calls = (await readFile(join(cwd, 'sdk-calls.jsonl'), 'utf8'))
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+  expect(calls[1].args).toEqual(['simctl', 'boot', 'reserved-phone'])
+  expect(calls.at(-1).args).toEqual(['simctl', 'shutdown', 'reserved-phone'])
 })
