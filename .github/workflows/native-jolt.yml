@@ -10,6 +10,7 @@ on:
       - 'packages/core/**'
       - 'examples/catalog/**'
       - 'scripts/check-native-jolt*.mjs'
+      - 'scripts/check-native-simulator.mjs'
       - 'scripts/native-jolt-plan.mjs'
       - 'test/native-jolt-plan.test.mjs'
       - 'scripts/check-native-pointer.mjs'
@@ -113,7 +114,8 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
-    runs-on: macos-15
+    # A repository variable can send these jobs to the maintainers' own Mac. See test/ci.md.
+    runs-on: ${{ fromJSON(vars.IOS_RUNNER || '"macos-15"') }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -121,10 +123,13 @@ jobs:
         with:
           node-version: 22.23.3
           cache: npm
+      # A self-hosted Mac keeps its own Ruby, CocoaPods and xcodeproj.
       - uses: ruby/setup-ruby@v1
+        if: runner.environment == 'github-hosted'
         with:
           ruby-version: '3.3'
       - run: gem install xcodeproj cocoapods --no-document
+        if: runner.environment == 'github-hosted'
       - run: npm install --global nativescript@9.1.2
       - run: npm ci --no-audit --no-fund
       - uses: actions/download-artifact@v4

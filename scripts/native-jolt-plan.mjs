@@ -51,14 +51,14 @@ export function nativeJoltPlan(files, full = false) {
     }
     // Other changed files accompany the PR diff even when only one path triggered this workflow.
     if (
-      !/^(?:packages\/(?:core|nativescript)\/|examples\/catalog\/|test\/native-input\/|scripts\/(?:check-native-jolt|native-recording|native-jolt-plan|install-acceptance-tarballs)|test\/native-jolt-plan|package(?:-lock)?\.json$|\.github\/workflows\/native-jolt\.yml$)/.test(
+      !/^(?:packages\/(?:core|nativescript)\/|examples\/catalog\/|test\/native-input\/|scripts\/(?:check-native-jolt|check-native-simulator|native-recording|native-jolt-plan|install-acceptance-tarballs)|test\/native-jolt-plan|package(?:-lock)?\.json$|\.github\/workflows\/native-jolt\.yml$)/.test(
         file,
       )
     )
       continue
     every()
     if (
-      !/^(?:packages\/nativescript\/|examples\/catalog\/src\/|test\/native-input\/|scripts\/check-native-jolt)/.test(
+      !/^(?:packages\/nativescript\/|examples\/catalog\/src\/|test\/native-input\/|scripts\/check-native-(?:jolt|simulator))/.test(
         file,
       )
     )

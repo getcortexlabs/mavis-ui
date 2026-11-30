@@ -43,6 +43,31 @@ desktop apps) still run on every push that matches their paths.
 Adding any other label to a PR also restarts the matching workflows, because GitHub
 cannot filter the `labeled` event by label name.
 
+### iOS jobs on a maintainer's Mac
+
+GitHub's hosted Macs are short of capacity: on 30 November 2026 it assigned about two at
+a time and cancelled iOS jobs that had waited more than thirty minutes for one. The four
+Jolt probes that took eleven to eighteen minutes each on a hosted Mac ran in under four
+minutes in total on a local one.
+
+The `ios` jobs of `native-jolt.yml`, `native-adapters.yml` and `native-creator.yml` read
+their runner from the repository variable `IOS_RUNNER`. While it holds
+`["self-hosted","macOS","mavis-ios"]` they run on self-hosted runners with the `mavis-ios`
+label. Delete the variable and they return to `macos-15`:
+
+    gh variable set IOS_RUNNER --body '["self-hosted","macOS","mavis-ios"]'
+    gh variable delete IOS_RUNNER
+
+When the Mac is off, jobs sent to it wait until it returns, so delete the variable first.
+Each runner on the Mac reserves its own iPhone and iPad simulators through
+`MAVIS_IOS_SIMULATOR` in its `.env` file, so several jobs can run at once without sharing
+an app installation. The AppKit and generated desktop jobs stay on hosted Macs because
+they drive real windows.
+
+The repository is public. Workflows from outside contributors need a maintainer's approval
+before they run; read a fork's workflow changes before approving, because an approved
+job on a self-hosted runner executes with that Mac user's access.
+
 | Changed                                                            | Browser                         | Packed consumers | Nuxt | Performance   | CLI installs |
 | ------------------------------------------------------------------ | ------------------------------- | ---------------- | ---- | ------------- | ------------ |
 | `packages/core`, `packages/web`, dependencies, CI planner/workflow | All Chromium tests, five shards | Yes              | Yes  | Yes           | Yes          |

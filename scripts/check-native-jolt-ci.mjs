@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { readySimulator, startSimulator } from './check-native-simulator.mjs'
 
 const platform = process.argv[2]
 const probes = (process.argv.find((arg) => arg.startsWith('--probe='))?.slice(8) ?? 'jolt15').split(
@@ -25,6 +26,14 @@ const ownedSimulators = new Set()
 const usedDevices = new Set()
 const appId = 'com.getcortexlabs.mavis.catalog'
 function check(probe) {
+  let device, runtime
+  if (platform === 'ios') {
+    const simulator = startSimulator(
+      ['dashboard', 'preference'].includes(probe) ? 'iPad' : 'iPhone',
+    )
+    ;({ device, runtime } = simulator)
+    if (simulator.owned) ownedSimulators.add(device)
+  }
   if (process.argv.includes('--build'))
     execFileSync(
       'ns',
@@ -42,28 +51,8 @@ function check(probe) {
     )
   const output = resolve('artifacts', probe, platform)
   mkdirSync(output, { recursive: true })
-  let device, runtime
   if (platform === 'ios') {
-    const devices = JSON.parse(run('xcrun', ['simctl', 'list', 'devices', 'available', '--json']))
-    for (const [name, entries] of Object.entries(devices.devices)) {
-      if (!name.includes('iOS')) continue
-      const phone = entries.find(
-        (entry) =>
-          entry.isAvailable &&
-          entry.name.startsWith(['dashboard', 'preference'].includes(probe) ? 'iPad' : 'iPhone'),
-      )
-      if (phone) {
-        device = phone.udid
-        runtime = name
-        if (phone.state !== 'Booted') {
-          run('xcrun', ['simctl', 'boot', device])
-          ownedSimulators.add(device)
-        }
-        break
-      }
-    }
-    if (!device) throw new Error('No available iPhone simulator')
-    run('xcrun', ['simctl', 'bootstatus', device, '-b'])
+    if (!usedDevices.has(device)) readySimulator(device)
   } else {
     device = run('adb', ['devices'])
       .split('\n')

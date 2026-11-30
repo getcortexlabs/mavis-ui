@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'nod
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { nativeRecording } from './native-recording.mjs'
+import { readySimulator, startSimulator } from './check-native-simulator.mjs'
 
 const [platform, framework] = process.argv.slice(2)
 if (
@@ -20,18 +21,24 @@ const cwd = resolve(process.env.MAVIS_ADAPTER_PROJECT ?? 'examples/native-adapte
 mkdirSync(output, { recursive: true })
 const run = (cmd, args) =>
   execFileSync(cmd, args, { encoding: 'utf8', timeout: 180000, maxBuffer: 16 * 1024 * 1024 }).trim()
-execFileSync(
-  'ns',
-  [
-    'build',
-    platform,
-    ...(platform === 'ios' ? ['--for-device', 'false'] : []),
-    `--env.framework=${framework}`,
-    '--env.adapterCheck',
-    '--no-hmr',
-  ],
-  { cwd, stdio: 'inherit', timeout: 1200000 },
-)
+const simulator = platform === 'ios' ? startSimulator() : undefined
+try {
+  execFileSync(
+    'ns',
+    [
+      'build',
+      platform,
+      ...(platform === 'ios' ? ['--for-device', 'false'] : []),
+      `--env.framework=${framework}`,
+      '--env.adapterCheck',
+      '--no-hmr',
+    ],
+    { cwd, stdio: 'inherit', timeout: 1200000 },
+  )
+} catch (error) {
+  if (simulator?.owned) run('xcrun', ['simctl', 'shutdown', simulator.device])
+  throw error
+}
 let device,
   booted = false,
   read,
@@ -41,19 +48,10 @@ let device,
 const app = process.env.MAVIS_ADAPTER_APP_ID ?? 'com.getcortexlabs.mavis.adapters'
 try {
   if (platform === 'ios') {
-    const list = JSON.parse(run('xcrun', ['simctl', 'list', 'devices', 'available', '--json']))
-    const selected = Object.entries(list.devices)
-      .filter(([runtime]) => runtime.includes('iOS'))
-      .flatMap(([, devices]) => devices)
-      .find((d) => d.isAvailable && d.name.startsWith('iPhone'))
-    if (!selected) throw new Error('No available iPhone simulator')
-    device = selected.udid
+    device = simulator.device
+    booted = simulator.owned
     const sim = (...args) => run('xcrun', ['simctl', ...args])
-    if (selected.state !== 'Booted') {
-      sim('boot', device)
-      booted = true
-    }
-    sim('bootstatus', device, '-b')
+    readySimulator(device)
     const build = resolve(cwd, 'platforms/ios/build/Debug-iphonesimulator')
     const bundle = readdirSync(build).find((name) => name.endsWith('.app'))
     if (!bundle) throw new Error('Missing built iOS application')

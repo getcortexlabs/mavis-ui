@@ -47,7 +47,7 @@ export function planNativeAdapters(files, { full = false, draft = false } = {}) 
       /^(package(?:-lock)?\.json|tsconfig(?:\.[\w-]+)?\.json|\.github\/workflows\/native-adapters\.yml)$/.test(
         file,
       ) ||
-      /^scripts\/(?:[^/]*native-adapter[^/]*|native-recording|install-acceptance-tarballs|pack-release|publish-release)\.mjs$/.test(
+      /^scripts\/(?:[^/]*native-adapter[^/]*|check-native-simulator|native-recording|install-acceptance-tarballs|pack-release|publish-release)\.mjs$/.test(
         file,
       ) ||
       /^test\/(?:native-adapter[^/]*|native-recording)\.(?:spec\.ts|test\.mjs)$/.test(file) ||
