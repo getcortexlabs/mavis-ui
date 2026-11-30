@@ -5,8 +5,9 @@ const props = defineProps<{ lang?: 'en' | 'pt' }>()
 const { locale } = useCatalogLocale(() => props.lang)
 const pt = computed(() => (props.lang ?? locale.value) === 'pt')
 const t = (en: string, br: string) => (pt.value ? br : en)
+const shortTitle = 'Morning light'
 const entries = [
-  { id: 'morning', title: 'Morning light', artist: 'Luna Park', time: '3:42' },
+  { id: 'morning', title: shortTitle, artist: 'Luna Park', time: '3:42' },
   { id: 'coast', title: 'Coast to coast', artist: 'The Other Side', time: '4:18' },
   { id: 'blue', title: 'Blue hour', artist: 'Nocturne', time: '2:56' },
   { id: 'home', title: 'The way home', artist: 'Sunday Club', time: '5:07' },
@@ -16,8 +17,17 @@ const extras = [
   { id: 'porch', title: 'Porch songs', artist: 'June & the Hours', time: '4:02' },
 ]
 const tracks = ref([...entries])
+const fullTitle = 'Morning light — live at the Pavilion'
+function toggleTitle() {
+  tracks.value = tracks.value.map((track) =>
+    track.id === 'morning'
+      ? { ...track, title: track.title === fullTitle ? shortTitle : fullTitle }
+      : track,
+  )
+}
 const disabled = ref(false)
 const orientation = ref<'vertical' | 'horizontal'>('vertical')
+const grid = ref(false)
 const direction = ref<'ltr' | 'rtl'>('ltr')
 const next = () => extras.find((extra) => !tracks.value.some((track) => track.id === extra.id))
 function addTrack() {
@@ -39,6 +49,14 @@ function addTrack() {
       tone="muted"
     />
     <MRow gap="sm" wrap>
+      <MPlatform v-if="orientation === 'vertical'" only="web">
+        <MButton
+          id="sort-grid"
+          variant="secondary"
+          :text="grid ? t('List view', 'Mostrar lista') : t('Grid view', 'Mostrar grade')"
+          @click="grid = !grid"
+        />
+      </MPlatform>
       <MButton
         id="sort-orientation"
         variant="secondary"
@@ -66,6 +84,7 @@ function addTrack() {
       :label="t('Sunday playlist', 'Playlist de domingo')"
       :itemLabel="(item) => item.title"
       :height="orientation === 'horizontal' ? 152 : 420"
+      :gridColumns="grid && orientation === 'vertical' ? 2 : 1"
       :orientation="orientation"
       :direction="direction"
       :disabled="disabled"
@@ -104,6 +123,10 @@ function addTrack() {
         variant="secondary"
         :disabled="disabled || !next()"
         @click="addTrack" /><MButton
+        id="sort-title"
+        :text="t('Change track title', 'Alterar título da faixa')"
+        variant="secondary"
+        @click="toggleTitle" /><MButton
         :text="disabled ? t('Unlock', 'Desbloquear') : t('Lock order', 'Travar ordem')"
         variant="ghost"
         @click="disabled = !disabled"

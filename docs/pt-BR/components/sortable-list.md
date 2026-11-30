@@ -23,6 +23,7 @@ Incluído no Mavis 0.1.0-rc.11.1 para Vue + Vite, Nuxt e NativeScript iOS/Androi
 | `height / disabled`                                      | `number / boolean`                   | 360 / false. Área rolável com altura limitada.         |
 | `handleLabel / moveUpLabel / moveDownLabel / emptyLabel` | `string`                             | Controles traduzíveis.                                 |
 | `orientation / direction` | `vertical / horizontal`, `ltr / rtl` | A lista começa na vertical. Na horizontal, as faixas rolam e mudam de posição na ordem lógica declarada. |
+| `gridColumns` | `number` | O padrão é 1. Na Web, escolha duas ou mais colunas iguais em uma área com rolagem vertical. O renderizador nativo oferece a lista linear. |
 | `gesture` | `MotionGesture` | Experimental. Recebe o toque longo da alça, para [relações entre gestos](/pt-BR/guide/platform-motion#relacoes-entre-gestos). |
 
 Arraste pela alça dedicada. O Jolt cuida da elevação, deslocamento dos vizinhos, rolagem nas bordas e cancelamento; a aplicação aceita a ordem pelo `v-model`. Os botões de mover oferecem a mesma operação sem arraste. `reorder` emite `{ key, beforeKey, fromIndex, toIndex }`; identidades inexistentes e movimentos sem mudança não confirmam. O array recebido não é modificado.
@@ -46,5 +47,13 @@ O navegador arrasta uma faixa da direita para a esquerda. O catálogo nativo mud
 **Emulador Android**
 
 <video controls playsinline preload="none" aria-label="Emulador Android" src="/media/horizontal-sortable-android-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
+
+### Arraste entre linhas da grade na Web
+
+Use `:gridColumns="2"` para distribuir os itens montados em duas colunas iguais. O Jolt mede as células na ordem do DOM e emite o mesmo evento por chave da lista linear. Os botões e o teclado seguem essa ordem. Uma mudança de layout durante o arraste cancela o movimento. No nativo, a grade reordenável depende de uma fonte baseada em CollectionView.
+
+No Chromium, a faixa é arrastada para a segunda linha e volta ao início pelo teclado.
+
+<video controls playsinline preload="none" aria-label="Chromium" src="/media/sortable-grid-web-pt.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
 
 <<< @/../examples/catalog/shared/demos/SortableListDemo.vue

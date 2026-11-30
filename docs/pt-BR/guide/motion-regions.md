@@ -144,6 +144,8 @@ Duas superfícies compartilham o relógio. A cena percorre os dois extremos, e u
 
 Importe `inspectMavisMotion` de `@getcortexlabs/mavis-web/inspector` na Web ou de `@getcortexlabs/mavis/inspector` no NativeScript. Passe a região declarada, `{ development: true }` e um callback. Use `watch` para registrar uma superfície e `track` para registrar uma animação criada pela aplicação. Os comandos de pausa, continuação, avanço e parada agem pelo ID cadastrado. O callback de `tune` recebe a configuração que a aplicação pode aplicar e copiar. Encerrar a inspeção preserva o coletor de diagnósticos da região.
 
+Na Web, se um elemento montado sair da região, a próxima leitura, amostra ou tentativa de controle encerra a inspeção da superfície ou da animação consultada. A aplicação mantém o controle da animação.
+
 Na Web, `sample`, `samples` e `plot` consultam o estilo computado sob demanda. Uma transformação sem leitura válida gera uma lacuna no gráfico. No nativo, `select` e `read` consultam o canal escolhido. Cada execução do arraste sintético verifica as posições 0, 80 e 120 e informa quantos recursos ficaram ativos. A medição de 64 leituras inclui apenas o tempo da chamada JavaScript naquele ambiente. Desempenho em um Android físico recente continua em aberto.
 
 Em uma execução do catálogo em inglês, 64 leituras levaram 3,17 ms no simulador iOS, 10,47 ms no emulador Android, 2,40 ms no Chromium, 3,00 ms no Firefox e 2,00 ms no WebKit. São tempos locais do lote de chamadas; a carga do sistema influencia as medidas.

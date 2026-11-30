@@ -65,26 +65,54 @@ export function inspectMavisMotion(
         throw new TypeError('Use a declared surface inside the inspected region.')
       return entry.target
     }
+    const registrations = new Map<string, { element: WeakRef<HTMLElement>; release(): void }>()
+    function checkRegistered(id: string) {
+      const registration = registrations.get(id)
+      if (registration && !target.contains(registration.element.deref() ?? null))
+        registration.release()
+    }
+    function register(id: string, element: HTMLElement, attach: () => () => void) {
+      checkRegistered(id)
+      const off = attach()
+      const release = own(() => {
+        if (registrations.get(id)?.release === release) registrations.delete(id)
+        off()
+      })
+      registrations.set(id, { element: new WeakRef(element), release })
+      return release
+    }
     try {
       shared?.releasing.add(close)
       releaseApp = setup({
-        sample: inspector.sample,
+        sample(id, ...args) {
+          checkRegistered(id)
+          return inspector.sample(id, ...args)
+        },
         samples: inspector.samples,
         plot: inspector.plot,
         clearSamples: inspector.clearSamples,
-        read: inspector.read,
-        control: inspector.control,
+        read() {
+          for (const id of registrations.keys()) checkRegistered(id)
+          return inspector.read()
+        },
+        control(id, ...args) {
+          checkRegistered(id)
+          inspector.control(id, ...args)
+        },
         tune: inspector.tune,
         watch(id, surface) {
           if (disposed) throw new Error('Motion inspector is disposed.')
           return own(
-            surface.onAvailable(() => inspector.watch(check(motionSurfaceAdapter(surface)), id)),
+            surface.onAvailable(() => {
+              const element = check(motionSurfaceAdapter(surface))
+              return register(id, element, () => inspector.watch(element, id))
+            }),
           )
         },
         track(id, playback) {
-          check(motionPlaybackSurfaceAdapter(playback))
+          const element = check(motionPlaybackSurfaceAdapter(playback))
           const raw = motionPlaybackAdapter(playback) as Parameters<WebMotionInspector['track']>[0]
-          const release = own(inspector.track(raw, id))
+          const release = register(id, element, () => inspector.track(raw, id))
           void playback.finished.then(release, release)
           return release
         },

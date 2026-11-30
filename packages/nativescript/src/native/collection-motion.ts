@@ -113,7 +113,17 @@ export function nativeCollectionMotion(
       }
     },
     reorder(options) {
-      const { container, items, scroll, accessibility, gesture, ...rest } = options
+      const {
+        container,
+        items,
+        scroll,
+        accessibility,
+        gesture,
+        layout: arrangement,
+        ...rest
+      } = options
+      if (arrangement === 'grid')
+        throw new TypeError('Native grid reorder requires a CollectionView-backed source.')
       const layout = resolve(container)
       if (!(layout instanceof LayoutBase))
         throw new TypeError('Use a layout motion surface for retained rows.')
