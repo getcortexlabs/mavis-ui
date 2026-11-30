@@ -48,10 +48,17 @@ export async function runRecordedCatalog({ name, directory, video, fixedRateEmul
       device,
       resolve('examples/catalog/platforms/ios/build/Debug-iphonesimulator/catalog.app'),
     )
-    const file = resolve(
-      sim('get_app_container', device, app, 'data'),
-      `Documents/${name}-check.json`,
-    )
+    // CoreSimulator can still be resolving the data container after installation.
+    // Retry this read only; the application and its acceptance run are launched once.
+    const container = () => sim('get_app_container', device, app, 'data')
+    let dataDirectory
+    try {
+      dataDirectory = container()
+    } catch (error) {
+      if (error.code !== 'ETIMEDOUT') throw error
+      dataDirectory = container()
+    }
+    const file = resolve(dataDirectory, `Documents/${name}-check.json`)
     rmSync(file, { force: true })
     writeFileSync(resolve(file, '..', `${name}-language.txt`), language)
     launch = () => sim('launch', '--terminate-running-process', device, app)
