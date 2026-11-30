@@ -194,6 +194,18 @@ const { status, navigated, committed } = await voo.finished
 
 `relateMotionGestures()` declara, antes do toque começar, como dois `surface.drag()` vivos dividem o mesmo toque: `waitFor` (este arraste só começa se o outro falhar), `block` (este arraste interrompe o outro) ou `simultaneous`. O Jolt decide; a relação termina com qualquer um dos arrastes ou com a apresentação dele, e uma tela remontada relaciona os novos arrastes de novo. <a href="/playground/#/checks/gesture-relations?lang=pt">Dois gestos, um toque</a> mostra a espera aninhada nos dois sentidos.
 
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-photo-ios-pt.mp4"></video>
+
+Simulador de iPhone. Dois contatos ampliam a foto enquanto a folha permanece na mesma altura. Trocar a foto recupera o enquadramento inicial.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-photo-android-pt.mp4"></video>
+
+Emulador Android. Dois contatos ampliam a foto enquanto a folha permanece na mesma altura. Trocar a foto recupera o enquadramento inicial.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-photo-web-pt.mp4"></video>
+
+Chromium. Dois contatos ampliam a foto enquanto a folha permanece na mesma altura. Trocar a foto recupera o enquadramento inicial.
+
 ```ts
 const bandeja = bandejaMotion.drag({ axis: 'x', snap: { x: [0] } })
 const cartao = cartaoMotion.drag({ axis: 'x', snap: { x: [0] } })

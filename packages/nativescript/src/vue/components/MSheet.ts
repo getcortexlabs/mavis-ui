@@ -125,14 +125,24 @@ const SheetLayer = defineComponent({
     let requested = false
     let releaseBack = () => {}
     let releaseClaim = () => {}
-    let releaseGesture = () => {}
-    const connectGesture = () => {
-      releaseGesture()
+    let releaseGesture: (() => void) | undefined
+    function connectGesture() {
       const slot = bridge.state.gesture
-      releaseGesture =
-        slot && sheet
-          ? attachMotionGesture(slot, { gesture: sheet, relate: relateNativeGestures })
-          : () => {}
+      const surface = nativeViewOf(panel.value)
+      if (
+        !slot ||
+        !sheet ||
+        releaseGesture ||
+        !surface?.isLoaded ||
+        !nativeViewOf(handle.value)?.isLoaded ||
+        !nativeViewOf(scroll.value)?.isLoaded
+      )
+        return
+      if (!(surface.parent as View | undefined)?.getActualSize().height) return
+      // The native sheet creates its pan recognizer on the first measured layout.
+      // Expose the slot only after that recognizer can accept the photo's relation.
+      sheet.remeasure()
+      releaseGesture = attachMotionGesture(slot, { gesture: sheet, relate: relateNativeGestures })
     }
     let releaseKeyboard = () => {}
     let keyboardHeight = 0
@@ -192,8 +202,8 @@ const SheetLayer = defineComponent({
       releaseBack()
       releaseClaim()
       releaseBack = releaseClaim = () => {}
-      releaseGesture()
-      releaseGesture = () => {}
+      releaseGesture?.()
+      releaseGesture = undefined
       const current = sheet
       sheet = undefined
       current?.dispose()
@@ -280,7 +290,11 @@ const SheetLayer = defineComponent({
     )
     watch(
       () => bridge.state.gesture,
-      () => connectGesture(),
+      () => {
+        releaseGesture?.()
+        releaseGesture = undefined
+        connectGesture()
+      },
     )
     watch(
       () => bridge.state.open,
@@ -357,7 +371,10 @@ const SheetLayer = defineComponent({
             ref: panel,
             id: state.id,
             accessibilityLabel: name,
-            onLayoutChanged: updateInsets,
+            onLayoutChanged: () => {
+              updateInsets()
+              connectGesture()
+            },
             style: {
               backgroundColor: colors.surface,
               borderTopLeftRadius: radius.lg,

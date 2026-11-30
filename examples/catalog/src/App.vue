@@ -92,7 +92,18 @@ else if (__INPUT_CHECK__) initial = '/showcase/profile'
 else if (__ACCESSIBILITY_CHECK__) initial = '/checks/accessibility'
 else if (__SCREEN_CHECK__) initial = '/checks/screen'
 else if (__LAYOUT_CHECK__) initial = __LAYOUT_NATIVE__ ? '/checks/layout/native' : '/checks/layout'
-if (__CATALOG_INTERACTION_CHECK__) initial = '/checks/catalog-interaction'
+if (__CATALOG_INTERACTION_CHECK__) {
+  const { knownFolders } = require('@nativescript/core') as typeof import('@nativescript/core')
+  const folder = knownFolders.documents()
+  const route = folder.contains('catalog-adoption-route.json')
+    ? JSON.parse(folder.getFile('catalog-adoption-route.json').readTextSync())
+    : undefined
+  if (route && (route.lang === 'en' || route.lang === 'pt')) {
+    const { useCatalogLocale } = require('../shared/locale') as typeof import('../shared/locale')
+    useCatalogLocale().setLanguage(route.lang)
+  }
+  initial = route?.path || '/checks/catalog-interaction'
+}
 </script>
 
 <template>

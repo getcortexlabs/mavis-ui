@@ -195,6 +195,18 @@ const { status, navigated, committed } = await flight.finished
 
 `relateMotionGestures()` declares, before contact begins, how two live `surface.drag()` handles share one touch: `waitFor` (this drag starts only after the other fails), `block` (this drag preempts the other) or `simultaneous`. Jolt arbitrates; the relation ends with either drag or its presentation, and a remounted screen relates its new drags again. <a href="/playground/#/checks/gesture-relations?lang=en">Two drags, one touch</a> shows both directions of a nested wait.
 
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-photo-ios-en.mp4"></video>
+
+iPhone Simulator. Two contacts zoom the photo while the sheet stays at the same height. Replacing the photo restores the initial framing.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-photo-android-en.mp4"></video>
+
+Android emulator. Two contacts zoom the photo while the sheet stays at the same height. Replacing the photo restores the initial framing.
+
+<video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/adoption-photo-web-en.mp4"></video>
+
+Chromium. Two contacts zoom the photo while the sheet stays at the same height. Replacing the photo restores the initial framing.
+
 ```ts
 const tray = trayMotion.drag({ axis: 'x', snap: { x: [0] } })
 const card = cardMotion.drag({ axis: 'x', snap: { x: [0] } })
