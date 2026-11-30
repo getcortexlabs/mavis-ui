@@ -77,7 +77,13 @@ if (__POINTER_CHECK__) {
 app
   .provide(
     catalogLocaleKey,
-    createCatalogLocale(__VISUAL_CHECK__ ? require('./visual-check').language : undefined),
+    createCatalogLocale(
+      __VISUAL_CHECK__
+        ? require('./visual-check').language
+        : __PLATFORM_CHECK__
+          ? require('./platform-check').language
+          : undefined,
+    ),
   )
   .provide(appIconsKey, createAppIcons({ primary: 'mavis', icons: appIconChoices }))
   .use(

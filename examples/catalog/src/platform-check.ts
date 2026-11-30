@@ -3,6 +3,7 @@ import {
   View,
   Label,
   Button,
+  ScrollView,
   Image,
   GestureTypes,
   isIOS,
@@ -12,12 +13,19 @@ import { configure } from '@rafaelaugusto/jolt'
 
 const samples: { name: string; value: unknown }[] = [],
   failures: string[] = []
+export const language =
+  knownFolders.documents().getFile('platform-language.txt').readTextSync().trim() === 'pt'
+    ? 'pt'
+    : 'en'
+const chapters: Record<string, number> = {}
 const startedAt = new Date().toISOString()
 function save(done = false) {
   knownFolders
     .documents()
     .getFile('platform-check.json')
-    .writeTextSync(JSON.stringify({ startedAt, done, samples, failures }, null, 2))
+    .writeTextSync(
+      JSON.stringify({ startedAt, language, chapters, done, samples, failures }, null, 2),
+    )
 }
 export function recordError(error: unknown) {
   failures.push(String((error as Error)?.stack ?? error))
@@ -63,6 +71,18 @@ const position = (id: string) => {
   return isIOS
     ? { x: layer.transform.m41, y: layer.transform.m42 }
     : { x: native.getTranslationX(), y: native.getTranslationY() }
+}
+async function reveal(id: string, inset = 80) {
+  const view = find(id)!
+  const scroll = views().find((v): v is ScrollView => v instanceof ScrollView)
+  if (!scroll) throw new Error('Missing showcase scroll view')
+  const offset = view.getLocationOnScreen().y - scroll.getLocationOnScreen().y
+  scroll.scrollToVerticalOffset(scroll.verticalOffset + offset - inset, false)
+  await delay(450)
+}
+function chapter(name: string) {
+  chapters[name] = Date.now()
+  save()
 }
 async function run() {
   save()
@@ -128,6 +148,9 @@ async function run() {
   const { router } = require('./router') as typeof import('./router')
   await router.replace('/showcase/orbit')
   await until(() => /Ready to move|Pronto para mover/.test(text('orbit-ready')), 'physics layout')
+  await reveal('orbit-arena')
+  chapter('orbit')
+  await delay(650)
   tap('orbit-pause')
   await delay(100)
   const held = position('orbit-ball-2')
@@ -146,17 +169,22 @@ async function run() {
     position('orbit-ball-2'),
     JSON.stringify(position('orbit-ball-2')) !== JSON.stringify(held),
   )
+  await delay(900)
   tap('orbit-mount')
-  await delay(100)
+  await delay(500)
   tap('orbit-mount')
   await until(
     () => /Ready to move|Pronto para mover/.test(text('orbit-ready')),
     'new physics world',
   )
   record('physics remount has no error', text('orbit-error'), !find('orbit-error'))
+  await delay(700)
+  chapter('orbitEnd')
   await router.replace('/showcase/field')
   await until(() => !!find('field-ball')?.isLoaded, 'gravity presentation')
-  await delay(200)
+  await reveal('field-ball', 140)
+  chapter('field')
+  await delay(650)
   tap('field-drop')
   await delay(120)
   tap('field-pause')
@@ -171,6 +199,8 @@ async function run() {
   tap('field-toss')
   await until(() => /^(Landed|Pousou)$/.test(text('field-status')), 'gravity landing')
   record('gravity reaches a native landing', position('field-ball'), position('field-ball').y > 150)
+  await delay(700)
+  await reveal('field-feel-medium', 190)
   tap('field-feel-medium')
   await until(() => !!find('field-felt'), 'native haptic outcome')
   record(
@@ -178,6 +208,8 @@ async function run() {
     text('field-felt'),
     /^(Native impact|Impacto nativo) · /.test(text('field-felt')),
   )
+  await delay(1100)
+  await reveal('field-enable', 300)
   tap('field-enable')
   await until(
     () => /No prompt needed|Sem pedido necessário/.test(text('field-permission')),
@@ -188,12 +220,17 @@ async function run() {
     text('field-kind-rotation'),
     !/^(Error|Erro|Released|Liberado)$/.test(text('field-kind-rotation')),
   )
+  await reveal('field-compass', 190)
   tap('field-replay')
   await until(
     () => /sample, not this device|amostra, não este aparelho/.test(text('field-source')),
     'native synthetic tilt',
   )
   record('native replay is labelled as synthetic', text('field-source'), true)
+  await delay(1450)
+  await reveal('field-source', 260)
+  await delay(800)
+  chapter('fieldEnd')
   tap('field-remount')
   await delay(250)
   record(
@@ -201,6 +238,12 @@ async function run() {
     position('field-ball'),
     Math.abs(position('field-ball').y) < 1,
   )
+  await router.replace('/checks/field')
+  await until(() => !!find('sensor-ownership')?.isLoaded, 'sensor fixture mounted')
+  tap('sensor-ownership')
+  await until(() => !!text('sensor-ownership-result'), 'sensor replay fixture')
+  const replayResult = text('sensor-ownership-result')
+  record('shared replay lifecycle', replayResult, replayResult.endsWith('sibling completes'))
   configure({ reducedMotion: 'always' })
   await router.replace('/showcase/prism')
   await until(() => /ready|pronta/i.test(text('prism-ready')), 'reduced image')

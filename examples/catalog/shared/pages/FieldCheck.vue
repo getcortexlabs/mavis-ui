@@ -6,12 +6,15 @@ import {
   type MotionSensorReplay,
 } from '@getcortexlabs/mavis-core/experimental'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { checkReplayOwnership } from '../field/replay-check'
 import FieldScene from '../field/FieldScene.vue'
 import { useCatalog } from '../context'
 const { navigation } = useCatalog()
 const { theme } = useMavisTheme()
 const active = ref(true)
 
+const checking = ref(false),
+  replayResult = ref('')
 const turned = markRaw(createMotionSurface()),
   bystander = markRaw(createMotionSurface()),
   screen = markRaw(createMotionSurface()),
@@ -59,6 +62,19 @@ function attempt(work: () => void) {
     work()
   } catch (problem) {
     error.value = (problem as Error).message
+  }
+}
+async function checkOwnership() {
+  if (checking.value) return
+  checking.value = true
+  replayResult.value = ''
+  try {
+    const checks = await checkReplayOwnership(turned, bystander)
+    replayResult.value = checks.join(' · ')
+  } catch (problem) {
+    replayResult.value = 'Failed: ' + String(problem)
+  } finally {
+    checking.value = false
   }
 }
 function startManual() {
@@ -152,6 +168,10 @@ function sideways() {
         <m-button id="sensor-stop" variant="ghost" @click="manual?.stop()">Stop</m-button>
         <m-button id="sensor-sideways" variant="ghost" @click="sideways">Sideways</m-button>
       </m-row>
+      <m-button id="sensor-ownership" :disabled="checking" @click="checkOwnership"
+        >Check replay ownership</m-button
+      >
+      <m-text id="sensor-ownership-result" variant="caption">{{ replayResult }}</m-text>
       <m-text id="sensor-states" variant="caption"
         >{{ states.turned }} / {{ states.bystander }}</m-text
       >

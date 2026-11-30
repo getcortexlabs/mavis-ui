@@ -73,12 +73,12 @@ export async function runRecordedCatalog({ name, directory, video }) {
     if (report) {
       const result = JSON.stringify(report, null, 2)
       writeFileSync(resolve(output, 'report.json'), result)
-      if (name === 'visual' && !process.argv[4])
+      if ((name === 'visual' || name === 'platform') && !process.argv[4])
         writeFileSync(resolve(output, '..', 'report.json'), result)
     }
     if (!report?.done) throw new Error(`${name} probe did not complete`)
-    if (name === 'visual' && report.language !== language)
-      throw new Error('Unexpected visual probe language')
+    if ((name === 'visual' || name === 'platform') && report.language !== language)
+      throw new Error('Unexpected catalog probe language')
     console.log(JSON.stringify(report, null, 2))
     if (report.failures.length) throw new Error(report.failures.join('\n'))
   } catch (error) {
