@@ -35,9 +35,9 @@ On the Web the photo area now comes after the controls in keyboard order, and Ta
 
 ## Returning to a virtualized photo collection
 
-<a href="/playground/#/showcase/postcards?lang=en">Postcards</a> opens a separate route from a recycled `MVirtualList` row. The application owns the collection, route guards and route commitment. When the thumbnail image emits `load`, set its labelled `MCard` link’s `sharedTag` to the tag on the detail `MImage`. The link is the return target for keyboard focus, VoiceOver and TalkBack. Set `zoom` above 1 and pass `returnEntry` to the detail image. At minimum scale, Jolt holds the released image in place while the application decides whether to go back. A veto returns it to the viewer. At higher scale, a vertical drag pans the photograph.
+<a href="/playground/#/showcase/postcards?lang=en">Postcards</a> opens a separate route from a recycled `MVirtualList` row. The application owns the collection, route guards and route commitment. When the thumbnail image emits `load`, tag its labelled `MCard` link and the detail `MBox` containing the zoomable `MImage` with the same `sharedTag`. The detail frame has a fixed height while its image decodes. Matching two containers lets NativeScript capture both ends of the transition. The link is the return target for keyboard focus, VoiceOver and TalkBack. Set `zoom` above 1 and pass `returnEntry` to the detail image. At minimum scale, Jolt holds the released image in place while the application decides whether to go back. A veto returns it to the viewer. At higher scale, a vertical drag pans the photograph.
 
-Create the entry with `gesture: 'photo'`, a stable item `key`, and a detail `region`. Implement `realize(context)` with the **current** list handle after the collection route has mounted. The handle finds the item in the current data, realizes the row, and verifies the identity and stable bounds of its tagged surface. `fallbackFocusId` identifies a focusable collection action for a deleted item or a thumbnail that misses the deadline. On NativeScript, coordinate the semantic card and fallback with the router’s `useNavigationFocus` return target so the page announcement lands on the same control. The Back button exposes the same return to keyboard and assistive technology. Sending a native app to the background ends the visual entry. On resume, Back checks the guard again and restores the collection by the current key.
+Create the entry with `gesture: 'photo'`, a stable item `key`, and a detail `region`. Implement `realize(context)` with the **current** list handle after the collection route has mounted. The handle finds the item in the current data, realizes the row, and verifies the identity and stable bounds of its tagged surface. `fallbackFocusId` identifies a focusable collection action for a deleted item or a thumbnail that misses the deadline. On NativeScript, coordinate the semantic card and fallback with the router’s `useNavigationFocus` return target so the page announcement lands on the same control. With Android touch exploration enabled, the catalogue keeps the collection accessible throughout the return. It uses the current key and skips the snapshot that would temporarily hide the page from TalkBack. The Back button exposes the same return to keyboard and assistive technology. Sending a native app to the background ends the visual entry. On resume, Back checks the guard again and restores the collection by the current key.
 
 This example is in the repository, using the published Jolt RC.18.4 packages. The checked-in Mavis release baseline is RC.17.
 
@@ -47,10 +47,10 @@ Chromium. A held photo returns after a veto. Reordering changes its visible row,
 
 <video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/postcard-return-ios-en.mp4"></video>
 
-iPhone Simulator. System drags exercise veto, return to the moved photograph, and return after deletion.
+iPhone Simulator. System drags exercise veto, return to the moved photograph, and return after deletion. After returning from the Home screen, Back honors a veto and restores the moved photograph.
 
 <video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/postcard-return-android-en.mp4"></video>
 
-Android emulator. System touches pull the photo, return to its current row, and reopen the collection after removal.
+Android emulator. System touches pull the photo, return to its current row, and reopen the collection after removal. The final sequence returns from Home, exercises a veto and restores the moved photograph.
 
 <<< @/../examples/catalog/shared/demos/ImageViewerDemo.vue

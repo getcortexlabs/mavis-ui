@@ -35,9 +35,9 @@ Na Web, a área da foto agora vem depois dos controles na ordem do teclado, e o 
 
 ## Retorno a uma coleção virtualizada de fotos
 
-<a href="/playground/#/showcase/postcards?lang=pt">Cartões-postais</a> abre uma rota a partir de uma linha reciclada da `MVirtualList`. A aplicação controla a coleção, as guardas e a confirmação da rota. Quando a miniatura emitir `load`, atribua ao link `MCard` que a contém a mesma `sharedTag` da `MImage` do detalhe. O rótulo desse link identifica o destino do foco pelo teclado, VoiceOver e TalkBack. Configure `zoom` acima de 1 e passe `returnEntry` à foto do detalhe. Na escala mínima, o Jolt mantém a imagem onde o usuário soltou o dedo enquanto a aplicação decide se deve voltar. Um veto devolve a foto à posição de leitura. Com a foto ampliada, o arraste vertical percorre a imagem.
+<a href="/playground/#/showcase/postcards?lang=pt">Cartões-postais</a> abre uma rota a partir de uma linha reciclada da `MVirtualList`. A aplicação controla a coleção, as guardas e a confirmação da rota. Quando a miniatura emitir `load`, atribua ao link `MCard` que a contém a mesma `sharedTag` da `MBox` que envolve a `MImage` ampliável do detalhe. O contêiner do detalhe tem altura fixa enquanto a foto carrega. Os dois contêineres permitem que o NativeScript capture ambas as pontas da transição. O rótulo desse link identifica o destino do foco pelo teclado, VoiceOver e TalkBack. Configure `zoom` acima de 1 e passe `returnEntry` à foto do detalhe. Na escala mínima, o Jolt mantém a imagem onde o usuário soltou o dedo enquanto a aplicação decide se deve voltar. Um veto devolve a foto à posição de leitura. Com a foto ampliada, o arraste vertical percorre a imagem.
 
-Crie a entrada com `gesture: 'photo'`, uma `key` estável e a `region` do detalhe. Em `realize(context)`, use a referência **atual** da lista após a montagem da rota da coleção. A lista localiza o item nos dados atuais, exibe a linha e verifica a identidade e os limites estáveis da superfície marcada. `fallbackFocusId` identifica um controle focável na coleção para o caso de remoção do item ou de expiração do prazo da miniatura. No NativeScript, coordene o cartão e o controle alternativo com o destino de retorno de `useNavigationFocus` do roteador para que o anúncio de página chegue ao mesmo controle. O botão Voltar dá acesso ao mesmo retorno por teclado e tecnologia assistiva. Colocar o app nativo em segundo plano encerra a entrada visual. Ao retomar, Voltar consulta a guarda novamente e restaura a coleção pela chave atual.
+Crie a entrada com `gesture: 'photo'`, uma `key` estável e a `region` do detalhe. Em `realize(context)`, use a referência **atual** da lista após a montagem da rota da coleção. A lista localiza o item nos dados atuais, exibe a linha e verifica a identidade e os limites estáveis da superfície marcada. `fallbackFocusId` identifica um controle focável na coleção para o caso de remoção do item ou de expiração do prazo da miniatura. No NativeScript, coordene o cartão e o controle alternativo com o destino de retorno de `useNavigationFocus` do roteador para que o anúncio de página chegue ao mesmo controle. Com exploração por toque ativa no Android, o catálogo mantém a coleção acessível durante o retorno. Ele usa a chave atual e dispensa a captura visual que ocultaria a página do TalkBack. O botão Voltar dá acesso ao mesmo retorno por teclado e tecnologia assistiva. Colocar o app nativo em segundo plano encerra a entrada visual. Ao retomar, Voltar consulta a guarda novamente e restaura a coleção pela chave atual.
 
 O exemplo está no repositório e usa os pacotes publicados do Jolt RC.18.4. A versão de referência publicada do Mavis é a RC.17.
 
@@ -47,10 +47,10 @@ Chromium. A foto volta à posição inicial após um veto. A reordenação muda 
 
 <video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/postcard-return-ios-pt.mp4"></video>
 
-Simulador de iPhone. Gestos do sistema demonstram o veto, o retorno à fotografia movida e a volta à coleção após a remoção.
+Simulador de iPhone. Gestos do sistema demonstram o veto, o retorno à fotografia movida e a volta à coleção após a remoção. Ao retomar o app da tela de início, Voltar respeita o veto e restaura a foto movida.
 
 <video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/postcard-return-android-pt.mp4"></video>
 
-Emulador Android. Toques do sistema arrastam a foto, voltam à sua linha atual e reabrem a coleção após a remoção.
+Emulador Android. Toques do sistema arrastam a foto, voltam à sua linha atual e reabrem a coleção após a remoção. O trecho final retoma o app da tela de início, demonstra o veto e restaura a foto movida.
 
 <<< @/../examples/catalog/shared/demos/ImageViewerDemo.vue

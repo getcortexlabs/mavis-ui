@@ -1,4 +1,5 @@
 import {
+  Application,
   Frame,
   isAndroid,
   type EventData,
@@ -8,6 +9,7 @@ import {
 import { animate, drag, type Drag } from '@rafaelaugusto/jolt'
 import { sharedNavigationEntry } from '@rafaelaugusto/jolt/shared-navigation'
 import {
+  directSharedEntry,
   openSharedEntry,
   regionState,
   type SharedEntryOptions,
@@ -23,6 +25,29 @@ export function nativeSharedEntry(
 ): SharedNavigationEntry | undefined {
   const frame = Frame.topmost()
   if (!frame?.isLoaded || !frame.currentPage) return undefined
+  // Android touch exploration chooses a new first node when a flight re-exposes
+  // a hidden Page. Keep the live semantic tree and let the router restore the
+  // current item after it is realized. Standard pointer navigation keeps its flight.
+  if (
+    options.gesture === 'photo' &&
+    isAndroid &&
+    Application.android.context?.getSystemService('accessibility')?.isTouchExplorationEnabled()
+  ) {
+    const direct = directSharedEntry(
+      {
+        ...options,
+        onState(value) {
+          if (value === 'disposed' || value === 'returned')
+            Application.off(Application.suspendEvent, suspend)
+          options.onState?.(value)
+        },
+      },
+      globalThis,
+    )
+    const suspend = () => direct.dispose()
+    Application.on(Application.suspendEvent, suspend)
+    return direct
+  }
   const lifetime = new AbortController()
   let state: SharedEntryState = 'ready'
   let disposed = false

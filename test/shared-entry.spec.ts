@@ -4,6 +4,7 @@ import { useImageReturn } from '@getcortexlabs/mavis-core/vue'
 import { node, renderer } from './renderer.js'
 import {
   createMotionRegion,
+  directSharedEntry,
   createSharedNavigation,
   openSharedEntry,
 } from '@getcortexlabs/mavis-core/experimental'
@@ -165,5 +166,27 @@ describe('application-owned shared entries', () => {
     expect(request.back).toHaveBeenCalledOnce()
     app.unmount()
     shared.dispose()
+  })
+  it('a return without a snapshot keeps a committed route when its keyed realization expires', async () => {
+    const clock = globalThis
+    vi.useFakeTimers()
+    try {
+      let signal: { aborted: boolean } | undefined
+      const realize = vi.fn((context: { signal: { aborted: boolean } }) => {
+        signal = context.signal
+        return new Promise<boolean>(() => {})
+      })
+      const entry = directSharedEntry({ ...options(), key: 12, realize }, clock, 'idle')
+      entry.back()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(realize).toHaveBeenCalledWith(expect.objectContaining({ key: 12, tag: 'trip' }))
+      expect(entry.state).toBe('returning')
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(signal?.aborted).toBe(true)
+      expect(entry.state).toBe('returned')
+      entry.dispose()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

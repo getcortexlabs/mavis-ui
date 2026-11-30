@@ -1,12 +1,30 @@
 import { expect, test, type Page } from '@playwright/test'
 
-async function open(page: Page, lang = 'en') {
+async function open(page: Page, lang = 'en', verifyFlight = false) {
   await page.goto('/playground/#/showcase/postcards?lang=' + lang)
   const card = page.locator('#postcard-card-mountains')
   await expect(card).toHaveAttribute('data-mavis-shared-tag', 'postcard-mountains')
+  if (verifyFlight) await watchFlight(page)
   await card.focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('#postcard-photo img[data-mavis-shared-tag]')).toBeVisible()
+  if (verifyFlight)
+    await expect(page.locator('body')).toHaveAttribute('data-postcard-flight', 'painted')
+  await expect(
+    page.locator('[data-mavis-shared-tag="postcard-mountains"] #postcard-photo img'),
+  ).toBeVisible()
+}
+
+async function watchFlight(page: Page) {
+  await page.evaluate(() => {
+    delete document.body.dataset.postcardFlight
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('[data-jolt-shared-stage]')?.childElementCount) {
+        document.body.dataset.postcardFlight = 'painted'
+        observer.disconnect()
+      }
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+  })
 }
 
 async function dragPhoto(page: Page) {
@@ -27,7 +45,7 @@ async function dragPhoto(page: Page) {
 test('a held photograph returns to the same realized key after a refused gesture and reorder', async ({
   page,
 }) => {
-  await open(page)
+  await open(page, 'en', true)
   await page.locator('#postcard-veto').click()
   await dragPhoto(page)
   const image = page.locator('#postcard-photo img')
@@ -43,7 +61,9 @@ test('a held photograph returns to the same realized key after a refused gesture
       return decode.call(this)
     }
   })
+  await watchFlight(page)
   await dragPhoto(page)
+  await expect(page.locator('body')).toHaveAttribute('data-postcard-flight', 'painted')
   const card = page.locator('#postcard-card-mountains')
   await expect(card).toBeFocused()
   await expect(card).toHaveAttribute('data-mavis-shared-tag', 'postcard-mountains')
@@ -111,7 +131,10 @@ test('leaving a held contact behind never dismisses a different image on the sam
   })
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Still waters')
   await page.mouse.up()
-  await expect(photo).toHaveAttribute('data-mavis-shared-tag', 'postcard-lake')
+  await expect(page.locator('#postcard-photo-surface')).toHaveAttribute(
+    'data-mavis-shared-tag',
+    'postcard-lake',
+  )
   await expect
     .poll(() => photo.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42))
     .toBe(0)
@@ -142,4 +165,21 @@ test('losing page focus cancels the held contact and leaves keyboard return avai
   await page.keyboard.press('Enter')
   await expect(page.locator('#postcard-card-mountains')).toBeFocused()
   await expect(page.locator('#postcard-return-status')).toHaveText('Returned to the photograph')
+})
+
+test('a held dismissal honors a veto after deletion and then reaches the collection action', async ({
+  page,
+}) => {
+  await open(page)
+  await page.locator('#postcard-remove').click()
+  await page.locator('#postcard-veto').click()
+  await dragPhoto(page)
+  await expect(page.locator('#postcard-veto')).toBeVisible()
+  const photo = page.locator('#postcard-photo img')
+  await expect
+    .poll(() => photo.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42))
+    .toBeCloseTo(0, 0)
+  await dragPhoto(page)
+  await expect(page.locator('#postcards-restore-order')).toBeFocused()
+  await expect(page.locator('#postcard-return-status')).toHaveText('Photo removed')
 })

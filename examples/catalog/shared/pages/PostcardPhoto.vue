@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onBeforeUnmount, watch } from 'vue'
+import {
+  directSharedEntry,
+  type SharedNavigationEntry,
+} from '@getcortexlabs/mavis-core/experimental'
 import { useCatalog } from '../context'
 import { useCatalogLocale } from '../locale'
 import { allowsPostcardReturn, postcardPhotos, postcardTag, realizePostcard } from '../postcards'
@@ -22,37 +26,43 @@ watch(
 )
 const photo = computed(() => postcardPhotos[props.id])
 const removed = computed(() => !postcards.order.value.includes(props.id))
-let returning = false
-async function back() {
-  const entry = postcards.entry.value
-  if (entry && entry.state !== 'disposed') {
-    entry.back()
-    return
-  }
-  // Putting a NativeScript Frame in the background disposes its visual entry.
-  // A fresh Back activation still owns its guard, route and collection focus.
-  if (returning || !allowsPostcardReturn(postcards)) return
-  returning = true
+let direct: SharedNavigationEntry | undefined
+function directReturn() {
   const key = props.id
-  try {
-    const result = await navigation.back('/showcase/postcards', { animated: false })
-    if (!entry || result === false || result instanceof Error || entry !== postcards.entry.value)
-      return
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 1500)
-    try {
-      await realizePostcard(postcards, entry, {
-        key,
-        tag: postcardTag(key),
-        signal: controller.signal,
-      })
-      if (entry === postcards.entry.value) postcards.focus.value?.()
-    } finally {
-      clearTimeout(timeout)
-    }
-  } finally {
-    returning = false
-  }
+  const previous = postcards.entry.value
+  if (direct && direct === previous && direct.state === 'idle') return direct
+  previous?.dispose()
+  const entry = directSharedEntry(
+    {
+      tag: postcardTag(key),
+      key,
+      region: postcards.region,
+      gesture: 'photo',
+      async back({ signal }) {
+        if (signal.aborted || !allowsPostcardReturn(postcards)) return false
+        const result = await navigation.back('/showcase/postcards', { animated: false })
+        if (signal.aborted || result === false || result instanceof Error) return false
+        return !signal.aborted
+      },
+      realize: (context) => realizePostcard(postcards, entry, context),
+      onState(state) {
+        if (state === 'returned' && entry === postcards.entry.value) postcards.focus.value?.()
+      },
+    },
+    globalThis,
+    'idle',
+  )
+  direct = entry
+  postcards.entry.value = entry
+  return entry
+}
+onBeforeUnmount(() => {
+  if (direct?.state === 'idle') direct.dispose()
+})
+function back() {
+  const entry = postcards.entry.value
+  if (entry?.state === 'disposed' || !entry) directReturn().back()
+  else entry.back()
 }
 function move() {
   postcards.order.value = [...postcards.order.value.filter((id) => id !== props.id), props.id]
@@ -64,10 +74,13 @@ function move() {
       <m-text variant="overline" tone="primary">POSTCARDS</m-text>
       <template v-if="photo">
         <m-text as="h1" variant="title">{{ pt ? photo.pt : photo.en }}</m-text>
-        <m-box :motionRegion="postcards.region">
+        <m-box
+          id="postcard-photo-surface"
+          :motionRegion="postcards.region"
+          :sharedTag="postcardTag(id)"
+        >
           <m-image
             id="postcard-photo"
-            :sharedTag="postcardTag(id)"
             :returnEntry="postcards.entry.value"
             :src="photo.src"
             :alt="pt ? photo.pt : photo.en"
