@@ -144,6 +144,8 @@ The two surfaces share a clock. The scene seeks to both endpoints, then a new ow
 
 Import `inspectMavisMotion` from `@getcortexlabs/mavis-web/inspector` on Web or `@getcortexlabs/mavis/inspector` on NativeScript. Pass a declared region, `{ development: true }` and a setup callback. Call `watch` to register a surface and `track` to register an application animation. Pause, play, seek and stop by its registered ID. The `tune` callback receives the spring settings the application can apply and copy. Disconnecting preserves the region’s existing diagnostic collector.
 
+On Web, moving a mounted element outside the region ends inspection of its surface and playback on the next read, sample or control request. The application retains its playback.
+
 On Web, `sample`, `samples` and `plot` read computed style on request. An unsupported transform leaves a gap in the plot. On native, `select` and `read` inspect the selected channel. Each synthetic drag checks positions 0, 80 and 120 and reports its remaining resources. The 64-read measurement covers elapsed JavaScript call time in that environment. Timing on a recent physical Android device remains open.
 
 One English catalog run took 3.17 ms for 64 reads on the iOS simulator, 10.47 ms on the Android emulator, 2.40 ms in Chromium, 3.00 ms in Firefox and 2.00 ms in WebKit. These are local call-batch timings and depend on system load.
