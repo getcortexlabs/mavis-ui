@@ -23,8 +23,10 @@ declare const __PLATFORM_CHECK__: boolean
 if (__PLATFORM_CHECK__) require('./platform-check')
 declare const __JOLT15_CHECK__: boolean
 if (__JOLT15_CHECK__) require('./jolt15-check')
+declare const __EFFECTS_CHECK__: boolean
 declare const __VISUAL_CHECK__: boolean
 if (__VISUAL_CHECK__) require('./visual-check')
+if (__EFFECTS_CHECK__) require('./effects-check')
 declare const __POINTER_CHECK__: boolean
 if (__POINTER_CHECK__) require('./pointer-check')
 declare const __DEPTH_CHECK__: boolean
@@ -68,6 +70,7 @@ if (__COLLECTION_CHECK__) app.config.errorHandler = require('./collection-check'
 if (__PLATFORM_CHECK__) app.config.errorHandler = require('./platform-check').recordError
 if (__JOLT15_CHECK__) app.config.errorHandler = require('./jolt15-check').recordError
 if (__CONFIGURATOR_CHECK__) app.config.errorHandler = require('./configurator-check').recordError
+if (__EFFECTS_CHECK__) app.config.errorHandler = require('./effects-check').recordError
 if (__VISUAL_CHECK__) app.config.errorHandler = require('./visual-check').recordError
 if (__DEPTH_CHECK__) app.config.errorHandler = require('./depth-check').recordError
 if (__POINTER_CHECK__) {
@@ -78,11 +81,13 @@ app
   .provide(
     catalogLocaleKey,
     createCatalogLocale(
-      __VISUAL_CHECK__
-        ? require('./visual-check').language
-        : __PLATFORM_CHECK__
-          ? require('./platform-check').language
-          : undefined,
+      __EFFECTS_CHECK__
+        ? require('./effects-check').language
+        : __VISUAL_CHECK__
+          ? require('./visual-check').language
+          : __PLATFORM_CHECK__
+            ? require('./platform-check').language
+            : undefined,
     ),
   )
   .provide(appIconsKey, createAppIcons({ primary: 'mavis', icons: appIconChoices }))

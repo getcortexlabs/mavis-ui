@@ -15,6 +15,7 @@ import {
 import { animatedTextProps } from './screen-component-props.js'
 import { useMomentSurface } from './feedback-motion.js'
 import { useMavisTheme } from './theme.js'
+import { withinTextMotionBudget } from './text-motion-budget.js'
 
 /** The line's landing: a soft lift once the last word or letter is in place. */
 function landing(pressScale: number) {
@@ -70,7 +71,7 @@ export function createAnimatedText(Text: Component, Box?: Component) {
         playback?.stop()
         unpaint()
         if (!surface.available || !props.text) return
-        if (!props.animated) {
+        if (!props.animated || !withinTextMotionBudget(props.text)) {
           repaint(false)
           return
         }

@@ -1,3 +1,4 @@
+import { withinTextMotionBudget } from './text-motion-budget.js'
 import {
   computed,
   defineComponent,
@@ -78,14 +79,18 @@ export function createNumberFlow(
       const revision = ref(0)
       let playback: MotionPlayback | undefined
       watch(
-        () => [props.value, format.value] as const,
-        ([value], [previous]) => {
+        () => [props.value, format.value, text.value] as const,
+        ([value, , nextText], [previous, , previousText]) => {
           if (value !== previous) {
             trend.value = value > previous ? 'up' : 'down'
             revision.value++
           }
-          if (!props.animated) playback?.stop()
-          if (surface.available && props.animated)
+          const animated =
+            props.animated &&
+            withinTextMotionBudget(nextText) &&
+            withinTextMotionBudget(previousText)
+          if (!animated) playback?.stop()
+          if (surface.available && animated)
             playback = surface.rollTo(props.value, {
               format: format.value,
               duration: props.duration,

@@ -13,7 +13,7 @@ description: Experimental Jolt surfaces for images, particles, shapes, keyboard,
 | --------------------------------------- | -------------------------------------------- | -------------------------------- | -------------------------------------- |
 | `particles`, `confetti`                 | Jolt canvas                                  | Native emitter                   | Native emitter                         |
 | `blur`                                  | CSS filter                                   | Native material                  | Native content blur; backend dependent |
-| `glass`                                 | CSS backdrop filter; solid fallback          | Unsupported; authored content    | Unsupported; authored content          |
+| `glass`                                 | CSS backdrop filter; solid fallback          | Opaque fallback                  | Opaque fallback                        |
 | `shape`                                 | SVG                                          | Native paths                     | Native paths                           |
 | `drawing` (bounded batch)               | One SVG path per item                        | One native surface               | One native surface                     |
 | `gradientText` on MText                 | CSS text clip; plain text if forced colors   | Glyph mask                       | Glyph mask                             |
@@ -48,7 +48,7 @@ Decorations expose `supported` and idempotent `dispose()`. Blur exposes a backen
 
 `particles()` emits inside the surface: on Web a bounded 2D canvas fills the element, is clipped to its radius, follows resizes on the next frame and never takes input; on native the emitter belongs to the view's own layer. Controls placed inside a particle surface stay clickable, as Prism's _Make a wish_ shows. Omit `duration` for continuous emission; with `duration` the emitter stops and lets live particles expire.
 
-`confetti()` is a finite burst. Its origin is the surface's centre when you call it; later scrolling does not move it. Web draws it on a fixed, inert layer over the viewport, iOS and Android over the window, so it is not clipped by the surface. Under reduced motion the Web burst is skipped. Always keep the meaningful outcome in your own state, as Prism's _Celebrated n×_ line does, and do not rely on the decoration. No component emits particles by default; MConfetti, MParticleField and FilePicker's `celebrate` are opt-in. Web particles run on the JavaScript thread through Jolt's frame loop and native emitters on the platform renderer, so heavy rates cost differently on each.
+`confetti()` is a finite burst. Its origin is the surface's centre when you call it; later scrolling does not move it. Web draws it on a fixed, inert layer over the viewport, iOS and Android over the window, so it is not clipped by the surface. Reduced motion suppresses the burst on all three renderers. Starting a new burst releases the earlier burst handle. A continuous emitter on the same surface remains independent. Always keep the meaningful outcome in your own state, as Prism's _Celebrated n×_ line does, and do not rely on the decoration. No component emits particles by default; MConfetti, MParticleField and FilePicker's `celebrate` are opt-in. Web particles run on the JavaScript thread through Jolt's frame loop and native emitters on the platform renderer, so heavy rates cost differently on each.
 
 ### Glass
 
@@ -65,9 +65,25 @@ const stop = pane.use((motion) => {
 })
 ```
 
-`glass()` puts a backdrop behind the surface's own content, which stays sharp and interactive. Amount runs from 0 to 1, radius from 1 to 64; both renderers reject other values the same way. On Web it is a CSS backdrop filter with a translucent `tint`. Under forced colours, reduced transparency or a browser without backdrop filtering it becomes a solid `fallbackColor`, and `snapshot()` reports `backend: 'solid'` with the reason. NativeScript reports `supports('glass') === false` and `backend: 'none'`: Jolt's native Liquid Glass is a container view, not an effect on an existing view, so it is not adopted here. Use `supports('glass')` to draw your own opaque layer where there is no glass, as Prism does, instead of branching on the platform.
+`glass()` puts a backdrop behind the surface's own content, which stays sharp and interactive. Amount runs from 0 to 1, radius from 1 to 64; both renderers reject other values the same way. On Web it is a CSS backdrop filter with a translucent `tint`. Under forced colours, reduced transparency or a browser without backdrop filtering it becomes a solid `fallbackColor`, and `snapshot()` reports `backend: 'solid'` with the reason. On iOS and Android a declared MBox paints the opaque `fallbackColor` behind its children. Its snapshot reports `backend: 'solid'` and `reason: 'unsupported'`. The native Liquid Glass container has a separate view hierarchy. `supports('glass')` reports whether the existing surface can filter its backdrop. For content blur, iOS uses a system material. Android requires API 31+ and a hardware-accelerated view. Call `supports('blur')` after attachment to inspect that capability.
 
 The glass owns its surface's background. Declare it on an `MBox` without `backgroundColor`; both renderers refuse a surface that already paints one, because Vue rewrites inline styles on every update and would take the background back. One glass per surface; blur and glass use separate surfaces. Disposal, replacement, KeepAlive deactivation and navigation restore the previous inline style. This is not UIKit Liquid Glass on the Web: there is no fusion or refraction between panels.
+
+## Recorded surface effects
+
+Prism keeps its wish button active during emission, displays the result of a celebration, changes blur and glass intensity, morphs an outline and commits a decoded image after seeking the dissolve.
+
+**iPhone 17 Pro simulator, iOS 26.2.** The probe activates the catalog controls. Glass uses the opaque fallback.
+
+<video controls playsinline preload="none" aria-label="iPhone 17 Pro simulator, iOS 26.2" style="width:100%;max-width:390px" src="/media/surface-effects-ios-en.mp4"></video>
+
+**Android API 36 emulator.** The probe activates the catalog controls. Glass uses the opaque fallback.
+
+<video controls playsinline preload="none" aria-label="Android API 36 emulator" style="width:100%;max-width:390px" src="/media/surface-effects-android-en.mp4"></video>
+
+**Chromium.** Automated mouse clicks. Glass uses the CSS backdrop filter.
+
+<video controls playsinline preload="none" aria-label="Chromium" style="width:100%;max-width:390px" src="/media/surface-effects-web-en.mp4"></video>
 
 ## Glyphs: text paint, drawings and icons
 
@@ -148,6 +164,8 @@ const committed = await operation.finished
 Forward completion emits `update:src`; the app must accept it to commit the model. Rejected updates restore the previous image and resolve `false`. Cancellation, replacement, stale loading and reverse completion do not commit the destination. Finite effects provide pause/resume, seek, reverse and finish; pointer-driven distortion has different playback capabilities. Reduced motion or an unsupported rendering backend may settle immediately. Web destinations need appropriate CORS/CSP permission. No request-abort guarantee is made for image decoding.
 
 Pixel effects own the image while they run. Do not run them on an image that ImageViewer is zooming: the viewer uses its own photo element, and Jolt refuses a second owner of the same target. Pointer distortion sets `touch-action: none` and captures the pointer only while it runs; stopping, finishing or disposing restores the authored touch style and releases capture. Prefer `fit="cover"` or `"contain"` without extra transforms on the image itself. A cross-origin destination needs CORS headers and an `img-src`/`connect-src` CSP that allows it; otherwise decoding rejects and the model keeps its current source.
+
+Changing the fit or measured size of a Web MImage cancels its active raster playback. The native renderer remeasures the image after a resize and cancels on a stretch-mode change. The app accepts the newest dissolve request. If a previous dissolve finishes while its replacement is decoding, its playback resolves `false` and the model keeps the last accepted image.
 
 `liquid()` also requires a loaded MImage. Android reports unsupported. MIcon keeps its existing portable `name`; optional `systemName="heart.fill"` selects an iOS system image for symbol effects. `supports('symbol')` reflects the actual artwork available at the time of the call.
 

@@ -40,6 +40,7 @@ export default defineConfig({
         '**/kanban-drop.browser.ts',
         '**/layout-motion.browser.ts',
         '**/glyph-lifetime.browser.ts',
+        '**/glyph.browser.ts',
         '**/scroll-keyboard.browser.ts',
         '**/image-origin.browser.ts',
         '**/dialog.browser.ts',

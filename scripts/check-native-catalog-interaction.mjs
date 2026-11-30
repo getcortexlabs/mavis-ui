@@ -113,38 +113,12 @@ else adb('shell', 'am', 'start', '-n', app + '/com.tns.NativeScriptActivity')
 await wait(file('ready.txt'))
 await delay(1250)
 screenshot('initial')
-async function startCapture() {
-  const movie = resolve(output, 'recording.mp4')
-  if (platform !== 'android' || !device.startsWith('emulator-'))
-    return nativeRecording(platform, device, movie)
-  // ADB screenrecord omits long stretches with no display damage. The emulator's
-  // own encoder samples its display at a fixed rate, retaining the final selection.
-  const capture = resolve(output, 'display.webm')
-  rmSync(capture, { force: true })
-  adb('emu', 'screenrecord', 'start', '--fps', '30', capture)
-  return () => {
-    adb('emu', 'screenrecord', 'stop')
-    run('ffmpeg', [
-      '-v',
-      'error',
-      '-y',
-      '-i',
-      capture,
-      '-an',
-      '-c:v',
-      'libx264',
-      '-pix_fmt',
-      'yuv420p',
-      '-crf',
-      '19',
-      movie,
-    ])
-  }
-}
 let stop
 try {
   if (capture) {
-    stop = await startCapture()
+    stop = await nativeRecording(platform, device, resolve(output, 'recording.mp4'), {
+      fixedRateEmulator: true,
+    })
     await delay(850)
   }
   write(file('start.txt'), 'start')

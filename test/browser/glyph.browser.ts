@@ -178,6 +178,8 @@ test('a drawing batch updates by id, survives KeepAlive and refuses an over-budg
   await expect(status).toHaveText('105 · 1')
   await page.locator('#glyph-overflow').click()
   await expect(page.locator('#glyph-overflow-message')).toContainText('up to 1,024 items')
+  const node = await sky.locator('svg').elementHandle()
+  const mark = await sky.locator('svg path').first().elementHandle()
   await expect(status).toHaveText('105 · 1')
   await page.getByRole('tab', { name: 'Shape' }).click()
   await page.getByRole('tab', { name: 'Constellation' }).click()
@@ -187,6 +189,8 @@ test('a drawing batch updates by id, survives KeepAlive and refuses an over-budg
     sky.evaluate((element) =>
       [...element.querySelectorAll('svg *')].map((node) => node.getAttribute('d') ?? '').join('|'),
     )
+  expect(await sky.evaluate((el, old) => el.querySelector('svg') === old, node)).toBe(true)
+  expect(await sky.evaluate((el, old) => el.querySelector('svg path') === old, mark)).toBe(true)
   const returned = await geometry()
   await page.locator('#glyph-shuffle').click()
   await expect.poll(geometry).not.toBe(returned)

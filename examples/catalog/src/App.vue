@@ -15,6 +15,7 @@ declare const __PLATFORM_CHECK__: boolean
 declare const __JOLT15_CHECK__: boolean
 declare const __POINTER_CHECK__: boolean
 declare const __DEPTH_CHECK__: boolean
+declare const __EFFECTS_CHECK__: boolean
 declare const __VISUAL_CHECK__: boolean
 declare const __COMPOSITION_CHECK__: boolean
 declare const __MOTION_CHECK__: string
@@ -49,7 +50,7 @@ else if (__POINTER_CHECK__) initial = '/showcase/afterglow'
 else if (__DEPTH_CHECK__) initial = '/checks/depth'
 else if (__PLATFORM_CHECK__) initial = '/checks/inspection'
 else if (__JOLT15_CHECK__) initial = '/checks/scroll-execution'
-else if (__VISUAL_CHECK__) initial = '/showcase/lustre'
+else if (__VISUAL_CHECK__ || __EFFECTS_CHECK__) initial = '/showcase/lustre'
 else if (__CONFIGURATOR_CHECK__) initial = '/showcase/forma'
 else if (__MOTION_CHECK__ === 'lustre' || __MOTION_CHECK__ === 'current')
   initial = `/showcase/${__MOTION_CHECK__}`

@@ -53,7 +53,23 @@ For an application surface, use `motion.shimmer()` or `motion.loader({ style: 'r
 
 Pass an explicit string through `<m-text :text="label" :motionSurface="heading" />`. Call `heading.animateText({ by: 'word', y: 12, stagger: 45 })` after availability, or `counter.rollTo(value, { format: n => n.toLocaleString('en-US') })`. Keep the final value in application state too; the effect does not replace your model.
 
-Only a plain-text leaf is supported. Slots containing rich text, controls, formatted spans and multiline rolling layouts are outside this subset. Web preserves the original Text node across Vue updates and uses inert visual copies; native uses a Label. Text entrance is bounded to 256 graphemes; Web rolling presentation is bounded to 2048 visible fragments. Long content should remain ordinary text. Retargeting, cancellation and reduced motion preserve the final readable value. Do not announce every animation frame through a live region.
+Only a plain-text leaf is supported. Slots containing rich text, controls, formatted spans and multiline rolling layouts are outside this subset. Web preserves the original Text node across Vue updates and uses inert visual copies; native uses a Label. Text entrance is bounded to 256 graphemes; Web rolling presentation is bounded to 2048 visible fragments. MAnimatedText and MNumberFlow display strings above 256 graphemes as static text. A combining accent or emoji sequence counts as one grapheme on hosts with Intl.Segmenter. Retargeting, cancellation and reduced motion preserve the final readable value. Do not announce every animation frame through a live region.
+
+### Gradient, heading and counter playback
+
+Lustre switches between three gradients and moves their geometry. Glyph replays a gradient heading, replaces its text, retargets the formatted counter and changes the notification icon.
+
+**iPhone 17 Pro simulator, iOS 26.2.** The catalog probe activates native controls at their normal speed.
+
+<video controls playsinline preload="none" aria-label="iPhone 17 Pro simulator, iOS 26.2" style="width:100%;max-width:390px" src="/media/gradient-glyph-ios-en.mp4"></video>
+
+**Android API 36 emulator.** The catalog probe activates native controls at their normal speed.
+
+<video controls playsinline preload="none" aria-label="Android API 36 emulator" style="width:100%;max-width:390px" src="/media/gradient-glyph-android-en.mp4"></video>
+
+**Chromium.** Catalog controls activated with automated mouse clicks.
+
+<video controls playsinline preload="none" aria-label="Chromium" style="width:100%;max-width:390px" src="/media/gradient-glyph-web-en.mp4"></video>
 
 ## Circular visibility
 

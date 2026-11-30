@@ -53,7 +53,23 @@ Numa superfície do app, use `motion.shimmer()` ou `motion.loader({ style: 'ring
 
 Passe uma string explícita em `<m-text :text="label" :motionSurface="heading" />`. Após disponibilidade, chame `heading.animateText({ by: 'word', y: 12, stagger: 45 })` ou `counter.rollTo(value, { format: n => n.toLocaleString('pt-BR') })`. Mantenha o valor final no estado do app também; o efeito não substitui o modelo.
 
-Somente uma folha de texto simples é suportada. Slots com rich text, controles, spans formatados e contadores em múltiplas linhas ficam fora deste subconjunto. Web preserva o Text node original durante updates Vue e usa cópias visuais inertes; o nativo usa Label. A entrada é limitada a 256 grafemas; a apresentação rolante Web, a 2048 fragmentos visíveis. Conteúdo longo deve continuar como texto comum. Retarget, cancelamento e reduced motion preservam o valor final legível. Não anuncie cada frame numa live region.
+Somente uma folha de texto simples é suportada. Slots com rich text, controles, spans formatados e contadores em múltiplas linhas ficam fora deste subconjunto. Web preserva o Text node original durante updates Vue e usa cópias visuais inertes; o nativo usa Label. A entrada é limitada a 256 grafemas; a apresentação rolante Web, a 2048 fragmentos visíveis. MAnimatedText e MNumberFlow exibem como texto estático os valores acima de 256 grafemas. Em hosts com Intl.Segmenter, um acento combinado ou uma sequência de emoji conta como um grafema. Retarget, cancelamento e reduced motion preservam o valor final legível. Não anuncie cada frame numa live region.
+
+### Gradientes, título e contador em execução
+
+O Lustre alterna entre três gradientes e move sua geometria. O Glyph repete a entrada do título com gradiente, troca a frase, atualiza o contador formatado e muda o ícone de notificações.
+
+**Simulador iPhone 17 Pro, iOS 26.2.** O teste aciona os controles nativos do catálogo em velocidade normal.
+
+<video controls playsinline preload="none" aria-label="Simulador iPhone 17 Pro, iOS 26.2" style="width:100%;max-width:390px" src="/media/gradient-glyph-ios-pt.mp4"></video>
+
+**Emulador Android API 36.** O teste aciona os controles nativos do catálogo em velocidade normal.
+
+<video controls playsinline preload="none" aria-label="Emulador Android API 36" style="width:100%;max-width:390px" src="/media/gradient-glyph-android-pt.mp4"></video>
+
+**Chromium.** Controles do catálogo acionados com cliques automatizados de mouse.
+
+<video controls playsinline preload="none" aria-label="Chromium" style="width:100%;max-width:390px" src="/media/gradient-glyph-web-pt.mp4"></video>
 
 ## Visibilidade circular
 

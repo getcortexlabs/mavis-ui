@@ -3,6 +3,7 @@ import { markRaw, onBeforeUnmount, ref } from 'vue'
 import {
   createMotionSurface,
   type MotionGradient,
+  type MotionSurface,
   type MotionTextGradient,
 } from '@getcortexlabs/mavis-core/experimental'
 import type { IconName } from '@getcortexlabs/mavis-core'
@@ -11,6 +12,7 @@ const props = defineProps<{
   tone: 'text' | 'primary' | 'accent'
   icon: IconName
   replace: boolean
+  drawing: MotionSurface
 }>()
 const emit = defineEmits<{ event: [string] }>()
 
@@ -59,6 +61,13 @@ defineExpose({
         :motionSurface="glyph"
         :replace="props.replace"
         label="Weather"
+      />
+      <m-box
+        id="lt-drawing"
+        :motionSurface="props.drawing"
+        :width="48"
+        :height="32"
+        accessibilityHidden
       />
       <m-text id="lt-setups" variant="caption">{{ setups }}</m-text>
       <m-button id="lt-release-text" variant="ghost" @click="text?.dispose()"
