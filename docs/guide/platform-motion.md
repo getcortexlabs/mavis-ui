@@ -336,6 +336,6 @@ We compared the production SVG plot used by `MChart` with a decorative bar layer
 | --- | --- | --- |
 | Chromium | 678 / 584 | 3.5 / 6.8 ms |
 | Firefox | 678 / 584 | 5 / 124 ms |
-| Webkit | 678 / 584 | 5 / 13 ms |
+| WebKit | 678 / 584 | 5 / 13 ms |
 
 Update time includes data preparation and submitting changes through the next Vue flush. Counts cover the plot subtree, including the SVG interaction targets. The candidate is decorative. The existing SVG had lower update time at 576 bars in all three runs. Physical Android comparison remains open. The chart keeps its current Web and native renderers. Run `node test/performance/drawing-bars/run.mjs` for all densities and animation callback intervals.

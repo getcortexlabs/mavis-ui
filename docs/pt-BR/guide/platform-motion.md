@@ -335,6 +335,6 @@ Comparamos o SVG de produção de `MChart` com uma camada decorativa de barras q
 | --- | --- | --- |
 | Chromium | 678 / 584 | 3.5 / 6.8 ms |
 | Firefox | 678 / 584 | 5 / 124 ms |
-| Webkit | 678 / 584 | 5 / 13 ms |
+| WebKit | 678 / 584 | 5 / 13 ms |
 
 O tempo inclui geração dos dados e envio das alterações até o próximo ciclo do Vue. A contagem abrange a árvore do gráfico, inclusive os alvos de interação do SVG. O lote é decorativo. As três execuções com 576 barras favoreceram o SVG em tempo de atualização. A comparação de Android físico continua pendente. O gráfico mantém o SVG na Web e a implementação nativa atual. O comando `node test/performance/drawing-bars/run.mjs` grava todos os resultados, incluindo intervalos entre callbacks de animação.
