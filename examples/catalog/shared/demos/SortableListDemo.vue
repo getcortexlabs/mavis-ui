@@ -5,8 +5,9 @@ const props = defineProps<{ lang?: 'en' | 'pt' }>()
 const { locale } = useCatalogLocale(() => props.lang)
 const pt = computed(() => (props.lang ?? locale.value) === 'pt')
 const t = (en: string, br: string) => (pt.value ? br : en)
+const shortTitle = 'Morning light'
 const entries = [
-  { id: 'morning', title: 'Morning light', artist: 'Luna Park', time: '3:42' },
+  { id: 'morning', title: shortTitle, artist: 'Luna Park', time: '3:42' },
   { id: 'coast', title: 'Coast to coast', artist: 'The Other Side', time: '4:18' },
   { id: 'blue', title: 'Blue hour', artist: 'Nocturne', time: '2:56' },
   { id: 'home', title: 'The way home', artist: 'Sunday Club', time: '5:07' },
@@ -20,7 +21,7 @@ const fullTitle = 'Morning light — live at the Pavilion'
 function toggleTitle() {
   tracks.value = tracks.value.map((track) =>
     track.id === 'morning'
-      ? { ...track, title: track.title === fullTitle ? entries[0].title : fullTitle }
+      ? { ...track, title: track.title === fullTitle ? shortTitle : fullTitle }
       : track,
   )
 }
