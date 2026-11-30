@@ -32,14 +32,53 @@ export interface KanbanDrop {
 }
 /** Extra room below a column that still drops into it, in CSS pixels or DIPs. */
 export const kanbanDropAllowance = 60
+export interface KanbanScrollPort {
+  offset(): number
+  viewport(): { top: number; bottom: number } | undefined
+  scrollBy(delta: number): boolean
+  frame(tick: () => void): () => void
+  now(): number
+}
+interface TransferEvent {
+  id: string
+  source: string
+  target: string
+  method: 'drag'
+}
+type TransferMove = { beforeKey: string | null }
+type TransferFactory = (options: {
+  key: string
+  target: string
+  sourceKeys(): readonly string[]
+  targetKeys(): readonly string[]
+  centers(): readonly { key: string; center: number }[]
+  edgeScroll: KanbanScrollPort
+  revision(): unknown
+  accept(move: TransferMove): boolean
+  preview(move?: TransferMove): void
+  commit(move: TransferMove): void
+}) => {
+  targets: readonly { accept?: (event: TransferEvent, bounds?: DashboardRect) => boolean }[]
+  onStart?: () => void
+  onMove?: (event: {
+    id: string | undefined
+    source: string
+    bounds: DashboardRect
+    method: 'drag'
+  }) => void
+  onLeave?: (event: TransferEvent) => void
+  onCancel?: () => void
+  onDrop?: (event: TransferEvent) => unknown
+}
 export interface KanbanTarget<T = unknown> {
   id: string
   target: T
   padding: { bottom: number }
-  accept: () => boolean
+  accept: (event?: unknown, bounds?: DashboardRect) => boolean
 }
 export interface KanbanRegistry<T = unknown> {
   zones: Map<string, T>
+  scrollPorts: Map<string, KanbanScrollPort>
   cards: Map<string, () => DashboardRect | undefined>
   focus: Map<string, () => void>
   /** Changes when a column mounts, unmounts or swaps its element or view. */
@@ -50,7 +89,7 @@ export interface KanbanRegistry<T = unknown> {
   /** The dragged card's bounds and the target under it, in the targets' coordinates. */
   move(target: string | undefined, bounds: DashboardRect): void
   leave(): void
-  drop(): void
+  drop(target?: string): void
   finish(id: string): void
   keyboard(id: string, direction: 'up' | 'down' | 'left' | 'right'): void
 }
@@ -58,6 +97,7 @@ export const kanbanRegistryKey: InjectionKey<KanbanRegistry> = Symbol('Mavis Kan
 export const kanbanZoneProps = {
   column: { type: String, required: true as const },
   raised: Boolean,
+  scrollHeight: Number,
 }
 export const kanbanDragProps = {
   cardId: { type: String, required: true as const },
@@ -69,6 +109,7 @@ export const kanbanDragProps = {
 export function createKanban(
   ui: DashboardUI & { Zone: Component; Drag: Component; Menu: Component },
   platform: 'web' | 'native',
+  transferOptions?: TransferFactory,
 ) {
   const Cell = createWorkspaceCell(ui, platform)
   /** A column's card count. It bumps when the count changes and shakes when a full column refuses a card. */
@@ -132,11 +173,59 @@ export function createKanban(
       let session:
         | {
             id: string
+            transfers: Map<string, ReturnType<TransferFactory>>
+            hovered?: string
             cancel: () => void
             cards: { id: string; column: string; rect: DashboardRect }[]
             drop: KanbanDrop | null
           }
         | undefined
+      const transferEvent = (id: string, column: string): TransferEvent => ({
+        id: 'destination',
+        source: id,
+        target: column,
+        method: 'drag',
+      })
+      function startTransfers(id: string) {
+        if (!session || !transferOptions) return
+        const from = props.modelValue.find((card) => card.id === id)?.column
+        if (!from) return
+        const keys = (column: string) =>
+          visible.value.filter((card) => card.column === column).map((card) => card.id)
+        for (const [column, port] of registry.scrollPorts) {
+          if (column === from) continue
+          const baseline = port.offset()
+          const rows = session.cards.filter((card) => card.column === column)
+          const allowed = (before: string | null) =>
+            !!moveKanban(props.columns, props.modelValue, id, column, before)
+          const transfer = transferOptions({
+            key: id,
+            target: column,
+            sourceKeys: () => keys(from),
+            targetKeys: () => keys(column),
+            centers: () => {
+              const shift = baseline - port.offset()
+              return rows.map(({ id: key, rect }) => ({
+                key,
+                center: rect.y + rect.height / 2 + shift,
+              }))
+            },
+            edgeScroll: port,
+            revision: () => registry.revision.value,
+            accept: (move) => allowed(move.beforeKey),
+            preview: (move) => {
+              if (session?.id !== id || session.hovered !== column) return
+              const next =
+                move && allowed(move.beforeKey) ? { column, before: move.beforeKey } : null
+              session.drop = next
+              destination.value = next
+            },
+            commit: (move) => commit(id, { column, before: move.beforeKey }),
+          })
+          session.transfers.set(column, transfer)
+          transfer.onStart?.()
+        }
+      }
       function place(target: string | undefined, bounds: DashboardRect) {
         const column = target === undefined ? undefined : props.columns[Number(target.slice(1))]?.id
         if (!session || column === undefined) return null
@@ -188,6 +277,7 @@ export function createKanban(
       }
       const registry: KanbanRegistry = {
         zones: new Map(),
+        scrollPorts: new Map(),
         cards: new Map(),
         focus: new Map(),
         revision,
@@ -202,7 +292,16 @@ export function createKanban(
                     id: `c${index}`,
                     target,
                     padding: { bottom: kanbanDropAllowance },
-                    accept: () => session?.id === id && session.drop?.column === column.id,
+                    accept: (_event, bounds) => {
+                      if (session?.id !== id) return false
+                      const transfer = session.transfers.get(column.id)
+                      if (transfer && bounds)
+                        return (
+                          transfer.targets[0]?.accept?.(transferEvent(id, column.id), bounds) ??
+                          false
+                        )
+                      return session.drop?.column === column.id
+                    },
                   },
                 ]
           }),
@@ -217,18 +316,28 @@ export function createKanban(
           session = {
             id,
             cancel,
+            transfers: new Map(),
             drop: null,
             cards: visible.value.flatMap((card) => {
               const rect = registry.cards.get(card.id)?.()
               return rect ? [{ id: card.id, column: card.column, rect }] : []
             }),
           }
+          startTransfers(id)
           active.value = id
           destination.value = null
           return true
         },
         move(target, bounds) {
           if (!session) return
+          const column =
+            target === undefined ? undefined : props.columns[Number(target.slice(1))]?.id
+          session.hovered = column
+          const transfer = column === undefined ? undefined : session.transfers.get(column)
+          if (transfer) {
+            transfer.onMove?.({ id: 'destination', source: session.id, bounds, method: 'drag' })
+            return
+          }
           const next = place(target, bounds)
           session.drop = next
           const over = target === undefined ? undefined : props.columns[Number(target.slice(1))]
@@ -248,18 +357,35 @@ export function createKanban(
             destination.value = next
         },
         leave() {
+          if (session?.hovered)
+            session.transfers
+              .get(session.hovered)
+              ?.onLeave?.(transferEvent(session.id, session.hovered))
           destination.value = null
           refusing = undefined
         },
-        drop() {
+        drop(target) {
           const current = session
           if (!current) return
+          const column =
+            target === undefined ? undefined : props.columns[Number(target.slice(1))]?.id
+          const transfer = column === undefined ? undefined : current.transfers.get(column)
+          if (transfer && column !== undefined) {
+            try {
+              transfer.onDrop?.(transferEvent(current.id, column))
+            } finally {
+              registry.finish(current.id)
+            }
+            return
+          }
           registry.finish(current.id)
           if (current.drop) commit(current.id, current.drop)
         },
         finish(id) {
           if (session?.id !== id) return
+          const previous = session
           session = undefined
+          for (const transfer of previous.transfers.values()) transfer.onCancel?.()
           refusing = undefined
           active.value = null
           destination.value = null
@@ -333,6 +459,7 @@ export function createKanban(
                     {
                       key: column.id,
                       column: column.id,
+                      scrollHeight: column.scrollHeight,
                       raised:
                         active.value !== null &&
                         props.modelValue.some(
