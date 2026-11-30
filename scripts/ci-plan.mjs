@@ -97,7 +97,7 @@ const rules = [
   // Documentation media is verified by the always-on build job.
   [/^scripts\/check-docs-media\.mjs$/, []],
   // Native planner tests run in the plan job. System input drivers have separate device protocols.
-  [/^(scripts\/native-jolt-plan\.mjs|test\/native-jolt-plan\.test\.mjs|scripts\/check-(horizontal-sortable|postcard-gallery)-android\.py)$/, []],
+  [/^(scripts\/native-(?:adapter|jolt)-plan\.mjs|test\/native-(?:adapter|jolt)-plan\.test\.mjs|scripts\/check-(horizontal-sortable|postcard-gallery)-android\.py)$/, []],
   [/^scripts\/verify-parity(\.test)?\.mjs$/, []],
   [/^scripts\/check-chart-browser(\.test)?\.mjs$/, []],
   // Runtime inventory generators are compared with their committed outputs by unit tests.
