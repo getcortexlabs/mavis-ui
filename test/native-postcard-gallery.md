@@ -2,7 +2,7 @@
 
 Build and install the catalog with `--env.catalogInteractionCheck` as described in [the native interaction checks](native-catalog-interaction.md). Use a dedicated simulator or emulator and launch it at `/showcase/postcards`. Write `{"path":"/showcase/postcards","lang":"en"}` to `catalog-adoption-route.json` in the app's documents directory before launch. On Android, that file is under `run-as com.getcortexlabs.mavis.catalog` in `files`. Change `lang` to `pt` for the Portuguese touchscreen check.
 
-The iOS XCTest and the Android system-input check each open the first postcard. They pull down on its actual picture three times. Application veto keeps the first detail open. After moving the photo to the end, the second return realizes the same card and opens it again. After deletion, the third return displays the collection and its fallback control.
+The iOS XCTest and the Android system-input check each open the first postcard and pull down on its picture three times. The application veto keeps the first detail open. After moving the photo to the end, the second pull returns to the same card. The test opens it again and removes it. The third pull displays the collection and its fallback control.
 
 ```sh
 ruby scripts/native-input-project.rb artifacts/postcard-input test/native-input/PostcardGalleryTests.swift
@@ -10,7 +10,9 @@ xcodebuild test -project artifacts/postcard-input/MavisInput.xcodeproj -scheme M
 python3 scripts/check-postcard-gallery-android.py "$ANDROID_SERIAL"
 ```
 
-The same iOS test suite covers sending the detail to Home, returning to the app, vetoing the first return and accepting the second. To run that case on Android, relaunch the English or Portuguese route in its initial state and pass `--resume` to the Android command.
+The iOS suite also returns to the moved card three times with the Back button. Each return must find the photograph in the last visible row and keep the card actionable. On Android, pass `--centered` to check the Back button with the photograph at rest.
+
+Both platforms cover sending the detail to Home, returning to the app, vetoing the first return and accepting the second. To run that case on Android, relaunch the English or Portuguese route in its initial state and pass `--resume` to the Android command.
 
 ## Screen reader focus
 

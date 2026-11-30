@@ -15,7 +15,9 @@ import xml.etree.ElementTree as ET
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("serial")
-    parser.add_argument("--resume", action="store_true", help="exercise a veto after returning from Home")
+    scenario = parser.add_mutually_exclusive_group()
+    scenario.add_argument("--resume", action="store_true", help="exercise a veto after returning from Home")
+    scenario.add_argument("--centered", action="store_true", help="return with the photograph at its resting position")
     args = parser.parse_args()
 
     def adb(*command):
@@ -62,9 +64,16 @@ def main():
         x1, y1, x2, y2 = bounds(wait(*mountain, picture=True))
         x = (x1 + x2) // 2
         start = (3 * y1 + y2) // 4
-        adb("shell", "input", "swipe", x, start, x, start + (y2 - y1) * 3 // 4, "310")
+        adb("shell", "input", "swipe", x, start, x, start + (y2 - y1) // 3, "260")
 
     tap(wait(*mountain))
+    if args.centered:
+        tap(wait(*move))
+        wait(*mountain, picture=True)
+        tap(wait(*back))
+        wait("Returned to the photograph", "Retorno à fotografia")
+        print(json.dumps({"centeredReturn": True, "reorderedOrigin": bounds(wait(*mountain))}))
+        return
     if args.resume:
         tap(wait(*veto))
         tap(wait(*move))
