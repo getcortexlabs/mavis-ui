@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToString } from '@vue/server-renderer'
-import { createSSRApp, defineComponent, h } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import { renderer, node } from './renderer.js'
+import {
+  useComponentLayout,
+  useComponentLayoutWith,
+} from '../packages/core/src/vue/component-motion.js'
 import { MBox, MCard, MGrid, MStack, createMavis } from '../packages/web/src/index.js'
 import { useMotionContext, type WebMotionContext } from '../packages/web/src/motion-context.js'
 import {
@@ -74,6 +79,56 @@ describe('declared motion regions', () => {
     expect(contexts.get('layout')).toBe(contexts.get('application'))
     expect(contexts.get('explicit')).not.toBe(contexts.get('application'))
   })
+  it.each([useComponentLayout, useComponentLayoutWith])(
+    'compares nested key lists before starting a built-in layout',
+    async (useLayout) => {
+      const items = ref([
+        { id: 'a|b', text: 'first' },
+        { id: 'c', text: 'second' },
+      ])
+      const nested = ref(['other'])
+      const host = adapter()
+      const animate = vi.fn(() => ({ finished: Promise.resolve(true), stop() {} }))
+      host.region.animateLayout = animate
+      let release!: () => void
+      const app = renderer.createApp(
+        defineComponent({
+          setup() {
+            const read = () => [items.value.map((item) => item.id), nested.value]
+            const region =
+              useLayout === useComponentLayout
+                ? useComponentLayout(read)
+                : useComponentLayoutWith(read, {})
+            release = bindMotionRegion(region, host.region)
+            return () => h('div')
+          },
+        }),
+      )
+      app.use(createMavis())
+      app.mount(node('root'))
+      items.value = items.value.map((item) => ({ ...item, text: 'edited' }))
+      nested.value = [...nested.value]
+      await nextTick()
+      expect(animate).not.toHaveBeenCalled()
+      items.value = [
+        { id: 'a', text: '' },
+        { id: 'b|c', text: '' },
+      ]
+      await nextTick()
+      expect(animate).toHaveBeenCalledTimes(1)
+      items.value.reverse()
+      await nextTick()
+      expect(animate).toHaveBeenCalledTimes(2)
+      nested.value.push('another')
+      await nextTick()
+      expect(animate).toHaveBeenCalledTimes(3)
+      items.value.pop()
+      await nextTick()
+      expect(animate).toHaveBeenCalledTimes(4)
+      app.unmount()
+      release()
+    },
+  )
   it('delegates keyed layout changes and stops pending layout on region replacement', async () => {
     const region = createMotionRegion(),
       host = adapter()

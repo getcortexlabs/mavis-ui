@@ -22,6 +22,21 @@ test('color editor keeps invalid drafts and all controls honor disabled state', 
   await expect(page.getByRole('button', { name: '#51847BFF', exact: true })).toBeDisabled()
 })
 
+test('palette swatches paint their Box border without leaking native attributes', async ({
+  page,
+}) => {
+  await page.goto(preview('color-picker'))
+  const color = page.getByRole('button', { name: '#51847BFF', exact: true })
+  const swatch = color.locator('.m-box')
+  await expect(swatch).toHaveCSS('border-top-width', '1px')
+  await expect(swatch).toHaveCSS('border-top-style', 'solid')
+  await expect(swatch).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
+  await expect(page.locator('[borderwidth], [bordercolor]')).toHaveCount(0)
+  await color.click()
+  await expect(color).toHaveAttribute('aria-pressed', 'true')
+  await expect(swatch).toHaveCSS('border-top-width', '1px')
+})
+
 test('deck decisions remain app-owned and undo restores identity', async ({ page }) => {
   await page.goto(preview('swipe-deck'))
   await page.getByRole('button', { name: 'Keep', exact: true }).click()

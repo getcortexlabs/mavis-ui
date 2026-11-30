@@ -2637,6 +2637,8 @@ const saved = () => toast.show({
         'Delimitam a área compartilhada pelas camadas.',
       ),
       prop('radius', 'token | number', 'none', 'Arredondamento da área.'),
+      prop('borderWidth', 'number', '—', 'Espessura da borda sólida em unidades de layout.'),
+      prop('borderColor', 'string', '—', 'Cor da borda.'),
       prop('backgroundColor', 'string', 'transparente', 'Cor opcional atrás das camadas.'),
       prop(
         'sharedTag',

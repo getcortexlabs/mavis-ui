@@ -26,4 +26,8 @@ Rascunhos inválidos ficam visíveis sem alterar o modelo. Sliders controlam HSV
 
 A prévia mostra uma amostra `Aa` e o código da cor em quase preto ou branco, o que for mais legível sobre as duas cores do gradiente, e o ângulo do gradiente acompanha a matiz enquanto você a arrasta. Escolher uma cor da paleta dá um pequeno impulso na prévia e faz o ponto da amostra escolhida surgir com um pop. A prévia continua oculta das tecnologias assistivas; com `animated` desligado ou movimento reduzido, ela apenas muda.
 
+<video controls playsinline preload="none" aria-label="Chromium · Paleta do ColorPicker" src="/media/color-picker-outline-web-pt.mp4" style="width:100%;border-radius:16px"></video>
+
+Chromium, com mouse. Ao selecionar uma cor, o fundo do botão muda e a amostra mantém a borda de um pixel do tema ativo.
+
 <<< @/../examples/catalog/shared/demos/ColorPickerDemo.vue

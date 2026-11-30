@@ -9,6 +9,8 @@ Estas adições experimentais exigem **Jolt 0.1.0-rc.7 ou posterior**. Fazem par
 
 `MBox :motionRegion` declara uma região estável. As superfícies de `MCard` e `MButton` dentro dela usam o mesmo contexto do Jolt na Web. O press continua pertencendo ao componente; cada interação da aplicação tem seu próprio descarte. A receita compartilhada não recebe elementos DOM, views nativas, seletores ou callbacks por frame.
 
+Os componentes Vue comparam as chaves dos filhos de uma região na ordem em que aparecem. Substituir a lista por novos registros com as mesmas chaves mantém os filhos no lugar, inclusive ao editar um rótulo. Inserções, remoções e mudanças de ordem podem animar. Componentes com geometria explícita, como uma grade responsiva ou uma agenda, também respondem a mudanças de posição.
+
 ```vue
 <script setup lang="ts">
 import { markRaw, onBeforeUnmount, ref } from 'vue'

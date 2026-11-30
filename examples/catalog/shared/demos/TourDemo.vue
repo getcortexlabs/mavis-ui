@@ -56,10 +56,14 @@ function start() {
       @finish="finished = $event"
       ><MColumn gap="lg"
         ><MTourTarget name="name"
-          ><MCard gap="md"
+          ><MCard id="tour-name-card" gap="md"
             ><MText
-              :text="t('Your little escape.', 'Sua pequena escapada.')"
+              id="tour-name-title"
+              :text="
+                t('Your little escape for the weekend.', 'Sua pequena escapada de fim de semana.')
+              "
               variant="title" /><MInput
+              id="tour-name-field"
               v-model="draft"
               :label="t('Trip name', 'Nome da viagem')" /></MCard></MTourTarget
         ><MTourTarget name="route"

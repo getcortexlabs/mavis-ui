@@ -36,4 +36,20 @@ O evento `action` entrega a ação selecionada. A aplicação controla arquivame
 
 Durante o arraste, cada grupo de ações cresce a partir de uma pose menor e mais clara conforme a linha o descobre. Quando um lado abre, as ações pulsam uma após a outra a partir da borda do card; no NativeScript a linha abre com um toque háptico leve. O texto da linha não é selecionado durante o deslize.
 
+## Largura das ações
+
+Cada botão ocupa a largura definida em `actionWidth`, em pixels CSS na Web ou em pixels independentes de densidade no NativeScript. Com a largura padrão, uma ação desloca a linha em 96 e duas ações no mesmo lado a deslocam em 192. Aumente a largura se a palavra mais longa de uma tradução precisar de mais espaço.
+
+<video controls playsinline preload="none" aria-label="Gestos de toque revelam Favoritar, Desmarcar e Arquivar no Chromium" src="/media/swipe-actions-web-pt.mp4" style="width:100%;max-width:438px;border-radius:16px"></video>
+
+Chromium com entrada por toque emulada. Deslizar para a direita revela Favoritar e Desmarcar. Deslizar para a esquerda revela Arquivar. Tocar nos botões expostos atualiza a mensagem, e Desfazer a traz de volta.
+
+<video controls playsinline preload="none" aria-label="Gesto de deslizar, arquivamento e restauração no simulador de iOS" src="/media/swipe-actions-ios-pt.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+Simulador de iOS, catálogo NativeScript. Os gestos de deslizar revelam os dois lados da mensagem. Os toques marcam e desmarcam a favorita, arquivam a mensagem e a restauram.
+
+<video controls playsinline preload="none" aria-label="Ações ao deslizar no emulador Android" src="/media/swipe-actions-android-pt.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+Emulador Android, catálogo NativeScript. Os gestos de deslizar expõem por inteiro os botões Favoritar, Desmarcar e Arquivar. Tocar em Desfazer restaura a mensagem.
+
 <<< @/../examples/catalog/shared/demos/SwipeActionsDemo.vue

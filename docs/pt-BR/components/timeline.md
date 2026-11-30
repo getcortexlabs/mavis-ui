@@ -28,4 +28,22 @@ Lista cronológica na ordem do aplicativo, com conectores, ícones de estado e e
 
 Cada item chega uma vez, ao entrar na tela, subindo um pouco depois do item de cima; os que já estão visíveis no carregamento chegam em sequência. O conector para o próximo item se desenha de cima para baixo quando aparece, então uma etapa nova estende a linha até ela. Quando uma etapa passa a ser a atual, um anel se espalha a partir do ícone uma vez. O conteúdo fica na árvore de acessibilidade o tempo todo e, com movimento reduzido, todos os itens aparecem na hora.
 
+### Layout nativo
+
+No iOS e no Android, o título quebra no espaço que sobra ao lado do horário. O catálogo mostra o título de uma oficina e o intervalo de horas completo, inclusive o sufixo UTC.
+
+**Simulador de iPhone 17 Pro com iOS 26.2**
+
+<a href="/images/timeline-ios-pt.png"><img alt="Simulador de iPhone 17 Pro com iOS 26.2 · Timeline" src="/images/timeline-ios-pt.png" style="width:100%;max-width:320px" /></a>
+
+<video controls playsinline preload="none" aria-label="Simulador de iPhone 17 Pro com iOS 26.2 · Timeline" src="/media/timeline-ios-pt.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+**Emulador Android API 36**
+
+<a href="/images/timeline-android-pt.png"><img alt="Emulador Android API 36 · Timeline" src="/images/timeline-android-pt.png" style="width:100%;max-width:320px" /></a>
+
+<video controls playsinline preload="none" aria-label="Emulador Android API 36 · Timeline" src="/media/timeline-android-pt.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+O teste nativo aciona Aprovar e continuar e retorna à primeira entrada.
+
 <<< @/../examples/catalog/shared/demos/TimelineDemo.vue

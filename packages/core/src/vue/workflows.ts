@@ -1,4 +1,5 @@
 import {
+  layoutKeys,
   useComponentLayout,
   useComponentContent,
   useComponentMoment,
@@ -6,6 +7,7 @@ import {
   useComponentState,
 } from './component-motion.js'
 import {
+  computed,
   defineComponent,
   h,
   mergeProps,
@@ -33,7 +35,7 @@ interface Primitives {
   Button: Component
   Box: Component
   Icon: Component
-  preserveFocus?: (root: unknown, currentId: string) => () => void
+  preserveFocus?: (root: unknown) => ((currentId: string, loading: boolean) => void) | undefined
   holdsFocus?: (root: unknown) => boolean
 }
 
@@ -45,7 +47,7 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
     props: formGroupProps,
     setup(props, { attrs, slots }) {
       const generatedId = `m-form-group-${useId()}`
-      const layout = useComponentLayout(() => props.description, false)
+      const layout = useComponentLayout(() => Boolean(props.description), false)
       return () => {
         if (!props.label.trim()) throw new TypeError('Form groups require a visible label.')
         const id = props.id ?? generatedId
@@ -82,7 +84,10 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
       const { theme } = useMavisTheme()
       const id = `m-form-errors-${useId()}`
       const revision = shallowRef(0)
-      const layout = useComponentLayout(() => revision.value)
+      const layout = useComponentLayout(() => {
+        void revision.value
+        return props.form.state.errors.map((error, index) => `${error.field}:${index}`)
+      })
       const arrival = useComponentContent(undefined, true)
       let release: (() => void) | undefined
       watch(
@@ -277,7 +282,7 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
     props: stepsProps,
     emits: { 'update:modelValue': (_value: ChoiceValue) => true },
     setup(props, { attrs, emit }) {
-      const layout = useComponentLayout(() => [props.steps, props.modelValue])
+      const layout = useComponentLayout(() => props.steps.map((step) => step.value))
       return () => {
         if (!props.label.trim()) throw new TypeError('Steps require a navigation label.')
         validateSteps(props.steps, props.modelValue)
@@ -333,29 +338,48 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
       const root = shallowRef<unknown>()
       // A marker under the current page travels to the next one, across rows when they wrap.
       const selection = useComponentSelection(() => props.modelValue)
-      let shifting: MotionPlayback | undefined
-      watch(
-        () => [props.modelValue, props.total, props.pageSize],
-        () => {
-          // Motion never carries the action someone is focused on to its new place.
-          if (selection.region.available && !ui.holdsFocus?.(root.value))
-            shifting = selection.region.animateLayout(() => {}, {
-              transition: componentMotion(theme.value, 'layout'),
-              size: false,
-              enter: true,
-            })
-        },
-        { deep: true, flush: 'pre' },
+      const state = computed(() =>
+        pagination(props.total, props.pageSize, props.modelValue, props.siblingCount),
       )
-      onScopeDispose(() => shifting?.stop())
+      let shifting: MotionPlayback | undefined
+      const stopShift = () => {
+        shifting?.stop()
+        shifting = undefined
+      }
+      if (platform === 'web') {
+        watch(
+          layoutKeys(() =>
+            state.value.items.map((item) => (item.kind === 'page' ? item.page : item.key)),
+          ),
+          () => {
+            stopShift()
+            if (selection.region.available && !ui.holdsFocus?.(root.value))
+              shifting = selection.region.animateLayout(() => {}, {
+                transition: componentMotion(theme.value, 'layout'),
+                size: false,
+                enter: true,
+              })
+          },
+          { flush: 'pre' },
+        )
+        onScopeDispose(stopShift)
+      }
       const id = `m-pagination-${useId()}`
-      let restore = () => {}
+      let restore: ReturnType<NonNullable<Primitives['preserveFocus']>>
       onBeforeUpdate(() => {
-        restore = ui.preserveFocus?.(root.value, `${id}-page-${props.modelValue}`) ?? (() => {})
+        restore ??= ui.preserveFocus?.(root.value)
       })
       onUpdated(() => {
+        if (!restore) return
+        const currentId = `${id}-page-${props.modelValue}`
+        if (props.loading) {
+          // Observe the OS focus fallback synchronously when the controls become disabled.
+          restore(currentId, true)
+          return
+        }
         const apply = restore
-        void nextTick(apply)
+        restore = undefined
+        void nextTick(() => apply(currentId, false))
       })
       const request = (page: number | null) => {
         if (page !== null && page !== props.modelValue && !props.disabled && !props.loading)
@@ -363,13 +387,15 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
       }
       return () => {
         if (!props.label.trim()) throw new TypeError('Pagination requires a navigation label.')
-        const state = pagination(props.total, props.pageSize, props.modelValue, props.siblingCount)
+        const pages = state.value
         return h(
           ui.Column,
           mergeProps(
             { gap: 'sm', ref: root },
             attrs,
-            platform === 'web' ? { role: 'navigation', 'aria-label': props.label } : {},
+            platform === 'web'
+              ? { role: 'navigation', 'aria-label': props.label, onFocusin: stopShift }
+              : {},
           ),
           () => [
             props.statusText
@@ -382,18 +408,18 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
                     : { accessibilityLiveRegion: 'polite' }),
                 })
               : null,
-            state.count === 0 ? h(ui.Text, { tone: 'muted', text: props.emptyLabel }) : null,
-            state.outOfRange ? h(ui.Text, { tone: 'danger', text: props.invalidPageLabel }) : null,
+            pages.count === 0 ? h(ui.Text, { tone: 'muted', text: props.emptyLabel }) : null,
+            pages.outOfRange ? h(ui.Text, { tone: 'danger', text: props.invalidPageLabel }) : null,
             h(ui.Row, { gap: 'sm', wrap: true, motionRegion: selection.region }, () => [
               h(ui.Button, {
                 variant: 'secondary',
                 text: props.previousLabel,
-                disabled: props.disabled || state.previous === null,
+                disabled: props.disabled || pages.previous === null,
                 loading: props.loading,
                 loadingText: props.previousLabel,
-                onClick: () => request(state.previous),
+                onClick: () => request(pages.previous),
               }),
-              ...state.items.map((item) =>
+              ...pages.items.map((item) =>
                 item.kind === 'gap'
                   ? h(ui.Text, { key: item.key, text: '…', accessibilityHidden: true })
                   : h(
@@ -442,10 +468,10 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
               h(ui.Button, {
                 variant: 'secondary',
                 text: props.nextLabel,
-                disabled: props.disabled || state.next === null,
+                disabled: props.disabled || pages.next === null,
                 loading: props.loading,
                 loadingText: props.nextLabel,
-                onClick: () => request(state.next),
+                onClick: () => request(pages.next),
               }),
             ]),
           ],

@@ -115,6 +115,8 @@ export class MBox extends NativeComponentDirective {
   @Input() width!: MBoxProps['width']
   @Input() height!: MBoxProps['height']
   @Input() backgroundColor!: MBoxProps['backgroundColor']
+  @Input() borderWidth!: MBoxProps['borderWidth']
+  @Input() borderColor!: MBoxProps['borderColor']
   @Input() motionSurface!: MBoxProps['motionSurface']
   @Input() motionRegion!: MBoxProps['motionRegion']
   @Input() perspective!: MBoxProps['perspective']

@@ -482,7 +482,8 @@ export function createMasonry(ui: AdvancedUI, platform: 'web' | 'native') {
       )
       let measured = false
       const region = useComponentLayout(
-        () => [props.items, layout.value],
+        () =>
+          layout.value.placements.map(({ id, x, y, width, height }) => [id, x, y, width, height]),
         false,
         () => props.animated && measured,
       )
@@ -882,7 +883,7 @@ export function createNotificationCenter(
       )
       const unread = computed(() => props.modelValue.filter((item) => !item.read).length)
       const region = useComponentLayoutWith(
-        () => [props.modelValue, props.filter],
+        () => visible.value.map((item) => [item.group ?? props.ungroupedLabel, item.id]),
         { exit: { opacity: 0, x: 28, scale: 0.97 } },
         () => props.animated,
       )

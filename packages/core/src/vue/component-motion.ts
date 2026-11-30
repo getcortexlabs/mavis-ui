@@ -1,4 +1,12 @@
-import { markRaw, nextTick, onScopeDispose, watch, type WatchSource } from '@vue/runtime-core'
+import {
+  computed,
+  markRaw,
+  nextTick,
+  onScopeDispose,
+  toValue,
+  watch,
+  type WatchSource,
+} from '@vue/runtime-core'
 import {
   createMotionRegion,
   createMotionSurface,
@@ -49,26 +57,27 @@ export function useComponentState(read: () => MotionValues, kind: ComponentMotio
   return surface
 }
 
+// Snapshot nested key lists so Vue also tracks in-place edits. Object leaves keep
+// their original identity and deep-watch behavior. A circular array is also a leaf.
+function stableKeys(value: unknown, previous: unknown, ancestors: Set<unknown>): unknown {
+  if (!Array.isArray(value) || ancestors.has(value)) return value
+  ancestors.add(value)
+  const prior = Array.isArray(previous) ? previous : undefined
+  const keys = value.map((key, index) => stableKeys(key, prior?.[index], ancestors))
+  ancestors.delete(value)
+  return prior && keys.length === prior.length && keys.every((key, i) => Object.is(key, prior[i]))
+    ? prior
+    : keys
+}
+
+/** @internal An equal sequence of layout inputs shares a computed value across renders. */
+export function layoutKeys(source: WatchSource) {
+  return computed((previous: unknown) => stableKeys(toValue(source), previous, new Set()))
+}
+
 /** Vue pre-watch captures old layout; Jolt waits for renderer layout after the patch. */
 export function useComponentLayout(source: WatchSource, enter = true, enabled = () => true) {
-  const { theme } = useMavisTheme()
-  const region = createComponentRegion()
-  let active: MotionPlayback | undefined
-  watch(
-    source,
-    () => {
-      if (enabled() && region.available) {
-        active = region.animateLayout(() => {}, {
-          transition: componentMotion(theme.value, 'layout'),
-          size: false,
-          enter,
-        })
-      }
-    },
-    { deep: true, flush: 'pre' },
-  )
-  onScopeDispose(() => active?.stop())
-  return region
+  return useComponentLayoutWith(source, { enter }, enabled)
 }
 
 /**
@@ -84,14 +93,14 @@ export function useComponentLayoutWith(
   const region = createComponentRegion()
   let active: MotionPlayback | undefined
   watch(
-    source,
+    layoutKeys(source),
     () => {
       if (enabled() && region.available) {
         active = region.animateLayout(() => {}, {
           transition: componentMotion(theme.value, 'layout'),
           size: false,
           enter: options.enter ?? false,
-          ...(options.exit ? { exit: options.exit } : {}),
+          ...(options.exit !== undefined ? { exit: options.exit } : {}),
         })
       }
     },

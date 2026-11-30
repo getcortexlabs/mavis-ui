@@ -29,6 +29,23 @@ describe('framework-neutral foundation', () => {
     expect(componentContracts.MButton.events.activate).toBe('none')
   })
 
+  it('renders Box border props as CSS and leaves host styles in control when omitted', async () => {
+    const render = (props: Record<string, unknown>) =>
+      renderToString(createSSRApp({ render: () => h(MBox, props) }))
+    const plain = await render({})
+    expect(plain).not.toMatch(/border-(?:width|style|color):/)
+
+    const bordered = await render({ borderWidth: 1.5, borderColor: '#2b4650' })
+    expect(bordered).toContain('border-width:1.5px')
+    expect(bordered).toContain('border-style:solid')
+    expect(bordered).toContain('border-color:#2b4650')
+    expect(bordered).not.toMatch(/ border(width|color)=/i)
+
+    const custom = await render({ style: { border: '2px dashed blue' } })
+    expect(custom).toContain('border:2px dashed blue')
+    expect(custom).not.toContain('border-style:solid')
+  })
+
   it('serializes the same property source consumed by Vue, with explicit unset/runtime-only values', () => {
     for (const name of Object.keys(componentContracts) as (keyof typeof componentContracts)[]) {
       const description = JSON.parse(JSON.stringify(describeContract(name)))

@@ -391,8 +391,6 @@ export function createImageCropper(
                                       position: 'absolute',
                                       inset: 0,
                                       pointerEvents: 'none',
-                                      border: '1px solid #FFFFFF',
-                                      boxSizing: 'border-box',
                                     },
                                   }
                                 : {}),

@@ -28,4 +28,22 @@ A chronological list in application order, with themed connectors, state icons a
 
 Each entry arrives once, as it scrolls into view, rising a little after the one above it; entries already visible on load arrive in sequence. The connector toward the next entry draws down when it first appears, so a newly added step extends the line toward it. When a step becomes current, a ring ripples out from its icon once. Content keeps its place in the accessibility tree the whole time, and under reduced motion every entry is shown at once.
 
+### Native layout
+
+On iOS and Android the title wraps in the space left by the time label. The catalog shows a workshop title beside the full time range, including the UTC suffix.
+
+**iPhone 17 Pro simulator, iOS 26.2**
+
+<a href="/images/timeline-ios-en.png"><img alt="iPhone 17 Pro simulator, iOS 26.2 · Timeline" src="/images/timeline-ios-en.png" style="width:100%;max-width:320px" /></a>
+
+<video controls playsinline preload="none" aria-label="iPhone 17 Pro simulator, iOS 26.2 · Timeline" src="/media/timeline-ios-en.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+**Android API 36 emulator**
+
+<a href="/images/timeline-android-en.png"><img alt="Android API 36 emulator · Timeline" src="/images/timeline-android-en.png" style="width:100%;max-width:320px" /></a>
+
+<video controls playsinline preload="none" aria-label="Android API 36 emulator · Timeline" src="/media/timeline-android-en.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+The native probe activates Approve and continue and returns to the first entry.
+
 <<< @/../examples/catalog/shared/demos/TimelineDemo.vue

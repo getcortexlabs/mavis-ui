@@ -4,6 +4,7 @@ import {
   FormattedString,
   Span,
   isAndroid,
+  unsetValue,
   type View,
   type EventData,
   type PropertyChangeData,
@@ -156,6 +157,9 @@ export class NativeComponentController {
           )
       }
       this.view.sharedTransitionTag = tag as string
+      for (const key of ['borderWidth', 'borderColor'] as const) {
+        if (next[key] !== previous[key]) style(this.view, { [key]: next[key] ?? unsetValue })
+      }
     }
     this.props = next
     this.ready = true

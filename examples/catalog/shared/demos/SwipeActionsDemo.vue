@@ -47,7 +47,7 @@ function act(action: SwipeAction) {
       :closeLabel="t('Close actions', 'Fechar ações')"
       @action="act"
     >
-      <MColumn gap="md"
+      <MColumn id="swipe-message" gap="md"
         ><MRow justify="between" align="center"
           ><MRow gap="sm" align="center"
             ><MAvatar name="Mia Chen" size="md" /><MColumn

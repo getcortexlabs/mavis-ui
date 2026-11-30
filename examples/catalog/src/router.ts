@@ -1,6 +1,7 @@
 import { createRouter } from 'vue-router-ns'
 import { catalogRoutes } from '../shared/routes'
 
+declare const __CATALOG_INTERACTION_CHECK__: boolean
 declare const __PREFERENCE_CHECK__: boolean
 declare const __GRID_CHECK__: boolean
 declare const __PRESS_CHECK__: boolean
@@ -10,6 +11,14 @@ declare const __LAYOUT_CHECK__: boolean
 export const router = createRouter({
   routes: [
     ...catalogRoutes,
+    ...(__CATALOG_INTERACTION_CHECK__
+      ? [
+          {
+            path: '/checks/catalog-interaction',
+            component: () => import('./pages/NativeCatalogInteraction.vue'),
+          },
+        ]
+      : []),
     ...(__PREFERENCE_CHECK__
       ? [
           {

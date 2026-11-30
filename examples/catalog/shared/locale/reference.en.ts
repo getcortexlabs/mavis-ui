@@ -3075,6 +3075,13 @@ export const englishReferences: Record<string, ComponentReference> = {
         description: 'Area corners.',
       },
       {
+        name: 'borderWidth',
+        type: 'number',
+        defaultValue: '—',
+        description: 'Width of the solid border in layout units.',
+      },
+      { name: 'borderColor', type: 'string', defaultValue: '—', description: 'Border color.' },
+      {
         name: 'backgroundColor',
         type: 'string',
         defaultValue: 'transparent',

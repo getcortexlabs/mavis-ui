@@ -41,7 +41,7 @@ const rules = [
   [/^scripts\/capture-desktop-window\.ps1$/, []],
   [/^scripts\/(build-svelte-adapter|generate-native-adapters)\.mjs$/, ['consumers', 'cli']],
   [
-    /^(scripts\/(install-acceptance-tarballs|native-recording)\.mjs|scripts\/native-input-project\.rb|test\/native-input\/)/,
+    /^(scripts\/(install-acceptance-tarballs|native-recording|catalog-swipe-input)\.mjs|scripts\/native-input-project\.rb|test\/native-input\/)/,
     [],
   ],
   [

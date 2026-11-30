@@ -5,7 +5,8 @@ directory = File.expand_path(ARGV.fetch(0))
 FileUtils.mkdir_p(directory)
 project = Xcodeproj::Project.new(File.join(directory, 'MavisInput.xcodeproj'))
 target = project.new_target(:ui_test_bundle, 'MavisInputTests', :ios, '15.0')
-reference = project.main_group.new_file(File.expand_path('../test/native-input/TouchTests.swift', __dir__))
+source = ARGV[1] || File.expand_path('../test/native-input/TouchTests.swift', __dir__)
+reference = project.main_group.new_file(File.expand_path(source))
 target.source_build_phase.add_file_reference(reference)
 target.build_configurations.each do |config|
   config.build_settings.merge!({

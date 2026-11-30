@@ -10,12 +10,15 @@ const delivered = ref(false)
 const items = computed<TimelineItem[]>(() => [
   {
     key: 'idea',
-    title: t('An idea takes shape', 'Uma ideia ganha forma'),
+    title: t(
+      'An idea takes shape in the first design workshop',
+      'Uma ideia ganha forma na primeira oficina de design',
+    ),
     description: t(
       'The brief is ready. A new story begins.',
       'O briefing está pronto. Uma nova história começa.',
     ),
-    time: '09:00',
+    time: '09:00–10:45 UTC',
     status: 'complete',
     icon: 'sparkles',
   },
@@ -72,7 +75,7 @@ const items = computed<TimelineItem[]>(() => [
 </script>
 
 <template>
-  <MCard padding="lg" gap="lg">
+  <MCard id="timeline-card" padding="lg" gap="lg">
     <MRow justify="between" wrap gap="sm"
       ><MText
         :text="t('From spark to launch.', 'Da ideia ao mundo.')"

@@ -114,6 +114,8 @@ export const MBox = defineComponent({
         mergeProps(
           overlay(attrs),
           { style: boxStyle(theme.value, props, shrink.value) },
+          props.borderWidth === undefined ? {} : { borderWidth: props.borderWidth },
+          props.borderColor === undefined ? {} : { borderColor: props.borderColor },
           props.sharedTag ? { sharedTransitionTag: props.sharedTag } : {},
           nativeAttrs(),
           attrs,
