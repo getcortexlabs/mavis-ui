@@ -80,6 +80,14 @@ Spatial playback follows live reduced motion; the backdrop's CSS transition is a
 
 The handle's bar stretches sideways while it is held and springs back when released, on Web and NativeScript, so the grab is visible before the panel moves. It stays still on a non-dismissible sheet and under reduced motion. The bar is decoration: the handle's name, keyboard actions and gesture are unchanged.
 
+### Interrupted programmatic close
+
+An app can enable dismissal and set `open=false` in the same Vue update. Once the sheet closes, focus returns to its opener. If a document becomes hidden during departure, Mavis releases the modal immediately. If another layout takes ownership of the panel and Jolt can no longer report settlement, Mavis completes the close after a bounded wait. Setting `open=true` during that wait keeps the new presentation open and reconnects its gesture controller.
+
+<video controls playsinline preload="none" src="/media/sheet-close-chromium-en.mp4" aria-label="Chromium keyboard demonstration of closing and reopening a controlled sheet"></video>
+
+Chromium on macOS, using the keyboard. Confirming the instructions unlocks and closes the sheet in one update. Enter opens it again from the restored focus. During **Close and reopen**, a second layout takes ownership of the departing panel. The review resumes, stays open, and Escape returns focus to **Review instructions**.
+
 ## Limits
 
 - Snap points other than the content height and the full height are not exposed yet.

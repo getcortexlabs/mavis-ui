@@ -17,6 +17,7 @@ const router = createRouter({
     { path: '/showcase/passage', component: () => import('./Passage.vue') },
     { path: '/showcase/gallery', component: () => import('./Gallery.vue') },
     { path: '/showcase/connections', component: () => import('./WebMotion.vue') },
+    { path: '/checks/sheet-close', component: () => import('./SheetCloseCheck.vue') },
     { path: '/checks/adoption', component: () => import('./AdoptionCheck.vue') },
     { path: '/checks/portable/:view?', component: () => import('./PlatformMotionHost.vue') },
     { path: '/checks/navigation', component: () => import('./NavigationCheck.vue') },
