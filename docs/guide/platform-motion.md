@@ -339,3 +339,5 @@ We compared the production SVG plot used by `MChart` with a decorative bar layer
 | WebKit | 678 / 584 | 5 / 13 ms |
 
 Update time includes data preparation and submitting changes through the next Vue flush. Counts cover the plot subtree, including the SVG interaction targets. The candidate is decorative. The existing SVG had lower update time at 576 bars in all three runs. Physical Android comparison remains open. The chart keeps its current Web and native renderers. Run `node test/performance/drawing-bars/run.mjs` for all densities and animation callback intervals.
+
+At 576 bars the native plot contained 582 descendants and the decorative batch contained one. On the iOS 26.2 simulator, median update submission took 19.520 ms for the plot and 10.509 ms for the batch. On the Android 16 emulator it took 56.137 and 46.789 ms respectively. Both ran the debug catalog. Animation callback intervals are recorded separately. CPU utilization, allocations and GPU-presented frames were outside this measurement. Build the catalog with `--env.chartBarsCheck` and run `node scripts/check-native-chart-bars.mjs <ios|android> <device>` to reproduce.

@@ -33,6 +33,7 @@ declare const __TOAST_CHECK__: boolean
 declare const __SELECT_CHECK__: boolean
 declare const __PERFORMANCE_CHECK__: boolean
 
+declare const __CHART_BARS_CHECK__: boolean
 declare const __CATALOG_INTERACTION_CHECK__: boolean
 let initial = '/'
 if (__PREFERENCE_CHECK__) initial = '/checks/preference/native'
@@ -48,6 +49,7 @@ else if (__DISCOVERY_CHECK__) initial = '/checks/discovery'
 else if (__GRID_CHECK__) initial = '/checks/grid/native'
 else if (__POINTER_CHECK__) initial = '/showcase/afterglow'
 else if (__DEPTH_CHECK__) initial = '/checks/depth'
+else if (__CHART_BARS_CHECK__) initial = '/checks/chart-bars'
 else if (__PLATFORM_CHECK__) initial = '/checks/inspection'
 else if (__JOLT15_CHECK__) initial = '/checks/scroll-execution'
 else if (__VISUAL_CHECK__ || __EFFECTS_CHECK__) initial = '/showcase/lustre'
