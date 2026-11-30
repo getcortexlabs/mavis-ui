@@ -6,6 +6,7 @@ on:
       - 'packages/create-mavis/**'
       - 'scripts/*native-creator*'
       - 'scripts/check-native-adapters.mjs'
+      - 'scripts/check-native-simulator.mjs'
       - '.github/workflows/native-creator.yml'
   workflow_dispatch:
 permissions:

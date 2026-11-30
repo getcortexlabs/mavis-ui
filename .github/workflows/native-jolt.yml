@@ -10,6 +10,7 @@ on:
       - 'packages/core/**'
       - 'examples/catalog/**'
       - 'scripts/check-native-jolt*.mjs'
+      - 'scripts/check-native-simulator.mjs'
       - 'scripts/native-jolt-plan.mjs'
       - 'test/native-jolt-plan.test.mjs'
       - 'scripts/check-native-pointer.mjs'

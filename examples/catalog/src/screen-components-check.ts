@@ -53,12 +53,22 @@ function record(name: string, value: unknown, valid: boolean) {
   samples.push({ name, value })
   if (!valid) failures.push(name)
 }
-async function waitFor(check: () => boolean, description = 'interactive state') {
-  for (let n = 0; n < 120; n++) {
+async function waitFor(check: () => boolean, description = 'interactive state', tries = 120) {
+  for (let n = 0; n < tries; n++) {
     if (check()) return
     await delay(50)
   }
   throw new Error(`Timed out waiting for ${description}`)
+}
+// A sheet follows the keyboard with a spring. Measure after its content stops moving.
+async function settled(view: View) {
+  let last = NaN
+  for (let steady = 0, n = 0; n < 100 && steady < 4; n++) {
+    await delay(100)
+    const y = view.getLocationInWindow().y
+    steady = Math.abs(y - last) < 0.5 ? steady + 1 : 0
+    last = y
+  }
 }
 async function next(check: () => boolean) {
   tap(find('screen-components-next'))
@@ -315,8 +325,12 @@ async function run() {
       // Ask the OS to show its IME even in that case.
       Utils.ad.showSoftInput(sheetEditor.android)
       await waitFor(() => keyboard.visible && keyboard.height > 0, 'docked Android IME')
+    } else {
+      // A cold simulator can present its first keyboard after any fixed pause.
+      await waitFor(() => keyboard.visible && keyboard.height > 0, 'docked iOS keyboard', 400)
     }
     await delay(800)
+    await settled(sheetEditor)
     sheetEditor.text = 'A draft across presentations'
     await nextTick()
     const measure = (orientation: string, docked: boolean) => {
@@ -362,6 +376,7 @@ async function run() {
       )
         await delay(50)
       await delay(300)
+      await settled(sheetEditor)
 
       measure('landscape', true)
     } finally {
