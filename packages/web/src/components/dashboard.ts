@@ -227,18 +227,11 @@ const Drag = defineComponent({
       zones?.dispose()
       zones = undefined
     }
-    // Jolt refuses a drag under a transformed ancestor, so each contact gets fresh drop zones,
-    // after ending the layout motion that may still be moving the card's column.
     function attach(handle: HTMLElement) {
       if (live) return
       release()
       const source = root.value?.firstElementChild
       if (!runtime || !(source instanceof HTMLElement)) return
-      for (let node = source.parentElement; node?.parentElement; node = node.parentElement) {
-        if (!new DOMMatrixReadOnly(getComputedStyle(node).transform).isIdentity)
-          runtime.animateLayout(node.parentElement).stop()
-        if (node.classList.contains('m-kanban')) break
-      }
       const targets = registry.targets(props.cardId)
       if (!targets.length) return
       try {
