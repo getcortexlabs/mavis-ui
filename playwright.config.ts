@@ -43,6 +43,7 @@ export default defineConfig({
         '**/interactive-dialog.browser.ts',
         '**/shared-navigation.browser.ts',
         '**/gesture-relations.browser.ts',
+        '**/swipe-actions.browser.ts',
         '**/viewer-disposal.browser.ts',
       ],
     },

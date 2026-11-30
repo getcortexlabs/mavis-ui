@@ -181,6 +181,7 @@ export function createSwipeActions(
                   },
                 }
               : {
+                  width: props[side].length * props.actionWidth,
                   horizontalAlignment:
                     (side === 'start') === (direction() === 1) ? 'left' : 'right',
                   accessibilityHidden: props.disabled || props.modelValue !== side,
@@ -200,7 +201,22 @@ export function createSwipeActions(
                     h(ui.Button, {
                       text: action.label,
                       icon: action.icon,
-                      width: props.actionWidth,
+                      size: 'sm',
+                      style:
+                        platform === 'web'
+                          ? {
+                              width: `${props.actionWidth}px`,
+                              minWidth: 0,
+                              paddingInline: '4px',
+                              flexWrap: 'wrap',
+                              gap: '2px 4px',
+                            }
+                          : {
+                              width: props.actionWidth,
+                              minWidth: 0,
+                              paddingLeft: 4,
+                              paddingRight: 4,
+                            },
                       variant: 'secondary',
                       disabled: props.disabled || action.disabled,
                       onClick: () => run(action),
