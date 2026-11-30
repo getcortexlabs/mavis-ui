@@ -40,4 +40,20 @@ Vue Web no Chromium com mouse. O quadro encolhe para 680 pixels CSS e volta a 14
 
 WebKit no macOS. O ponto laranja mostra onde o mouse pegou a alça de Studio website. A medição compara a posição da alça imediatamente antes e depois do início do arraste. O ponteiro então leva o cartão até Published.
 
+## Transferência para uma coluna com rolagem
+
+Defina uma altura para a coluna de destino com `{ id: "press", title: "Impressão", scrollHeight: 270 }`. A unidade é o pixel CSS na Web e o DIP no nativo. Segure um cartão junto à borda superior ou inferior da coluna para rolá-la. O marcador de inserção acompanha as linhas que aparecem. A aplicação continua responsável pelos dados, pelos limites e pelos filtros. Ao aceitar a soltura, o quadro emite um `update:modelValue` e um `move` com as chaves da coluna e do próximo cartão. Substituir o modelo, remover a coluna ou cancelar o contato desfaz a prévia.
+
+<video controls playsinline preload="none" aria-label="Simulador iPhone 17 Pro, iOS 26.2" src="/media/kanban-transfer-ios-pt.mp4" style="width:100%;max-height:600px;border-radius:16px"></video>
+
+Simulador iPhone 17 Pro, iOS 26.2. Um toque via XCTest segura a capa na borda enquanto o destino rola. Ao soltar, ela entra antes da página 8.
+
+<video controls playsinline preload="none" aria-label="Emulador Android API 36" src="/media/kanban-transfer-android-pt.mp4" style="width:100%;max-height:600px;border-radius:16px"></video>
+
+Emulador Android API 36. Eventos de toque do Android mantêm a capa parada enquanto a coluna revela outras páginas. Os contadores finais mostram uma atualização do modelo e um movimento.
+
+<video controls playsinline preload="none" aria-label="Chromium com mouse automatizado" src="/media/kanban-transfer-web-pt.mp4" style="width:100%;max-height:600px;border-radius:16px"></video>
+
+Chromium com mouse automatizado. O ponto acompanha o ponteiro. A coluna rola por baixo da capa e a soltura a posiciona antes da página 7.
+
 <<< @/../examples/catalog/shared/demos/KanbanDemo.vue

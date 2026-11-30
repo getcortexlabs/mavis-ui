@@ -40,4 +40,20 @@ Vue Web in Chromium with mouse input. The board narrows to 680 CSS pixels and wi
 
 WebKit on macOS. The orange marker shows where the mouse caught Studio website. The readout compares the grip immediately before and after Jolt admitted the drag. The pointer then moves the card into Published.
 
+## Transfers into a scrolling column
+
+Give a destination a fixed viewport with `{ id: "press", title: "Press", scrollHeight: 270 }`. The height is in CSS pixels on Web and DIPs on native. Hold a card over the upper or lower edge of that column to scroll it. The insertion marker follows the newly revealed rows. The application still owns the arrays, card limits and filtering. An accepted release emits one `update:modelValue` and one `move` with the destination key and its following card. Replacing the model, removing the column or cancelling the contact clears the preview.
+
+<video controls playsinline preload="none" aria-label="iPhone 17 Pro simulator, iOS 26.2" src="/media/kanban-transfer-ios-en.mp4" style="width:100%;max-height:600px;border-radius:16px"></video>
+
+iPhone 17 Pro simulator, iOS 26.2. An XCTest touch holds the cover at the edge while the destination scrolls. Releasing places it before page 8.
+
+<video controls playsinline preload="none" aria-label="Android API 36 emulator" src="/media/kanban-transfer-android-en.mp4" style="width:100%;max-height:600px;border-radius:16px"></video>
+
+Android API 36 emulator. Android touchscreen events hold the cover in place while later pages enter the viewport. The final counters show one model update and one move.
+
+<video controls playsinline preload="none" aria-label="Chromium with automated mouse input" src="/media/kanban-transfer-web-en.mp4" style="width:100%;max-height:600px;border-radius:16px"></video>
+
+Chromium with automated mouse input. The dot follows the actual pointer. The destination scrolls beneath the held cover and the release commits before page 7.
+
 <<< @/../examples/catalog/shared/demos/KanbanDemo.vue
