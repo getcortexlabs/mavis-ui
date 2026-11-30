@@ -88,7 +88,7 @@ function addTrack() {
             variant="overline"
             tone="muted"
             :shrink="0" /><MColumn :grow="1" gap="xs"
-            ><MText :text="item.title" weight="600" /><MText
+            ><MText :id="`sort-track-${item.id}`" :text="item.title" weight="600" /><MText
               :text="`${item.artist} · ${item.time}`"
               variant="caption"
               tone="muted" /></MColumn></MRow
