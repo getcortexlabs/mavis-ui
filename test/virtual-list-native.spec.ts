@@ -5,7 +5,7 @@ import type { VirtualListHandle } from '@getcortexlabs/mavis-core'
 import type { View } from '@nativescript/core'
 import { renderer, node, find, fire } from './renderer.js'
 
-const evidence = vi.hoisted(() => ({ events: [] as string[], controls: [] as any[] }))
+const evidence = vi.hoisted(() => ({ ios: false, events: [] as string[], controls: [] as any[] }))
 vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ resolveListTarget: vi.fn() }))
 
 vi.mock('nativescript-vue', async () => ({
@@ -21,7 +21,12 @@ vi.mock('nativescript-vue', async () => ({
   }),
 }))
 vi.mock('@nativescript/core', () => ({
-  isAndroid: true,
+  get isAndroid() {
+    return !evidence.ios
+  },
+  get isIOS() {
+    return evidence.ios
+  },
   ListView: class {
     static itemLoadingEvent = 'itemLoading'
   },
@@ -57,6 +62,16 @@ import { MVirtualList } from '../packages/nativescript/src/vue/components/MVirtu
 
 class FakeList {
   page = {}
+  targets: unknown[] = []
+  eachChildView(visitor: (view: unknown) => boolean) {
+    this.targets.every(visitor)
+  }
+  getLocationInWindow() {
+    return { x: 0, y: 0 }
+  }
+  getActualSize() {
+    return { width: 120, height: 120 }
+  }
   isLoaded = true
   rowHeight = 56
   handlers = new Set<(event: any) => void>()
@@ -158,5 +173,63 @@ describe('native list data ownership', () => {
     await expect(list.value!.realizeKey(request)).resolves.toBe(false)
     expect(resolver).toHaveBeenCalledTimes(1)
     app.unmount()
+  })
+  it('realizes a stable terminal cell repeatedly without asking UIKit to scroll again', async () => {
+    evidence.ios = true
+    vi.stubGlobal('NSIndexPath', { indexPathForRowInSection: (i: number) => i })
+    let frames = 0
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
+      frames++
+      return setTimeout(callback, 0)
+    })
+    vi.stubGlobal('cancelAnimationFrame', clearTimeout)
+    const list = ref<VirtualListHandle>()
+    const app = renderer.createApp({
+      render: () =>
+        h(MVirtualList, {
+          ref: list,
+          items: [{ id: 'first' }, { id: 'last' }],
+          label: 'Rows',
+          rowHeight: 56,
+          height: 120,
+        }),
+    })
+    const root = node('root')
+    try {
+      app.mount(root)
+      const view = new FakeList()
+      const target = {
+        page: view.page,
+        isLoaded: true,
+        sharedTransitionTag: 'postcard-last',
+        getLocationInWindow: () => ({ x: 0, y: 56 }),
+        getActualSize: () => ({ width: 120, height: 56 }),
+      }
+      Object.assign(view, {
+        ios: {
+          cellForRowAtIndexPath: (index: number) =>
+            index === 1
+              ? {
+                  view: {
+                    bindingContext: { id: 'last' },
+                    eachChildView: (visit: (v: unknown) => void) => visit(target),
+                  },
+                }
+              : undefined,
+        },
+      })
+      fire(find(root, 'MavisVirtualList'), 'onLoaded', { object: view })
+      await nextTick()
+      view.scrollToIndex.mockClear()
+      const request = { key: 'last', tag: 'postcard-last', signal: new AbortController().signal }
+      for (let i = 0; i < 3; i++) await expect(list.value!.realizeKey(request)).resolves.toBe(true)
+      expect(frames).toBe(3)
+      expect(view.scrollToIndex).not.toHaveBeenCalled()
+      expect(resolveListTarget).not.toHaveBeenCalled()
+    } finally {
+      app.unmount()
+      evidence.ios = false
+      vi.unstubAllGlobals()
+    }
   })
 })
