@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.18 — 2026-11-30
+
+All eight Mavis packages share this version. Install Jolt **0.1.0-rc.18.4** when targeting both native and Web, then rebuild native apps. The NativeScript renderer declares `^0.1.0-rc.18.2` and the Web renderer declares `^0.1.0-rc.18.4`.
 
 - Closing a Web Sheet releases its modal and restores focus even when dismissal changes in the same update or the exit animation is interrupted. Reopening during the exit keeps the new sheet active. [Sheet](docs/components/sheet.md).
 - Seek through a scene of declared surfaces and values. Keyed layout preserves focus while a row grows or moves. Horizontal scroll and fixed-height virtual rows can drive motion through a declared scroll source. [Motion regions](docs/guide/motion-regions.md) · [Web capabilities](docs/guide/web-motion.md).

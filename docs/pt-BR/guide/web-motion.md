@@ -5,11 +5,11 @@ description: Coreografia compartilhada, composição de SVG e HTML e a matriz ve
 
 # Capacidades do Jolt Web
 
-Estas integrações estão disponíveis desde o **Mavis 0.1.0-rc.12**. O checkout atual usa **Jolt 0.1.0-rc.18.2** ([notas da release](https://github.com/rafaelaugustos/jolt/blob/v0.1.0-rc.18.2/CHANGELOG.md)). Continuam experimentais.
+Estas integrações estão disponíveis desde o **Mavis 0.1.0-rc.12**. O checkout atual usa **Jolt 0.1.0-rc.18.4** ([notas da release](https://github.com/rafaelaugustos/jolt/blob/v0.1.0-rc.18.4/CHANGELOG.md)). Continuam experimentais.
 
-O checkout atual acrescenta [valores combinados](./motion#valores-combinados-com-jolt-rc-15), [saídas de itens com orçamento](./adopt-platforms#animar-listas-filtradas-e-reordenadas), [transições virtualizadas por chave](../components/virtual-list) e fallback explícito de rolagem na Web/NativeScript. O aceite restante segue nas [#139](https://github.com/getcortexlabs/mavis-ui/issues/139), [#193](https://github.com/getcortexlabs/mavis-ui/issues/193), [#185](https://github.com/getcortexlabs/mavis-ui/issues/185) e [#262](https://github.com/getcortexlabs/mavis-ui/issues/262). A adoção de rolagem/header e expressões numéricas no Mac gerado continua separada nas [#236](https://github.com/getcortexlabs/mavis-ui/issues/236) e [#354](https://github.com/getcortexlabs/mavis-ui/issues/354).
+A RC.18 permite combinar [valores de movimento](./motion#valores-combinados-com-jolt-rc-15), animar [saídas de itens com orçamento](./adopt-platforms#animar-listas-filtradas-e-reordenadas) e acompanhar [mudanças por chave em listas virtualizadas](../components/virtual-list). A integração com a CollectionView nativa continua em [#185](https://github.com/getcortexlabs/mavis-ui/issues/185).
 
-Veja também as [integrações de efeitos e coleções](./visual-motion) e [movimento de plataforma](./platform-motion). Os templates do checkout atual fixam Mavis RC.17 com Jolt RC.18.2.
+Veja também as [integrações de efeitos e coleções](./visual-motion) e [movimento de plataforma](./platform-motion). Os templates do checkout atual fixam Mavis RC.18 com Jolt RC.18.4.
 
 ## Coreografia compartilhada
 
