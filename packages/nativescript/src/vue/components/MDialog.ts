@@ -12,7 +12,14 @@ import {
   watch,
   type PropType,
 } from 'nativescript-vue'
-import { Application, Utils, type EventData, type View } from '@nativescript/core'
+import {
+  Application,
+  isAndroid,
+  Utils,
+  type EventData,
+  type TouchGestureEventData,
+  type View,
+} from '@nativescript/core'
 import { JoltTransition } from '@rafaelaugusto/jolt/vue'
 import { animate, drag, type Drag } from '@rafaelaugusto/jolt'
 import { checkDialogLabels, dialogSwipe, overlayMotion } from '@getcortexlabs/mavis-core'
@@ -197,7 +204,7 @@ const DialogLayer = defineComponent({
                       onTap: () => state.request('backdrop'),
                     }),
                     h(
-                      'MavisBox',
+                      'GridLayout',
                       {
                         ref: panel,
                         id: props.id,
@@ -247,6 +254,14 @@ const DialogLayer = defineComponent({
                                   as: 'h2',
                                   variant: 'heading',
                                   text: props.title,
+                                  onTouch: (event: TouchGestureEventData) => {
+                                    if (!isAndroid || !gesture) return
+                                    const parent = (event.object as View).android?.getParent()
+                                    if (event.action === 'down')
+                                      parent?.requestDisallowInterceptTouchEvent(true)
+                                    if (event.action === 'up' || event.action === 'cancel')
+                                      parent?.requestDisallowInterceptTouchEvent(false)
+                                  },
                                   onLoaded: (event: EventData) => {
                                     title.value = event.object as View
                                   },

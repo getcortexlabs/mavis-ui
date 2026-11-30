@@ -33,7 +33,10 @@ test('a short drag returns to open without a model update', async ({ page }) => 
   await page.locator('#normal').click()
   const dialog = page.getByRole('dialog', { name: 'Delete collection?' })
   await expect(dialog).toHaveAttribute('data-motion-state', 'open')
-  await drag(page, 40)
+  await drag(page, 40, false)
+  // Release after Jolt's velocity sampling window so this is a short pull, not a flick.
+  await page.waitForTimeout(120)
+  await page.mouse.up()
   await expect(dialog).toHaveAttribute('data-motion-state', 'open')
   await expect.poll(() => offset(page)).toBe(0)
   await expect(page.getByText('Closed: none', { exact: true })).toBeVisible()
@@ -92,6 +95,46 @@ test('an external close request is honored once and releases the page', async ({
   await page.getByRole('button', { name: 'Keep collection' }).click()
   await expect(dialog).toHaveCount(0)
   expect(errors).toEqual([])
+})
+
+test('a vetoed form close restores the top layer, focus and title gesture', async ({ page }) => {
+  const errors = errorsIn(page)
+  await page.locator('#reject').click()
+  const dialog = page.getByRole('dialog', { name: 'Delete collection?' })
+  await expect(dialog).toHaveAttribute('data-motion-state', 'open')
+  await dialog.evaluate((element) => {
+    const form = document.createElement('form')
+    form.method = 'dialog'
+    const submit = document.createElement('button')
+    submit.textContent = 'Submit decision'
+    form.append(submit)
+    element.querySelector('.m-dialog-panel')!.append(form)
+  })
+  await dialog.getByRole('button', { name: 'Submit decision' }).click()
+  await expect(page.getByText('Closed: escape', { exact: true })).toBeVisible()
+  await expect(dialog).toHaveAttribute('data-motion-state', 'open')
+  await expect(dialog.getByRole('button', { name: 'Keep collection' })).toBeFocused()
+  expect(await dialog.evaluate((element) => element.matches(':modal'))).toBe(true)
+  await drag(page, 360)
+  await expect(page.getByText('Closed: swipe', { exact: true })).toBeVisible()
+  await expect(dialog).toHaveAttribute('data-motion-state', 'open')
+  expect(errors).toEqual([])
+})
+
+test('a locked static dialog keeps its modal ownership after an external close', async ({
+  page,
+}) => {
+  await page.locator('#interactive').click()
+  await page.locator('#locked').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await dialog.evaluate((element) => (element as HTMLDialogElement).close())
+  await expect(dialog.getByRole('button', { name: 'Keep collection' })).toBeFocused()
+  expect(await dialog.evaluate((element) => element.matches(':modal'))).toBe(true)
+  await expect(page.getByText('Closed: none', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Keep collection' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
 })
 
 test('parking the page in KeepAlive closes the dialog and restores scrolling', async ({ page }) => {
