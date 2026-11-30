@@ -43,7 +43,6 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <MScreen
-    :key="horizontal ? 'screen' : 'list'"
     :scroll="horizontal"
     scrollAxis="x"
     :motionScroll="horizontal ? screenSource : undefined"
