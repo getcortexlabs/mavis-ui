@@ -123,7 +123,7 @@ export function createWebSharedNavigation(
       control?.cancel()
     },
   }
-  const navigation = createSharedNavigation(() => adapter)
+  const navigation = createSharedNavigation(() => adapter, globalThis)
   return {
     navigation,
     register(tag, target) {

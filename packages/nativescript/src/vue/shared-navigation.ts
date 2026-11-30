@@ -59,7 +59,7 @@ export function createNativeSharedNavigation(
     },
     cancel() {},
   }
-  const navigation = createSharedNavigation(() => adapter)
+  const navigation = createSharedNavigation(() => adapter, globalThis)
   return {
     navigation,
     register: () => () => {},

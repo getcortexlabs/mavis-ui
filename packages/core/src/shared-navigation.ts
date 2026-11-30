@@ -1,5 +1,6 @@
 import {
   directSharedEntry,
+  type SharedEntryHost,
   type SharedEntryOptions,
   type SharedNavigationEntry,
 } from './shared-navigation-entry.js'
@@ -187,6 +188,7 @@ function settle(
  */
 export function createSharedNavigation(
   resolve: () => SharedNavigationAdapter | undefined,
+  host?: SharedEntryHost,
 ): MavisSharedNavigation & { dispose(): void } {
   const entries = new Set<SharedNavigationEntry>()
   let disposed = false
@@ -230,7 +232,7 @@ export function createSharedNavigation(
           options.onState?.(state)
         },
       }
-      const entry = resolve()?.entry?.(scoped) ?? directSharedEntry(scoped)
+      const entry = resolve()?.entry?.(scoped) ?? directSharedEntry(scoped, host)
       managed = {
         get state() {
           return entry.state
