@@ -455,10 +455,12 @@ function validateScroll(frames: MotionScrollFrames, options: MotionScrollOptions
 }
 
 type Resource = { dispose(): void }
+type DecorationKind = 'particles' | 'confetti'
 type Binding = {
   adapter: MotionSurfaceAdapter
   active: Set<MotionPlayback>
   resources: Set<Resource>
+  decorations?: Partial<Record<DecorationKind, MotionBinding>>
   cleanup: Set<() => void>
   valid: boolean
   context: object
@@ -571,6 +573,27 @@ function own<T extends Resource>(binding: Binding, raw: T): T & MotionBinding {
   }) as T & MotionBinding
   rawResources.set(handle, raw)
   binding.resources.add(handle)
+  return handle
+}
+
+/** Jolt replaces the emitter of the same kind on a presentation. Release its public handle too. */
+function ownDecoration(
+  binding: Binding,
+  kind: DecorationKind,
+  raw: { supported: boolean; dispose(): void },
+) {
+  const slots = (binding.decorations ??= {})
+  const handle = own(binding, raw)
+  try {
+    slots[kind]?.dispose()
+  } catch (error) {
+    handle.dispose()
+    throw error
+  }
+  slots[kind] = handle
+  onMotionResourceDispose(handle, () => {
+    if (slots[kind] === handle) delete slots[kind]
+  })
   return handle
 }
 
@@ -823,12 +846,12 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
     particles(options) {
       const binding = current()
       if (!binding.adapter.particles) throw new Error('Particles are unavailable.')
-      return own(binding, binding.adapter.particles(options))
+      return ownDecoration(binding, 'particles', binding.adapter.particles(options))
     },
     confetti(options) {
       const binding = current()
       if (!binding.adapter.confetti) throw new Error('Confetti is unavailable.')
-      return own(binding, binding.adapter.confetti(options))
+      return ownDecoration(binding, 'confetti', binding.adapter.confetti(options))
     },
     blur(options) {
       const binding = current()
@@ -892,7 +915,9 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
         throw new TypeError('A text gradient needs two to eight colors.')
       const raw = binding.adapter.gradientText(options)
       return own<Omit<MotionTextGradient, 'disposed'>>(binding, {
-        supported: raw.supported,
+        get supported() {
+          return raw.supported
+        },
         get suspended() {
           return raw.suspended
         },

@@ -62,7 +62,6 @@ export function webVisualEffects(
       const links = new Set<{ values: WebGradientBindings; dispose: () => void }>()
       const remember = (values: WebGradientValues) => {
         Object.assign(latest, values)
-        if (values.center) latest.center = { ...latest.center, ...values.center }
       }
       const rebuild = () => {
         if (ended || !paint.disposed || !target.isConnected) return false
@@ -83,12 +82,13 @@ export function webVisualEffects(
           return held
         },
         animate: (values, options) => {
+          const playback = paint.animate(values, options)
           remember(values)
-          return paint.animate(values, options)
+          return playback
         },
         set: (values) => {
-          remember(values)
           paint.set(values)
+          remember(values)
         },
         stop: () => paint.stop(),
         suspend: () => {
