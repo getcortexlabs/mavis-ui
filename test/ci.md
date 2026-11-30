@@ -13,7 +13,9 @@ Welcome and Directory apps on macOS arm64 and Windows x64, exercises native cont
 packages each app, relocates it outside the checkout and repeats the checks with its
 bundled runtime. `native-creator.yml` creates the five direct mobile starters from
 tarballs outside the checkout, checks npm/pnpm/Yarn installations and bundles, and
-runs native iOS/Android acceptance. Those workflows are independent required review
+runs native iOS/Android acceptance. A Linux job builds and checksums the eight archives once.
+Each manager and device uses those archives. Three macOS runners exercise the five iOS
+starters in isolated apps, keeping a report and recording per framework. Those workflows are independent required review
 evidence for creator changes; the library `check` aggregate covers its own jobs.
 
 | Changed                                                            | Browser                          | Packed consumers | Nuxt | Performance   | CLI installs |
