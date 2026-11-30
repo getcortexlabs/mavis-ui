@@ -42,7 +42,6 @@ export const MImage = defineComponent({
     const reveal = useImageReveal(() => props.reveal, false)
     const image = shallowRef<ImageSource | null>(null)
     const status = ref<'loading' | 'ready' | 'error'>('loading')
-    const width = ref(typeof props.width === 'number' ? props.width : 0)
     let generation = 0,
       loaded = false
     let releaseImage: (() => void) | undefined,
@@ -150,7 +149,8 @@ export const MImage = defineComponent({
           ...box,
           motionSurface: undefined,
           width: props.width ?? '100%',
-          height: props.height ?? width.value / props.aspectRatio,
+          height: props.height,
+          imageAspectRatio: props.height === undefined ? props.aspectRatio : 0,
           backgroundColor: props.backgroundColor || theme.value.colors.elevated,
           accessible: Boolean(props.alt),
           accessibilityRole: 'image',
@@ -167,10 +167,6 @@ export const MImage = defineComponent({
             void load()
           },
           onUnloaded: unload,
-          onLayoutChanged: (event: EventData) => {
-            const next = (event.object as View).getActualSize().width
-            if (next > 0 && Math.abs(next - width.value) > 0.1) width.value = next
-          },
         }),
         () =>
           image.value
