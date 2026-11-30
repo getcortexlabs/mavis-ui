@@ -17,6 +17,8 @@ const extras = [
 ]
 const tracks = ref([...entries])
 const disabled = ref(false)
+const orientation = ref<'vertical' | 'horizontal'>('vertical')
+const direction = ref<'ltr' | 'rtl'>('ltr')
 const next = () => extras.find((extra) => !tracks.value.some((track) => track.id === extra.id))
 function addTrack() {
   const track = next()
@@ -36,15 +38,48 @@ function addTrack() {
       :text="t('Set the mood. Change the order.', 'Encontre o clima. Mude a ordem.')"
       tone="muted"
     />
+    <MRow gap="sm" wrap>
+      <MButton
+        id="sort-orientation"
+        variant="secondary"
+        :text="
+          orientation === 'vertical'
+            ? t('Show horizontal tracks', 'Mostrar faixas na horizontal')
+            : t('Show vertical tracks', 'Mostrar faixas na vertical')
+        "
+        @click="orientation = orientation === 'vertical' ? 'horizontal' : 'vertical'"
+      />
+      <MButton
+        v-if="orientation === 'horizontal'"
+        id="sort-direction"
+        variant="secondary"
+        :text="
+          direction === 'ltr'
+            ? t('Right to left', 'Da direita para a esquerda')
+            : t('Left to right', 'Da esquerda para a direita')
+        "
+        @click="direction = direction === 'ltr' ? 'rtl' : 'ltr'"
+      />
+    </MRow>
     <MSortableList
       v-model="tracks"
       :label="t('Sunday playlist', 'Playlist de domingo')"
       :itemLabel="(item) => item.title"
-      :height="420"
+      :height="orientation === 'horizontal' ? 152 : 420"
+      :orientation="orientation"
+      :direction="direction"
       :disabled="disabled"
       :handleLabel="t('Reorder', 'Reordenar')"
-      :moveUpLabel="t('Move up', 'Mover para cima')"
-      :moveDownLabel="t('Move down', 'Mover para baixo')"
+      :moveUpLabel="
+        orientation === 'horizontal'
+          ? t('Move earlier', 'Mover para antes')
+          : t('Move up', 'Mover para cima')
+      "
+      :moveDownLabel="
+        orientation === 'horizontal'
+          ? t('Move later', 'Mover para depois')
+          : t('Move down', 'Mover para baixo')
+      "
     >
       <template #default="{ item, index }"
         ><MRow gap="md" align="center"

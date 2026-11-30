@@ -29,6 +29,8 @@ export const sortableListProps = {
   itemKey: { type: [String, Function] as PropType<VirtualItemKey>, default: 'id' },
   itemLabel: Function as PropType<(item: unknown) => string>,
   height: { type: Number, default: 360 },
+  orientation: { type: String as PropType<'vertical' | 'horizontal'>, default: 'vertical' },
+  direction: { type: String as PropType<'ltr' | 'rtl'>, default: 'ltr' },
   disabled: Boolean,
   handleLabel: { type: String, default: 'Reorder' },
   moveUpLabel: { type: String, default: 'Move up' },

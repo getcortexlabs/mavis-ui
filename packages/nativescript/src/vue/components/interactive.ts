@@ -1,3 +1,4 @@
+import type { EventData, ScrollView } from '@nativescript/core'
 import { defineComponent, h, type PropType } from 'nativescript-vue'
 import {
   createNumberFlow,
@@ -20,15 +21,50 @@ const SortableScroll = defineComponent({
   props: sortableScrollProps,
   setup(props, { slots }) {
     const motion = useScrollMotion(() => props.source)
-    return () => h('ScrollView', { ...motion, height: props.height }, slots.default?.())
+    let positioned = false
+    const onLayoutChanged = (event: EventData) => {
+      const view = event.object as ScrollView
+      if (positioned || !view.scrollableWidth) return
+      positioned = true
+      view.scrollToHorizontalOffset(view.scrollableWidth, false)
+    }
+    return () =>
+      h(
+        'ScrollView',
+        {
+          ...motion,
+          height: props.height,
+          orientation: props.orientation,
+          ...(props.orientation === 'horizontal' && props.direction === 'rtl'
+            ? { onLayoutChanged }
+            : {}),
+        },
+        slots.default?.(),
+      )
   },
 })
 const SortableBody = defineComponent({
   name: 'MSortableBody',
-  props: { motionSurface: Object as PropType<MotionSurface> },
+  props: {
+    motionSurface: Object as PropType<MotionSurface>,
+    orientation: sortableScrollProps.orientation,
+    direction: sortableScrollProps.direction,
+  },
   setup(props, { slots }) {
     const motion = useMotionSurface(() => props.motionSurface)
-    return () => h('StackLayout', { ...motion, padding: 6 }, slots.default?.())
+    return () =>
+      props.orientation === 'horizontal'
+        ? h(
+            'FlexboxLayout',
+            {
+              ...motion,
+              flexDirection: props.direction === 'rtl' ? 'row-reverse' : 'row',
+              alignItems: 'center',
+              padding: 6,
+            },
+            slots.default?.(),
+          )
+        : h('StackLayout', { ...motion, padding: 6 }, slots.default?.())
   },
 })
 const ui = { Box: MBox, Column: MColumn, Row: MRow, Text: MText, Button: MButton, Menu: MMenu }

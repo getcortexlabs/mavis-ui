@@ -22,6 +22,7 @@ Incluído no Mavis 0.1.0-rc.11.1 para Vue + Vite, Nuxt e NativeScript iOS/Androi
 | `itemLabel`                                              | `(item: T) => string`                | Nome acessível da linha; usa a chave quando omitido.   |
 | `height / disabled`                                      | `number / boolean`                   | 360 / false. Área rolável com altura limitada.         |
 | `handleLabel / moveUpLabel / moveDownLabel / emptyLabel` | `string`                             | Controles traduzíveis.                                 |
+| `orientation / direction` | `vertical / horizontal`, `ltr / rtl` | A lista começa na vertical. Na horizontal, as faixas rolam e mudam de posição na ordem lógica declarada. |
 | `gesture` | `MotionGesture` | Experimental. Recebe o toque longo da alça, para [relações entre gestos](/pt-BR/guide/platform-motion#relacoes-entre-gestos). |
 
 Arraste pela alça dedicada. O Jolt cuida da elevação, deslocamento dos vizinhos, rolagem nas bordas e cancelamento; a aplicação aceita a ordem pelo `v-model`. Os botões de mover oferecem a mesma operação sem arraste. `reorder` emite `{ key, beforeKey, fromIndex, toIndex }`; identidades inexistentes e movimentos sem mudança não confirmam. O array recebido não é modificado.

@@ -27,7 +27,13 @@ const SortableScroll = defineComponent({
         'div',
         {
           ref: element,
-          style: { height: `${props.height}px`, overflowY: 'auto', overscrollBehavior: 'contain' },
+          dir: props.orientation === 'horizontal' ? props.direction : undefined,
+          style: {
+            height: `${props.height}px`,
+            overflowX: props.orientation === 'horizontal' ? 'auto' : 'hidden',
+            overflowY: props.orientation === 'horizontal' ? 'hidden' : 'auto',
+            overscrollBehavior: 'contain',
+          },
         },
         slots.default?.(),
       )

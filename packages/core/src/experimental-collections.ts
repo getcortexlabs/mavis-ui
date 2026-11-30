@@ -51,6 +51,9 @@ export interface MotionReorderMove {
 }
 export interface MotionReorderOptions<T = MotionSurface, S = MotionScrollSource> {
   container: T
+  /** The scroll source must share the axis. A horizontal row follows its logical item order. */
+  axis?: 'x' | 'y'
+  direction?: 'ltr' | 'rtl'
   items(): readonly MotionCollectionItem<T>[]
   scroll: S
   onCommit(move: MotionReorderMove): void

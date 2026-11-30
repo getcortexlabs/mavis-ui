@@ -73,7 +73,9 @@ function required(id: string) {
 }
 const text = (id: string) => (find(id) as Label | undefined)?.text ?? ''
 function tap(id: string) {
-  const view = required(id)
+  tapView(required(id))
+}
+function tapView(view: View) {
   const taps = view.getGestureObservers(GestureTypes.tap) ?? []
   if (!(view instanceof Button) && taps.length)
     for (const tap of taps)
@@ -466,6 +468,37 @@ async function combinedValues() {
   )
 }
 
+async function horizontalSort() {
+  await navigate('/components/sortable-list', 'sort-orientation')
+  tap('sort-orientation')
+  await until(() => !!find('sort-direction')?.isLoaded, 'horizontal list')
+  const named = (name: string) => views().find((view) => view.accessibilityLabel === name)
+  for (const direction of ['ltr', 'rtl']) {
+    if (direction === 'rtl') tap('sort-direction')
+    const positions = () =>
+      ['Morning light', 'Coast to coast'].map((title) =>
+        named('Reorder: ' + title)?.getLocationOnScreen(),
+      )
+    await until(() => {
+      const [a, b] = positions()
+      return !!a && !!b && Math.abs(a.y - b.y) < 2 && (direction === 'ltr' ? a.x < b.x : a.x > b.x)
+    }, `horizontal ${direction} row geometry`)
+    const rowGeometry = positions()
+    const move = named('Move later: Morning light')
+    if (!move) throw new Error('Missing logical move action')
+    tapView(move)
+    await until(() => text('sort-order') === 'coast,morning,blue,home', 'logical forward move')
+    record(
+      `horizontal ${direction} preserves key order`,
+      { rowGeometry, order: text('sort-order') },
+      true,
+    )
+    const previous = named('Move earlier: Morning light')!
+    tapView(previous)
+    await until(() => text('sort-order') === 'morning,coast,blue,home', 'logical back move')
+  }
+}
+
 async function run() {
   save()
   configure({ reducedMotion: 'never' })
@@ -474,6 +507,7 @@ async function run() {
     ['virtual changes', virtualChanges],
     ['list exits', exits],
     ['combined values', combinedValues],
+    ['horizontal reorder', horizontalSort],
   ] as const) {
     active = name
     deadline = Date.now() + 45_000
