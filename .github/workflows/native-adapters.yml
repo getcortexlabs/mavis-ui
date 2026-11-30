@@ -1,7 +1,7 @@
 name: Direct NativeScript adapters
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    types: [opened, synchronize, reopened, labeled, ready_for_review, converted_to_draft]
   workflow_dispatch:
 permissions:
   contents: read
@@ -75,7 +75,8 @@ jobs:
           FRAMEWORKS: ${{ join(fromJSON(needs.plan.outputs.installations), ',') }}
   ios:
     needs: [plan, packages]
-    if: needs.plan.outputs.ios != '[]'
+    # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
+    if: needs.plan.outputs.ios != '[]' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native'))
     name: Direct ${{ matrix.framework }} on iOS
     runs-on: macos-15
     timeout-minutes: 35
@@ -114,7 +115,8 @@ jobs:
             artifacts/release/packages/installed-adapters.json
   android:
     needs: [plan, packages]
-    if: needs.plan.outputs.android != '[]'
+    # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
+    if: needs.plan.outputs.android != '[]' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native'))
     name: Direct ${{ matrix.framework }} on Android
     runs-on: ubuntu-latest
     timeout-minutes: 35
