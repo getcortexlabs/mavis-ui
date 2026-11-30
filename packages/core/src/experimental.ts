@@ -501,6 +501,12 @@ type ValueState = {
 const values = new WeakMap<MotionReadable | MotionColor, ValueState>()
 const dependencies = new WeakMap<Resource, Set<Set<Resource>>>()
 const playbackOwners = new WeakMap<MotionPlayback, Binding>()
+/** Renderer bridge for development tools. Never register playback from a stale presentation. */
+export function motionPlaybackSurfaceAdapter(handle: MotionPlayback): MotionSurfaceAdapter {
+  const owner = playbackOwners.get(handle)
+  if (!owner?.valid) throw new TypeError('Use live application-owned surface playback.')
+  return owner.adapter
+}
 const rawResources = new WeakMap<object, object>()
 const disposeHooks = new WeakMap<object, Set<() => void>>()
 /** Renderer side: the adapter object behind a public motion resource. */

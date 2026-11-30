@@ -72,7 +72,7 @@ async function androidRecording(device, file) {
 /** Capture the simulator/emulator framebuffer; this is not physical-device evidence. */
 export async function nativeRecording(platform, device, file) {
   if (platform === 'android') return androidRecording(device, file)
-  const process = spawn('xcrun', ['simctl', 'io', device, 'recordVideo', '--codec=h264', file], {
+  const process = spawn('xcrun', ['simctl', 'io', device, 'recordVideo', '--force', '--codec=h264', file], {
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   if (platform === 'ios') {

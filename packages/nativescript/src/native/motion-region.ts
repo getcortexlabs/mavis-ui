@@ -32,6 +32,7 @@ export function assertNativeRegion(adapter: MotionRegionAdapter, target: View) {
 export function registerNativeSurface(adapter: MotionSurfaceAdapter, target: View) {
   targets.set(adapter, target)
 }
+export { resolve as nativeSurfaceTarget }
 function resolve(adapter: MotionSurfaceAdapter) {
   const target = targets.get(adapter)
   if (!target?.isLoaded) throw new Error('Use a loaded native motion surface.')

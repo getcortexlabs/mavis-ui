@@ -12,6 +12,7 @@ const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     ...catalogRoutes,
+    { path: '/checks/inspection', component: () => import('./InspectorHost.vue') },
     { path: '/showcase/horizons', component: () => import('./Horizons.vue') },
     { path: '/showcase/passage', component: () => import('./Passage.vue') },
     { path: '/showcase/gallery', component: () => import('./Gallery.vue') },

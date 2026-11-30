@@ -86,66 +86,38 @@ function chapter(name: string) {
 }
 async function run() {
   save()
-  await until(() => /ready|pronta/i.test(text('prism-ready')), 'decoded image')
-  await delay(600)
-  tap('prism-confetti')
-  tap('prism-soften')
-  tap('prism-morph')
-  await delay(900)
-  record(
-    'native surface effects remain mounted',
-    !!find('prism-shape')?.nativeViewProtected,
-    !failures.length,
-  )
-  const original = image().imageSource
-  tap('prism-prepare')
-  await until(() => text('prism-status') === 'paused', 'prepared dissolve')
-  tap('prism-seek')
-  record(
-    'paused dissolve retains the source',
-    image().imageSource === original,
-    image().imageSource === original,
-  )
-  tap('prism-finish')
-  await until(() => text('prism-status') === 'completed', 'completed dissolve')
-  record(
-    'dissolve commits a prepared image',
-    image().imageSource !== original,
-    image().imageSource !== original,
-  )
-  const previousView = image()
-  tap('prism-replace')
-  await until(
-    () => image() !== previousView && /ready|pronta/i.test(text('prism-ready')),
-    'replacement image',
-  )
-  tap('prism-prepare')
-  await until(() => text('prism-status') === 'paused', 'second dissolve')
-  tap('prism-stop')
-  await until(() => text('prism-status') === 'cancelled', 'cancelled dissolve')
-  record('cancel leaves the loaded model coherent', !!image().imageSource, !!image().imageSource)
-  if (isIOS) {
-    record(
-      'system symbol capability',
-      find('prism-bounce')?.isEnabled,
-      !!find('prism-bounce')?.isEnabled,
-    )
-    tap('prism-bounce')
-    tap('prism-liquid')
-    await delay(300)
-    tap('prism-liquid')
-  } else
-    record(
-      'unsupported liquid is disabled',
-      find('prism-liquid')?.isEnabled,
-      find('prism-liquid')?.isEnabled === false,
-    )
-  tap('prism-mount')
-  await delay(100)
-  record('surface teardown removes native children', !!find('prism-photo'), !find('prism-photo'))
-  tap('prism-mount')
-  await until(() => /ready|pronta/i.test(text('prism-ready')), 'remounted image')
   const { router } = require('./router') as typeof import('./router')
+  await until(() => !!find('inspect-start')?.isLoaded, 'inspection controls')
+  await delay(500)
+  chapter('inspect')
+  tap('inspect-start')
+  await delay(650)
+  tap('inspect-seek')
+  await until(() => !!text('inspect-sample'), 'native inspector reads its selected target')
+  record(
+    'declared diagnostic collector remains available',
+    text('inspect-collector'),
+    text('inspect-collector') === 'catalog-inspection',
+  )
+  await delay(750)
+  tap('inspect-tune')
+  await until(() => text('inspect-code').includes('800'), 'application-owned spring settings')
+  await delay(700)
+  tap('inspect-stop')
+  tap('inspect-replay')
+  await until(() => !!text('inspect-outcome'), 'semantic drag completes')
+  record(
+    'three semantic checkpoints and zero resources',
+    text('inspect-outcome'),
+    text('inspect-outcome') === '3/3 · 0 resources',
+  )
+  await delay(900)
+  tap('inspect-measure')
+  await until(() => text('inspect-cost').includes('64 reads'), 'explicit inspection cost')
+  record('64 explicit inspection reads', text('inspect-cost'), true)
+  tap('inspect-disconnect')
+  await until(() => text('inspect-collector').includes('active'), 'borrowed diagnostics preserved')
+  chapter('inspectEnd')
   await router.replace('/showcase/orbit')
   await until(() => /Ready to move|Pronto para mover/.test(text('orbit-ready')), 'physics layout')
   await reveal('orbit-arena')
@@ -244,8 +216,72 @@ async function run() {
   await until(() => !!text('sensor-ownership-result'), 'sensor replay fixture')
   const replayResult = text('sensor-ownership-result')
   record('shared replay lifecycle', replayResult, replayResult.endsWith('sibling completes'))
+  await router.replace('/showcase/prism')
+  await until(() => !!find('prism-photo')?.isLoaded, 'Prism image mounted')
+  await reveal('prism-photo')
+  await until(() => /ready|pronta/i.test(text('prism-ready')), 'decoded image')
+  await delay(600)
+  tap('prism-confetti')
+  tap('prism-soften')
+  tap('prism-morph')
+  await delay(900)
+  record(
+    'native surface effects remain mounted',
+    !!find('prism-shape')?.nativeViewProtected,
+    !failures.length,
+  )
+  const original = image().imageSource
+  tap('prism-prepare')
+  await until(() => text('prism-status') === 'paused', 'prepared dissolve')
+  tap('prism-seek')
+  record(
+    'paused dissolve retains the source',
+    image().imageSource === original,
+    image().imageSource === original,
+  )
+  tap('prism-finish')
+  await until(() => text('prism-status') === 'completed', 'completed dissolve')
+  record(
+    'dissolve commits a prepared image',
+    image().imageSource !== original,
+    image().imageSource !== original,
+  )
+  const previousView = image()
+  tap('prism-replace')
+  await until(
+    () => image() !== previousView && /ready|pronta/i.test(text('prism-ready')),
+    'replacement image',
+  )
+  tap('prism-prepare')
+  await until(() => text('prism-status') === 'paused', 'second dissolve')
+  tap('prism-stop')
+  await until(() => text('prism-status') === 'cancelled', 'cancelled dissolve')
+  record('cancel leaves the loaded model coherent', !!image().imageSource, !!image().imageSource)
+  if (isIOS) {
+    record(
+      'system symbol capability',
+      find('prism-bounce')?.isEnabled,
+      !!find('prism-bounce')?.isEnabled,
+    )
+    tap('prism-bounce')
+    tap('prism-liquid')
+    await delay(300)
+    tap('prism-liquid')
+  } else
+    record(
+      'unsupported liquid is disabled',
+      find('prism-liquid')?.isEnabled,
+      find('prism-liquid')?.isEnabled === false,
+    )
+  tap('prism-mount')
+  await delay(100)
+  record('surface teardown removes native children', !!find('prism-photo'), !find('prism-photo'))
+  tap('prism-mount')
+  await until(() => /ready|pronta/i.test(text('prism-ready')), 'remounted image')
   configure({ reducedMotion: 'always' })
   await router.replace('/showcase/prism')
+  await until(() => !!find('prism-photo')?.isLoaded, 'reduced image mounted')
+  await reveal('prism-photo')
   await until(() => /ready|pronta/i.test(text('prism-ready')), 'reduced image')
   tap('prism-dissolve')
   await until(() => text('prism-status') === 'completed', 'reduced dissolve')

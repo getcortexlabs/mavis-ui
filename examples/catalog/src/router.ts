@@ -11,6 +11,7 @@ declare const __LAYOUT_CHECK__: boolean
 export const router = createRouter({
   routes: [
     ...catalogRoutes,
+    { path: '/checks/inspection', component: () => import('./pages/NativeInspectorHost.vue') },
     ...(__CATALOG_INTERACTION_CHECK__
       ? [
           {

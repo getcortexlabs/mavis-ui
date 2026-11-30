@@ -8,12 +8,19 @@ import { createMotionContext, motionContextKey, useMotionContext } from './motio
 import { isComponentMotionRegion } from '@getcortexlabs/mavis-core/vue'
 import { webSurfaceTarget } from './motion-surface.js'
 import { webScrollElement } from './scroll-motion.js'
-import type { WebRuntime } from '@rafaelaugusto/jolt/web'
+import type { WebRuntime, WebDiagnostics } from '@rafaelaugusto/jolt/web'
 import { useConnectedMotion } from './connected-motion.js'
 import { webCollectionMotion } from './collection-motion.js'
 import { webPlatformMotion } from './platform-motion.js'
 
 const regions = new WeakMap<MotionRegionAdapter, { target: HTMLElement; runtime: WebRuntime }>()
+const collectors = new WeakMap<
+  WebRuntime,
+  { control: WebDiagnostics; releasing: Set<() => void> }
+>()
+export function webRegionDiagnostics(runtime: WebRuntime) {
+  return collectors.get(runtime)
+}
 export function webRegion(adapter: MotionRegionAdapter) {
   const region = regions.get(adapter)
   if (!region) throw new TypeError('Use a mounted Web motion region.')
@@ -137,6 +144,8 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
     },
     diagnostics(options) {
       const control = runtime.diagnostics(options)
+      const releasing = new Set<() => void>()
+      collectors.set(runtime, { control, releasing })
       return {
         snapshot: () => ({
           ...control.snapshot(),
@@ -144,7 +153,15 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
           execution: 'jolt-web' as const,
         }),
         clear: () => control.clear(),
-        dispose: () => control.dispose(),
+        dispose() {
+          try {
+            for (const release of releasing) release()
+          } finally {
+            releasing.clear()
+            if (collectors.get(runtime)?.control === control) collectors.delete(runtime)
+            control.dispose()
+          }
+        },
       }
     },
   }
