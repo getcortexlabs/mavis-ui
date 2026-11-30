@@ -113,3 +113,57 @@ test('releases copies when motion is reduced, the region is detached or the rout
   await expect(page.locator('#exit-list')).toHaveCount(0)
   await expect(copies(page)).toHaveCount(0)
 })
+
+for (const direction of ['ltr', 'rtl']) {
+  test(`a growing draft keeps native input identity and its leading edges in ${direction}`, async ({
+    page,
+  }) => {
+    await page.goto('/playground/#/checks/portable')
+    const editor = page.getByRole('textbox', { name: 'Draft 1', exact: true })
+    const host = page.locator('#portable-list')
+    await host.evaluate((element, dir) => element.setAttribute('dir', dir), direction)
+    await editor.fill('Retained draft')
+    const sample = await host.evaluate(async (list, dir) => {
+      const active = document.activeElement
+      const first = list.querySelector('#portable-row-1')!
+      const peer = list.querySelector('#portable-row-2')!
+      const initial = first.getBoundingClientRect()
+      const start = (rect: DOMRect) => (dir === 'rtl' ? rect.right : rect.left)
+      const captured = { top: 0, inline: 0, peerTravel: 0, focused: true }
+      // Invoke the application mutation while the editor owns focus, as an incoming
+      // data update would. The two existing row elements must survive that update.
+      document.getElementById('portable-grow')!.click()
+      for (let n = 0; n < 36; n++) {
+        await new Promise(requestAnimationFrame)
+        const box = first.getBoundingClientRect()
+        captured.top = Math.max(captured.top, Math.abs(initial.top - box.top))
+        captured.inline = Math.max(captured.inline, Math.abs(start(initial) - start(box)))
+        const transform = getComputedStyle(peer).transform
+        if (transform !== 'none')
+          captured.peerTravel = Math.max(
+            captured.peerTravel,
+            Math.abs(new DOMMatrixReadOnly(transform).m42),
+          )
+        captured.focused &&= document.activeElement === active
+      }
+      return {
+        ...captured,
+        growth: first.getBoundingClientRect().height - initial.height,
+        order: [...list.children].map((el) => el.id),
+      }
+    }, direction)
+    expect(sample.order).toEqual([
+      'portable-row-1',
+      'portable-row-5',
+      'portable-row-2',
+      'portable-row-3',
+      'portable-row-4',
+    ])
+    expect(sample.top).toBeLessThan(1)
+    expect(sample.inline).toBeLessThan(1)
+    expect(sample.peerTravel).toBeGreaterThan(8)
+    expect(sample.growth).toBeGreaterThan(10)
+    expect(sample.focused).toBe(true)
+    await expect(editor).toHaveValue('Retained draft')
+  })
+}
