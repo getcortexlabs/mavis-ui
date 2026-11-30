@@ -1,9 +1,9 @@
-import { execFile, execFileSync } from 'node:child_process'
-import { promisify } from 'node:util'
-import { mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { nativeRecording } from './native-recording.mjs'
+import { launchAdapter, prepareSimulator, simctl } from './native-adapter-simulator.ios.mjs'
 
 const [platform, framework] = process.argv.slice(2)
 if (
@@ -33,7 +33,6 @@ execFileSync(
   { cwd, stdio: 'inherit', timeout: 1200000 },
 )
 let device,
-  booted = false,
   read,
   acceptanceFailure,
   stopRecording,
@@ -41,40 +40,19 @@ let device,
 const app = process.env.MAVIS_ADAPTER_APP_ID ?? 'com.getcortexlabs.mavis.adapters'
 try {
   if (platform === 'ios') {
-    const list = JSON.parse(run('xcrun', ['simctl', 'list', 'devices', 'available', '--json']))
-    const selected = Object.entries(list.devices)
-      .filter(([runtime]) => runtime.includes('iOS'))
-      .flatMap(([, devices]) => devices)
-      .find((d) => d.isAvailable && d.name.startsWith('iPhone'))
-    if (!selected) throw new Error('No available iPhone simulator')
-    device = selected.udid
-    const sim = (...args) => run('xcrun', ['simctl', ...args])
-    if (selected.state !== 'Booted') {
-      sim('boot', device)
-      booted = true
-    }
-    sim('bootstatus', device, '-b')
+    device = await prepareSimulator(framework, output)
     const build = resolve(cwd, 'platforms/ios/build/Debug-iphonesimulator')
     const bundle = readdirSync(build).find((name) => name.endsWith('.app'))
     if (!bundle) throw new Error('Missing built iOS application')
-    sim('install', device, resolve(build, bundle))
+    await simctl(['install', device, resolve(build, bundle)])
     const file = resolve(
-      sim('get_app_container', device, app, 'data'),
+      await simctl(['get_app_container', device, app, 'data']),
       'Documents/adapter-check.json',
     )
     rmSync(file, { force: true })
     read = () => JSON.parse(readFileSync(file, 'utf8'))
     stopRecording = await nativeRecording(platform, device, resolve(output, 'catalog.mp4'))
-    // Cold hosted simulators can spend several minutes activating the first app.
-    // Keep the event loop free to drain the recorder while CoreSimulator launches it.
-    await promisify(execFile)(
-      'xcrun',
-      ['simctl', 'launch', '--terminate-running-process', device, app],
-      {
-        timeout: 300000,
-        maxBuffer: 16 * 1024 * 1024,
-      },
-    )
+    await launchAdapter(device, app, () => existsSync(file), output)
   } else {
     device = run('adb', ['devices'])
       .split('\n')
@@ -127,7 +105,14 @@ try {
       console.warn(`Could not collect native device logs: ${error.message}`)
       writeFileSync(resolve(output, 'log-collection-error.txt'), String(error.stack ?? error))
     } finally {
-      if (booted) run('xcrun', ['simctl', 'shutdown', device])
+      if (platform === 'ios' && device) {
+        try {
+          await simctl(['delete', device])
+        } catch (error) {
+          if (!acceptanceFailure) throw error
+          console.warn('Could not delete the acceptance simulator:', error.message)
+        }
+      }
     }
   }
 }
