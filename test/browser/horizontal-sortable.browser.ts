@@ -51,8 +51,8 @@ test('a uniform grid commits across rows, cancels on layout replacement and keep
   const grid = page.locator('#sort-grid')
   await grid.click()
   const rows = page.getByRole('listitem')
-  const boxes = await Promise.all([0, 1, 2, 3].map((i) => rows.nth(i).boundingBox()))
-  const [a, b, c, d] = boxes.map((box) => box!)
+  const cell = async (index: number) => (await rows.nth(index).boundingBox())!
+  const [a, b, c, d] = await Promise.all([cell(0), cell(1), cell(2), cell(3)])
   expect(b.x).toBeGreaterThan(a.x)
   expect(c.y).toBeGreaterThan(a.y)
   expect(d.x).toBeCloseTo(b.x, 1)
