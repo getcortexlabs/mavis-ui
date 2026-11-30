@@ -378,7 +378,19 @@ export function createSortableList(
                                   gap: 'sm',
                                   align: 'center',
                                   ...(platform === 'web'
-                                    ? { style: { position: 'relative', zIndex: 1 } }
+                                    ? {
+                                        style: {
+                                          position: 'relative',
+                                          zIndex: 1,
+                                          ...(grid.value
+                                            ? {
+                                                display: 'grid',
+                                                gridTemplateColumns: 'minmax(0, 1fr) auto',
+                                                alignContent: 'space-between',
+                                              }
+                                            : {}),
+                                        },
+                                      }
                                     : {}),
                                 },
                                 () => [
@@ -393,7 +405,13 @@ export function createSortableList(
                                   }),
                                   h(
                                     ui.Column,
-                                    { grow: 1, shrink: 1 },
+                                    {
+                                      grow: 1,
+                                      shrink: 1,
+                                      ...(grid.value
+                                        ? { style: { gridRow: 1, gridColumn: '1 / -1' } }
+                                        : {}),
+                                    },
                                     () =>
                                       slots.default?.({
                                         item: props.modelValue[index],
@@ -401,7 +419,7 @@ export function createSortableList(
                                         itemKey: key,
                                       }) ?? h(ui.Text, { text: label }),
                                   ),
-                                  h(ui.Column, { gap: 'xs' }, () => [
+                                  h(grid.value ? ui.Row : ui.Column, { gap: 'xs' }, () => [
                                     h(ui.Button, {
                                       icon: previousIcon(),
                                       variant: 'ghost',

@@ -61,6 +61,8 @@ test('a uniform grid commits across rows, cancels on layout replacement and keep
   expect(d.height).toBeCloseTo(a.height, 1)
   const handle = page.getByRole('button', { name: 'Reorder: Morning light', exact: true })
   async function hold() {
+    // The previous drop can still be settling on WebKit. Wait for a hittable handle.
+    await handle.hover()
     const h = (await handle.boundingBox())!
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
     await page.mouse.down()
