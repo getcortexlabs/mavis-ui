@@ -3,11 +3,16 @@ import { markRaw, onBeforeUnmount, ref } from 'vue'
 import {
   createMotionSurface,
   type MotionGradient,
+  type MotionSurface,
   type MotionTextGradient,
 } from '@getcortexlabs/mavis-core/experimental'
 import type { IconName } from '@getcortexlabs/mavis-core'
 
-const props = defineProps<{ tone: 'text' | 'primary' | 'accent'; icon: IconName }>()
+const props = defineProps<{
+  tone: 'text' | 'primary' | 'accent'
+  icon: IconName
+  drawing: MotionSurface
+}>()
 const emit = defineEmits<{ event: [string] }>()
 
 const title = markRaw(createMotionSurface({ lifetime: 'retained' })),
@@ -50,6 +55,13 @@ defineExpose({
         text="Light keeps its place."
       />
       <m-icon id="lt-icon" :name="props.icon" :motionSurface="glyph" replace label="Weather" />
+      <m-box
+        id="lt-drawing"
+        :motionSurface="props.drawing"
+        :width="48"
+        :height="32"
+        accessibilityHidden
+      />
       <m-text id="lt-setups" variant="caption">{{ setups }}</m-text>
       <m-button id="lt-release-text" variant="ghost" @click="text?.dispose()"
         >Release text gradient</m-button

@@ -10,6 +10,7 @@ const origin =
     : new URLSearchParams(location.hash.split('?')[1]).get('origin')) ??
   'https://images.mavis.invalid'
 const src = ref(formaImage),
+  fit = ref<'cover' | 'contain'>('cover'),
   status = ref('loading'),
   failure = ref('')
 let pixels: MotionSurface | undefined
@@ -21,12 +22,13 @@ const stop = photo.use((motion) => {
   }
 })
 onBeforeUnmount(stop)
-async function dissolve(to: string) {
+async function dissolve(to: string, paused = false) {
   if (!pixels) return
   failure.value = ''
   status.value = 'preparing'
   try {
-    const operation = await pixels.imageEffect('dissolve', { to, duration: 400 })
+    const operation = await pixels.imageEffect('dissolve', { to, duration: 400, paused })
+    if (paused) status.value = 'paused'
     status.value = (await operation.finished) ? 'committed' : 'cancelled'
   } catch (reason) {
     failure.value = reason instanceof Error ? reason.name : String(reason)
@@ -42,10 +44,15 @@ async function dissolve(to: string) {
         id="origin-photo"
         v-model:src="src"
         :motionSurface="photo"
+        :fit="fit"
         alt="Color study"
         :aspectRatio="4 / 3"
       />
       <m-row gap="sm" wrap>
+        <m-button id="origin-paused" @click="dissolve(src, true)">Prepare a dissolve</m-button>
+        <m-button id="origin-fit" @click="fit = fit === 'cover' ? 'contain' : 'cover'"
+          >Change image fit</m-button
+        >
         <m-button id="origin-foreign" @click="dissolve(`${origin}/without-cors.png`)"
           >Dissolve to a foreign image</m-button
         >
