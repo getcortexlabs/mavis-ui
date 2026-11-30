@@ -1,6 +1,7 @@
 name: Desktop creator acceptance
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - 'packages/create-mavis/**'
       - 'scripts/*desktop*'
@@ -53,12 +54,9 @@ jobs:
     needs: creator-package
     strategy:
       fail-fast: false
+      # Windows always runs. The Mac runs on request: see "Device acceptance" in test/ci.md.
       matrix:
-        include:
-          - os: windows-2025
-            target: windows
-          - os: macos-15
-            target: macos
+        include: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native')) && '[{"os":"windows-2025","target":"windows"},{"os":"macos-15","target":"macos"}]' || '[{"os":"windows-2025","target":"windows"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:

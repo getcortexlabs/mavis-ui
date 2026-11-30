@@ -1,6 +1,7 @@
 name: Direct NativeScript adapters
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - 'packages/nativescript/**'
       - 'packages/*-nativescript/**'
@@ -37,6 +38,8 @@ jobs:
       - run: node scripts/pack-release.mjs
       - run: node scripts/check-native-adapter-installations.mjs
   ios:
+    # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native')
     name: Direct ${{ matrix.framework }} on iOS
     runs-on: macos-15
     timeout-minutes: 35
@@ -69,6 +72,8 @@ jobs:
             artifacts/native-adapters/ios/${{ matrix.framework }}
             artifacts/release/packages/installed-adapters.json
   android:
+    # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native')
     name: Direct ${{ matrix.framework }} on Android
     runs-on: ubuntu-latest
     timeout-minutes: 35

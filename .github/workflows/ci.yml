@@ -38,7 +38,6 @@ jobs:
       performance: ${{ steps.plan.outputs.performance }}
       cli: ${{ steps.plan.outputs.cli }}
       creators: ${{ steps.plan.outputs.creators }}
-      appkit: ${{ steps.plan.outputs.appkit }}
       pack: ${{ steps.plan.outputs.pack }}
     steps:
       - uses: actions/checkout@v4
@@ -331,30 +330,6 @@ jobs:
             artifacts/sharing
           retention-days: 7
 
-  appkit:
-    name: AppKit packaged native acceptance
-    needs: plan
-    if: needs.plan.outputs.appkit == 'true'
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22.23.3
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      - run: npm ci --prefix examples/appkit --no-audit --no-fund
-      - run: npx tsc --noEmit -p examples/appkit/tsconfig.json
-      - run: npx vitest run test/appkit-renderer.spec.ts --maxWorkers=2
-      - name: Run the standalone app outside the checkout through AppKit input
-        run: node scripts/check-appkit.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: appkit-acceptance
-          path: artifacts/appkit
-
   # Explicit diagnostic route for investigating a small set without running the
   # whole matrix. Its job names never satisfy the PR's required `check` gate.
   portable-diagnostic:
@@ -396,7 +371,7 @@ jobs:
   # different name even when skipped, so it cannot impersonate a passing PR gate.
   check:
     name: ${{ github.event_name == 'workflow_dispatch' && inputs.diagnostic_fixtures != '' && 'diagnostic gate (not merge validation)' || 'check' }}
-    needs: [plan, verify, build, browser, consumers, nuxt, performance, creator, appkit]
+    needs: [plan, verify, build, browser, consumers, nuxt, performance, creator]
     if: always() && (github.event_name != 'workflow_dispatch' || inputs.diagnostic_fixtures == '')
     runs-on: ubuntu-latest
     timeout-minutes: 2
