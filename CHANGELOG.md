@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Closing a Web Sheet releases its modal and restores focus even when dismissal changes in the same update or the exit animation is interrupted. Reopening during the exit keeps the new sheet active. [Sheet](docs/components/sheet.md).
 - Seek through a scene of declared surfaces and values. Keyed layout preserves focus while a row grows or moves. Horizontal scroll and fixed-height virtual rows can drive motion through a declared scroll source. [Motion regions](docs/guide/motion-regions.md) · [Web capabilities](docs/guide/web-motion.md).
 - Drag a sortable item horizontally or transfer a Kanban card between columns. Holding a card at a destination’s edge scrolls that column, and dropping commits the accepted position. A regular two-dimensional Web grid also accepts keyboard reordering. [Sortable lists](docs/components/sortable-list.md) · [Kanban](docs/components/kanban.md).
 - Return a zoomed photo to its current thumbnail after reordering a virtual list. A deleted item returns to the collection control. A refused back action keeps the photo open, including after foregrounding the app. [Keyed photo returns](docs/components/image-viewer.md).
