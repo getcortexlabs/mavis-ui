@@ -94,6 +94,8 @@ const rules = [
     /^(scripts\/check-(macos-creator|macos-adoption|portable-conformance|directory-startup)\.mjs|scripts\/portable-(host|keys|native-runner|selection)\.mjs|scripts\/lib\/installed-artifact\.mjs|test\/(portable|portable-startup)\/.*)$/,
     [],
   ],
+  // Documentation media is verified by the always-on build job.
+  [/^scripts\/check-docs-media\.mjs$/, []],
   [/^scripts\/verify-parity(\.test)?\.mjs$/, []],
   [/^scripts\/check-chart-browser(\.test)?\.mjs$/, []],
   // Runtime inventory generators are compared with their committed outputs by unit tests.

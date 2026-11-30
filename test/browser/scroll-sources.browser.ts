@@ -15,7 +15,7 @@ test('fixed rows and a horizontal MScreen drive declared numeric surface links',
   const screen = page.locator('#sources-screen')
   for (const direction of ['ltr', 'rtl']) {
     await screen.evaluate((el, dir) => {
-      el.dir = dir
+      el.setAttribute('dir', dir)
       el.scrollLeft = dir === 'rtl' ? -120 : 120
     }, direction)
     await expect
@@ -31,7 +31,7 @@ test('fixed rows and a horizontal MScreen drive declared numeric surface links',
       .toBe(true)
   }
   await screen.evaluate((el) => {
-    el.dir = 'ltr'
+    el.setAttribute('dir', 'ltr')
     el.scrollLeft = 0
   })
   await page.locator('#sources-toggle').click()
