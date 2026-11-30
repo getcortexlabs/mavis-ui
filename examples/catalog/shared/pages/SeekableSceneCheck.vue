@@ -119,17 +119,8 @@ onBeforeUnmount(release)
         </MColumn>
       </MBox>
       <MRow gap="sm" wrap>
-        <MButton
-          id="scene-play"
-          :text="t('Play', 'Reproduzir')"
-          @click="play"
-        />
-        <MButton
-          id="scene-pause"
-          variant="secondary"
-          :text="t('Pause', 'Pausar')"
-          @click="pause"
-        />
+        <MButton id="scene-play" :text="t('Play', 'Reproduzir')" @click="play" />
+        <MButton id="scene-pause" variant="secondary" :text="t('Pause', 'Pausar')" @click="pause" />
         <MButton
           id="scene-start"
           variant="secondary"

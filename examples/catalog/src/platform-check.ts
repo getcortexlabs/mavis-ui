@@ -327,6 +327,50 @@ async function run() {
   await delay(750)
   horizontal.scrollToHorizontalOffset(0, false)
   await delay(400)
+  // Change the actual native scroller direction, leaving the shared screen code unchanged.
+  const platformView = horizontal.nativeViewProtected
+  const priorDirection = isIOS
+    ? platformView.semanticContentAttribute
+    : platformView.getLayoutDirection()
+  try {
+    if (isIOS) platformView.semanticContentAttribute = UISemanticContentAttribute.ForceRightToLeft
+    else platformView.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL)
+    horizontal.scrollToHorizontalOffset(160, false)
+    await until(
+      () =>
+        position('sources-marker').x > 20 &&
+        Math.abs(position('sources-marker').x - position('sources-peer').x) < 2,
+      'RTL native and scheduler offsets agree',
+    )
+    record(
+      'RTL horizontal mapped presentation',
+      {
+        offset: horizontal.horizontalOffset,
+        native: position('sources-marker').x,
+        scheduler: position('sources-peer').x,
+      },
+      true,
+    )
+    if (isIOS)
+      platformView.setContentOffsetAnimated({ x: -24, y: platformView.contentOffset.y }, false)
+    else horizontal.scrollToHorizontalOffset(-24, false)
+    await until(
+      () => Math.abs(position('sources-marker').x) < 1 && Math.abs(position('sources-peer').x) < 1,
+      'clamped leading overscroll',
+    )
+    record(
+      'bounds clamp leading overscroll on both paths',
+      {
+        offset: horizontal.horizontalOffset,
+        native: position('sources-marker').x,
+        scheduler: position('sources-peer').x,
+      },
+      true,
+    )
+  } finally {
+    if (isIOS) platformView.semanticContentAttribute = priorDirection
+    else platformView.setLayoutDirection(priorDirection)
+  }
   chapter('scrollSourcesEnd')
   await router.replace('/showcase')
   await delay(100)
