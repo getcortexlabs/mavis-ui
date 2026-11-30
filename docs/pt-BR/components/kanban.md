@@ -30,6 +30,8 @@ As colunas empilham em contêineres estreitos e ficam lado a lado a partir de 76
 
 Chromium, mouse real: um cartão reordenado pela alça, movido para outra coluna, recusado por uma coluna no limite, solto logo abaixo de uma coluna curta, e um arraste cancelado com Escape.
 
+O arraste durante a reorganização das colunas na Web requer Jolt **0.1.0-rc.18.3** neste checkout. Redimensionar a janela do navegador cancela um arraste em andamento. Assim que a janela muda de tamanho, já é possível pegar o cartão enquanto as colunas ainda se movem.
+
 <video controls playsinline preload="none" aria-label="Vue Web · Chromium · 680–1440 CSS px" src="https://media.rafaelaugusto.dev/jolt/layout-drag-mavis-web.mp4" style="width:100%;border-radius:16px"></video>
 
 Vue Web no Chromium com mouse. O quadro encolhe para 680 pixels CSS e volta a 1440. O ponteiro pega Studio website enquanto a coluna Making ainda se move e solta o cartão em Published.
