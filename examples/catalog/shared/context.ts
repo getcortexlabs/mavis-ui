@@ -1,3 +1,4 @@
+import type { VirtualListHandle } from '@getcortexlabs/mavis-core'
 import {
   createMotionRegion,
   type SharedEntryRouteOptions,
@@ -13,6 +14,11 @@ interface Navigation {
   back(fallback?: string, options?: RouteOptions): unknown
   /** The link address for an in-app path; hash routers add their prefix here. */
   href?(path: string): string
+  /** Let a router with its own accessibility announcements settle focus on the current cell. */
+  useReturnFocus?(
+    current: () => { list: string; tag: string } | undefined,
+    fallback: string,
+  ): () => void
 }
 
 export function createCatalog(navigation: Navigation) {
@@ -23,6 +29,16 @@ export function createCatalog(navigation: Navigation) {
       region: markRaw(createMotionRegion()),
       axis: ref<'x' | 'y'>('x'),
       state: ref<SharedEntryState>('ready'),
+    },
+    postcards: {
+      order: ref(['mountains', 'lake', 'coast']),
+      list: shallowRef<VirtualListHandle>(),
+      entry: shallowRef<SharedNavigationEntry>(),
+      region: markRaw(createMotionRegion()),
+      key: ref<string>(),
+      result: ref<'found' | 'missing' | 'unavailable' | undefined>(),
+      refuse: ref(false),
+      focus: shallowRef<() => void>(),
     },
     memberName: ref('Alex'),
     locked: ref(true),

@@ -132,6 +132,62 @@ const VirtualList = defineComponent({
     )
     onMounted(syncOffset)
     expose({
+      async realizeKey(context) {
+        const list = root.value
+        const win = list?.ownerDocument.defaultView
+        if (!list || !win || context.signal.aborted) return false
+        controller?.stop()
+        const key = choiceKey(context.key)
+        let previous: { target: HTMLElement; rect: DOMRect } | undefined
+        const deadline = win.performance.now() + 1500
+        while (!context.signal.aborted && win.performance.now() < deadline) {
+          const index = keys.value.indexOf(context.key)
+          if (index < 0 || root.value !== list || !list.isConnected) return false
+          offset.value = Math.min(
+            index * props.rowHeight,
+            Math.max(0, keys.value.length * props.rowHeight - props.height),
+          )
+          syncOffset()
+          await nextTick()
+          await new Promise<void>((resolve) => {
+            const finish = () => {
+              win.cancelAnimationFrame(frame)
+              win.clearTimeout(timer)
+              context.signal.removeEventListener('abort', finish)
+              resolve()
+            }
+            const frame = win.requestAnimationFrame(finish)
+            const timer = win.setTimeout(finish, Math.max(0, deadline - win.performance.now()))
+            context.signal.addEventListener('abort', finish)
+            if (context.signal.aborted) finish()
+          })
+          if (context.signal.aborted) return false
+          if (keys.value[index] !== context.key) {
+            previous = undefined
+            continue
+          }
+          const row = rowElements.get(key)
+          const target = Array.from(
+            row?.querySelectorAll<HTMLElement>('[data-mavis-shared-tag]') ?? [],
+          ).find((el) => el.dataset.mavisSharedTag === context.tag)
+          if (!target || !target.isConnected || !list.contains(target)) {
+            previous = undefined
+            continue
+          }
+          const rect = target.getBoundingClientRect()
+          if (
+            rect.width > 0 &&
+            rect.height > 0 &&
+            previous?.target === target &&
+            (['x', 'y', 'width', 'height'] as const).every(
+              (side) => Math.abs(rect[side] - previous!.rect[side]) < 0.5,
+            )
+          )
+            return true
+          previous = { target, rect }
+        }
+        return false
+      },
       scrollToIndex(index: number) {
         if (!Number.isInteger(index) || index < 0 || index >= props.items.length)
           throw new RangeError('List index is out of range.')

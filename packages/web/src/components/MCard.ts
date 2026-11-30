@@ -1,3 +1,4 @@
+import { useSharedTag } from '../shared-navigation.js'
 import { resolveSpace, resolveRadius, shadowStyle } from '@getcortexlabs/mavis-core'
 import {
   defineComponent,
@@ -58,6 +59,10 @@ const Card = defineComponent({
     useButtonAction(() => props.interactive || props.href !== undefined)
     const { theme } = useMavisTheme()
     const navigation = useNavigationOptions(props)
+    const shared = useSharedTag(
+      () => props.sharedTag,
+      () => props.motionSurface,
+    )
     const instance = getCurrentInstance()
     const contentId = `m-card-content-${useId()}`
     const element = shallowRef<HTMLElement>()
@@ -83,6 +88,7 @@ const Card = defineComponent({
         interactive,
         disabled,
         elevation,
+        sharedTag,
         motionSurface,
         href,
         navigate,
@@ -104,6 +110,8 @@ const Card = defineComponent({
         mergeProps(
           lifecycle,
           layout,
+          shared,
+          { 'data-mavis-shared-tag': sharedTag },
           {
             class: 'm-card',
             'data-m-card-interactive': separateAction || undefined,

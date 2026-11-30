@@ -59,6 +59,17 @@ app.provide(
   createCatalog({
     push: (path) => router.push(path),
     href: (path) => router.resolve(path).href,
+    useReturnFocus(current, fallback) {
+      return () => {
+        const request = current()
+        const card =
+          request &&
+          document
+            .getElementById(request.list)
+            ?.querySelector<HTMLElement>(`[data-mavis-shared-tag="${CSS.escape(request.tag)}"]`)
+        ;(card ?? document.getElementById(fallback))?.focus({ preventScroll: true })
+      }
+    },
     back: (fallback = '/') => {
       if (!window.history.state?.back) return router.replace(fallback)
       return new Promise<void>((resolve) => {

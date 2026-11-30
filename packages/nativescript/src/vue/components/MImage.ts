@@ -12,6 +12,7 @@ import type { EventData, View, ImageSource, Image } from '@nativescript/core'
 import {
   createArrival,
   imageProps,
+  useImageReturn,
   useImageReveal,
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
@@ -39,6 +40,10 @@ export const MImage = defineComponent({
   },
   setup(props, { attrs, emit }) {
     const { theme } = useMavisTheme()
+    const imageReturn = useImageReturn(
+      () => props.src,
+      () => props.returnEntry,
+    )
     const reveal = useImageReveal(() => props.reveal, false)
     const image = shallowRef<ImageSource | null>(null)
     const status = ref<'loading' | 'ready' | 'error'>('loading')
@@ -70,7 +75,7 @@ export const MImage = defineComponent({
         viewport: target.parent as View,
         scale: [1, props.zoom],
         doubleTap: Math.min(2.5, props.zoom),
-        dismiss: false,
+        ...imageReturn(),
       })
       void connectZoom()
     }
@@ -87,7 +92,7 @@ export const MImage = defineComponent({
       })
     }
     watch(
-      () => [props.zoom, props.gesture],
+      () => [props.zoom, props.gesture, props.returnEntry],
       () => {
         if (currentImage) startZoom(currentImage)
         else releaseZoom()
@@ -141,7 +146,9 @@ export const MImage = defineComponent({
       checkPhotoZoom(props.zoom, props.motionSurface)
       const radius = resolveRadius(theme.value, props.radius)
       const box = Object.fromEntries(
-        Object.entries(props).filter(([key]) => key !== 'zoom' && key !== 'gesture'),
+        Object.entries(props).filter(
+          ([key]) => !['zoom', 'gesture', 'sharedTag', 'returnEntry'].includes(key),
+        ),
       )
       return h(
         MBox,
@@ -172,6 +179,7 @@ export const MImage = defineComponent({
           image.value
             ? [
                 h('Image', {
+                  sharedTransitionTag: props.sharedTag,
                   key: generation,
                   imageSource: image.value,
                   width: '100%',

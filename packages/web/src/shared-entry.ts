@@ -4,6 +4,7 @@ import {
   regionState,
   type SharedEntryOptions,
   type SharedEntryState,
+  type SharedPhotoDismissal,
   type SharedNavigationEntry,
 } from '@getcortexlabs/mavis-core/experimental'
 import { webRegion } from './motion-region.js'
@@ -31,12 +32,19 @@ export function webSharedEntry(
     detail: target,
     navigationTimeout: timeout,
     returnTarget: {
-      key: options.tag,
+      key: String(options.key ?? options.tag),
       async resolve(context) {
-        await options.realize?.(context)
-        if (!context.signal.aborted) return target()
+        const found = await options.realize?.({
+          ...context,
+          key: options.key ?? context.key,
+          tag: options.tag,
+        })
+        if (!context.signal.aborted && found !== false) return target()
       },
-      fallbackFocus: () => container.querySelector<HTMLElement>('main h1, h1') ?? undefined,
+      fallbackFocus: () =>
+        (options.fallbackFocusId
+          ? container.ownerDocument.getElementById(options.fallbackFocusId)
+          : container.querySelector<HTMLElement>('main h1, h1')) ?? undefined,
     },
     async back(context) {
       if (context.signal.aborted) return false
@@ -47,17 +55,20 @@ export function webSharedEntry(
       notify(value)
     },
   })
-  async function back() {
+  async function back(intent?: SharedPhotoDismissal) {
     if (
       returning ||
       state === 'disposed' ||
       entry.state !== 'idle' ||
       options.canBegin?.() === false
-    )
+    ) {
+      intent?.cancel()
       return false
+    }
     returning = true
     try {
-      await entry.back()
+      if (intent) await entry.returnFrom(intent)
+      else await entry.back()
       return !disposed && state === 'returned'
     } finally {
       returning = false
@@ -65,27 +76,30 @@ export function webSharedEntry(
   }
   const unbind = options.region.onAvailable(() => {
     const target = webRegion(regionState(options.region).adapter).target
-    const input = runtime.interactiveNavigation(target, {
-      axis: options.axis,
-      navigationTimeout: timeout,
-      canBegin: () =>
-        entry.state === 'idle' &&
-        !returning &&
-        options.canBegin?.() !== false &&
-        !target.ownerDocument.activeElement?.matches(
-          'input,textarea,select,[contenteditable]:not([contenteditable="false"])',
-        ),
-      async commit({ signal }) {
-        return !signal.aborted && back()
-      },
-      onState(value) {
-        if (value === 'tracking') notify('tracking')
-        else if (value === 'idle' && entry.state === 'idle') notify('idle')
-      },
-    })
+    const input =
+      options.gesture === 'photo'
+        ? undefined
+        : runtime.interactiveNavigation(target, {
+            axis: options.axis,
+            navigationTimeout: timeout,
+            canBegin: () =>
+              entry.state === 'idle' &&
+              !returning &&
+              options.canBegin?.() !== false &&
+              !target.ownerDocument.activeElement?.matches(
+                'input,textarea,select,[contenteditable]:not([contenteditable="false"])',
+              ),
+            async commit({ signal }) {
+              return !signal.aborted && back()
+            },
+            onState(value) {
+              if (value === 'tracking') notify('tracking')
+              else if (value === 'idle' && entry.state === 'idle') notify('idle')
+            },
+          })
     gesture = input
     return () => {
-      input.dispose()
+      input?.dispose()
       if (gesture === input) gesture = undefined
       // The route may release and replace its presentation within the same Vue commit.
       queueMicrotask(() => {
@@ -108,6 +122,9 @@ export function webSharedEntry(
     },
     back() {
       void back()
+    },
+    returnPhoto(intent) {
+      void back(intent)
     },
     cancel() {
       gesture?.cancel()

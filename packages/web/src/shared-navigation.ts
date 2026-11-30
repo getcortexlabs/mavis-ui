@@ -78,6 +78,9 @@ export function createWebSharedNavigation(
             committed: false,
           }),
           back() {},
+          returnPhoto(intent) {
+            intent.cancel()
+          },
           cancel() {},
           dispose() {},
         }
@@ -161,7 +164,7 @@ export function createWebSharedNavigation(
   }
 }
 
-/** MBox side: registers the mounted element for the tag while it stays mounted. */
+/** Register only a currently mounted and active tagged surface. */
 export function useSharedTag(tag: () => string | undefined, surface: () => unknown) {
   const provider = inject(sharedNavigationKey, undefined)
   let element: HTMLElement | undefined, release: (() => void) | undefined
@@ -177,9 +180,7 @@ export function useSharedTag(tag: () => string | undefined, surface: () => unkno
     (value) => {
       if (value !== undefined) checkSharedTag(value)
       if (value !== undefined && surface())
-        throw new TypeError(
-          'Put sharedTag on an MBox without motionSurface; wrap the animated one.',
-        )
+        throw new TypeError('Place sharedTag and motionSurface on separate surfaces.')
       sync()
     },
     { immediate: true },
