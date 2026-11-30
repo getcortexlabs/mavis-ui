@@ -246,3 +246,46 @@ test('keyboard return after a direct visit remains available and the original ca
   await page.keyboard.press('Enter')
   await expect(card).toBeVisible()
 })
+
+test('guards can refuse, reject or cancel an interactive return and the same detail stays usable', async ({
+  page,
+}) => {
+  const errors = watchErrors(page)
+  await page.goto('/playground/#/checks/shared-entry')
+  await page.locator('#entry-open').click()
+  const state = page.locator('#entry-state'),
+    counts = page.locator('#entry-counts')
+  await expect(state).toHaveText('idle')
+  await page.locator('#entry-nested').click()
+  await page.getByRole('textbox', { name: 'Draft' }).fill('kept')
+  await expect(counts).toHaveText('0 / 0 / 1 / 0')
+  for (const [i, mode] of ['refuse', 'reject'].entries()) {
+    await page.locator('#entry-' + mode).click()
+    const surface = page.locator('#entry-region')
+    const bounds = (await surface.boundingBox())!
+    await page.mouse.move(bounds.x + 20, bounds.y + 18)
+    await page.mouse.down()
+    await page.mouse.move(bounds.x + 20, bounds.y + 450, { steps: 12 })
+    await page.mouse.up()
+    await expect(counts).toHaveText(i + 1 + ' / 0 / 1 / 0')
+    await expect(state).toHaveText('idle')
+    await expect
+      .poll(() =>
+        surface.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42),
+      )
+      .toBeCloseTo(0, 0)
+  }
+  await page.locator('#entry-hang').click()
+  await page.locator('#entry-back').click()
+  await expect(state).toHaveText('returning')
+  await page.locator('#entry-cancel').click()
+  await expect(counts).toHaveText('3 / 0 / 1 / 1')
+  await expect(state).toHaveText('idle')
+  await expect(page.getByRole('textbox', { name: 'Draft' })).toHaveValue('kept')
+  await page.locator('#entry-allow').click()
+  await page.locator('#entry-back').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entry collection')
+  await expect(counts).toHaveText('4 / 1 / 1 / 1')
+  expect(errors).toEqual([])
+})
