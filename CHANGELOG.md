@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Keep long Timeline titles and times side by side, and constrain custom Tour anchors to their available width on iOS and Android.
+- Draw solid Box borders on the Web from the same `borderWidth` and `borderColor` props used by the native catalog. ColorPicker swatches now display their theme border.
+- Skip layout animations when a collection receives the same ordered keys. Keep a focused Pagination button stationary when a page window shifts or keyboard focus enters during a running transition.
+- Size SwipeActions buttons to the revealed area so the entire action is readable and tappable on both sides.
 - The Web renderer now requires Jolt **0.1.0-rc.18.4**. Web Kanban preserves the point under the pointer when a card is picked up while responsive columns are moving. Releasing it over another column updates the controlled board and returns focus to its handle.
 
 ## 0.1.0-rc.17 — 2026-11-29

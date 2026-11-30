@@ -36,4 +36,20 @@ The `action` event supplies the selected action. The application owns archiving/
 
 While dragging, each action group grows from a faint, smaller pose as the row uncovers it. When a side opens, its actions bump one after another from the edge of the card; on NativeScript the row settles open with a light haptic. Text in the row is not selected while swiping.
 
+## Action width
+
+Each button occupies one `actionWidth` in CSS pixels on the Web or device-independent pixels on NativeScript. With the default width, one action opens the row by 96 and two actions on the same side open it by 192. Choose a larger width if your longest translated word needs more room.
+
+<video controls playsinline preload="none" aria-label="Touch gestures reveal Star, Unstar and Archive in Chromium" src="/media/swipe-actions-web.mp4" style="width:100%;max-width:438px;border-radius:16px"></video>
+
+Chromium with emulated touch input. Swiping right reveals Star and Unstar. Swiping left reveals Archive. Tapping the exposed buttons updates the message, and Undo archive brings it back.
+
+<video controls playsinline preload="none" aria-label="Swiping, archiving and undoing in the iOS Simulator" src="/media/swipe-actions-ios-en.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+iOS Simulator, NativeScript catalog. System swipes reveal the two sides of the message. Taps toggle the star, archive the message and restore it.
+
+<video controls playsinline preload="none" aria-label="Swipe actions in the Android emulator" src="/media/swipe-actions-android-en.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+Android emulator, NativeScript catalog. System swipes expose the full Star, Unstar and Archive buttons. Tapping Undo archive restores the row.
+
 <<< @/../examples/catalog/shared/demos/SwipeActionsDemo.vue
