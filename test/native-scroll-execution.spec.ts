@@ -37,10 +37,11 @@ vi.mock('@rafaelaugusto/jolt', () => ({
   },
 }))
 
-import type { ScrollView, View } from '@nativescript/core'
+import type { ListView, ScrollView, View } from '@nativescript/core'
 import { createMotionScrollSource, motionScrollAdapter } from '../packages/core/src/experimental.js'
 import {
   attachNativeScrollSource,
+  attachNativeListScrollSource,
   nativeScrollMotion,
 } from '../packages/nativescript/src/native/scroll-motion.js'
 import { nativeSectionScroll } from '../packages/nativescript/src/native/section-scroll.js'
@@ -228,4 +229,29 @@ describe('native Jolt RC15 scroll execution', () => {
     expect(jolt.off).toHaveBeenCalledOnce()
     detach()
   })
+})
+
+it('keeps one native fixed-row producer while data shrinks and rejects unsupported list modes', () => {
+  let count = 20
+  const list = Object.assign(new Layout(), { getActualSize: () => ({ height: 100, width: 320 }) })
+  const ref = createMotionScrollSource()
+  const detach = attachNativeListScrollSource(ref, list as unknown as ListView, 40, () => count)
+  const adapter = motionScrollAdapter(ref)
+  const start = (options: { execution?: 'auto' | 'scheduler'; axis?: 'x' | 'y' }) =>
+    nativeScrollMotion(adapter, {} as View, { x: [0, 40] }, { range: [0, 80], ...options })
+  expect(() => start({ execution: 'scheduler' })).toThrow('vertical native')
+  expect(() => start({ axis: 'x' })).toThrow('vertical native')
+  expect(jolt.scrollValue).not.toHaveBeenCalled()
+  const link = start({})
+  expect(jolt.scrollValue).toHaveBeenCalledWith(list, { execution: 'native', rowHeight: 40 })
+  const producer = jolt.scrollValue.mock.results[0]!.value
+  expect(producer.to).toHaveBeenCalledWith([0, 700], [0, 700])
+  count = 5
+  link.refresh()
+  expect(producer.to).toHaveBeenCalledWith([0, 100], [0, 100])
+  expect(jolt.scrollValue).toHaveBeenCalledTimes(1)
+  link.dispose()
+  detach()
+  expect(producer.dispose).toHaveBeenCalledOnce()
+  expect(list.listeners.size).toBe(0)
 })
