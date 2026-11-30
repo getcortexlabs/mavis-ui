@@ -74,6 +74,23 @@ test('an icon replaced while its view is kept away ends on the current name', as
   expect(errors).toEqual([])
 })
 
+test('controlled artwork follows a replacement preference changed after mount', async ({
+  page,
+}) => {
+  await page.goto(url)
+  const target = page.locator('#lt-icon')
+  const animations = () => target.evaluate((node) => node.getAnimations({ subtree: true }).length)
+  await page.locator('#lt-replace').click()
+  await page.locator('#lt-swap-icon').click()
+  await expect(target).toHaveText(iconGlyph('moon'))
+  expect(await animations()).toBe(0)
+  await page.locator('#lt-replace').click()
+  await page.locator('#lt-swap-icon').click()
+  await expect(target).toHaveText(iconGlyph('sun'))
+  expect(await animations()).toBeGreaterThan(0)
+  await expect(target).toHaveAttribute('aria-label', 'Weather')
+})
+
 test('another owner leaving or a failed setup does not touch a live shape', async ({ page }) => {
   const errors = watch(page)
   await page.goto(url)

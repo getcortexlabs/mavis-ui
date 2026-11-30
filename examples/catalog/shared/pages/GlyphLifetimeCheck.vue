@@ -6,6 +6,7 @@ import GlyphLifetimeScene from './GlyphLifetimeScene.vue'
 
 const active = ref(true),
   mounted = ref(true),
+  replace = ref(true),
   tone = ref<'text' | 'primary' | 'accent'>('text'),
   icon = ref<IconName>('sun'),
   events = ref<string[]>([])
@@ -89,10 +90,19 @@ function runFailing() {
           @click="icon = icon === 'sun' ? 'moon' : 'sun'"
           >Swap icon</m-button
         >
+        <m-button id="lt-replace" variant="secondary" @click="replace = !replace">{{
+          replace ? 'Disable icon transition' : 'Enable icon transition'
+        }}</m-button>
       </m-row>
       <m-column v-if="mounted" :height="200">
         <KeepAlive>
-          <GlyphLifetimeScene v-if="active" :tone="tone" :icon="icon" @event="record" />
+          <GlyphLifetimeScene
+            v-if="active"
+            :tone="tone"
+            :icon="icon"
+            :replace="replace"
+            @event="record"
+          />
         </KeepAlive>
       </m-column>
       <m-text id="lt-events" variant="caption">{{ events.join(' ') }}</m-text>
