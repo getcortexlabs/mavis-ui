@@ -71,3 +71,5 @@ Um card comum fica parado. Um card interativo (ou com `href`) responde ao pontei
 ## Navegação
 
 Declare `href` para renderizar uma única âncora Web. `navigate`, `target` e `rel` seguem o [contrato de Link](./link), incluindo slots customizados de RouterLink/NuxtLink, cliques com modificadores e rotas do app nativo. `error` informa falhas de navegação. Um card com link não deve conter outros controles.
+
+Um cartão usado como link pode fornecer a `sharedTag` e o rótulo para o [retorno à foto em uma coleção virtualizada](./image-viewer#retorno-a-uma-colecao-virtualizada-de-fotos). Na Web, a transição compartilhada controla a transformação do cartão marcado durante a ativação.

@@ -122,9 +122,10 @@ export async function openSharedEntry(
 export function directSharedEntry(
   options: SharedEntryOptions,
   host: SharedEntryHost = defaultHost,
+  initial: 'ready' | 'idle' = 'ready',
 ): SharedNavigationEntry {
   let active: SharedEntryAbortController | undefined
-  let state: SharedEntryState = 'ready'
+  let state: SharedEntryState = initial
   const notify = (value: SharedEntryState) => {
     state = value
     options.onState?.(value)
@@ -149,6 +150,33 @@ export function directSharedEntry(
           intent?.cancel()
           notify('idle')
         } else {
+          if (options.realize) {
+            const resolution = new host.AbortController()
+            const abort = () => resolution.abort()
+            operation.signal.addEventListener('abort', abort, { once: true })
+            const timeout = host.setTimeout(abort, 1500)
+            try {
+              // A failure to recover a presentation cannot reverse a committed route.
+              await Promise.race([
+                Promise.resolve()
+                  .then(() =>
+                    options.realize!({
+                      key: options.key ?? options.tag,
+                      tag: options.tag,
+                      signal: resolution.signal,
+                    }),
+                  )
+                  .catch(() => false),
+                new Promise<void>((resolve) =>
+                  resolution.signal.addEventListener('abort', resolve, { once: true }),
+                ),
+              ])
+            } finally {
+              host.clearTimeout(timeout)
+              operation.signal.removeEventListener('abort', abort)
+            }
+          }
+          if (operation.signal.aborted) return
           intent?.complete()
           notify('returned')
         }

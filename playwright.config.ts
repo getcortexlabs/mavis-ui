@@ -49,6 +49,7 @@ export default defineConfig({
         '**/scroll-keyboard.browser.ts',
         '**/image-origin.browser.ts',
         '**/dialog.browser.ts',
+        '**/sheet-close.browser.ts',
         '**/interactive-dialog.browser.ts',
         '**/shared-navigation.browser.ts',
         '**/postcard-gallery.browser.ts',

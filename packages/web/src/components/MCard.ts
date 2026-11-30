@@ -66,7 +66,11 @@ const Card = defineComponent({
     const instance = getCurrentInstance()
     const contentId = `m-card-content-${useId()}`
     const element = shallowRef<HTMLElement>()
-    const acts = () => (props.interactive || props.href !== undefined) && !props.disabled
+    // Shared navigation owns the tagged presentation during keyboard/pointer activation.
+    const acts = () =>
+      (props.interactive || props.href !== undefined) &&
+      !props.disabled &&
+      props.sharedTag === undefined
     const lifecycle = usePressFeedback(
       acts,
       theme,
@@ -75,7 +79,7 @@ const Card = defineComponent({
       {
         // A plain card stays still: only an action surface answers the pointer.
         light: () =>
-          props.interactive || props.href !== undefined
+          props.sharedTag === undefined && (props.interactive || props.href !== undefined)
             ? { className: 'm-card-glare', lift: 'm-card-lift' }
             : undefined,
       },

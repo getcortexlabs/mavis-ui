@@ -6,6 +6,7 @@ import {
   type SharedEntryState,
   type SharedPhotoDismissal,
   type SharedNavigationEntry,
+  type SharedNavigationResult,
 } from '@getcortexlabs/mavis-core/experimental'
 import { webRegion } from './motion-region.js'
 
@@ -18,6 +19,8 @@ export function webSharedEntry(
 ): SharedNavigationEntry {
   let state: SharedEntryState = 'ready'
   let gesture: WebInteractiveNavigation | undefined
+  let opening: Promise<SharedNavigationResult> | undefined
+  let generation = 0
   let returning = false
   let disposed = false
   const notify = (value: SharedEntryState) => {
@@ -56,17 +59,25 @@ export function webSharedEntry(
     },
   })
   async function back(intent?: SharedPhotoDismissal) {
-    if (
-      returning ||
-      state === 'disposed' ||
-      entry.state !== 'idle' ||
-      options.canBegin?.() === false
-    ) {
+    if (returning || disposed || options.canBegin?.() === false) {
       intent?.cancel()
       return false
     }
     returning = true
+    const owner = generation
     try {
+      // A visible detail may receive Back or a completed drag before its
+      // opening presentation settles. Coalesce until this same entry is idle.
+      if (opening) await opening
+      if (
+        owner !== generation ||
+        disposed ||
+        entry.state !== 'idle' ||
+        options.canBegin?.() === false
+      ) {
+        intent?.cancel()
+        return false
+      }
       if (intent) await entry.returnFrom(intent)
       else await entry.back()
       return !disposed && state === 'returned'
@@ -118,7 +129,12 @@ export function webSharedEntry(
       return state
     },
     open(navigate) {
-      return openSharedEntry((route) => entry.open(route), navigate, timeout, globalThis)
+      const result = openSharedEntry((route) => entry.open(route), navigate, timeout, globalThis)
+      opening = result
+      void result.then(() => {
+        if (opening === result) opening = undefined
+      })
+      return result
     },
     back() {
       void back()
@@ -127,6 +143,7 @@ export function webSharedEntry(
       void back(intent)
     },
     cancel() {
+      generation++
       gesture?.cancel()
       entry.cancel()
     },
