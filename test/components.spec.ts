@@ -32,6 +32,8 @@ vi.mock('../packages/nativescript/src/native/press.ts', () => ({
   attachPressFeedback: vi.fn(() => Object.assign(vi.fn(), { update: vi.fn() })),
 }))
 vi.mock('@rafaelaugusto/jolt', () => ({
+  listTransferOptions: vi.fn(),
+  listTransferScroll: vi.fn(),
   animate: vi.fn(() => ({ stop: vi.fn() })),
 }))
 const platform = vi.hoisted(() => {
