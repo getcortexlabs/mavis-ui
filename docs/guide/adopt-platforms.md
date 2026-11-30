@@ -127,6 +127,8 @@ This API is for nonvirtualized direct children. [MVirtualList](../components/vir
 
 The same keyed collection removes and restores a card, then inserts, removes, resizes and reorders neighbors in one change.
 
+The removed card leaves the accessible collection immediately. VoiceOver on an iOS 27 simulator spoke the three surviving cards in order. On an Android emulator, TalkBack traversed the four cards in their new order after a mixed update. In the final scene, Reveal animates the note’s actual height. The following item returns to its initial position when the note closes. The iOS recording captures intermediate positions during collapse. The Android recording captures them during expansion. With `size: false`, a growing keyed row keeps its leading edges while a neighboring row moves to its new position.
+
 **Chromium**
 
 <video controls playsinline preload="none" aria-label="Chromium" src="/media/list-exits-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>

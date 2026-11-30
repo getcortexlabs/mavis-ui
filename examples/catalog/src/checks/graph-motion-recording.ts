@@ -1,4 +1,4 @@
-import { Button, Frame, GestureTypes, Label, ScrollView, View } from '@nativescript/core'
+import { Button, Frame, GestureTypes, Label, ScrollView, View, isIOS } from '@nativescript/core'
 export type GraphMotionDemo =
   'combined-values' | 'seekable-scene' | 'section-scroll' | 'list-exits' | 'horizontal-sortable'
 const delay = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds))
@@ -115,7 +115,53 @@ export async function recordGraphDemo(demo: GraphMotionDemo) {
     if (text('exit-status') !== 'complete')
       throw new Error('Layout exit status: ' + text('exit-status'))
     await delay(650)
-    return { status: text('exit-status') }
+    const section = item('flow-section')
+    const marker = item('flow-marker')
+    const scroll = scroller('flow-section')
+    scroll.scrollToVerticalOffset(
+      section.getLocationRelativeTo(scroll)!.y + scroll.verticalOffset - 40,
+      true,
+    )
+    await delay(700)
+    const top = () => {
+      if (!isIOS) return marker.getLocationRelativeTo(section)!.y
+      const layer = marker.ios.layer.presentationLayer() ?? marker.ios.layer
+      const parent = section.ios.layer.presentationLayer() ?? section.ios.layer
+      return Number(layer.convertPointToLayer(CGPointMake(0, 0), parent).y)
+    }
+    const toggle = async () => {
+      const samples: number[] = []
+      activate(item('flow-toggle'))
+      for (let frame = 0; frame < 45; frame++) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+        samples.push(top())
+      }
+      return samples
+    }
+    const closed = top()
+    const opening = await toggle()
+    const open = top()
+    await delay(480)
+    const closing = await toggle()
+    const intermediate = (samples: number[]) =>
+      samples.filter((value) => value > closed + 1 && value < open - 1).length
+    const result = {
+      status: text('exit-status'),
+      closed,
+      open,
+      returned: top(),
+      opening: intermediate(opening),
+      closing: intermediate(closing),
+    }
+    if (
+      open < closed + 12 ||
+      Math.abs(result.returned - closed) > 1 ||
+      (!result.opening && !result.closing)
+    )
+      throw new Error(
+        'Missing intrinsic reflow: ' + JSON.stringify({ ...result, opening, closing }),
+      )
+    return result
   }
   await press('sort-orientation')
   await press('sort-direction')

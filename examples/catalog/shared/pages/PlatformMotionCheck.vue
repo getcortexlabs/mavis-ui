@@ -16,6 +16,7 @@ const all = [1, 2, 3, 4].map((id) => ({ id, draft: `Item ${id}` }))
 const items = ref(all)
 const status = ref('idle')
 const expanded = ref(false)
+const details = ref(false)
 function growAndInsert() {
   status.value = 'moving'
   const playback = list.update(() => {
@@ -163,16 +164,32 @@ onBeforeUnmount(stop)
         />
       </MRow>
       <MText id="exit-status">{{ exitStatus }}</MText>
-      <MColumn v-if="showExitList" id="exit-list" :motionRegion="exits.region" gap="sm">
-        <MCard
-          v-for="item in leavingRows"
-          :key="item.id"
-          :id="`exit-card-${item.id}`"
-          :height="exitHeight"
-          padding="md"
-        >
-          <MText>{{ item.title }}</MText>
-        </MCard>
+      <KeepAlive>
+        <MColumn v-if="showExitList" id="exit-list" :motionRegion="exits.region" gap="sm">
+          <MCard
+            v-for="item in leavingRows"
+            :key="item.id"
+            :id="`exit-card-${item.id}`"
+            :height="exitHeight"
+            padding="md"
+          >
+            <MText>{{ item.title }}</MText>
+          </MCard>
+        </MColumn>
+      </KeepAlive>
+      <MColumn id="flow-section" gap="sm">
+        <MText variant="heading">Intrinsic height</MText>
+        <MButton
+          id="flow-toggle"
+          :text="details ? 'Close the note' : 'Open the note'"
+          @click="details = !details"
+        />
+        <MReveal :show="details">
+          <MCard padding="lg"
+            ><MText>The next item follows the note as its height changes.</MText></MCard
+          >
+        </MReveal>
+        <MText id="flow-marker" variant="heading">Next item</MText>
       </MColumn>
       <MBox :height="300" />
       <MBox id="portable-section" :height="height" :motionRegion="section">

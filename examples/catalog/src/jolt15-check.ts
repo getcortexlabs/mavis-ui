@@ -361,13 +361,42 @@ async function exits() {
   record('reduced motion reaches the final model', exitRows(), sameRows([1, 2, 3, 4]))
   configure({ reducedMotion: 'never' })
   tap('exit-remove')
-  await until(() => sameRows([2, 3, 4]), 'removal before detach')
+  await until(
+    () => sameRows([2, 3, 4]) && nativeExitCopies() > baselineCopies,
+    'removal before suspension',
+  )
+  try {
+    Application.notify({ eventName: Application.suspendEvent, object: Application })
+    await until(() => nativeExitCopies() === baselineCopies, 'background cleanup')
+    record(
+      'application suspension releases the native exit without undoing the model',
+      exitRows(),
+      sameRows([2, 3, 4]),
+    )
+  } finally {
+    Application.notify({ eventName: Application.resumeEvent, object: Application })
+  }
+  tap('exit-restore')
+  await until(
+    () => text('exit-status') === 'complete' && sameRows([1, 2, 3, 4]),
+    'list active after resume',
+  )
+  const cached = required('exit-card-3')
+  tap('exit-remove')
+  await until(
+    () => sameRows([2, 3, 4]) && nativeExitCopies() > baselineCopies,
+    'removal before detach',
+  )
   tap('exit-toggle')
   await until(() => !find('exit-list'), 'exit region disposal')
   record('region detach removes original views', exitRows(), exitRows().length === 0)
   tap('exit-toggle')
   await until(() => sameRows([2, 3, 4]), 'exit region remount')
-  record('remount follows the retained model', exitRows(), sameRows([2, 3, 4]))
+  record(
+    'KeepAlive preserves the surviving row instance and model',
+    exitRows(),
+    sameRows([2, 3, 4]) && required('exit-card-3') === cached,
+  )
   record(
     'no native exit overlay remains after remount',
     nativeExitCopies(),
