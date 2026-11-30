@@ -29,4 +29,22 @@ Wrap existing content in MTourTarget; it remains mounted throughout the tour. Ta
 
 With `animated`, the outline is a ring that fades in and settles on the current target, the step title and description arrive one after the other, and dots beside the step count mark progress. Only opacity and the ring move, so a target that holds focus stays still. Reduced motion keeps the fades without travel.
 
+### Native layout
+
+A custom target gives its anchored content the card’s available width. The heading can wrap, and the trip-name field stays inside the card. Each screenshot pair shows Mavis on the left and Midnight on the right.
+
+**iPhone 17 Pro simulator, iOS 26.2**
+
+<a href="/images/tour-ios-en.png"><img alt="iPhone 17 Pro simulator, iOS 26.2 · Tour" src="/images/tour-ios-en.png" style="width:100%;max-width:600px" /></a>
+
+<video controls playsinline preload="none" aria-label="iPhone 17 Pro simulator, iOS 26.2 · Tour" src="/media/tour-ios-en.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+**Android API 36 emulator**
+
+<a href="/images/tour-android-en.png"><img alt="Android API 36 emulator · Tour" src="/images/tour-android-en.png" style="width:100%;max-width:600px" /></a>
+
+<video controls playsinline preload="none" aria-label="Android API 36 emulator · Tour" src="/media/tour-android-en.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+The native probe opens the tour, advances one step and dismisses it in both themes.
+
 <<< @/../examples/catalog/shared/demos/TourDemo.vue

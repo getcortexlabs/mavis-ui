@@ -640,27 +640,49 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
                       }),
                 ],
               ),
-              h(ui.Column, { grow: 1, shrink: 1, gap: 'sm', paddingY: 'xs' }, () => [
-                h(ui.Row, { gap: 'sm', wrap: true, justify: 'between' }, () => [
-                  h(ui.Text, { text: props.item.title, weight: '600', shrink: 1 }),
-                  props.item.time
-                    ? h(ui.Text, { text: props.item.time, variant: 'caption', tone: 'muted' })
+              h(
+                ui.Column,
+                { grow: 1, shrink: 1, ...(web ? {} : { width: 0 }), gap: 'sm', paddingY: 'xs' },
+                () => [
+                  h(
+                    ui.Row,
+                    {
+                      gap: 'sm',
+                      wrap: web,
+                      ...(web ? {} : { align: 'start' }),
+                      justify: 'between',
+                    },
+                    () => [
+                      web
+                        ? h(ui.Text, { text: props.item.title, weight: '600', shrink: 1 })
+                        : h(ui.Box, { width: 0, grow: 1 }, () =>
+                            h(ui.Text, { text: props.item.title, weight: '600' }),
+                          ),
+                      props.item.time
+                        ? h(ui.Text, {
+                            text: props.item.time,
+                            variant: 'caption',
+                            tone: 'muted',
+                            shrink: 0,
+                          })
+                        : null,
+                    ],
+                  ),
+                  h(ui.Row, { gap: 'xs' }, () => [
+                    h(Signal, { color: color.value, active: status.value === 'current', size: 6 }),
+                    h(ui.Text, {
+                      text: props.statusText,
+                      variant: 'caption',
+                      tone: status.value === 'error' ? 'danger' : 'muted',
+                    }),
+                  ]),
+                  props.item.description
+                    ? h(ui.Text, { text: props.item.description, tone: 'muted' })
                     : null,
-                ]),
-                h(ui.Row, { gap: 'xs' }, () => [
-                  h(Signal, { color: color.value, active: status.value === 'current', size: 6 }),
-                  h(ui.Text, {
-                    text: props.statusText,
-                    variant: 'caption',
-                    tone: status.value === 'error' ? 'danger' : 'muted',
-                  }),
-                ]),
-                props.item.description
-                  ? h(ui.Text, { text: props.item.description, tone: 'muted' })
-                  : null,
-                slots.default?.(),
-                h(ui.Box, { height: 16, accessibilityHidden: true }),
-              ]),
+                  slots.default?.(),
+                  h(ui.Box, { height: 16, accessibilityHidden: true }),
+                ],
+              ),
             ]),
         )
     },

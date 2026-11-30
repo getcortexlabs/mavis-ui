@@ -29,4 +29,22 @@ Envolva conteúdo existente em MTourTarget; ele permanece montado durante todo o
 
 Com `animated`, o contorno é um anel que aparece e se acomoda no alvo atual, o título e a descrição do passo chegam um depois do outro, e pontos ao lado da contagem marcam o progresso. Só a opacidade e o anel se movem, então um alvo com foco fica parado. Com movimento reduzido, os esmaecimentos continuam, sem deslocamento.
 
+### Layout nativo
+
+Um alvo personalizado usa a largura disponível no cartão para seu conteúdo. O título pode quebrar em várias linhas e o campo do nome da viagem fica dentro do cartão. Cada par de capturas mostra Mavis à esquerda e Midnight à direita.
+
+**Simulador de iPhone 17 Pro com iOS 26.2**
+
+<a href="/images/tour-ios-pt.png"><img alt="Simulador de iPhone 17 Pro com iOS 26.2 · Tour" src="/images/tour-ios-pt.png" style="width:100%;max-width:600px" /></a>
+
+<video controls playsinline preload="none" aria-label="Simulador de iPhone 17 Pro com iOS 26.2 · Tour" src="/media/tour-ios-pt.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+**Emulador Android API 36**
+
+<a href="/images/tour-android-pt.png"><img alt="Emulador Android API 36 · Tour" src="/images/tour-android-pt.png" style="width:100%;max-width:600px" /></a>
+
+<video controls playsinline preload="none" aria-label="Emulador Android API 36 · Tour" src="/media/tour-android-pt.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+O teste nativo abre o tour, avança uma etapa e o encerra nos dois temas.
+
 <<< @/../examples/catalog/shared/demos/TourDemo.vue

@@ -291,7 +291,7 @@ export const MPopover = defineComponent({
         'GridLayout',
         {
           rows: 'auto',
-          columns: 'auto',
+          columns: slots.anchor ? '*' : 'auto',
           ...attrs,
           ref: anchor,
           horizontalAlignment: slots.anchor ? 'stretch' : 'left',
