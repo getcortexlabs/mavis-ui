@@ -14,7 +14,8 @@ const status = ref('Waiting for the surface')
 let generation = 0
 let a: MotionValue | undefined, b: MotionValue | undefined
 let total: MotionReadable | undefined, follower: MotionSpring | undefined
-let speed: MotionReadable | undefined, scale: MotionValue | undefined
+let speed: MotionReadable | undefined, doubledSpeed: MotionReadable | undefined
+let scale: MotionValue | undefined
 let previous: MotionReadable | undefined
 let staleRejected = false
 const read = () => {
@@ -27,6 +28,8 @@ const read = () => {
     total: number(total),
     position: number(follower),
     speed: number(speed),
+    directSpeed: follower && !follower.disposed ? follower.getVelocity() : null,
+    doubledSpeed: number(doubledSpeed),
     scale: number(scale),
     paused: follower && !follower.disposed ? follower.paused : false,
     moving: follower && !follower.disposed ? follower.moving : false,
@@ -43,6 +46,7 @@ const remove = surface.onAvailable(() => {
   total = a.add(b).mul(0.5).clamp(-80, 80)
   follower = surface.springValue(total, { stiffness: 180, damping: 24, initial: 0 })
   speed = follower.velocity()
+  doubledSpeed = follower.mul(2).velocity()
   scale = surface.motionValue(1)
   surface.bind({ x: follower })
   surface.bind({ scale })
