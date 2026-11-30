@@ -146,6 +146,8 @@ Importe `inspectMavisMotion` de `@getcortexlabs/mavis-web/inspector` na Web ou d
 
 Na Web, `sample`, `samples` e `plot` consultam o estilo computado sob demanda. Uma transformação sem leitura válida gera uma lacuna no gráfico. No nativo, `select` e `read` consultam o canal escolhido. Cada execução do arraste sintético verifica as posições 0, 80 e 120 e informa quantos recursos ficaram ativos. A medição de 64 leituras inclui apenas o tempo da chamada JavaScript naquele ambiente. Desempenho em um Android físico recente continua em aberto.
 
+Em uma execução do catálogo em inglês, 64 leituras levaram 3,17 ms no simulador iOS, 10,47 ms no emulador Android, 2,40 ms no Chromium, 3,00 ms no Firefox e 2,00 ms no WebKit. São tempos locais do lote de chamadas; a carga do sistema influencia as medidas.
+
 <a href="/playground/#/checks/inspection?lang=pt">Abrir o inspetor do catálogo</a>.
 
 <figure>

@@ -327,3 +327,15 @@ void gravity.requestPermission()
 Sensors pause under reduced motion by default (`reducedMotion: 'continue'` keeps them). Background, pause/resume, ref replacement, KeepAlive, route changes and a late permission answer after disposal release or ignore exactly what that presentation owned. An emulator, an injected event or a replay is not evidence of physical sensor data; real browser delivery on a physical device is still being validated upstream in [Jolt #385](https://github.com/rafaelaugustos/jolt/issues/385).
 
 Shared screens use `motion.glass()` (above). Gallery uses the Web-only `scope.glass()` through `useMavisWebMotion`, with a solid fallback under forced colors, reduced transparency or missing support. Child controls remain interactive. This is CSS backdrop filtering, not native Liquid Glass. `sharedNavigationEntry()` and `resolveListTarget()` restore the current keyed thumbnail after paging/reordering; deletion focuses a collection heading. Zoom/dismiss uses Jolt's `zoomable()`. Route callbacks check abort signals before committing; the app owns history. Passage also exposes `interactiveNavigation()` for edge drag and button return. These Web recipes do not add a native Frame or glass component adapter.
+
+## Web bar chart comparison
+
+We compared the production SVG plot used by `MChart` with a decorative bar layer using `surface.drawing()`. Both use `chartGeometry`, a 600 × 200 px plot, identical data and whole-plot updates. Six warmups preceded 30 measured updates at 14, 128 and 576 bars per browser. The table shows the 576-bar case.
+
+| Browser | Descendants, SVG / batch | Median update time, SVG / batch |
+| --- | --- | --- |
+| Chromium | 678 / 584 | 3.5 / 6.8 ms |
+| Firefox | 678 / 584 | 5 / 124 ms |
+| Webkit | 678 / 584 | 5 / 13 ms |
+
+Update time includes data preparation and submitting changes through the next Vue flush. Counts cover the plot subtree, including the SVG interaction targets. The candidate is decorative. The existing SVG had lower update time at 576 bars in all three runs. Physical Android comparison remains open. The chart keeps its current Web and native renderers. Run `node test/performance/drawing-bars/run.mjs` for all densities and animation callback intervals.

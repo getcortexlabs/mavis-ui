@@ -326,3 +326,15 @@ void gravity.requestPermission()
 Por padrão, os sensores pausam com movimento reduzido (`reducedMotion: 'continue'` os mantém). Segundo plano, pause/resume, troca de ref, KeepAlive, troca de rota e uma resposta de permissão que chega depois do descarte liberam ou ignoram exatamente o que aquela apresentação possuía. Um emulador, um evento injetado ou uma reprodução não comprovam dados físicos de sensor; a entrega real do navegador num aparelho físico ainda está sendo validada no Jolt em [#385](https://github.com/rafaelaugustos/jolt/issues/385).
 
 Telas compartilhadas usam `motion.glass()` (acima). Gallery usa o `scope.glass()` exclusivo da Web via `useMavisWebMotion`, com fallback sólido em forced colors, transparência reduzida ou falta de suporte. Controles filhos continuam interativos. É filtro CSS do fundo, não Liquid Glass nativo. `sharedNavigationEntry()` e `resolveListTarget()` reencontram a miniatura pela chave após paginação/reordenação; exclusão devolve foco ao título da coleção. Zoom/dispensa usam `zoomable()` do Jolt. Callbacks verificam abort antes de navegar; o app possui o histórico. Passage também usa `interactiveNavigation()` para retorno pela borda ou botão. As receitas Web não adicionam adapter nativo de Frame nem componente de vidro.
+
+## Comparação de gráficos de barras na Web
+
+Comparamos o SVG de produção de `MChart` com uma camada decorativa de barras que usa `surface.drawing()`. Os dois exemplos usam `chartGeometry`, largura de 600 px, altura de 200 px, dados idênticos e atualizações completas. Executamos seis aquecimentos e 30 atualizações medidas para 14, 128 e 576 barras por navegador. A tabela mostra o caso de 576 barras.
+
+| Navegador | Descendentes do SVG / lote | Tempo mediano por atualização, SVG / lote |
+| --- | --- | --- |
+| Chromium | 678 / 584 | 3.5 / 6.8 ms |
+| Firefox | 678 / 584 | 5 / 124 ms |
+| Webkit | 678 / 584 | 5 / 13 ms |
+
+O tempo inclui geração dos dados e envio das alterações até o próximo ciclo do Vue. A contagem abrange a árvore do gráfico, inclusive os alvos de interação do SVG. O lote é decorativo. As três execuções com 576 barras favoreceram o SVG em tempo de atualização. A comparação de Android físico continua pendente. O gráfico mantém o SVG na Web e a implementação nativa atual. O comando `node test/performance/drawing-bars/run.mjs` grava todos os resultados, incluindo intervalos entre callbacks de animação.
