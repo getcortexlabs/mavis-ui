@@ -127,6 +127,8 @@ Essa API é para filhos diretos não virtualizados. [MVirtualList](../components
 
 A mesma coleção remove e restaura um cartão. A mudança seguinte insere, remove, redimensiona e reordena os vizinhos.
 
+O cartão removido sai imediatamente da coleção acessível. No simulador com iOS 27, o VoiceOver anunciou os três cartões restantes em ordem. No emulador Android, o TalkBack percorreu os quatro cartões na nova ordem após uma atualização da coleção. Na cena final, Reveal anima a altura real da nota e o item seguinte volta à posição original quando a nota fecha. A gravação do iOS registra posições intermediárias no fechamento. A do Android as registra na abertura. Com `size: false`, a linha que cresce mantém as bordas iniciais enquanto a vizinha muda de posição.
+
 **Chromium**
 
 <video controls playsinline preload="none" aria-label="Chromium" src="/media/list-exits-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>

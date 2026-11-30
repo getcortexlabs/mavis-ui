@@ -2,6 +2,8 @@ import XCTest
 
 final class TabletKeyboardTests: XCTestCase {
     func testFloatingKeyboardThenZoom() throws {
+        let priorOrientation = XCUIDevice.shared.orientation
+        defer { XCUIDevice.shared.orientation = priorOrientation == .unknown ? .portrait : priorOrientation }
         XCUIDevice.shared.orientation = .portrait
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         safari.activate()

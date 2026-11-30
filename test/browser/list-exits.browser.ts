@@ -97,11 +97,15 @@ test('releases copies when motion is reduced, the region is detached or the rout
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.locator('#exit-remove').click()
   await expect(copies(page)).toHaveCount(1)
+  const cachedRow = await rows(page).last().elementHandle()
   await page.locator('#exit-toggle').click()
   await expect(page.locator('#exit-list')).toHaveCount(0)
   await expect(copies(page)).toHaveCount(0)
   await page.locator('#exit-toggle').click()
   await expect(rows(page)).toHaveCount(1)
+  expect(
+    await cachedRow!.evaluate((row) => row === document.querySelector('#exit-list > .m-card')),
+  ).toBe(true)
   await page.locator('#exit-restore').click()
   await expect(page.locator('#exit-status')).toHaveText('complete')
   await page.locator('#exit-remove').click()
@@ -167,3 +171,25 @@ for (const direction of ['ltr', 'rtl']) {
     await expect(editor).toHaveValue('Retained draft')
   })
 }
+
+test('hiding the document releases a leaving copy while retaining committed rows', async ({
+  page,
+}) => {
+  await open(page)
+  await page.locator('#exit-remove').click()
+  await expect(copies(page)).toHaveCount(1)
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+    try {
+      document.dispatchEvent(new Event('visibilitychange'))
+    } finally {
+      Reflect.deleteProperty(document, 'hidden')
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+  })
+  await expect(copies(page)).toHaveCount(0)
+  await expect(rows(page)).toHaveCount(3)
+  await page.locator('#exit-remove').click()
+  await expect(copies(page)).toHaveCount(1)
+  await expect(rows(page)).toHaveCount(2)
+})
