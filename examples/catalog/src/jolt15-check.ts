@@ -546,6 +546,87 @@ async function horizontalSort() {
   }
 }
 
+async function focusedList() {
+  await navigate('/checks/portable', 'portable-row-1')
+  const host = required('portable-list')
+  const row = required('portable-row-1')
+  const editor = views(row).find((view) => view instanceof TextField) as TextField
+  if (!editor) throw new Error('The mounted row has no native draft editor')
+  const native = row.nativeViewProtected
+  const hasFocus = () => (isIOS ? Boolean(editor.ios.isFirstResponder) : editor.android.hasFocus())
+  const density = Utils.layout.getDisplayDensity()
+  editor.focus()
+  await until(hasFocus, 'native editor focus')
+  editor.text = 'Retained draft'
+  const rect = (rtl: boolean) => {
+    if (isIOS) {
+      const layer = native.layer.presentationLayer() ?? native.layer
+      const frame = layer.frame
+      return {
+        top: frame.origin.y,
+        start: frame.origin.x + (rtl ? frame.size.width : 0),
+        height: frame.size.height,
+      }
+    }
+    return {
+      top: (native.getTop() + native.getTranslationY()) / density,
+      start: ((rtl ? native.getRight() : native.getLeft()) + native.getTranslationX()) / density,
+      height: native.getHeight() / density,
+    }
+  }
+  for (const rtl of [false, true]) {
+    // NativeScript layouts may explicitly resolve their own direction. Apply the
+    // tested locale to the participating views and verify the native result.
+    for (const view of [host, row, required('portable-row-2')]) {
+      if (isIOS) view.ios.semanticContentAttribute = rtl ? 4 : 3
+      else view.android.setLayoutDirection(rtl ? 1 : 0)
+    }
+    await until(
+      () =>
+        (isIOS ? native.effectiveUserInterfaceLayoutDirection : native.getLayoutDirection()) ===
+        Number(rtl),
+      'resolved layout direction',
+    )
+    await wait(180)
+    const start = rect(rtl)
+    tap('portable-grow')
+    const frames = []
+    for (let i = 0; i < 36; i++) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      frames.push({
+        rect: rect(rtl),
+        movingNeighbor: pose('portable-row-2').y,
+        focused: hasFocus(),
+      })
+    }
+    const keys = views(host)
+      .filter((view) => view.id?.startsWith('portable-row-'))
+      .map((view) => view.id)
+    const peakTop = Math.max(...frames.map((frame) => Math.abs(frame.rect.top - start.top)))
+    const peakStart = Math.max(...frames.map((frame) => Math.abs(frame.rect.start - start.start)))
+    const peerTravel = Math.max(...frames.map((frame) => Math.abs(frame.movingNeighbor)))
+    const growth = rect(rtl).height - start.height
+    record(
+      rtl ? 'RTL focused growth' : 'LTR focused growth',
+      { keys, peakTop, peakStart, peerTravel, growth, frames: frames.length, draft: editor.text },
+      keys.join(',') ===
+        'portable-row-1,portable-row-5,portable-row-2,portable-row-3,portable-row-4' &&
+        peakTop < 1 &&
+        peakStart < 1 &&
+        peerTravel > 8 &&
+        growth > 10 &&
+        editor.text === 'Retained draft' &&
+        frames.every((frame) => frame.focused) &&
+        required('portable-row-1') === row,
+    )
+    tap('portable-grow')
+    await until(
+      () => text('portable-list-status') === 'complete' && !find('portable-row-5'),
+      'list restored',
+    )
+  }
+}
+
 async function seekableScene() {
   await navigate('/checks/seekable-scene', 'scene-cover')
   const state = () => JSON.parse(text('scene-state') || '{}')
@@ -605,6 +686,7 @@ async function run() {
     ['combined values', combinedValues],
     ['horizontal reorder', horizontalSort],
     ['seekable scene', seekableScene],
+    ['focused list', focusedList],
   ] as const) {
     active = name
     deadline = Date.now() + 45_000

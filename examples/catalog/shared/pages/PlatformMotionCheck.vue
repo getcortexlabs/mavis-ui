@@ -15,6 +15,19 @@ const list = useMavisListMotion({ size: false, transition: { duration: 220 } })
 const all = [1, 2, 3, 4].map((id) => ({ id, draft: `Item ${id}` }))
 const items = ref(all)
 const status = ref('idle')
+const expanded = ref(false)
+function growAndInsert() {
+  status.value = 'moving'
+  const playback = list.update(() => {
+    expanded.value = !expanded.value
+    items.value = expanded.value
+      ? [all[0]!, { id: 5, draft: 'New draft' }, ...all.slice(1)]
+      : [...all]
+  })
+  void playback.finished.then((finished) => {
+    status.value = finished ? 'complete' : 'cancelled'
+  })
+}
 function reorder() {
   status.value = 'moving'
   void list
@@ -119,9 +132,15 @@ onBeforeUnmount(stop)
           text="Filter list"
           @click="filter"
       /></MRow>
+      <MButton
+        id="portable-grow"
+        text="Grow a draft and insert a neighbor"
+        @click="growAndInsert"
+      />
       <MText id="portable-list-status">{{ status }}</MText>
       <MColumn id="portable-list" :motionRegion="list.region" gap="md">
         <MCard v-for="item in items" :key="item.id" :id="`portable-row-${item.id}`">
+          <MText v-if="item.id === 1 && expanded" text="A second line of text for this draft" />
           <MInput v-model="item.draft" :label="`Draft ${item.id}`" />
         </MCard>
       </MColumn>
