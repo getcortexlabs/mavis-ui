@@ -66,7 +66,8 @@ function open(id: string) {
         }}</m-text>
       </m-column>
       <m-segmented-control
-        v-model="axis"
+        :modelValue="axis"
+        @update:modelValue="axis = $event === 'y' ? 'y' : 'x'"
         :label="pt ? 'Gesto de retorno' : 'Return gesture'"
         :options="[
           { value: 'x', label: pt ? 'Da borda' : 'From edge' },

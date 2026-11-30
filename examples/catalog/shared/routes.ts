@@ -24,6 +24,7 @@ export const catalogRoutes = [
   { path: '/checks/collections', component: () => import('./pages/CollectionCheck.vue') },
   { path: '/showcase/field', component: () => import('./pages/Field.vue') },
   { path: '/showcase/voyage', component: () => import('./pages/Voyage.vue') },
+  { path: '/checks/shared-entry', component: () => import('./pages/SharedEntryCheck.vue') },
   {
     path: '/checks/shared-navigation',
     component: () => import('./pages/SharedNavigationCheck.vue'),
