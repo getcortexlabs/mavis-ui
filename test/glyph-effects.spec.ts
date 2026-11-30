@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
+import { createSSRApp, h } from 'vue'
+import { renderToString } from '@vue/server-renderer'
+import { createMavis, MAnimatedText, MIcon } from '../packages/web/src/index.js'
+import { iconGlyph } from '../packages/core/src/icon.js'
 import {
   bindMotionSurface,
   createMotionSurface,
@@ -224,17 +228,13 @@ describe('icon replacement bridge', () => {
 })
 
 describe('component entry points on the server', () => {
-  const render = async (component: unknown, props: Record<string, unknown>) => {
-    const { createSSRApp, h } = await import('vue')
-    const { renderToString } = await import('@vue/server-renderer')
-    const web = await import('../packages/web/src/index.js')
+  const render = (component: unknown, props: Record<string, unknown>) => {
     const app = createSSRApp({ render: () => h(component as never, props) })
-    app.use(web.createMavis())
+    app.use(createMavis())
     return renderToString(app)
   }
 
   it('renders a gradient headline as its own plain text and rejects a one-color gradient', async () => {
-    const { MAnimatedText } = await import('../packages/web/src/index.js')
     const html = await render(MAnimatedText, {
       text: 'Light finds the letters.',
       gradient: { colors: ['#B83670', '#4262C4'], sheen: { width: 0.3 } },
@@ -247,8 +247,6 @@ describe('component entry points on the server', () => {
   })
 
   it('renders a replaceable icon with one decorative layer and the app-owned label', async () => {
-    const { MIcon } = await import('../packages/web/src/index.js')
-    const { iconGlyph } = await import('../packages/core/src/icon.js')
     const html = await render(MIcon, {
       name: 'bell',
       replace: true,
