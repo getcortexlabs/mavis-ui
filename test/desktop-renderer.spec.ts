@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defineComponent, Fragment, h, nextTick, onUnmounted, ref } from 'vue'
-import { appkitRenderer, type NativeHost, type NativeNode } from '../examples/appkit/src/renderer'
+import type { NativeHost, NativeNode } from '../packages/desktop/src/node'
+import { desktopRenderer } from '../packages/desktop/src/renderer'
 
 function harness() {
   const released: NativeNode[] = []
@@ -15,10 +16,10 @@ function harness() {
     detach() {},
     layout() {},
   }
-  return { root: host.create('root'), renderer: appkitRenderer(host), released }
+  return { root: host.create('root'), renderer: desktopRenderer(host), released }
 }
 
-describe('experimental AppKit Vue renderer', () => {
+describe('desktop Vue renderer', () => {
   it('moves keyed nodes without recreating their native identity or disposing owners', async () => {
     const { root, renderer, released } = harness()
     const order = ref(['a', 'b', 'c'])

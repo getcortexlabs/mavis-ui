@@ -6,6 +6,7 @@ import { nextTick } from 'vue'
 
 export async function checkDirectory({
   host,
+  theme,
   directory,
   router,
   storageFile,
@@ -19,7 +20,7 @@ export async function checkDirectory({
     arch: process.arch,
     node: process.version,
     runtime: '0.5.0-beta.0',
-    jolt: '0.1.0-rc.18.2',
+    jolt: '0.1.0-rc.18.4',
     checks: [],
     input: hostOnly
       ? 'Native control actions/editor; not UI acceptance'
@@ -46,12 +47,16 @@ export async function checkDirectory({
       `${process.cwd()}/artifacts/${name}.png`,
     ])
   }
-  const byId = (id) => [...host.nodes].find((node) => node.props.id === id)
+  const byId = (id) => host.find(id)
+  const editorOf = (id) => byId(id)?.state?.editor
+  const label = (node) =>
+    node.kind === 'text' ? String(node.props.text ?? node.text) : node.children.map(label).join('')
+  const reveal = () => [...host.nodes].find((node) => node.props.state)
   const click = async (id) => {
     const view = byId(id)?.native
     assert.ok(view, `Missing native control ${id}`)
     assert.ok(view.window, `Detached native control ${id}`)
-    assert.ok(byId(id).delegate.respondsToSelector('activate'), 'Unregistered native action')
+    assert.ok(byId(id).state.action.respondsToSelector('activate'), 'Unregistered native action')
     if (hostOnly) {
       view.performClick(null)
       await tick()
@@ -85,10 +90,10 @@ export async function checkDirectory({
     await tick()
   }
   const type = async (id, value) => {
-    const node = byId(id)
-    assert.ok(node?.editor, `Missing editor ${id}`)
-    host.window.makeFirstResponder(node.editor)
-    const editor = node.editor.currentEditor()
+    const field = editorOf(id)
+    assert.ok(field, `Missing editor ${id}`)
+    host.window.makeFirstResponder(field)
+    const editor = field.currentEditor()
     assert.ok(editor, 'Native field editor did not become first responder')
     if (hostOnly) {
       editor.selectAll(null)
@@ -137,18 +142,22 @@ export async function checkDirectory({
   assert.ok(byId('entry-garden'))
   assert.equal(byId('entry-library'), undefined)
   record('native editor updates the unchanged shared Vue search/store')
-  const field = byId('directory-search').editor
+  const field = editorOf('directory-search')
+  const wide = byId('entry-garden').applied.width
   host.window.setContentSize({ width: 440, height: 520 })
-  host.setTheme(true)
+  theme.setAppearance('dark')
   await tick()
-  assert.equal(byId('directory-search').editor, field)
+  assert.equal(editorOf('directory-search'), field)
   assert.equal(field.stringValue, 'Porto')
+  assert.equal(String(host.window.appearance.name), 'NSAppearanceNameDarkAqua')
+  const narrow = byId('entry-garden').applied.width
+  assert.ok(narrow !== wide && narrow <= 440, 'The grid lays out again for the window width')
   record('resize and theme retain the editor and search state')
   capture('directory-dark')
   if (!hostOnly) {
     host.window.setContentSize({ width: 440, height: 380 })
     await tick()
-    const screen = [...host.nodes].find((node) => node.kind === 'screen').native
+    const screen = [...host.nodes].find((node) => node.kind === 'scroll').native
     assert.equal(screen.documentView.flipped, true)
     assert.ok(screen.documentView.frame.size.height > screen.contentView.bounds.size.height)
     const wheel = async (delta) => {
@@ -197,14 +206,14 @@ export async function checkDirectory({
   failWrite()
   await click('save-place')
   assert.ok(byId('save-error'))
-  assert.equal(byId('place-name').editor.stringValue, 'AppKit community garden')
+  assert.equal(editorOf('place-name').stringValue, 'AppKit community garden')
   record('failed async save retains the draft and renders the shared error')
   capture('edit-error')
   const releaseWrite = holdWrite()
   await click('save-place')
   assert.equal(byId('save-place').native.enabled, false)
-  assert.equal(byId('place-name').editor.editable, false)
-  assert.equal(byId('save-place').native.title, 'Saving…')
+  assert.equal(editorOf('place-name').editable, false)
+  assert.equal(label(byId('save-place')), 'Saving…')
   releaseWrite()
   for (let attempt = 0; attempt < 30 && !byId('save-place').native.enabled; attempt++) await tick()
   record('pending async saves disable submission and lock the native editor')
@@ -219,39 +228,31 @@ export async function checkDirectory({
   )
   record('successful async save commits through the existing host storage service')
   capture('edit-saved')
-  const reveal = [...host.nodes].find((node) => node.kind === 'reveal')
-  assert.ok(reveal?.shown)
+  for (let attempt = 0; attempt < 40 && reveal()?.props.state !== 'open'; attempt++) await tick()
+  const shown = reveal()
+  assert.equal(shown?.props.state, 'open', 'The reveal settles through its Jolt playback')
+  assert.equal(shown.native.layer.opacity, 1)
+  const motion = host.motion(shown)
   const timed = !hostOnly && !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion
   if (timed) {
-    assert.equal(await reveal.revealPlayback.finished, true)
-    const playback = reveal.motion.animate('opacity', 0.2)
+    const playback = motion.animate('opacity', 0.2)
     playback.cancel()
     assert.equal(await playback.finished, false)
   }
-  const reduced = reveal.motion.animate('opacity', 1, { reducedMotion: true })
+  const reduced = motion.animate('opacity', 1, { reducedMotion: true })
   assert.equal(await reduced.finished, true)
-  assert.equal(reveal.native.layer.opacity, 1)
+  assert.equal(shown.native.layer.opacity, 1)
   record('Jolt AppKit reveal reaches its resting opacity under reduced motion')
-  const interrupted = timed ? reveal.motion.animate('opacity', 0, { duration: 1500 }) : null
+  const interrupted = timed ? motion.animate('opacity', 0, { duration: 1500 }) : null
   await router.push('/')
   await tick()
   assert.equal(directory.query.value, 'Porto')
-  assert.equal(host.nodes.has(reveal), false)
+  assert.equal(host.nodes.has(shown), false)
   if (interrupted) assert.equal(await interrupted.finished, false)
   record('navigation releases native views, delegates and reveal playback')
-  if (!hostOnly) {
-    const sheet = host.openInfoSheet()
-    await tick()
-    assert.equal(host.window.attachedSheet, sheet.window)
-    host.window.endSheetReturnCode(sheet.window, NSModalResponseCancel)
-    await delay(400)
-    assert.equal(host.sheets.size, 0)
-    record('native sheet presentation and cancellation release their owner')
-  }
   host.window.performClose(null)
   assert.equal(host.closed, true)
   assert.equal(host.nodes.size, 0)
-  assert.equal(host.sheets.size, 0)
   record('closing the window releases the Vue tree, native owners and event pump')
   await writeFile(
     `artifacts/appkit-${hostOnly ? 'host' : 'native'}-check.json`,

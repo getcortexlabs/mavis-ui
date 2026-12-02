@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest'
+import { componentProps } from '../packages/core/src/vue/props'
+import { MSpan, MThemeProvider } from '../packages/core/src/vue/index'
+import {
+  checkRefused,
+  commonAttributes,
+  desktopComponents,
+  type DesktopComponent,
+} from '../packages/desktop/src/contract'
+import * as desktop from '../packages/desktop/src/index'
+
+/** Attributes the desktop hosts add to a published contract. */
+const desktopOnly: Record<string, string[]> = {
+  MText: ['maxLines', 'selectable'],
+  MButton: ['shortcut'],
+  MInput: ['onEscape'],
+}
+const published: Record<string, Record<string, unknown>> = {
+  ...componentProps,
+  MSpan: MSpan.props,
+  MThemeProvider: MThemeProvider.props,
+}
+const listener = (name: string) => /^on[A-Z]/.test(name)
+
+describe('desktop contract', () => {
+  it('describes exactly the components the package exports', () => {
+    const exported = Object.keys(desktop).filter((name) => /^M[A-Z]/.test(name))
+    expect(exported.sort()).toEqual(Object.keys(desktopComponents).sort())
+  })
+
+  it.each(Object.entries(desktopComponents))(
+    'accepts, marks inert or refuses every published property of %s',
+    (name, component: DesktopComponent) => {
+      const contract = published[name]
+      expect(contract, `${name} has a published contract`).toBeDefined()
+      const known = [
+        ...component.props,
+        ...(component.macos ?? []),
+        ...(component.windows ?? []),
+        ...Object.keys(component.refused ?? {}),
+      ]
+      expect(Object.keys(contract!).filter((prop) => !known.includes(prop))).toEqual([])
+      // Nothing is accepted that the published contract or this list does not name.
+      const extra = component.props.filter(
+        (prop) =>
+          !(prop in contract!) && !listener(prop) && !(desktopOnly[name] ?? []).includes(prop),
+      )
+      expect(extra).toEqual([])
+      for (const note of ['inert', 'refused', 'differs'] as const)
+        for (const prop of Object.keys(component[note] ?? {}))
+          expect(known, `${name}.${prop} is ${note} and listed`).toContain(prop)
+      for (const prop of Object.keys(component.inert ?? {}))
+        expect(component.refused?.[prop], `${name}.${prop} is inert or refused`).toBeUndefined()
+      expect(component.props.filter((prop) => commonAttributes.includes(prop as never))).toEqual(
+        component.props.filter((prop) =>
+          ['id', 'accessibilityLabel', 'accessibilityHidden'].includes(prop),
+        ),
+      )
+    },
+  )
+
+  it('refuses a property with the reason the contract gives', () => {
+    expect(() => checkRefused('MButton', { reorderHandle: true })).toThrow(
+      'MButton.reorderHandle is not available on desktop. Retained reorder has no desktop driver yet (#470).',
+    )
+    expect(() => checkRefused('MButton', { reorderHandle: false })).not.toThrow()
+    expect(() => checkRefused('MText', { text: 'Plain' })).not.toThrow()
+  })
+})

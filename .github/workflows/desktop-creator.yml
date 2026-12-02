@@ -4,6 +4,7 @@ on:
     types: [opened, synchronize, reopened, labeled, ready_for_review, converted_to_draft]
     paths:
       - 'packages/create-mavis/**'
+      - 'packages/desktop/**'
       - 'scripts/*desktop*'
       - 'scripts/check-windows-runtime.cjs'
       - '.github/workflows/desktop-creator.yml'

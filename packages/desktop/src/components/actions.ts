@@ -24,6 +24,7 @@ import {
 import { boxProps, familyOf, hostAttrs, shadowValue, typography } from '../style.js'
 import { useMotionSurface } from '../motion.js'
 import { useDesktopHost, useNode } from '../context.js'
+import { checkRefused } from '../contract.js'
 import { navigate } from '../navigation.js'
 import { MIcon } from './text.js'
 
@@ -51,6 +52,7 @@ export const MButton = defineComponent({
       }
     }
     return () => {
+      checkRefused('MButton', props)
       const { shortcut, ...rest } = attrs
       const { colors } = theme.value
       const size = theme.value.control[props.size]

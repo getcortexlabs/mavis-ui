@@ -4,8 +4,11 @@ on:
     types: [opened, synchronize, reopened, labeled]
     paths:
       - 'examples/appkit/**'
+      - 'packages/desktop/**'
       - 'scripts/check-appkit.mjs'
-      - 'test/appkit-renderer.spec.ts'
+      - 'scripts/check-desktop-gallery.mjs'
+      - 'test/desktop*'
+      - 'test/desktop/**'
       - 'packages/core/src/theme/**'
       - 'packages/create-mavis/templates/directory/**'
       - 'package*.json'
@@ -32,11 +35,16 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm ci --prefix examples/appkit --no-audit --no-fund
       - run: npx tsc --noEmit -p examples/appkit/tsconfig.json
-      - run: npx vitest run test/appkit-renderer.spec.ts --maxWorkers=2
+      - run: npx vitest run test/desktop-renderer.spec.ts test/desktop-layout.spec.ts test/desktop-components.spec.ts --maxWorkers=2
+      - name: Render every accepted property through AppKit and check the native views
+        run: node scripts/check-desktop-gallery.mjs
       - name: Run the standalone app outside the checkout through AppKit input
         run: node scripts/check-appkit.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: appkit-acceptance
-          path: artifacts/appkit
+          path: |
+            artifacts/appkit
+            artifacts/desktop-gallery/*.png
+            artifacts/desktop-gallery/report.json

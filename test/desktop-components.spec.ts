@@ -215,6 +215,9 @@ describe('desktop components', () => {
     await expect(
       harness().mount(() => h(MScreen, () => h(MColumn, { tooltip: 'No' }))),
     ).rejects.toThrow('MColumn does not take tooltip on desktop')
+    await expect(
+      harness().mount(() => h(MScreen, () => h(MButton, { text: 'Drag', reorderHandle: true }))),
+    ).rejects.toThrow('MButton.reorderHandle is not available on desktop.')
     await expect(harness().mount(() => h(MScreen, () => h('div')))).rejects.toThrow(
       '<div> is not a desktop element',
     )
