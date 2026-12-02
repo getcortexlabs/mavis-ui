@@ -1,0 +1,203 @@
+import { defineComponent, h, ref } from 'vue'
+import {
+  MAlert,
+  MButton,
+  MCard,
+  MColumn,
+  MEmptyState,
+  MGrid,
+  MIcon,
+  MInput,
+  MLink,
+  MReveal,
+  MRow,
+  MScreen,
+  MSpan,
+  MText,
+} from '../../packages/desktop/src/index'
+
+/** One screen that uses every property the desktop contract accepts for the first components. */
+export const Gallery = defineComponent({
+  name: 'Gallery',
+  setup() {
+    const name = ref('Ada Lovelace')
+    const password = ref('secret')
+    const hidden = ref(true)
+    const notes = ref('First line\nSecond line')
+    const saved = ref(true)
+    const count = ref(0)
+    return () =>
+      h(MScreen, { id: 'gallery', scroll: true }, () =>
+        h(MColumn, { id: 'page', padding: 'lg', gap: 'lg' }, () => [
+          h(MRow, { id: 'header', justify: 'between', align: 'center' }, () => [
+            h(MColumn, { gap: 'xs' }, () => [
+              h(MText, { id: 'title', text: 'Mavis on the desktop', variant: 'title', as: 'h1' }),
+              h(MText, { id: 'lead', tone: 'muted' }, () => [
+                'Native controls, ',
+                h(MSpan, { emphasis: 'strong', tone: 'primary' }, () => 'one shared screen'),
+                '.',
+              ]),
+            ]),
+            h(MRow, { gap: 'sm' }, () => [
+              h(MButton, {
+                id: 'ghost',
+                variant: 'ghost',
+                icon: 'settings',
+                accessibilityLabel: 'Settings',
+              }),
+              h(MButton, {
+                id: 'primary',
+                text: `Saved ${count.value}`,
+                icon: 'check',
+                shortcut: 'mod+s',
+                onClick: () => count.value++,
+              }),
+            ]),
+          ]),
+          h(MRow, { id: 'buttons', gap: 'sm', wrap: true, align: 'center' }, () => [
+            h(MButton, { id: 'small', size: 'sm', variant: 'secondary', text: 'Small' }),
+            h(MButton, {
+              id: 'medium',
+              variant: 'secondary',
+              text: 'Medium',
+              trailingIcon: 'arrow-right',
+            }),
+            h(MButton, { id: 'large', size: 'lg', text: 'Large' }),
+            h(MButton, {
+              id: 'loading',
+              text: 'Save',
+              loading: true,
+              loadingIndicator: 'ring',
+              loadingText: 'Saving',
+            }),
+            h(MButton, { id: 'disabled', text: 'Disabled', disabled: true }),
+            h(MLink, {
+              id: 'link',
+              href: 'https://mavis-ui.getcortexlabs.com',
+              text: 'Documentation',
+            }),
+          ]),
+          h(MGrid, { id: 'grid', minColumnWidth: 220, gap: 'md' }, () => [
+            h(MCard, { id: 'card', gap: 'sm' }, () => [
+              h(MRow, { gap: 'sm', align: 'center' }, () => [
+                h(MIcon, { name: 'map-pin', tone: 'primary' }),
+                h(MText, { text: 'Community garden', variant: 'heading' }),
+              ]),
+              h(MText, {
+                id: 'clamped',
+                tone: 'muted',
+                maxLines: 2,
+                text: 'A long description that keeps going well past the width of its card so that the clamp has something to cut after the second line of text.',
+              }),
+            ]),
+            h(
+              MCard,
+              {
+                id: 'action-card',
+                interactive: true,
+                elevation: 'lg',
+                radius: 'lg',
+                backgroundColor: '#FBEFF5',
+                accessibilityLabel: 'Open library',
+                onClick: () => count.value++,
+              },
+              () => [
+                h(MText, { text: 'Library', variant: 'heading' }),
+                h(MText, { text: 'Open until eight', tone: 'muted' }),
+              ],
+            ),
+            h(MCard, { id: 'wide', padding: 'none', columnSpan: 2 }, () =>
+              h(MRow, { padding: 'md', gap: 'md', justify: 'around' }, () => [
+                h(MText, { text: 'Left', align: 'left' }),
+                h(MText, { text: 'Centre', weight: '800', align: 'center', selectable: true }),
+                h(MText, { text: 'Right', align: 'right' }),
+              ]),
+            ),
+          ]),
+          h(MRow, { id: 'form', gap: 'md', align: 'start' }, () => [
+            h(MColumn, { gap: 'md', grow: 1, width: 0 }, () => [
+              h(MInput, {
+                id: 'name',
+                label: 'Name',
+                modelValue: name.value,
+                placeholder: 'Your name',
+                helperText: 'As it appears on the door',
+                icon: 'user',
+                'onUpdate:modelValue': (value: string) => {
+                  name.value = value
+                },
+              }),
+              h(MInput, {
+                id: 'password',
+                label: 'Password',
+                modelValue: password.value,
+                type: hidden.value ? 'password' : 'text',
+                autocomplete: 'current-password',
+                required: true,
+                maxLength: 16,
+                trailingAction: { icon: hidden.value ? 'eye' : 'eye-off', label: 'Show password' },
+                onAction: () => {
+                  hidden.value = !hidden.value
+                },
+                'onUpdate:modelValue': (value: string) => {
+                  password.value = value
+                },
+              }),
+            ]),
+            h(MColumn, { gap: 'md', grow: 1, width: 0 }, () => [
+              h(MInput, {
+                id: 'notes',
+                label: 'Notes',
+                modelValue: notes.value,
+                multiline: true,
+                rows: 3,
+                'onUpdate:modelValue': (value: string) => {
+                  notes.value = value
+                },
+              }),
+              h(MInput, {
+                id: 'broken',
+                label: 'Email',
+                modelValue: 'ada@',
+                type: 'email',
+                error: 'Enter a full address',
+              }),
+            ]),
+          ]),
+          h(
+            MAlert,
+            {
+              id: 'alert',
+              title: 'Saved on this computer',
+              description: 'Nothing leaves the device.',
+              tone: 'success',
+              dismissible: true,
+              open: saved.value,
+              'onUpdate:open': (value: boolean) => {
+                saved.value = value
+              },
+            },
+            {
+              actions: () =>
+                h(MButton, { id: 'undo', size: 'sm', variant: 'secondary', text: 'Undo' }),
+            },
+          ),
+          h(MAlert, { id: 'error', title: 'Could not reach the server', tone: 'error' }),
+          h(MReveal, { id: 'reveal', show: saved.value }, () =>
+            h(MText, { text: 'Revealed with the alert', tone: 'muted' }),
+          ),
+          h(
+            MEmptyState,
+            {
+              id: 'empty',
+              title: 'No places yet',
+              description: 'Add the first one to see it here.',
+              icon: 'map-pin',
+              compact: true,
+            },
+            { actions: () => h(MButton, { id: 'add', text: 'Add a place', icon: 'plus' }) },
+          ),
+        ]),
+      )
+  },
+})

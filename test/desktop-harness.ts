@@ -1,0 +1,143 @@
+import { nextTick, type Component } from 'vue'
+import {
+  createDesktopApp,
+  createDesktopHost,
+  createMavis,
+  type Backend,
+  type MavisDesktopOptions,
+  type NativeNode,
+} from '../packages/desktop/src/index'
+
+/** A host with no operating system behind it: text is half its font size wide per character. */
+export function harness(size = { width: 800, height: 600 }) {
+  const log = {
+    animations: [] as { node: NativeNode; property: string; to: number }[],
+    announcements: [] as string[],
+    opened: [] as string[],
+    appearance: [] as { dark: boolean; background: string }[],
+    focused: null as NativeNode | null,
+  }
+  let resize = () => {}
+  let close = () => {}
+  let system: 'light' | 'dark' = 'light'
+  const observers = new Set<(appearance: 'light' | 'dark') => void>()
+  const backend: Backend = {
+    name: 'Test',
+    root(node) {
+      node.native = {}
+    },
+    create(node) {
+      node.native = { kind: node.kind }
+      if (node.kind === 'text')
+        node.measure = (width) => {
+          const fontSize = Number(node.props.fontSize ?? 14)
+          const line = Math.ceil(fontSize * 1.25)
+          const natural = String(node.props.text ?? node.text).length * fontSize * 0.5
+          if (!Number.isFinite(width) || width >= natural || node.props.maxLines === 1)
+            return { width: Math.min(natural, width), height: line }
+          const lines = Math.ceil(natural / Math.max(1, width))
+          const clamp = Number(node.props.maxLines ?? 0)
+          return { width, height: (clamp ? Math.min(clamp, lines) : lines) * line }
+        }
+      if (node.kind === 'input')
+        node.measure = () => ({
+          width: 120,
+          height:
+            Math.ceil(Number(node.props.fontSize ?? 14) * 1.25) * Number(node.props.rows ?? 1),
+        })
+      if (node.kind === 'spinner')
+        node.measure = () => ({
+          width: Number(node.props.size ?? 16),
+          height: Number(node.props.size ?? 16),
+        })
+    },
+    apply() {},
+    insert() {},
+    remove() {},
+    frame() {},
+    release() {},
+    viewport: () => size,
+    insets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+    onResize(listener) {
+      resize = listener
+    },
+    onClose(listener) {
+      close = listener
+    },
+    appearance(dark, background) {
+      log.appearance.push({ dark, background })
+    },
+    systemAppearance: () => system,
+    onSystemAppearance(listener) {
+      observers.add(listener)
+      return () => observers.delete(listener)
+    },
+    reducedMotion: () => false,
+    motion: (node) => ({
+      animate(property, to) {
+        log.animations.push({ node, property, to })
+        return { finished: Promise.resolve(true), cancel() {} }
+      },
+      dispose() {},
+    }),
+    focus(node) {
+      log.focused = node
+    },
+    announce(message) {
+      log.announcements.push(message)
+    },
+    open(url) {
+      log.opened.push(url)
+    },
+    show() {},
+    close() {
+      close()
+    },
+    stop() {},
+  }
+  const host = createDesktopHost(backend)
+  const settle = async () => {
+    await nextTick()
+    await Promise.resolve()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+  const all = (node: NativeNode = host.root): NativeNode[] => [
+    node,
+    ...node.children.flatMap((child) => all(child)),
+  ]
+  return {
+    host,
+    log,
+    settle,
+    all,
+    async mount(root: Component, options: Omit<MavisDesktopOptions, 'host'> = {}) {
+      const app = createDesktopApp(host, root)
+      app.config.warnHandler = (message) => {
+        if (!message.startsWith('Unhandled error')) throw new Error(message)
+      }
+      app.use(createMavis({ host, ...options }))
+      app.mount(host.root)
+      await settle()
+      return app
+    },
+    find(identifier: string) {
+      const node = host.find(identifier)
+      if (!node) throw new Error(`No node is identified as ${identifier}`)
+      return node
+    },
+    texts: () =>
+      all()
+        .filter((node) => node.kind === 'text' && !node.props.icon)
+        .map((node) => String(node.props.text)),
+    resize(width: number, height: number) {
+      size = { width, height }
+      resize()
+      return settle()
+    },
+    system(appearance: 'light' | 'dark') {
+      system = appearance
+      for (const observer of observers) observer(appearance)
+      return settle()
+    },
+  }
+}
