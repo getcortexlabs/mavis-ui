@@ -30,3 +30,7 @@ A apresentação compacta reutiliza o domínio e as convenções de null dos gr�
 Na primeira vez que o sparkline aparece na tela, a linha se desenha até a leitura mais recente e o marcador surge onde ela termina. Isso acontece uma vez: novas leituras movem a linha e o marcador juntos, e mudanças de tamanho ou de tema redesenham no lugar. Sparklines fora da área visível esperam até serem rolados para a tela. O marcador é decoração, posicionado no cliente; o resumo e a lista de dados trazem os valores. Com movimento reduzido, a linha e o marcador aparecem completos.
 
 <<< @/../examples/catalog/shared/demos/SparklineDemo.vue
+
+## Desktop
+
+A linha é uma forma nativa que ocupa a largura dada pelo layout, com a leitura mais recente marcada, e o resumo e a lista de dados são o mesmo texto das outras plataformas. Ela aparece com um fade uma vez; leituras novas aparecem na hora; veja [Componentes de desktop](../guide/desktop-components#msparkline).

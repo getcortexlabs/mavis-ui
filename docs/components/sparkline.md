@@ -30,3 +30,7 @@ Compact presentation reuses the chart domain and null conventions. Null creates 
 The first time a sparkline is on screen, the line draws itself to the latest reading and the marker pops in where it ends. It happens once: new readings move the line and the marker together, and a resize or a theme change redraws in place. Sparklines below the fold wait until they are scrolled into view. The marker is decoration placed on the client; the summary and the data list carry the values. Under reduced motion the line and marker appear complete.
 
 <<< @/../examples/catalog/shared/demos/SparklineDemo.vue
+
+## Desktop
+
+The line is a native shape across the width the layout gives it, with the latest reading marked, and the summary and the data list are the same text as on the other platforms. It fades in once; new readings are drawn at once; see [Desktop components](../guide/desktop-components#msparkline).

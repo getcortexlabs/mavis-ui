@@ -47,3 +47,7 @@ Cada zona vai de `from` até a próxima zona ou até `max`, e aparece tingida na
 Na primeira vez que o medidor aparece na tela, o arco sobe até a leitura. Mudanças seguintes passam um pouco do ponto e assentam com a mola do tema, então um tema calmo continua calmo. Subir para uma zona mais séria gera um breve momento: um pequeno salto na atenção, uma tremida e um toque háptico leve no perigo. Voltar, ou andar dentro da mesma zona, não gera. O valor do medidor muda na hora e o número só rola com `animateNumber`. Com movimento reduzido, o arco assenta imediatamente.
 
 <<< @/../examples/catalog/shared/demos/GaugeDemo.vue
+
+## Desktop
+
+Trilho, zonas e leitura são arcos nativos com as cores do tema, e o valor com o rótulo da zona é lido como um elemento só. O arco não percorre o caminho até um valor novo e entrar numa zona mais séria não tem animação: a leitura aparece na hora, e `animateNumber` não tem efeito; veja [Componentes de desktop](../guide/desktop-components#mgauge).
