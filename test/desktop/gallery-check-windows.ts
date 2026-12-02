@@ -284,6 +284,93 @@ export async function run(options: { output: string; runtime: any; capture: stri
       if (append === 'function') combo.Items.Append('One')
       return { append, size: combo.Items.Size }
     })
+    const namespace = 'xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"'
+    attempt('pathMarkup', () => {
+      const path = Xaml.Markup.XamlReader.Load(
+        `<Path ${namespace} Data="M0,0 L10,10 C12,12 14,14 16,16 Z" Stroke="Red" StrokeThickness="2"/>`,
+      )
+      const bounds = path.Data.Bounds
+      path.Data.Transform = new Xaml.Media.ScaleTransform()
+      path.Data.Transform.ScaleX = 2
+      return {
+        type: String(path),
+        data: String(path.Data),
+        bounds: [bounds.X, bounds.Y, bounds.Width, bounds.Height],
+        scaled: path.Data.Transform.ScaleX,
+      }
+    })
+    attempt('pathCode', () => {
+      const geometry = new Xaml.Media.PathGeometry()
+      const figure = new Xaml.Media.PathFigure()
+      const segment = new Xaml.Media.LineSegment()
+      segment.Point = { X: 10, Y: 10 }
+      const figures = typeof geometry.Figures.Append
+      const segments = typeof figure.Segments.Append
+      if (segments === 'function') figure.Segments.Append(segment)
+      if (figures === 'function') geometry.Figures.Append(figure)
+      const shape = new Xaml.Shapes.Path()
+      shape.Data = geometry
+      return { figures, segments, size: geometry.Figures.Size }
+    })
+    attempt('polyline', () => {
+      const line = new Xaml.Shapes.Polyline()
+      const append = typeof line.Points.Append
+      if (append === 'function') line.Points.Append({ X: 1, Y: 2 })
+      return { append, size: line.Points.Size }
+    })
+    attempt('ellipse', () => {
+      const ellipse = new Xaml.Shapes.Ellipse()
+      ellipse.StrokeDashArray = undefined
+      return { type: String(ellipse), dash: typeof ellipse.StrokeDashArray?.Append }
+    })
+    attempt('gradientCode', () => {
+      const brush = new Xaml.Media.LinearGradientBrush()
+      const stop = new Xaml.Media.GradientStop()
+      stop.Offset = 0.5
+      const append = typeof brush.GradientStops.Append
+      if (append === 'function') brush.GradientStops.Append(stop)
+      return { append, size: brush.GradientStops.Size }
+    })
+    attempt('gradientMarkup', () => {
+      const brush = Xaml.Markup.XamlReader.Load(
+        `<LinearGradientBrush ${namespace} StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FF0000" Offset="0"/><GradientStop Color="#0000FF" Offset="1"/></LinearGradientBrush>`,
+      )
+      const grid = new Xaml.Controls.Grid()
+      grid.Background = brush
+      return { type: String(brush), stops: brush.GradientStops.Size }
+    })
+    attempt('composition', () => {
+      const element = find('brand-card').native
+      const visual = Xaml.Hosting.ElementCompositionPreview.GetElementVisual(element)
+      const compositor = visual.Compositor
+      const shadow = compositor.CreateDropShadow()
+      shadow.BlurRadius = 12
+      const sprite = compositor.CreateSpriteVisual()
+      sprite.Shadow = shadow
+      Xaml.Hosting.ElementCompositionPreview.SetElementChildVisual(element, sprite)
+      Xaml.Hosting.ElementCompositionPreview.SetElementChildVisual(element, null)
+      return { shadow: String(shadow), blur: shadow.BlurRadius }
+    })
+    attempt('clip', () => {
+      const geometry = new Xaml.Media.RectangleGeometry()
+      geometry.Rect = { X: 0, Y: 0, Width: 10, Height: 10 }
+      const grid = new Xaml.Controls.Grid()
+      grid.Clip = geometry
+      return { clip: String(grid.Clip), width: grid.Clip.Rect.Width }
+    })
+    attempt('dates', () => ({
+      calendar: String(new Xaml.Controls.CalendarView()),
+      date: String(new Xaml.Controls.CalendarDatePicker()),
+      time: String(new Xaml.Controls.TimePicker()),
+    }))
+    attempt('transforms', () => {
+      const grid = new Xaml.Controls.Grid()
+      const rotate = new Xaml.Media.RotateTransform()
+      rotate.Angle = 45
+      grid.RenderTransform = rotate
+      grid.RenderTransformOrigin = { X: 0.5, Y: 0.5 }
+      return { angle: grid.RenderTransform.Angle }
+    })
     attempt('runtime', () => ({
       keys: Object.keys(options.runtime),
       native: Object.keys(options.runtime.native ?? {}).slice(0, 60),
