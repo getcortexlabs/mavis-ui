@@ -18,6 +18,10 @@ export interface DesktopHost extends NativeHost {
   find(identifier: string): NativeNode | undefined
   /** Runs once after the next layout, when frames are final. */
   afterLayout(callback: () => void): void
+  /** Runs after every layout, until the returned function is called. */
+  onLayout(listener: () => void): () => void
+  /** Where a node is in the window, with the scrolling of its ancestors taken into account. */
+  frameInWindow(node: NativeNode): { x: number; y: number; width: number; height: number }
   motion(node: NativeNode): DesktopMotion
   reducedMotion(): boolean
   setReducedMotion(value: boolean | null): void
@@ -50,6 +54,7 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
   const nodes = new Set<NativeNode>([root])
   const motions = new Map<NativeNode, DesktopMotion>()
   const pending: (() => void)[] = []
+  const layoutListeners = new Set<() => void>()
   const motionListeners = new Set<() => void>()
   let closed = false
   let scheduled = false
@@ -136,6 +141,7 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
     place(root)
     backend.afterLayout?.()
     for (const callback of pending.splice(0)) callback()
+    for (const listener of [...layoutListeners]) listener()
   }
 
   function layout() {
@@ -149,6 +155,7 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
     closed = true
     for (const motion of motions.values()) motion.dispose()
     motions.clear()
+    layoutListeners.clear()
     for (const node of nodes) if (node !== root) backend.release(node)
     nodes.clear()
     backend.stop()
@@ -182,6 +189,24 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
     afterLayout(callback) {
       pending.push(callback)
       layout()
+    },
+    onLayout(listener) {
+      layoutListeners.add(listener)
+      return () => layoutListeners.delete(listener)
+    },
+    frameInWindow(node) {
+      const frame = node.frame ?? { x: 0, y: 0, width: 0, height: 0 }
+      let { x, y } = frame
+      for (let parent = node.parent; parent && parent !== root; parent = parent.parent) {
+        x += parent.frame?.x ?? 0
+        y += parent.frame?.y ?? 0
+        if (parent.kind === 'scroll' && parent.native) {
+          const offset = backend.scrollOffset(parent)
+          x -= offset.x
+          y -= offset.y
+        }
+      }
+      return { x, y, width: frame.width, height: frame.height }
     },
     motion(node) {
       let motion = motions.get(node)

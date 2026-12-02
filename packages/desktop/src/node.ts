@@ -92,6 +92,8 @@ const layout = [
   'span',
   'scroll',
   'aspectRatio',
+  'offsetX',
+  'offsetY',
 ]
 const semantics = ['identifier', 'label', 'role', 'accessibilityHidden', 'heading', 'state']
 const paint = [

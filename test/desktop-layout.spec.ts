@@ -222,6 +222,14 @@ describe('desktop layout', () => {
     expect(frames(row)).toEqual([[0, 0, 120, 80]])
   })
 
+  it('moves a node by its offset from where its parent placed it', () => {
+    const popover = fixed(100, 40, { justifySelf: 'start', alignSelf: 'start' })
+    popover.props.offsetX = 30
+    popover.props.offsetY = 12
+    const layer = root(box({ layout: 'layers' }, [popover]))
+    expect(frames(layer)).toEqual([[30, 12, 100, 40]])
+  })
+
   it('centres content inside a minimum height', () => {
     const button = box(
       { direction: 'row', justify: 'center', align: 'center', minHeight: 44, paddingX: 16 },

@@ -594,6 +594,18 @@ describe('desktop components', () => {
     const toast = view.find('toast')
     expect(toast.parent).toBe(layer)
     expect(frame(toast).slice(0, 3)).toEqual([600, 600 - toast.frame!.height, 200])
+    // A popover is placed from where its anchor is in the window, whatever scrolls above it.
+    const anchor = view.find('screen').children.find((child) => child.kind === 'text')!
+    expect(view.host.frameInWindow(anchor)).toEqual({ ...anchor.frame })
+    let layouts = 0
+    const stop = view.host.onLayout(() => layouts++)
+    view.host.layout()
+    await view.settle()
+    stop()
+    view.host.layout()
+    await view.settle()
+    expect(layouts).toBe(1)
+
     shown.value = false
     await view.settle()
     expect(view.host.find('toast')).toBeUndefined()

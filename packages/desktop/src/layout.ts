@@ -34,6 +34,9 @@ export interface LayoutProps {
   scroll?: 'x' | 'y'
   /** Width over height, for a leaf whose height follows its width. */
   aspectRatio?: number
+  /** Moves the node from where its parent placed it: a popover beside its anchor. */
+  offsetX?: number
+  offsetY?: number
 }
 
 export interface Frame {
@@ -164,6 +167,8 @@ export function createLayout() {
   }
 
   function place(child: LayoutNode, x: number, y: number, width: number, height: number) {
+    x += child.props.offsetX ?? 0
+    y += child.props.offsetY ?? 0
     const left = Math.round(x)
     const top = Math.round(y)
     child.frame = {
