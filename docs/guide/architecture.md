@@ -13,7 +13,7 @@ The table below comes from `targetCapabilities` in `@getcortexlabs/mavis-core`. 
 
 Nuxt production SSR uses `node-server`. A prerendered `/static` route also works from a plain file server, with no runtime API. Streaming, selective/partial hydration, edge presets and server islands are unverified. RSC is not a Vue capability. [Setup and boundaries](./nuxt).
 
-The [NativeScript desktop hosts](./native-desktop) run shared Vue screens through AppKit on Mac and XAML on Windows, with twelve supported components.
+The [NativeScript desktop hosts](./native-desktop) run shared Vue screens through AppKit on Mac and XAML on Windows. `@getcortexlabs/mavis-desktop` supplies [sixteen components](./desktop-components) there, with one contract for both systems.
 
 ## A framework-free foundation
 

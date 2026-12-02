@@ -22,8 +22,22 @@ for (const pt of [false, true]) {
     })
     await expect(data).not.toHaveClass(/collapsed/)
     await expect(data.locator('.catalog-count')).toHaveText('9')
-    await expect(sidebar.locator('.catalog-status.new')).toHaveCount(0)
-    await expect(sidebar.locator('.catalog-status.updated')).toHaveCount(0)
+    // Guides changed by the next release carry a tag in the menu; no component does yet.
+    const guides = sidebar.locator('.VPSidebarItem.level-0').filter({
+      has: page.locator('.catalog-category', { hasText: pt ? 'Comece aqui' : 'Start here' }),
+    })
+    await expect(guides.locator('.catalog-status.new')).toHaveText([pt ? 'Novo' : 'New'])
+    await expect(guides.locator('.catalog-status.updated')).toHaveCount(4)
+    await expect(
+      guides
+        .locator('.VPSidebarItem.level-1')
+        .filter({ hasText: pt ? 'Componentes de desktop' : 'Desktop components' })
+        .locator('.catalog-status'),
+    ).toHaveAttribute(
+      'title',
+      pt ? 'Novo · Próxima versão · em desenvolvimento' : 'New · Next release · in development',
+    )
+    await expect(sidebar.locator('.catalog-status')).toHaveCount(5)
     await expect(sidebar.locator('.catalog-legend')).toContainText('Mavis 0.1.0-rc.18')
     await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(0)
     for (const component of [

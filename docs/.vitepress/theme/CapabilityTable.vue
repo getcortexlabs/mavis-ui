@@ -28,7 +28,7 @@ const targets = targetCapabilities.targets
           Nuxt {{ target.ssr.hostVersion }}, Vue {{ target.ssr.vueVersion }}, Node
           {{ target.ssr.nodeVersion }} · {{ target.ssr.preset }} · {{ target.ssr.availability }}
         </td>
-        <td v-else-if="target.distribution === 'generated-host'">
+        <td v-else-if="target.entrypoint === '@getcortexlabs/mavis-desktop'">
           {{ target.platform }} · {{ target.components.length }}
           {{ locale === 'pt' ? 'componentes · experimental' : 'components · experimental' }}
           · {{ target.availability }}

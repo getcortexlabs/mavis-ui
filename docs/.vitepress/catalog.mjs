@@ -200,9 +200,47 @@ export const componentCategories = [
   },
 ]
 
-// Badges describe changes introduced in the current release only.
+// Badges describe changes introduced in the current release, or in the next one for the ids
+// listed as upcoming. Clear both lists when a release is published.
 export const upcomingComponents = []
 export const componentUpdates = {}
+// The same for guide pages, by the last segment of their path.
+export const upcomingGuides = [
+  'native-desktop',
+  'desktop-components',
+  'macos-appkit',
+  'create',
+  'adopt-platforms',
+]
+export const guideUpdates = {
+  'native-desktop': 'updated',
+  'desktop-components': 'new',
+  'macos-appkit': 'updated',
+  create: 'updated',
+  'adopt-platforms': 'updated',
+}
+const statusText = (status, pt) =>
+  status === 'new'
+    ? pt
+      ? 'Novo'
+      : 'New'
+    : status === 'updated'
+      ? pt
+        ? 'Atualizado'
+        : 'Updated'
+      : ''
+export function guideStatus(id, pt = false) {
+  const status = guideUpdates[id]
+  if (!status) return undefined
+  const label = statusText(status, pt)
+  return {
+    status,
+    label,
+    description: upcomingGuides.includes(id)
+      ? `${label} · ${pt ? 'Próxima versão · em desenvolvimento' : 'Next release · in development'}`
+      : `${label} · Mavis ${releaseVersion}`,
+  }
+}
 export function statusLabel(id, pt = false) {
   const status = componentUpdates[id]
   return status === 'new'

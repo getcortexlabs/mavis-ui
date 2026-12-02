@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitepress'
 import { existsSync } from 'node:fs'
-import { librarySidebar, categoryLabel } from './navigation.mjs'
+import { librarySidebar, categoryLabel, guideLink } from './navigation.mjs'
 
 const site = 'https://mavis-ui.getcortexlabs.com'
 const socialImage = `${site}/images/mavis-ui-social.jpg`
@@ -36,7 +36,13 @@ function theme(prefix, pt = false) {
             text: pt ? 'Outros frameworks nativos' : 'Direct native frameworks',
             link: `${prefix}/guide/native-adapters`,
           },
-          { text: pt ? 'Criar um projeto' : 'Create a project', link: `${prefix}/guide/create` },
+          guideLink(prefix, pt, 'create', pt ? 'Criar um projeto' : 'Create a project'),
+          guideLink(
+            prefix,
+            pt,
+            'adopt-platforms',
+            pt ? 'Adicionar uma plataforma' : 'Add a platform',
+          ),
           { text: pt ? 'Compartilhar telas' : 'Share screens', link: `${prefix}/guide/sharing` },
           {
             text: pt ? 'Instalação modular' : 'Modular installation',
@@ -63,14 +69,19 @@ function theme(prefix, pt = false) {
             link: `${prefix}/guide/web`,
           },
           { text: 'Nuxt, SSR & SSG', link: `${prefix}/guide/nuxt` },
-          {
-            text: pt ? 'Mac e Windows nativos' : 'Native Mac and Windows',
-            link: `${prefix}/guide/native-desktop`,
-          },
-          {
-            text: pt ? 'Experimento AppKit' : 'AppKit experiment',
-            link: `${prefix}/guide/macos-appkit`,
-          },
+          guideLink(
+            prefix,
+            pt,
+            'native-desktop',
+            pt ? 'Mac e Windows nativos' : 'Native Mac and Windows',
+          ),
+          guideLink(
+            prefix,
+            pt,
+            'desktop-components',
+            pt ? 'Componentes de desktop' : 'Desktop components',
+          ),
+          guideLink(prefix, pt, 'macos-appkit', pt ? 'Exemplo AppKit' : 'AppKit example'),
           {
             text: pt ? 'Arquitetura e suporte' : 'Architecture and support',
             link: `${prefix}/guide/architecture`,

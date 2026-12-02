@@ -52,7 +52,7 @@ NativeScript still requires platform tooling: Android SDK/JDK, and macOS/Xcode f
 
 ## Add macOS or Windows
 
-Use `create-mavis --add-macos` for AppKit or `create-mavis --add-windows` for XAML. Review the preview and add `--write` to apply it. The preview checks the entry and what it imports, and `--starter` writes a first screen inside the desktop subset when the project has none. See the [NativeScript desktop guide](./native-desktop).
+Use `create-mavis --add-macos` for AppKit or `create-mavis --add-windows` for XAML. Review the preview and add `--write` to apply it. The preview checks the entry and what it imports, and `--starter` writes a first screen that fits the [desktop contract](./desktop-components) when the project has none. See the [NativeScript desktop guide](./native-desktop).
 
 ## Show content on selected platforms
 

@@ -1,6 +1,6 @@
 # Create Mavis
 
-Start a project for Web, NativeScript iOS/Android, AppKit macOS and XAML Windows. The desktop presets run shared Vue. Web projects use Vue + Vite or Nuxt with server rendering/static generation. Web and Native share a Vue screen and give each host its own service implementation; desktop hosts run Vue directly with an explicit native component subset.
+Start a project for Web, NativeScript iOS/Android, AppKit macOS and XAML Windows. The desktop presets run shared Vue. Web projects use Vue + Vite or Nuxt with server rendering/static generation. Web and Native share a Vue screen and give each host its own service implementation; desktop hosts run Vue directly on `@getcortexlabs/mavis-desktop`, whose contract says which components and properties each system accepts.
 
 Run `npm create @getcortexlabs/mavis@latest` for the interactive wizard, or pass a project name and options:
 
@@ -53,7 +53,7 @@ These experimental presets are included in RC.15. The macOS runtime is NativeScr
 
 The initial desktop contract has 12 components with bounded props; `--capabilities --json` lists them. It does not imply the full Vue mobile catalog runs on desktop. MReveal uses the public Jolt AppKit and Windows drivers to fade in with system motion preferences.
 
-Use `--add-macos` or `--add-windows` to preview an existing Vue app's desktop host; `--write` applies it and prints the install and run commands for the project's package manager. Only `--entry` and the files it imports are checked against the desktop subset; findings come grouped by file and kind, and `--json` returns them as data. `--starter` writes a starter entry inside the subset when the project has none. Source files stay in place, and `mavis.config.json` only gains the desktop keys. Custom app providers/router remain application-owned. `package:macos` produces an ad hoc signed .app; `package:windows` produces an unsigned portable folder. Both include Node and native runtimes. See the [desktop guide](https://mavis-ui.getcortexlabs.com/guide/native-desktop) for exact coverage and distribution limits.
+Use `--add-macos` or `--add-windows` to preview an existing Vue app's desktop host; `--write` applies it and prints the install and run commands for the project's package manager. Only `--entry` and the files it imports are checked against the desktop contract; findings come grouped by file and kind, and `--json` returns them as data. `--starter` writes a starter entry that fits the contract when the project has none. Source files stay in place, and `mavis.config.json` only gains the desktop keys. Custom app providers/router remain application-owned. `package:macos` produces an ad hoc signed .app; `package:windows` produces an unsigned portable folder. Both include Node and native runtimes. See the [desktop guide](https://mavis-ui.getcortexlabs.com/guide/native-desktop) for exact coverage and distribution limits.
 
 ## Shared screens and portability
 

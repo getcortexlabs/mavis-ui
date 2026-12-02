@@ -5,10 +5,10 @@ description: 'Create a Mavis project for Web, iOS, Android, Mac and Windows with
 
 # Create a project
 
-The creator scaffolds Vue projects for Web (Vite/Nuxt), iOS/Android and NativeScript desktop: AppKit on Mac and XAML on Windows. React, Angular, Svelte, Solid and JS/TS have direct iOS/Android starters. See the [desktop guide](./native-desktop) for the experimental component subset and requirements.
+The creator scaffolds Vue projects for Web (Vite/Nuxt), iOS/Android and NativeScript desktop: AppKit on Mac and XAML on Windows. React, Angular, Svelte, Solid and JS/TS have direct iOS/Android starters. See the [desktop guide](./native-desktop) for requirements and [Desktop components](./desktop-components) for what a screen can use there.
 
 ::: info CLI RC.15
-NativeScript Mac/Windows and direct mobile framework starters are available in RC.15. Desktop supports twelve components; direct React, Angular, Svelte, Solid and JS/TS starters support six foundation components. `--capabilities --json` reports each preset and its coverage.
+NativeScript Mac/Windows and direct mobile framework starters are available in RC.15. Desktop supports twelve components in RC.18 and sixteen, through `@getcortexlabs/mavis-desktop`, from the next release; direct React, Angular, Svelte, Solid and JS/TS starters support six foundation components. `--capabilities --json` reports each preset and its coverage.
 :::
 
 Start the interactive wizard with either command:
@@ -44,7 +44,7 @@ Explicit flags are preserved. **Back** revisits an answer; **Change choices** re
 | `--framework`                   | vue; plain, react, angular, svelte, solid (native only)                        |
 | `--add-macos` / `--add-windows` | Preview desktop adoption; `--write` applies, `--json` returns the findings     |
 | `--shared-root` / `--entry`     | Shared folder and Vue entry for desktop adoption; only what the entry imports is checked |
-| `--starter`                     | Write a starter entry inside the desktop subset for the new host               |
+| `--starter`                     | Write a starter entry that fits the desktop contract for the new host          |
 
 ## What can be created
 

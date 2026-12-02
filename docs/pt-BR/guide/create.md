@@ -5,10 +5,10 @@ description: 'Criar um projeto Mavis para Web, iOS, Android, Mac e Windows com u
 
 # Criar um projeto
 
-A CLI cria projetos Vue para Web (Vite/Nuxt), iOS/Android e desktop nativo com NativeScript: AppKit no Mac e XAML no Windows. React, Angular, Svelte, Solid e JS/TS têm starters diretos para iOS/Android. Consulte o [guia desktop](./native-desktop) para o conjunto experimental de componentes e os requisitos.
+A CLI cria projetos Vue para Web (Vite/Nuxt), iOS/Android e desktop nativo com NativeScript: AppKit no Mac e XAML no Windows. React, Angular, Svelte, Solid e JS/TS têm starters diretos para iOS/Android. Consulte o [guia desktop](./native-desktop) para os requisitos e [Componentes de desktop](./desktop-components) para o que uma tela pode usar nesses hosts.
 
 ::: info CLI RC.15
-Mac/Windows com NativeScript e os starters mobile diretos estão disponíveis na RC.15. Desktop oferece doze componentes; os starters React, Angular, Svelte, Solid e JS/TS oferecem seis componentes de fundação. `--capabilities --json` informa os presets e sua cobertura.
+Mac/Windows com NativeScript e os starters mobile diretos estão disponíveis na RC.15. Desktop oferece doze componentes na RC.18 e dezesseis, pelo `@getcortexlabs/mavis-desktop`, a partir da próxima versão; os starters React, Angular, Svelte, Solid e JS/TS oferecem seis componentes de fundação. `--capabilities --json` informa os presets e sua cobertura.
 :::
 
 Inicie o assistente interativo com um dos comandos:
@@ -44,7 +44,7 @@ Flags explícitas são respeitadas. **Back** volta; **Change choices** revisa o 
 | `--framework`                   | vue; plain, react, angular, svelte, solid (somente native)                   |
 | `--add-macos` / `--add-windows` | Preview da adoção desktop; `--write` aplica, `--json` devolve os achados     |
 | `--shared-root` / `--entry`     | Pasta compartilhada e entrada Vue da adoção desktop; só o que a entrada importa é verificado |
-| `--starter`                     | Escreve uma entrada inicial dentro do conjunto desktop para o novo host      |
+| `--starter`                     | Escreve uma entrada inicial que cabe no contrato de desktop do novo host     |
 
 ## O que dá para criar
 

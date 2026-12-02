@@ -13,7 +13,7 @@ A tabela vem de `targetCapabilities`, exportado por `@getcortexlabs/mavis-core`,
 
 A validação Nuxt usa SSR em produção com `node-server`. A rota pré-renderizada `/static` também funciona em um servidor de arquivos, sem API em execução. Streaming, hidratação parcial/seletiva, presets de edge e server islands não foram validados. RSC não é uma capacidade do Vue. [Configuração e limites](./nuxt).
 
-Os [hosts desktop NativeScript](./native-desktop) executam telas Vue compartilhadas com AppKit no Mac e XAML no Windows, com doze componentes suportados.
+Os [hosts desktop NativeScript](./native-desktop) executam telas Vue compartilhadas com AppKit no Mac e XAML no Windows. O `@getcortexlabs/mavis-desktop` fornece [dezesseis componentes](./desktop-components) nesses hosts, com um contrato para os dois sistemas.
 
 ## Fundação independente de framework
 
