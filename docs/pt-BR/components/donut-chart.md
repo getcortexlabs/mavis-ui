@@ -31,3 +31,7 @@ Na primeira vez que o gráfico aparece na tela, o anel se fecha num giro contín
 `update:modelValue` → `string | null`.
 
 <<< @/../examples/catalog/shared/demos/DonutChartDemo.vue
+
+## Desktop
+
+O anel é desenhado com arcos nativos: o segmento escolhido se desloca para fora e fica mais grosso, os outros esmaecem, e os botões da legenda selecionam um segmento pelo teclado. No desktop, apontar para o anel não destaca nem seleciona segmentos, e `animateNumber` não tem efeito: o número do centro muda na hora; veja [Componentes de desktop](../guide/desktop-components#mdonutchart).

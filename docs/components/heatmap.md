@@ -33,3 +33,7 @@ Dates are laid out in week columns with month and weekday labels. The default fi
 The first time the calendar is on screen, the days light up in a wave across the weeks, with a slight lean down each column. It plays once; a theme change or new values repaint the cells instead. A heatmap below the fold waits until it is scrolled into view. Pointing at a day lifts it slightly, and a newly selected day gives a small bump. Motion uses Jolt and respects reduced motion, which shows the calendar complete. Use `:animated="false"` for static presentation.
 
 <<< @/../examples/catalog/shared/demos/HeatmapDemo.vue
+
+## Desktop
+
+On desktop the calendar is one control: the arrow keys move a day or a week at a time and announce the day, Return selects it, and the pointer shows the day in a tooltip. Days that cannot be chosen are skipped, the data list keeps every day reachable as a button, and the calendar fades in once instead of lighting up in a wave; see [Desktop components](../guide/desktop-components#mheatmap).

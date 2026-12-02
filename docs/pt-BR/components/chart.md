@@ -43,3 +43,7 @@ Apontar um ponto ou uma barra traz a série para frente: a linha fica mais forte
 Eventos: `update:modelValue(ChartSelection or null)`, `update:hiddenSeries(ChoiceValue[])`.
 
 <<< @/../examples/catalog/shared/demos/ChartDemo.vue
+
+## Desktop
+
+No Mac e no Windows, o gráfico desenha grade, linhas, barras e pontos com formas vetoriais nativas, a partir da mesma geometria das outras plataformas. A área do gráfico é um controle só: as setas passam de ponto em ponto e anunciam cada um, Return seleciona, e o ponteiro mostra os valores da categoria num tooltip acima do gráfico. Ele aparece com um fade uma vez em vez de desenhar as linhas, dados novos aparecem na hora, e `categoryLabel` e `seriesLabel` não têm efeito porque não há seletores; veja [Componentes de desktop](../guide/desktop-components#mchart).

@@ -47,3 +47,7 @@ Each zone runs from `from` to the next zone or to `max`, and is tinted on the tr
 The first time the gauge is on screen, the arc sweeps up to the reading. Later changes overshoot a little and settle with the theme's spring, so a calm theme stays calm. Climbing into a more serious zone plays one short moment: a bump for warning, a shake and a light haptic for danger. Going back down, or moving within a zone, does not. The meter value changes immediately and the number only rolls with `animateNumber`. Under reduced motion the arc settles at once.
 
 <<< @/../examples/catalog/shared/demos/GaugeDemo.vue
+
+## Desktop
+
+The track, the zones and the reading are native arcs in the colours of the theme, and the value with its zone label is read as one element. The arc does not sweep to a new value and a more serious zone plays no moment: the reading is drawn at once, and `animateNumber` has no effect; see [Desktop components](../guide/desktop-components#mgauge).
