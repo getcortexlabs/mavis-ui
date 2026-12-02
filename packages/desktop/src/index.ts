@@ -7,12 +7,14 @@ import {
   createThemeContext,
   navigationKey,
   platformKey,
+  sharedNavigationKey,
   themeKey,
   type ThemeContextOptions,
 } from '@getcortexlabs/mavis-core/vue'
 import { desktopHostKey } from './context.js'
 import type { DesktopHost } from './host.js'
 import { desktopRenderer } from './renderer.js'
+import { createDesktopSharedNavigation } from './shared-navigation.js'
 import { MBox, MColumn, MGrid, MRow } from './components/layout.js'
 import { MIcon, MText } from './components/text.js'
 import { MButton, MCard, MLink } from './components/actions.js'
@@ -73,6 +75,20 @@ export * from '@getcortexlabs/mavis-core'
 export { desktopRenderer } from './renderer.js'
 export { createDesktopHost, type DesktopHost, type FocusScopeOptions } from './host.js'
 export { desktopHostKey, useDesktopHost } from './context.js'
+export {
+  addDesktopCommands,
+  checkShortcut,
+  useDesktopCommands,
+  useWindowTitle,
+  type DesktopCommands,
+} from './window.js'
+export {
+  createDesktopNavigation,
+  type DesktopNavigationOptions,
+  type DesktopRoute,
+  type DesktopRouter,
+} from './router.js'
+export { createDesktopSharedNavigation } from './shared-navigation.js'
 export {
   createDesktopFilePicker,
   createDesktopFileSource,
@@ -150,6 +166,8 @@ export function createMavis(options: MavisDesktopOptions) {
       app.provide(themeKey, context)
       app.provide(desktopHostKey, host)
       app.provide(navigationKey, navigation)
+      const shared = createDesktopSharedNavigation()
+      app.provide(sharedNavigationKey, shared)
       if (host.backend.target === 'macos') app.provide(platformKey, createPlatformContext('macos'))
       const stop = watchEffect(() => {
         const current = context.theme.value
@@ -158,6 +176,7 @@ export function createMavis(options: MavisDesktopOptions) {
       app.onUnmount(() => {
         stop()
         context.dispose()
+        shared.dispose()
         navigation?.dispose?.()
       })
       if (registered === false) return

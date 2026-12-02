@@ -105,3 +105,7 @@ Identity follows `value`, distinguishing numbers and strings. Reordering or rela
 Mavis releases press feedback and suspends its hosts/overlays on deactivation. Open modals request programmatic closure; a local Toast queue clears while the application queue remains. App-owned timers, requests and observers need pause/cancellation in `onDeactivated`, as well as final cleanup in `onBeforeUnmount`. Vue does not automatically suspend every effect. Motion references are unavailable while their views are detached; reapply imperative scene state in `onActivated` when needed.
 
 See the independent forms in [Morrow](../showcase/morrow) and [Vue's KeepAlive lifecycle](https://vuejs.org/guide/built-ins/keep-alive.html).
+
+## Desktop
+
+On the desktop the tab list is one tab stop: the left and right arrows, Home and End move the keyboard among the tabs without choosing one, and the system's activation chooses it. With `keepAlive`, visited panels stay mounted and hidden instead of going through Vue's KeepAlive, so `onActivated` and `onDeactivated` are not called there. See [Desktop components](../guide/desktop-components#mtabs).

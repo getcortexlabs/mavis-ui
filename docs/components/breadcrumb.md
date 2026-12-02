@@ -29,3 +29,7 @@ Events: `error(unknown)`.
 When the path changes, the crumbs that join it arrive one after another from where the trail ends, the ones that leave shrink away and the rest close in around them. Expanding the collapsed middle brings the hidden ancestors in the same way; the one that receives focus settles immediately, so the focus ring never travels. A thin accent grows under the current page each time it changes. Links, `aria-current` and the accessible path update at once. Reduced motion skips the arrivals and the accent growth. The accent uses the system highlight in forced colors. On NativeScript the trail keeps the layout motion, without the per-crumb arrival, and the current page is underlined without the growing accent.
 
 <<< @/../examples/catalog/shared/demos/BreadcrumbDemo.vue
+
+## Desktop
+
+On the desktop each ancestor is a link button and the current page is text marked by an accent. The collapsed middle is a button that opens the whole path and moves the keyboard to the first link it showed. See [Desktop components](../guide/desktop-components#mbreadcrumb).

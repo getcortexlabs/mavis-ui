@@ -30,3 +30,7 @@ The host owns panels, routing, backward navigation and permission to advance. Th
 Use an explicit initial step and identical server/client draft for SSR. Do not serialize focus handles, controllers, upload transports or component instances. Router changes and page reload persistence are separate host decisions. The component does not impose a linear wizard or import a router.
 
 <<< @/../examples/catalog/shared/demos/StepsDemo.vue
+
+## Desktop
+
+On the desktop each step is a native button named with its number, label and state, and a step only asks for a change when it is enabled and not the current one. While `loading`, the current step reports busy and the others wait. See [Desktop components](../guide/desktop-components#msteps).

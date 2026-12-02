@@ -45,3 +45,7 @@ Simulador de iPhone. A ação nativa passa da página 2 à página 5. O botão a
 Emulador Android. A página 5 tem foco de teclado na ativação e volta a tê-lo ao concluir a solicitação. A linha atualiza os botões imediatamente enquanto o marcador indica a seleção.
 
 <<< @/../examples/catalog/shared/demos/PaginationDemo.vue
+
+## Desktop
+
+No desktop, as páginas e as ações de anterior e próxima são botões nativos, `statusText` é anunciado, e uma página que tinha o teclado e saiu passa o teclado para a página atual quando o pedido termina. Veja [Componentes de desktop](../guide/desktop-components#mpagination).

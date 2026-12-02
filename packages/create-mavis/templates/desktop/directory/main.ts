@@ -2,9 +2,10 @@ import { h } from 'vue'
 import { createRouter, createMemoryHistory, RouterView } from 'vue-router'
 import { createHost } from '#desktop-host'
 import {
+  addDesktopCommands,
   createDesktopApp,
+  createDesktopNavigation,
   createMavis,
-  createRouterNavigation,
   mavis,
   midnight,
   useMavisTheme,
@@ -31,17 +32,15 @@ application
       theme: mavis,
       darkTheme: midnight,
       appearance: '__MAVIS_APPEARANCE__',
-      navigation: createRouterNavigation(router),
+      // Names the window after the route and walks the history: a menu on the Mac, Alt and the
+      // arrows on Windows.
+      navigation: createDesktopNavigation(host, router, { name: '__MAVIS_NAME__' }),
     }),
   )
   .provide(directoryKey, directory)
-// A menu is the Mac's place for navigation commands; the Windows host has no menu bar.
-if ('addMenu' in host)
-  host.addMenu('Navigate', [
-    { label: 'Back', key: '[', action: () => router.back() },
-    { label: 'Forward', key: ']', action: () => router.forward() },
-    { label: 'All places', key: '1', action: () => void router.push('/') },
-  ])
+addDesktopCommands(host, 'Navigate', [
+  { label: 'All places', shortcut: 'mod+1', action: () => void router.push('/') },
+])
 await router.push('/')
 await router.isReady()
 application.mount(host.root)
