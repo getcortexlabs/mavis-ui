@@ -35,3 +35,7 @@ Jolt owns dragging, spring return and the rotated exit. Buttons provide the same
 With `animated`, the card leans toward the side it is dragged to and a stamp with the accept or reject label fades in as it nears the threshold, while the cards behind rise toward the front. After a decision the next card rises into place. When the application restores the previous card after `undo`, it comes back through the side it left. On NativeScript, decisions add a haptic. `animated: false` keeps the card flat and removes the stamps.
 
 <<< @/../examples/catalog/shared/demos/SwipeDeckDemo.vue
+
+## Desktop
+
+On the desktop the card is dragged sideways with the pointer and decided past `threshold`; a secondary click on it offers the choices of the buttons as a menu. The card slides and fades out without rotating, and there is no haptic. See [Desktop components](../guide/desktop-components#mswipedeck).

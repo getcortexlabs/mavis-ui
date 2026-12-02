@@ -33,3 +33,7 @@ Keys are unique across the entire tree; cycles and depth over 100 are rejected. 
 Opening a branch grows its height while the chevron turns with a light spring. Children that appear because a branch opened or finished loading arrive one after another, a few milliseconds apart; branches open when the tree first renders stay still. A child that receives keyboard focus during its arrival settles at once, so the focus ring never travels. The selected node shows a check that pops in, and the check shrinks away when the selection moves; its room is always reserved. Under reduced motion children appear in place.
 
 <<< @/../examples/catalog/shared/demos/TreeViewDemo.vue
+
+## Desktop
+
+Each row is a native button: Up and Down walk the visible rows, Right opens a branch or enters it, Left closes it or goes to the parent, Enter or Space selects, and a letter jumps to the next label that starts with it. The chevron opens a branch with the mouse and stays out of the Tab order; children are loaded through `load` as on the other renderers. See [Desktop components](../guide/desktop-components#mtreeview).

@@ -57,3 +57,7 @@ No Chromium, a faixa é arrastada para a segunda linha e volta ao início pelo t
 <video controls playsinline preload="none" aria-label="Chromium" src="/media/sortable-grid-web-pt.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
 
 <<< @/../examples/catalog/shared/demos/SortableListDemo.vue
+
+## Desktop
+
+A alça de cada item é arrastada com o ponteiro ou responde às setas do teclado, e os botões de mover fazem o mesmo; `gridColumns` organiza os itens em grade. `direction: 'rtl'` ainda não espelha a lista no desktop, e `gesture` não tem efeito. Veja [Componentes de desktop](../guide/desktop-components#msortablelist).

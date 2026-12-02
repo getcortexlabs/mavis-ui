@@ -57,3 +57,7 @@ Emulador Android API 36. Eventos de toque do Android mantêm a capa parada enqua
 Chromium com mouse automatizado. O ponto acompanha o ponteiro. A coluna rola por baixo da capa e a soltura a posiciona antes da página 7.
 
 <<< @/../examples/catalog/shared/demos/KanbanDemo.vue
+
+## Desktop
+
+No desktop, o cartão é arrastado entre as colunas com o ponteiro, e uma coluna cheia recusa o cartão. O botão de mover (`moveLabel`) lista as outras colunas, e pelo teclado as setas nesse botão sobem, descem ou levam o cartão para a coluna vizinha. Os cartões mudam de lugar na hora: `animated` não tem efeito aqui. Veja [Componentes de desktop](../guide/desktop-components#mkanban).
