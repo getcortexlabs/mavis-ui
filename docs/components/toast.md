@@ -41,12 +41,12 @@ Call `useToast()` in Vue setup. Each call creates its own queue, cleaned up with
 
 ## Host props
 
-| Prop | Type | Default | Behavior |
-| --- | --- | --- | --- |
-| `controller` | `ToastController` | required | The queue returned by `useToast()`. One host per local controller. |
-| `closeLabel` | `string` | `Dismiss notification` | Accessible name for the close button. Translate it in the app. |
-| `countdown` | `boolean` | `false` | A thin line that drains with the real remaining time and holds whenever the timer holds. For the app queue, set `createMavis({ toast: { countdown: true } })`. |
-| `swipeable` | `boolean` | `true` | Dragging sideways dismisses the notice; a short drag springs back. |
+| Prop         | Type              | Default                | Behavior                                                                                                                                                       |
+| ------------ | ----------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `controller` | `ToastController` | required               | The queue returned by `useToast()`. One host per local controller.                                                                                             |
+| `closeLabel` | `string`          | `Dismiss notification` | Accessible name for the close button. Translate it in the app.                                                                                                 |
+| `countdown`  | `boolean`         | `false`                | A thin line that drains with the real remaining time and holds whenever the timer holds. For the app queue, set `createMavis({ toast: { countdown: true } })`. |
+| `swipeable`  | `boolean`         | `true`                 | Dragging sideways dismisses the notice; a short drag springs back.                                                                                             |
 
 The host renders at the top of its viewport. It does not accept content slots or layout props. NativeScript keeps it inside the Screen's safe area; Web clears the host document's safe-area inset. It leaves the keyboard and current focus alone. It has no scrim, focus trap or router back handler.
 
@@ -54,12 +54,12 @@ The host renders at the top of its viewport. It does not accept content slots or
 
 `ToastOptions`, `ToastTone` and `ToastController` are exported by `@getcortexlabs/mavis-core`.
 
-| Option | Type | Default | Behavior |
-| --- | --- | --- | --- |
-| `message` | `string` | required | Non-empty plain text. HTML is not interpreted. |
-| `title` | `string` | omitted | Optional non-empty heading. |
-| `tone` | `success \| error \| warning \| info` | `info` | Semantic icon and color. The warning color comes from `theme.colors.warning`. |
-| `duration` | `number` | `5000` | Milliseconds after entry completes; `0` keeps the notice until dismissed. Must be finite and between 0 and 2147483647. |
+| Option     | Type                                  | Default  | Behavior                                                                                                               |
+| ---------- | ------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `message`  | `string`                              | required | Non-empty plain text. HTML is not interpreted.                                                                         |
+| `title`    | `string`                              | omitted  | Optional non-empty heading.                                                                                            |
+| `tone`     | `success \| error \| warning \| info` | `info`   | Semantic icon and color. The warning color comes from `theme.colors.warning`.                                          |
+| `duration` | `number`                              | `5000`   | Milliseconds after entry completes; `0` keeps the notice until dismissed. Must be finite and between 0 and 2147483647. |
 
 - `toast.show(options)` copies the options and queues a message. It returns a numeric ID, or `undefined` after a local host has unloaded or its owner has been disposed.
 - `toast.dismiss()` closes the current message. `toast.dismiss(id)` also lets the app remove a queued message; unknown IDs do nothing.
@@ -80,6 +80,10 @@ Use `duration: 0` when the message must remain available. Keep important validat
 ## Motion
 
 A notice springs down from the top edge and its tone icon pops. Dragging pauses its time like hover does; releasing past a short distance, or with enough speed, sends it out along the gesture and dismisses it. The close button and Escape remain the keyboard and screen-reader path. Under reduced motion the arrival and countdown are immediate and static.
+
+## Desktop
+
+On the Mac and on Windows the notification appears above the screen, keeps its queue, countdown, pause on hover and swipe, and Escape closes it while the keyboard is in it. The Mac announces each one; Windows does not announce yet. See [Desktop components](../guide/desktop-components#mtoast).
 
 ## Full example
 

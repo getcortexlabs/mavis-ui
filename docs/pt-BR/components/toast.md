@@ -41,12 +41,12 @@ Chame `useToast()` no setup Vue. Cada chamada cria sua própria fila, limpa junt
 
 ## Props do host
 
-| Prop | Tipo | Padrão | Comportamento |
-| --- | --- | --- | --- |
-| `controller` | `ToastController` | obrigatório | Fila retornada por `useToast()`. Um host por controller local. |
-| `closeLabel` | `string` | `Dismiss notification` | Nome acessível do botão de fechar. Traduza no app. |
-| `countdown` | `boolean` | `false` | Uma linha fina que esvazia com o tempo real restante e para sempre que o tempo para. Na fila do app, use `createMavis({ toast: { countdown: true } })`. |
-| `swipeable` | `boolean` | `true` | Arrastar para o lado dispensa o aviso; um arrasto curto volta ao lugar. |
+| Prop         | Tipo              | Padrão                 | Comportamento                                                                                                                                           |
+| ------------ | ----------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `controller` | `ToastController` | obrigatório            | Fila retornada por `useToast()`. Um host por controller local.                                                                                          |
+| `closeLabel` | `string`          | `Dismiss notification` | Nome acessível do botão de fechar. Traduza no app.                                                                                                      |
+| `countdown`  | `boolean`         | `false`                | Uma linha fina que esvazia com o tempo real restante e para sempre que o tempo para. Na fila do app, use `createMavis({ toast: { countdown: true } })`. |
+| `swipeable`  | `boolean`         | `true`                 | Arrastar para o lado dispensa o aviso; um arrasto curto volta ao lugar.                                                                                 |
 
 O host aparece no topo da área visível. Não recebe slots de conteúdo nem props de layout. O NativeScript o mantém dentro da área segura da Screen; a Web respeita o inset seguro do documento. Não altera o teclado nem o foco atual. Não há fundo bloqueando a tela, contenção de foco ou tratamento do botão voltar do router.
 
@@ -54,12 +54,12 @@ O host aparece no topo da área visível. Não recebe slots de conteúdo nem pro
 
 `ToastOptions`, `ToastTone` e `ToastController` são exportados por `@getcortexlabs/mavis-core`.
 
-| Opção | Tipo | Padrão | Comportamento |
-| --- | --- | --- | --- |
-| `message` | `string` | obrigatório | Texto simples não vazio. HTML não é interpretado. |
-| `title` | `string` | omitido | Título opcional, não vazio. |
-| `tone` | `success \| error \| warning \| info` | `info` | Ícone e cor semântica. A cor de aviso vem de `theme.colors.warning`. |
-| `duration` | `number` | `5000` | Milissegundos após terminar a entrada; `0` mantém o aviso até fechar. Valor finito entre 0 e 2147483647. |
+| Opção      | Tipo                                  | Padrão      | Comportamento                                                                                            |
+| ---------- | ------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
+| `message`  | `string`                              | obrigatório | Texto simples não vazio. HTML não é interpretado.                                                        |
+| `title`    | `string`                              | omitido     | Título opcional, não vazio.                                                                              |
+| `tone`     | `success \| error \| warning \| info` | `info`      | Ícone e cor semântica. A cor de aviso vem de `theme.colors.warning`.                                     |
+| `duration` | `number`                              | `5000`      | Milissegundos após terminar a entrada; `0` mantém o aviso até fechar. Valor finito entre 0 e 2147483647. |
 
 - `toast.show(options)` copia as opções e enfileira o aviso. Retorna um ID numérico ou `undefined` depois que um host local descarrega ou o dono da fila é descartado.
 - `toast.dismiss()` fecha o aviso atual. `toast.dismiss(id)` também permite remover um aviso pendente; IDs desconhecidos não fazem nada.
@@ -80,6 +80,10 @@ Use `duration: 0` quando a mensagem precisar continuar disponível. Mantenha val
 ## Movimento
 
 O aviso desce do topo com uma mola e o ícone do tom dá um pop. Arrastar pausa o tempo, como o hover; soltar depois de uma distância curta, ou com velocidade suficiente, leva o aviso para fora seguindo o gesto e o dispensa. O botão de fechar e Escape continuam sendo o caminho de teclado e leitor de tela. Com movimento reduzido, a chegada e a contagem ficam imediatas e paradas.
+
+## Desktop
+
+No Mac e no Windows o aviso aparece acima da tela, com fila, contagem regressiva, pausa ao passar o ponteiro e gesto de arrastar, e Escape o fecha quando o teclado está nele. O Mac anuncia cada aviso; o Windows ainda não anuncia. Veja [Componentes de desktop](../guide/desktop-components#mtoast).
 
 ## Exemplo completo
 

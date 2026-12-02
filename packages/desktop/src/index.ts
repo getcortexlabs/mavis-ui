@@ -5,6 +5,7 @@ import {
   MThemeProvider,
   createPlatformContext,
   createThemeContext,
+  installAppToast,
   navigationKey,
   platformKey,
   themeKey,
@@ -61,7 +62,12 @@ export * from './families/lists.js'
 export * from './families/dates.js'
 export * from './families/charts.js'
 export * from './families/motion.js'
-export { useMavisTheme, useMavisNavigation, useMavisPlatform } from '@getcortexlabs/mavis-core/vue'
+export {
+  useMavisTheme,
+  useMavisNavigation,
+  useMavisPlatform,
+  useToast,
+} from '@getcortexlabs/mavis-core/vue'
 export type {
   Appearance,
   AppearanceMode,
@@ -131,6 +137,8 @@ const components = {
 export type MavisDesktopOptions = Omit<ThemeContextOptions, 'source'> & {
   host: DesktopHost
   navigation?: MavisNavigation
+  /** The notifications of `useToast({ scope: 'app' })`, shown by the screen that is active. */
+  toast?: { closeLabel?: string; countdown?: boolean }
   /** Pass false to import components where they are used instead of registering them. */
   components?: false | Record<string, Component>
 }
@@ -139,7 +147,7 @@ export type MavisDesktopOptions = Omit<ThemeContextOptions, 'source'> & {
 export function createMavis(options: MavisDesktopOptions) {
   return {
     install(app: App) {
-      const { host, navigation, components: registered, ...theme } = options
+      const { host, navigation, toast, components: registered, ...theme } = options
       const context = createThemeContext({
         ...theme,
         source: {
@@ -150,6 +158,7 @@ export function createMavis(options: MavisDesktopOptions) {
       app.provide(themeKey, context)
       app.provide(desktopHostKey, host)
       app.provide(navigationKey, navigation)
+      installAppToast(app, toast)
       if (host.backend.target === 'macos') app.provide(platformKey, createPlatformContext('macos'))
       const stop = watchEffect(() => {
         const current = context.theme.value

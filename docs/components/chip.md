@@ -25,26 +25,32 @@ const tags = ref(['Vue', 'NativeScript'])
 <template>
   <m-chip v-model="design" selectable label="Design" icon="palette" />
   <m-row gap="sm" wrap>
-    <m-chip v-for="tag in tags" :key="tag" :label="tag" removable
-      :removeLabel="`Remove ${tag}`" @remove="tags = tags.filter(value => value !== tag)" />
+    <m-chip
+      v-for="tag in tags"
+      :key="tag"
+      :label="tag"
+      removable
+      :removeLabel="`Remove ${tag}`"
+      @remove="tags = tags.filter((value) => value !== tag)"
+    />
   </m-row>
 </template>
 ```
 
 ## Props
 
-| Prop | Type | Default | Behavior |
-| --- | --- | --- | --- |
-| `label` | string | required | Nonempty visible text and selection action name. |
-| `icon` | IconName | — | Decorative icon; a check replaces it when selected. |
-| `selectable` | boolean | false | Makes the label a toggle button. |
-| `modelValue` | boolean | false | Controlled selection; only used when selectable. |
-| `removable` | boolean | false | Adds a separate removal button. |
-| `removeLabel` | string | — | Required and nonempty when removable, such as `Remove Vue`. |
-| `tone` | primary / accent | primary | Selection and focus color. |
-| `disabled` | boolean | false | Blocks both actions, preserving supplied selection. |
-| `width / grow / shrink` | dimension / number / number | auto / 0 / context | Layout participation. |
-| `id / accessibilityHidden` | string / boolean | — / false | Identifier and accessibility exclusion. |
+| Prop                       | Type                        | Default            | Behavior                                                    |
+| -------------------------- | --------------------------- | ------------------ | ----------------------------------------------------------- |
+| `label`                    | string                      | required           | Nonempty visible text and selection action name.            |
+| `icon`                     | IconName                    | —                  | Decorative icon; a check replaces it when selected.         |
+| `selectable`               | boolean                     | false              | Makes the label a toggle button.                            |
+| `modelValue`               | boolean                     | false              | Controlled selection; only used when selectable.            |
+| `removable`                | boolean                     | false              | Adds a separate removal button.                             |
+| `removeLabel`              | string                      | —                  | Required and nonempty when removable, such as `Remove Vue`. |
+| `tone`                     | primary / accent            | primary            | Selection and focus color.                                  |
+| `disabled`                 | boolean                     | false              | Blocks both actions, preserving supplied selection.         |
+| `width / grow / shrink`    | dimension / number / number | auto / 0 / context | Layout participation.                                       |
+| `id / accessibilityHidden` | string / boolean            | — / false          | Identifier and accessibility exclusion.                     |
 
 Missing/blank labels throw `TypeError`, including a missing removal label when `removable` is true.
 
@@ -80,6 +86,10 @@ const remove = (tag: string) =>
 ```
 
 [Library](../showcase/library) uses chips to filter topics and EmptyState to recover from an empty search.
+
+## Desktop
+
+On the Mac and on Windows a selectable chip is a native button and its remove action is a separate button with its own name. Selection is shown by the colour and the check mark; the selected state is not yet reported to the screen reader. See [Desktop components](../guide/desktop-components#mchip).
 
 ## Full example
 
