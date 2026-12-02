@@ -33,3 +33,7 @@ Cada nó tem uma chave única em toda a árvore; ciclos e profundidade acima de 
 Ao abrir um ramo, a altura cresce enquanto a seta gira com uma mola leve. Filhos que aparecem porque um ramo abriu ou terminou de carregar chegam um após o outro, com poucos milissegundos de diferença; ramos já abertos na primeira renderização ficam parados. Um filho que recebe o foco do teclado durante a chegada se acomoda na hora, então o contorno de foco nunca se desloca. O nó selecionado mostra um check que surge com um pequeno salto e encolhe quando a seleção muda; o espaço dele fica sempre reservado. Com movimento reduzido, os filhos aparecem no lugar.
 
 <<< @/../examples/catalog/shared/demos/TreeViewDemo.vue
+
+## Desktop
+
+Cada linha é um botão nativo: as setas para cima e para baixo percorrem as linhas visíveis, a seta para a direita abre um ramo ou entra nele, a da esquerda fecha o ramo ou volta ao pai, Enter ou Espaço seleciona, e uma letra pula para o próximo rótulo que começa com ela. A seta ao lado do rótulo abre o ramo com o mouse e fica fora da ordem do Tab; os filhos carregam pelo evento `load`, como nos outros renderizadores. Veja [Componentes de desktop](../guide/desktop-components#mtreeview).

@@ -47,3 +47,7 @@ No iOS e no Android, o título quebra no espaço que sobra ao lado do horário. 
 O teste nativo aciona Aprovar e continuar e retorna à primeira entrada.
 
 <<< @/../examples/catalog/shared/demos/TimelineDemo.vue
+
+## Desktop
+
+No desktop, cada entrada mostra a marca de status, a linha até a próxima entrada, o horário e o texto do status, com o slot padrão logo abaixo. As entradas aparecem direto: a chegada, o traço da linha e a onda da entrada atual não são animados. Veja [Componentes de desktop](../guide/desktop-components#mtimeline).

@@ -36,3 +36,7 @@ The table receives the current page. Sorting, filtering, requests and pagination
 Rows keep their identity, so a new sort moves each row to its place instead of redrawing the table. The sort arrow flips with a spring when the direction changes and pops in on the column that just became the key; `aria-sort` and the button name change at once. On Web a selected row's background fades in, and the count from `selectionLabel` gives a small bump on every change. The count is plain text, not a live region: the checkboxes already report each change. Reduced motion keeps every state and drops the movement.
 
 <<< @/../examples/catalog/shared/demos/DataTableDemo.vue
+
+## Desktop
+
+On the Mac and on Windows the header stays above the rows, which scroll when the table gets less height than it needs; a sortable column is a native button, and dragging the edge of a column resizes it for the session. In a selectable table the row check boxes take Up, Down, Home and End to move between rows, and Space or Enter to select. Every row is mounted (there is no windowing), and a width set by dragging is not reported to the application. See [Desktop components](../guide/desktop-components#mdatatable).

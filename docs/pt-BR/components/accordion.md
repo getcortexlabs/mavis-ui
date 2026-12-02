@@ -74,3 +74,7 @@ A [Central de ajuda](../showcase/help) guarda no pai os valores abertos por assu
 <<< @/../examples/catalog/shared/demos/AccordionDemo.vue
 
 </details>
+
+## Desktop
+
+Cada cabeçalho é um botão nativo que abre o painel pelo `v-model`, e as setas para cima e para baixo, Home e End passam de um cabeçalho para outro. O painel aparece com o mesmo esmaecimento dos outros renderizadores; a altura não é animada. Veja [Componentes de desktop](../guide/desktop-components#maccordion).

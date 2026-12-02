@@ -59,3 +59,7 @@ Group a few rows in Column/Card with Separator between them. This component does
 <<< @/../examples/catalog/shared/demos/ListItemDemo.vue
 
 </details>
+
+## Desktop
+
+On the Mac and on Windows an interactive item is one native button that reads its title and description, with the leading and trailing slots beside them; a plain item is a group of text. Both hosts behave the same. See [Desktop components](../guide/desktop-components#mlistitem).

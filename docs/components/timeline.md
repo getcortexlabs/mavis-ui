@@ -47,3 +47,7 @@ On iOS and Android the title wraps in the space left by the time label. The cata
 The native probe activates Approve and continue and returns to the first entry.
 
 <<< @/../examples/catalog/shared/demos/TimelineDemo.vue
+
+## Desktop
+
+The desktop draws each entry with its status mark, the line to the next entry, the time and the status words, with the default slot below. Entries appear at once: the arrival, the drawn line and the ripple of the current entry are not played. See [Desktop components](../guide/desktop-components#mtimeline).

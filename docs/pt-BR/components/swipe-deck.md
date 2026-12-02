@@ -35,3 +35,7 @@ Jolt controla arraste, retorno com mola e saída rotacionada. Botões oferecem a
 Com `animated`, o card se inclina para o lado em que é arrastado e um carimbo com o rótulo de aceitar ou recusar aparece conforme se aproxima do limite, enquanto os cards de trás sobem em direção à frente. Depois de uma decisão, o próximo card sobe para o lugar. Quando a aplicação restaura o card anterior após `undo`, ele volta pelo lado por onde saiu. No NativeScript, as decisões têm um toque háptico. `animated: false` mantém o card reto e remove os carimbos.
 
 <<< @/../examples/catalog/shared/demos/SwipeDeckDemo.vue
+
+## Desktop
+
+No desktop, o cartão é arrastado para o lado com o ponteiro e decidido quando passa de `threshold`; um clique secundário nele oferece as mesmas escolhas dos botões num menu. O cartão sai deslizando e sumindo, sem girar, e não há resposta tátil. Veja [Componentes de desktop](../guide/desktop-components#mswipedeck).

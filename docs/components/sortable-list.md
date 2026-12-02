@@ -57,3 +57,7 @@ Chromium shows a held track moving to the second row and returning to the start 
 <video controls playsinline preload="none" aria-label="Chromium" src="/media/sortable-grid-web-en.mp4" style="width:100%;max-width:640px;border-radius:16px"></video>
 
 <<< @/../examples/catalog/shared/demos/SortableListDemo.vue
+
+## Desktop
+
+The handle of each item is dragged with the pointer or takes the arrow keys, and the move buttons do the same; `gridColumns` lays the items out in a grid. `direction: 'rtl'` does not mirror the list on desktop yet, and `gesture` has no effect. See [Desktop components](../guide/desktop-components#msortablelist).
