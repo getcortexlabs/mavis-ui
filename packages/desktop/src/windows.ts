@@ -1,0 +1,551 @@
+import runtime from '@nativescript/windows-napi'
+import { windowsMotion } from '@rafaelaugusto/jolt/windows'
+import { createDesktopHost, type DesktopHost } from './host.js'
+import type { Backend, NativeNode } from './node.js'
+
+const weights: Record<string, string> = {
+  '100': 'Thin',
+  '200': 'ExtraLight',
+  '300': 'Light',
+  '400': 'Normal',
+  normal: 'Normal',
+  '500': 'Medium',
+  '600': 'SemiBold',
+  '700': 'Bold',
+  bold: 'Bold',
+  '800': 'ExtraBold',
+  '900': 'Black',
+}
+
+function channels(value: string) {
+  const match = /rgba?\(([^)]+)\)/.exec(value)
+  if (match) {
+    const [red = 0, green = 0, blue = 0, alpha = 1] = match[1]!
+      .split(/[,/\s]+/)
+      .filter(Boolean)
+      .map((part) => (part.endsWith('%') ? Number.parseFloat(part) / 100 : Number(part)))
+    return [Math.round(alpha * 255), red, green, blue] as const
+  }
+  const hex = value.replace('#', '')
+  const full = hex.length <= 4 ? [...hex].map((digit) => digit + digit).join('') : hex
+  const channel = (index: number) => Number.parseInt(full.slice(index, index + 2), 16)
+  return [full.length === 8 ? channel(6) : 255, channel(0), channel(2), channel(4)] as const
+}
+
+export interface WindowsHostOptions {
+  title?: string
+  width?: number
+  height?: number
+  onClose?: () => void
+  /** The folder that holds `lucide.ttf`; defaults to `fonts` beside the running bundle. */
+  fonts?: string
+}
+
+export type WindowsHost = DesktopHost & { window: any }
+
+/** The XAML Islands host: native elements, text and controls behind the shared components. */
+export function createHost(options: WindowsHostOptions = {}): WindowsHost {
+  const { Windows, XamlWindow, native } = runtime
+  const Xaml = Windows.UI.Xaml
+  const C = Xaml.Controls
+  const Automation = Xaml.Automation.AutomationProperties
+  const { title = 'Mavis', width = 780, height = 620, onClose = () => {} } = options
+  const fonts = (
+    options.fonts ??
+    decodeURIComponent(new URL('./fonts', import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, '')
+  ).replace(/\\/g, '/')
+  const window = new XamlWindow({ title, theme: 'light' })
+  const canvas = new C.Canvas()
+  window.content = canvas
+  window.place({ width, height })
+  const settings = new Windows.UI.ViewManagement.UISettings()
+  let closed = false
+  let timer: ReturnType<typeof setInterval> | undefined
+  const stale = new Set<NativeNode>()
+  // XAML children are addressed by position, so each parent keeps the order it gave them.
+  const owners = new WeakMap<NativeNode, NativeNode>()
+
+  const brush = (value: string) => {
+    const [alpha, red, green, blue] = value === 'transparent' ? [0, 0, 0, 0] : channels(value)
+    return new Xaml.Media.SolidColorBrush(Windows.UI.ColorHelper.FromArgb(alpha, red, green, blue))
+  }
+  const clear = () => brush('transparent')
+  const edges = (value: number) => ({ Left: value, Top: value, Right: value, Bottom: value })
+  const corners = (value: number) => ({
+    TopLeft: value,
+    TopRight: value,
+    BottomRight: value,
+    BottomLeft: value,
+  })
+  const weight = (value: unknown) =>
+    Windows.UI.Text.FontWeights[weights[String(value ?? '400')] ?? 'Normal']
+  const family = (value: unknown) =>
+    value === 'lucide'
+      ? new Xaml.Media.FontFamily(`${fonts}/lucide.ttf#lucide`)
+      : value
+        ? new Xaml.Media.FontFamily(String(value))
+        : undefined
+
+  /** A panel that draws nothing until it is given a background, a border or a radius. */
+  function surface(state: any) {
+    const grid = new C.Grid()
+    state.content = new C.Canvas()
+    grid.Children.Append(state.content)
+    state.grid = grid
+    state.order = []
+    return grid
+  }
+  function decoration(node: NativeNode) {
+    const state = node.state
+    if (!state.decoration) {
+      state.decoration = new C.Border()
+      state.decoration.IsHitTestVisible = false
+      state.grid.Children.InsertAt(0, state.decoration)
+    }
+    return state.decoration
+  }
+  function round(node: NativeNode) {
+    const radius = node.state?.radius
+    if (radius === undefined) return
+    const frame = node.applied
+    const limit = frame ? Math.min(frame.width, frame.height) / 2 : radius
+    decoration(node).CornerRadius = corners(Math.min(radius, limit))
+    if (node.kind === 'press') node.native.CornerRadius = corners(Math.min(radius, limit))
+  }
+
+  function paint(node: NativeNode, key: string, value: unknown) {
+    if (key === 'backgroundColor') {
+      if (node.kind === 'scroll') node.native.Background = value ? brush(String(value)) : clear()
+      else decoration(node).Background = value ? brush(String(value)) : clear()
+    } else if (key === 'radius') {
+      node.state.radius = Number(value ?? 0)
+      round(node)
+    } else if (key === 'borderWidth') decoration(node).BorderThickness = edges(Number(value ?? 0))
+    else if (key === 'borderColor')
+      decoration(node).BorderBrush = value ? brush(String(value)) : clear()
+    else if (key === 'opacity') node.native.Opacity = value === undefined ? 1 : Number(value)
+    else if (key === 'passthrough') node.native.IsHitTestVisible = !value
+    else if (key === 'shadow' || key === 'clip') return true
+    else return false
+    return true
+  }
+
+  function semantics(node: NativeNode, key: string, value: unknown) {
+    const view = node.state?.editor ?? node.native
+    if (key === 'identifier') Automation.SetAutomationId(view, String(value ?? ''))
+    else if (key === 'label') Automation.SetName(view, String(value ?? ''))
+    else if (key === 'accessibilityHidden')
+      Automation.SetAccessibilityView(
+        node.native,
+        value
+          ? Xaml.Automation.Peers.AccessibilityView.Raw
+          : Xaml.Automation.Peers.AccessibilityView.Content,
+      )
+    else if (key === 'heading') {
+      const level = Xaml.Automation.Peers.AutomationHeadingLevel
+      if (value && level && Automation.SetHeadingLevel)
+        Automation.SetHeadingLevel(node.native, level[`Level${Number(value)}`])
+    } else if (key === 'hidden')
+      node.native.Visibility = value ? Xaml.Visibility.Collapsed : Xaml.Visibility.Visible
+    else if (key === 'role' || key === 'state') return true
+    else return false
+    return true
+  }
+
+  function refreshText(node: NativeNode) {
+    const state = node.state
+    if (!state.stale) return
+    state.stale = false
+    const props = node.props
+    const view = node.native
+    const size = Number(props.fontSize ?? 14)
+    view.FontSize = size
+    view.FontWeight = weight(props.fontWeight)
+    const face = family(props.fontFamily)
+    if (face) view.FontFamily = face
+    view.FontStyle = props.italic
+      ? Windows.UI.Text.FontStyle.Italic
+      : Windows.UI.Text.FontStyle.Normal
+    view.Foreground = brush(String(props.color ?? '#000000'))
+    view.TextAlignment =
+      props.textAlign === 'center'
+        ? Xaml.TextAlignment.Center
+        : props.textAlign === 'right'
+          ? Xaml.TextAlignment.Right
+          : Xaml.TextAlignment.Left
+    const lines = Number(props.maxLines ?? 0)
+    view.TextWrapping = lines === 1 ? Xaml.TextWrapping.NoWrap : Xaml.TextWrapping.Wrap
+    view.MaxLines = lines
+    view.TextTrimming = lines ? Xaml.TextTrimming.CharacterEllipsis : Xaml.TextTrimming.None
+    if (props.lineHeight && !props.icon) view.LineHeight = size * Number(props.lineHeight)
+    view.CharacterSpacing = Math.round(Number(props.letterSpacing ?? 0) * 1000)
+    view.IsTextSelectionEnabled = Boolean(props.selectable)
+    if (Windows.UI.Text.TextDecorations)
+      view.TextDecorations = props.underline
+        ? Windows.UI.Text.TextDecorations.Underline
+        : Windows.UI.Text.TextDecorations.None
+    if (props.runs) {
+      view.Inlines.Clear()
+      for (const entry of JSON.parse(String(props.runs)) as Record<string, any>[]) {
+        const run = new Xaml.Documents.Run()
+        run.Text = String(entry.text)
+        if (entry.weight) run.FontWeight = weight(entry.weight)
+        if (entry.color) run.Foreground = brush(String(entry.color))
+        if (entry.italic) run.FontStyle = Windows.UI.Text.FontStyle.Italic
+        view.Inlines.Append(run)
+      }
+    } else view.Text = String(props.text ?? node.text ?? '')
+  }
+
+  function editorOf(node: NativeNode, secure: boolean) {
+    const state = node.state
+    const previous = state.editor
+    const editor = secure ? new C.PasswordBox() : new C.TextBox()
+    editor.BorderThickness = edges(0)
+    editor.Padding = edges(0)
+    editor.MinHeight = 0
+    editor.MinWidth = 0
+    editor.Background = clear()
+    const read = () => String(secure ? editor.Password : editor.Text)
+    const changed = () => {
+      if (state.updating || closed) return
+      const limit = node.props.maxLength
+      if (typeof limit === 'number' && read().length > limit) {
+        state.updating = true
+        try {
+          if (secure) editor.Password = read().slice(0, limit)
+          else editor.Text = read().slice(0, limit)
+        } finally {
+          state.updating = false
+        }
+      }
+      node.props.onInput?.(read())
+    }
+    if (secure) editor.PasswordChanged = changed
+    else editor.TextChanged = changed
+    editor.KeyDown = (_sender: unknown, event: any) => {
+      if (event.Key === Windows.System.VirtualKey.Enter && !node.props.multiline)
+        node.props.onSubmit?.(read())
+      if (event.Key === Windows.System.VirtualKey.Escape) node.props.onEscape?.()
+    }
+    editor.GotFocus = () => node.props.onFocus?.()
+    editor.LostFocus = () => node.props.onBlur?.()
+    if (previous) {
+      state.updating = true
+      try {
+        const text = String(state.secure ? previous.Password : previous.Text)
+        if (secure) editor.Password = text
+        else editor.Text = text
+      } finally {
+        state.updating = false
+      }
+      release(previous, state.secure)
+      node.native.Children.Clear()
+    }
+    node.native.Children.Append(editor)
+    state.editor = editor
+    state.secure = secure
+    state.read = read
+    state.stale = true
+  }
+  function release(editor: any, secure: boolean) {
+    if (secure) editor.PasswordChanged = null
+    else editor.TextChanged = null
+    editor.KeyDown = editor.GotFocus = editor.LostFocus = null
+  }
+
+  function refreshInput(node: NativeNode) {
+    const state = node.state
+    if (!state.stale) return
+    const props = node.props
+    if (Boolean(props.secure) !== state.secure) editorOf(node, Boolean(props.secure))
+    state.stale = false
+    const editor = state.editor
+    state.updating = true
+    try {
+      editor.FontSize = Number(props.fontSize ?? 14)
+      editor.FontWeight = weight(props.fontWeight)
+      editor.Foreground = brush(String(props.color ?? '#000000'))
+      editor.PlaceholderText = String(props.placeholder ?? '')
+      editor.IsEnabled = !props.disabled
+      editor.MaxLength = typeof props.maxLength === 'number' ? props.maxLength : 0
+      if (!state.secure) {
+        editor.IsReadOnly = Boolean(props.readonly)
+        editor.AcceptsReturn = Boolean(props.multiline)
+        editor.TextWrapping = props.multiline ? Xaml.TextWrapping.Wrap : Xaml.TextWrapping.NoWrap
+        if (props.autocorrect !== undefined) editor.IsSpellCheckEnabled = Boolean(props.autocorrect)
+      }
+      Automation.SetAutomationId(editor, String(props.identifier ?? ''))
+      Automation.SetName(editor, String(props.label ?? ''))
+      Automation.SetIsRequiredForForm(editor, Boolean(props.required))
+      Automation.SetHelpText(editor, String(props.help ?? ''))
+    } finally {
+      state.updating = false
+    }
+  }
+
+  /** `mod+shift+k`, `f5`, `enter`: mod is Control. */
+  function accelerate(node: NativeNode, value: unknown) {
+    const accelerators = node.native.KeyboardAccelerators
+    if (!accelerators || !Xaml.Input.KeyboardAccelerator) return
+    accelerators.Clear()
+    if (typeof value !== 'string' || !value) return
+    const keys = Windows.System.VirtualKey
+    const modifiers = Windows.System.VirtualKeyModifiers
+    const accelerator = new Xaml.Input.KeyboardAccelerator()
+    let mask = modifiers.None
+    for (const part of value.toLowerCase().split('+')) {
+      if (part === 'mod' || part === 'ctrl' || part === 'control') mask |= modifiers.Control
+      else if (part === 'shift') mask |= modifiers.Shift
+      else if (part === 'alt' || part === 'option') mask |= modifiers.Menu
+      else if (part === 'enter' || part === 'return') accelerator.Key = keys.Enter
+      else if (part === 'escape' || part === 'esc') accelerator.Key = keys.Escape
+      else if (part === 'space') accelerator.Key = keys.Space
+      else if (part === 'tab') accelerator.Key = keys.Tab
+      else if (/^f\d{1,2}$/.test(part)) accelerator.Key = keys[`F${part.slice(1)}`]
+      else if (/^\d$/.test(part)) accelerator.Key = keys[`Number${part}`]
+      else accelerator.Key = keys[part.toUpperCase()]
+    }
+    accelerator.Modifiers = mask
+    accelerators.Append(accelerator)
+  }
+
+  let resized = () => {}
+  const backend: Backend = {
+    name: 'Windows',
+    root(node) {
+      node.native = canvas
+      node.state = { content: canvas, order: [] }
+    },
+    create(node) {
+      const kind = node.kind
+      const state: any = (node.state = {})
+      if (kind === 'text') {
+        node.native = new C.TextBlock()
+        state.stale = true
+        node.measure = (available) => {
+          refreshText(node)
+          const view = node.native
+          const bounded = Number.isFinite(available)
+          view.Width = bounded ? Math.max(0, available) : Number.NaN
+          view.Height = Number.NaN
+          view.Measure({ Width: bounded ? Math.max(0, available) : 100000, Height: 100000 })
+          const size = view.DesiredSize
+          return {
+            width: bounded ? Math.min(Math.ceil(size.Width), available) : Math.ceil(size.Width),
+            height: Math.ceil(size.Height),
+          }
+        }
+      } else if (kind === 'input') {
+        node.native = new C.Grid()
+        state.secure = undefined
+        editorOf(node, false)
+        node.measure = () => ({
+          width: 120,
+          height:
+            Math.ceil(Number(node.props.fontSize ?? 14) * 1.45) * Number(node.props.rows ?? 1),
+        })
+      } else if (kind === 'press') {
+        const view = new C.Button()
+        view.Padding = edges(0)
+        view.BorderThickness = edges(0)
+        view.MinWidth = 0
+        view.MinHeight = 0
+        view.Background = clear()
+        view.HorizontalContentAlignment = Xaml.HorizontalAlignment.Stretch
+        view.VerticalContentAlignment = Xaml.VerticalAlignment.Stretch
+        view.Content = surface(state)
+        view.Click = () => {
+          if (!closed && !node.props.disabled) node.props.onPress?.()
+        }
+        node.native = view
+      } else if (kind === 'scroll') {
+        const view = new C.ScrollViewer()
+        view.VerticalScrollBarVisibility = C.ScrollBarVisibility.Disabled
+        view.HorizontalScrollBarVisibility = C.ScrollBarVisibility.Disabled
+        view.VerticalScrollMode = C.ScrollMode.Disabled
+        view.HorizontalScrollMode = C.ScrollMode.Disabled
+        state.content = new C.Canvas()
+        state.order = []
+        view.Content = state.content
+        node.native = view
+      } else if (kind === 'spinner') {
+        const view = new C.ProgressRing()
+        view.IsActive = true
+        view.MinWidth = 0
+        view.MinHeight = 0
+        node.native = view
+        node.measure = () => {
+          const size = Number(node.props.size ?? 16)
+          return { width: size, height: size }
+        }
+      } else node.native = surface(state)
+    },
+    apply(node, key, value) {
+      if (closed || key.startsWith('on')) return
+      if (semantics(node, key, value)) {
+        if (node.kind === 'input') {
+          node.state.stale = true
+          stale.add(node)
+        }
+        return
+      }
+      const kind = node.kind
+      if (kind === 'text') {
+        if (key === 'opacity') node.native.Opacity = value === undefined ? 1 : Number(value)
+        else {
+          node.state.stale = true
+          stale.add(node)
+        }
+      } else if (kind === 'input') {
+        const state = node.state
+        if (key === 'value') {
+          const next = String(value ?? '')
+          if (state.read() !== next) {
+            state.updating = true
+            try {
+              if (state.secure) state.editor.Password = next
+              else state.editor.Text = next
+            } finally {
+              state.updating = false
+            }
+          }
+        } else if (key === 'opacity') node.native.Opacity = value === undefined ? 1 : Number(value)
+        else {
+          state.stale = true
+          stale.add(node)
+        }
+      } else if (kind === 'spinner') {
+        if (key === 'color' && value) node.native.Foreground = brush(String(value))
+        else if (key === 'opacity') node.native.Opacity = value === undefined ? 1 : Number(value)
+      } else if (!paint(node, key, value)) {
+        if (kind === 'press') {
+          if (key === 'disabled') node.native.IsEnabled = !value
+          else if (key === 'shortcut') accelerate(node, value)
+        } else if (kind === 'scroll' && key === 'scroll') {
+          const view = node.native
+          view.VerticalScrollMode = value === 'y' ? C.ScrollMode.Enabled : C.ScrollMode.Disabled
+          view.VerticalScrollBarVisibility =
+            value === 'y' ? C.ScrollBarVisibility.Auto : C.ScrollBarVisibility.Disabled
+          view.HorizontalScrollMode = value === 'x' ? C.ScrollMode.Enabled : C.ScrollMode.Disabled
+          view.HorizontalScrollBarVisibility =
+            value === 'x' ? C.ScrollBarVisibility.Auto : C.ScrollBarVisibility.Disabled
+        }
+      }
+    },
+    insert(parent, child, before) {
+      const { content, order } = parent.state as { content: any; order: NativeNode[] }
+      const current = order.indexOf(child)
+      if (current >= 0) {
+        content.Children.RemoveAt(current)
+        order.splice(current, 1)
+      }
+      const index = before ? order.indexOf(before) : -1
+      if (index < 0) {
+        content.Children.Append(child.native)
+        order.push(child)
+      } else {
+        content.Children.InsertAt(index, child.native)
+        order.splice(index, 0, child)
+      }
+      owners.set(child, parent)
+    },
+    remove(child) {
+      const owner = owners.get(child)
+      const order: NativeNode[] | undefined = owner?.state?.order
+      const index = order?.indexOf(child) ?? -1
+      owners.delete(child)
+      if (index < 0) return
+      owner!.state.content.Children.RemoveAt(index)
+      order!.splice(index, 1)
+    },
+    frame(node) {
+      const { x, y, width: w, height: h, contentWidth, contentHeight } = node.applied!
+      const view = node.native
+      if (node.kind === 'text') refreshText(node)
+      else if (node.kind === 'input') refreshInput(node)
+      else if (node.kind === 'scroll') {
+        node.state.content.Width = contentWidth ?? w
+        node.state.content.Height = contentHeight ?? h
+      }
+      C.Canvas.SetLeft(view, x)
+      C.Canvas.SetTop(view, y)
+      view.Width = w
+      view.Height = h
+      round(node)
+    },
+    release(node) {
+      const state = node.state
+      stale.delete(node)
+      if (!state) return
+      if (state.editor) release(state.editor, state.secure)
+      if (node.kind === 'press') node.native.Click = null
+      if (node.kind === 'spinner') node.native.IsActive = false
+      node.state = undefined
+    },
+    viewport: () => ({ width: canvas.ActualWidth || width, height: canvas.ActualHeight || height }),
+    insets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+    onResize(listener) {
+      resized = listener
+      canvas.SizeChanged = () => resized()
+    },
+    onClose(listener) {
+      window.on('closed', listener)
+    },
+    appearance(dark, background) {
+      if (closed) return
+      canvas.RequestedTheme = dark ? Xaml.ElementTheme.Dark : Xaml.ElementTheme.Light
+      canvas.Background = brush(background)
+    },
+    systemAppearance() {
+      const tint = settings.GetColorValue(Windows.UI.ViewManagement.UIColorType.Background)
+      return tint.R + tint.G + tint.B < 384 ? 'dark' : 'light'
+    },
+    onSystemAppearance(listener) {
+      settings.ColorValuesChanged = () => listener(backend.systemAppearance())
+      return () => {
+        settings.ColorValuesChanged = null
+      }
+    },
+    reducedMotion: () => !settings.AnimationsEnabled,
+    motion: (node) => windowsMotion(node.native, Windows),
+    focus(node) {
+      if (node) (node.state?.editor ?? node.native).Focus(Xaml.FocusState.Programmatic)
+      else {
+        // XAML has no blur: taking the focused editor out of the tab order moves focus on.
+        const focused = Xaml.Input.FocusManager.GetFocusedElement?.()
+        if (focused && 'IsTabStop' in focused) {
+          focused.IsTabStop = false
+          focused.IsTabStop = true
+        }
+      }
+    },
+    announce() {},
+    open(url) {
+      void Windows.System.Launcher.LaunchUriAsync(new Windows.Foundation.Uri(url))
+    },
+    show() {
+      window.show()
+      timer = setInterval(() => native.pumpMessages(), 8)
+    },
+    close() {
+      window.close()
+    },
+    stop() {
+      closed = true
+      clearInterval(timer)
+      canvas.SizeChanged = null
+      settings.ColorValuesChanged = null
+    },
+    afterLayout() {
+      for (const node of stale) {
+        if (!node.state) continue
+        if (node.kind === 'text') refreshText(node)
+        else refreshInput(node)
+      }
+      stale.clear()
+    },
+  }
+
+  return Object.assign(createDesktopHost(backend, onClose), { window })
+}
