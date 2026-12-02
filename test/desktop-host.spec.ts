@@ -8,6 +8,7 @@ import {
   createDesktopFileSource,
   getDesktopFile,
 } from '../packages/desktop/src/index'
+import { hostAttrs } from '../packages/desktop/src/style'
 import { harness } from './desktop-harness'
 
 const Dialog = defineComponent({
@@ -206,5 +207,16 @@ describe('desktop host keyboard', () => {
     find('row').props.onContext({ x: 4, y: 6 })
     find('field').props.onKey({ key: 'ArrowDown' })
     expect(seen).toEqual([{ x: 4, y: 6 }, 'ArrowDown'])
+  })
+})
+
+describe('desktop host attributes', () => {
+  it('leaves out what the component was not given, so it does not erase its own name', () => {
+    const own = { label: 'Search places', identifier: 'search' }
+    expect({ ...own, ...hostAttrs('MSearchBar', {}, {}) }).toEqual(own)
+    expect(hostAttrs('MText', { accessibilityLabel: 'Total' }, { testId: 'total' })).toEqual({
+      label: 'Total',
+      identifier: 'total',
+    })
   })
 })

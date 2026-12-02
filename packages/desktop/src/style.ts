@@ -111,5 +111,7 @@ export function hostAttrs(
     else if (key === 'native') Object.assign(host, value)
     else throw new Error(`${component} does not take ${key} on desktop.`)
   }
+  // Spread after a component's own name or identifier, an unset key must not erase it.
+  for (const key of Object.keys(host)) if (host[key] === undefined) delete host[key]
   return host
 }
