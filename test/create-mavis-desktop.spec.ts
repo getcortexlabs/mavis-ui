@@ -83,8 +83,19 @@ describe('NativeScript desktop creator', () => {
           expect(pkg.dependencies).not.toHaveProperty(
             target === 'macos' ? '@nativescript/windows-napi' : '@nativescript/macos-node-api',
           )
-          expect(files.get(`apps/${target}/src/main.ts`)).toContain('#shared-ui/')
-          expect(files.get(`apps/${target}/package.mjs`)).toBeDefined()
+          expect(pkg.dependencies['@getcortexlabs/mavis-desktop']).toBe(versions.mavis)
+          const main = files.get(`apps/${target}/src/main.ts`)
+          expect(main).toContain('#shared-ui/')
+          expect(main).toContain("from '#desktop-host'")
+          expect(main).toContain('createMavis({')
+          // The components and the native host come from the package, not from copies.
+          for (const copied of ['host.mjs', 'components.ts', 'renderer.ts', 'contract.mjs'])
+            expect(files.has(`apps/${target}/src/${copied}`)).toBe(false)
+          const build = files.get(`apps/${target}/build.mjs`)
+          expect(build).toContain("'#mavis': resolve(desktop, 'dist/index.js')")
+          expect(build).toContain(`'#desktop-host': resolve(desktop, 'dist/${target}.js')`)
+          expect(build).toContain("resolve(here, 'dist/fonts')")
+          expect(files.get(`apps/${target}/package.mjs`)).toContain("'dist/fonts'")
         }
         expect(
           [...files.values()].every((value) => typeof value === 'string' || Buffer.isBuffer(value)),
@@ -115,9 +126,18 @@ describe('NativeScript desktop creator', () => {
     const root = await existing()
     const entry = join(root, 'src/shared/Directory.vue')
     const plan = await planDesktop({ target: 'windows' }, root)
-    await writeFile(entry, '<template><MButton icon="plus">Unsupported</MButton></template>')
+    await writeFile(entry, '<template><MButton reorder-handle>Unsupported</MButton></template>')
     await expect(applyDesktop(plan)).rejects.toThrow('changed after the preview')
-    await expect(planDesktop({ target: 'windows' }, root)).rejects.toThrow('MButton.icon')
+    await expect(planDesktop({ target: 'windows' }, root)).rejects.toThrow(
+      'MButton.reorderHandle: line 1. Retained reorder has no desktop driver yet (#470).',
+    )
+    await writeFile(
+      entry,
+      '<template><MCard elevation="md" class="place" data-kind="card"><template #default><MIcon name="plus" /></template></MCard></template>',
+    )
+    expect((await planDesktop({ target: 'windows' }, root)).files.size).toBeGreaterThan(0)
+    await writeFile(entry, '<template><MCard><template #footer /></MCard></template>')
+    await expect(planDesktop({ target: 'windows' }, root)).rejects.toThrow('MCard#footer: line 1')
   })
   it('rejects DOM elements, unknown native components, CSS and DOM event modifiers before adoption', async () => {
     const root = await existing()
@@ -447,7 +467,7 @@ describe('desktop adoption in an existing project', () => {
       if (packageManager !== 'pnpm') expect(workspace).toBeUndefined()
       else
         expect(workspace).toBe(
-          `packages: []\nnodeLinker: hoisted\nallowBuilds:\n  esbuild: true\nminimumReleaseAgeExclude:\n  - '@getcortexlabs/mavis-core@${versions.mavis}'\n  - '@rafaelaugusto/jolt@${versions.jolt}'\n`,
+          `packages: []\nnodeLinker: hoisted\nallowBuilds:\n  esbuild: true\nminimumReleaseAgeExclude:\n  - '@getcortexlabs/mavis-core@${versions.mavis}'\n  - '@getcortexlabs/mavis-desktop@${versions.mavis}'\n  - '@rafaelaugusto/jolt@${versions.jolt}'\n`,
         )
     },
   )
@@ -458,11 +478,11 @@ describe('desktop adoption in an existing project', () => {
       join(root, 'src/shared/Directory.vue'),
       [
         '<script setup lang="ts">',
-        "import { MText, MBadge, useMavisTheme } from '#mavis'",
+        "import { MText, MBadge, useToast, useMavisTheme, type MavisTheme } from '#mavis'",
         '</script>',
         '<template>',
-        '  <MButton icon="plus" @click.stop="go">Add</MButton>',
-        '  <m-button icon="minus">Remove</m-button>',
+        '  <MButton line-clamp="2" @click.stop="go">Add</MButton>',
+        '  <m-button :lineClamp="1">Remove</m-button>',
         '  <MBadge text="3" />',
         '  <section><MText v-bind="attrs">Text</MText></section>',
         '</template>',
@@ -475,10 +495,10 @@ describe('desktop adoption in an existing project', () => {
       file: 'src/shared/Directory.vue',
       line: 5,
       kind: 'property',
-      name: 'MButton.icon',
+      name: 'MButton.lineClamp',
       component: 'MButton',
-      property: 'icon',
-      message: 'MButton.icon is outside the macos subset.',
+      property: 'lineClamp',
+      message: 'MButton.lineClamp is outside the macos contract.',
     })
     expect(findings.map((item: { kind: string; line: number }) => [item.kind, item.line])).toEqual(
       expect.arrayContaining([
@@ -507,9 +527,9 @@ describe('desktop adoption in an existing project', () => {
     expect(summary.groups).toContainEqual({
       file: 'src/shared/Directory.vue',
       kind: 'property',
-      name: 'MButton.icon',
+      name: 'MButton.lineClamp',
       component: 'MButton',
-      property: 'icon',
+      property: 'lineClamp',
       count: 2,
       lines: [5, 6],
     })
@@ -517,9 +537,9 @@ describe('desktop adoption in an existing project', () => {
       `Desktop adoption cannot reuse these sources yet: ${summary.total} findings in`,
     )
     expect(error.message).toContain(
-      '  properties outside the macos subset (2)\n    MButton.icon: lines 5, 6',
+      '  properties outside the macos contract (2)\n    MButton.lineClamp: lines 5, 6',
     )
-    expect(error.message).toContain('  #mavis imports outside the desktop subset (2)')
+    expect(error.message).toContain('  #mavis imports the desktop package does not have (2)')
     expect(error.message).toContain('No files changed.')
   })
 })

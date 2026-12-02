@@ -476,12 +476,14 @@ describe('desktop adoption command', () => {
 
     await writeFile(
       join(cwd, 'src/shared/Directory.vue'),
-      '<template>\n  <MButton icon="plus">Add</MButton>\n  <MButton icon="minus">Remove</MButton>\n</template>\n',
+      '<template>\n  <MButton reorder-handle>Add</MButton>\n  <MButton :reorderHandle="true">Remove</MButton>\n</template>\n',
     )
     const text = invoke(cwd, ['--add-macos'])
     expect(text.status).toBe(1)
     expect(text.stdout).toContain('2 findings in 1 file.')
-    expect(text.stdout).toContain('    MButton.icon: lines 2, 3')
+    expect(text.stdout).toContain(
+      '    MButton.reorderHandle: lines 2, 3. Retained reorder has no desktop driver yet (#470).',
+    )
     const data = invoke(cwd, ['--add-windows', '--json'])
     expect(data.status).toBe(1)
     const { error } = JSON.parse(data.stdout)
@@ -491,10 +493,11 @@ describe('desktop adoption command', () => {
       file: 'src/shared/Directory.vue',
       line: 3,
       kind: 'property',
-      name: 'MButton.icon',
+      name: 'MButton.reorderHandle',
       component: 'MButton',
-      property: 'icon',
-      message: 'MButton.icon is outside the windows subset.',
+      property: 'reorderHandle',
+      message:
+        'MButton.reorderHandle is not available on desktop. Retained reorder has no desktop driver yet (#470).',
     })
     await expect(readdir(join(cwd, 'apps'))).rejects.toHaveProperty('code', 'ENOENT')
     expect(invoke(cwd, ['places', '--starter', '--yes']).stderr).toContain(

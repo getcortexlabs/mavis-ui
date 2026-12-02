@@ -16,7 +16,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 // Dependencies first, so a published package never points at a missing one.
-export const folders = ['core', 'nativescript', 'web', 'create-mavis', 'react-nativescript', 'angular-nativescript', 'svelte-nativescript', 'solid-nativescript']
+export const folders = [
+  'core',
+  'nativescript',
+  'web',
+  'desktop',
+  'create-mavis',
+  'react-nativescript',
+  'angular-nativescript',
+  'svelte-nativescript',
+  'solid-nativescript',
+]
 
 const versionPattern =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?$/
@@ -88,7 +98,7 @@ export function checkRelease(tag, packages) {
     )
   }
   for (const pkg of rest.filter((pkg) =>
-    ['@getcortexlabs/mavis', '@getcortexlabs/mavis-web'].includes(
+    ['@getcortexlabs/mavis', '@getcortexlabs/mavis-web', '@getcortexlabs/mavis-desktop'].includes(
       pkg.name,
     ),
   )) {
@@ -98,9 +108,15 @@ export function checkRelease(tag, packages) {
       `${pkg.name} must depend on ${core.name}@${version} exactly`,
     )
   }
-  for (const adapter of rest.filter(pkg => /^@getcortexlabs\/mavis-(react|angular|svelte|solid)-nativescript$/.test(pkg.name))) {
+  for (const adapter of rest.filter((pkg) =>
+    /^@getcortexlabs\/mavis-(react|angular|svelte|solid)-nativescript$/.test(pkg.name),
+  )) {
     assert.equal(adapter.dependencies?.[core.name], version, `${adapter.name} must pin core`)
-    assert.equal(adapter.dependencies?.['@getcortexlabs/mavis'], version, `${adapter.name} must pin native foundation`)
+    assert.equal(
+      adapter.dependencies?.['@getcortexlabs/mavis'],
+      version,
+      `${adapter.name} must pin native foundation`,
+    )
   }
   return { version, channel, prerelease: channel !== 'latest' }
 }

@@ -5,7 +5,12 @@ import { parse } from '@vue/compiler-sfc'
 import { desktopHostFiles } from './desktop.mjs'
 import { copyTemplate } from './scaffold.mjs'
 import { migrateConfig, targetNames, versions } from './capabilities.mjs'
-import { desktopComponents } from '../templates/desktop/common/src/contract.mjs'
+import {
+  commonAttributes,
+  desktopComponents,
+  desktopExports,
+  gridItemAttributes,
+} from './desktop-contract.mjs'
 import { packageCommands, detectPackageManager } from './package-manager.mjs'
 import { editJson } from './json-edit.mjs'
 const json = (value) => JSON.stringify(value, null, 2) + '\n'
@@ -44,13 +49,14 @@ export class DesktopAdoptionError extends Error {
 }
 
 const kindLabels = {
-  property: (target) => `properties outside the ${target} subset`,
+  property: (target) => `properties outside the ${target} contract`,
   component: () => 'Mavis components not implemented on desktop',
   element: () => 'HTML elements with no desktop control',
-  import: () => '#mavis imports outside the desktop subset',
+  import: () => '#mavis imports the desktop package does not have',
   style: () => '<style> blocks',
   modifier: () => 'directive modifiers',
   directive: () => 'dynamic bindings and other directives',
+  slot: () => 'slots the desktop component does not have',
 }
 const kebab = (name) => name.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase())
 const pascal = (tag) => tag.replace(/(?:^|-)([a-z])/g, (_match, letter) => letter.toUpperCase())
@@ -78,38 +84,58 @@ function moduleImports(code, kind = ts.ScriptKind.TS) {
   return names
 }
 
+/** Value names imported from the shared facade, with the line each one is on. */
+function facadeImports(code, kind = ts.ScriptKind.TS) {
+  const names = []
+  const file = ts.createSourceFile('module.ts', code, ts.ScriptTarget.Latest, false, kind)
+  for (const node of file.statements) {
+    if (!ts.isImportDeclaration(node) || node.importClause?.isTypeOnly) continue
+    if (!ts.isStringLiteral(node.moduleSpecifier) || node.moduleSpecifier.text !== '#mavis')
+      continue
+    const bindings = node.importClause?.namedBindings
+    if (!bindings || !ts.isNamedImports(bindings)) continue
+    for (const element of bindings.elements)
+      if (!element.isTypeOnly)
+        names.push({
+          name: (element.propertyName ?? element.name).text,
+          line: file.getLineAndCharacterOfPosition(element.getStart(file)).line,
+        })
+  }
+  return names
+}
+
 function inspect(file, source, target) {
   const findings = [],
     imports = []
   const report = (line, kind, name, message, component = null, property = null) =>
     findings.push({ file, line, kind, name, component, property, message })
-  const lineAt = (offset) => source.slice(0, offset).split('\n').length
-  for (const match of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"]#mavis['"]/g)) {
-    const start = match.index + match[0].indexOf('{') + 1
-    for (const item of match[1].matchAll(/[^,]+/g)) {
-      const name = item[0].trim().split(/\s+as\s+/)[0]
-      if (name && !(name in desktopComponents))
-        report(
-          lineAt(start + item.index + item[0].search(/\S/)),
-          'import',
-          name,
-          `${name} is outside the NativeScript desktop subset.`,
-          /^M[A-Z]/.test(name) ? name : null,
-        )
+  const facade = (code, kind, offset = 0) => {
+    for (const { name, line } of facadeImports(code, kind)) {
+      if (desktopExports.includes(name)) continue
+      const component = /^M[A-Z]/.test(name) ? name : null
+      report(
+        offset + line + 1,
+        'import',
+        name,
+        component
+          ? `${name} is not implemented on desktop.`
+          : `${name} is not exported by the desktop package.`,
+        component,
+      )
     }
   }
-  if (!file.endsWith('.vue')) return { findings, imports: moduleImports(source) }
+  if (!file.endsWith('.vue')) {
+    facade(source, /sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+    return { findings, imports: moduleImports(source) }
+  }
   const { descriptor, errors } = parse(source, { filename: file })
   if (errors.length) throw new Error(`${file}: ${errors[0].message}`)
   for (const block of [descriptor.script, descriptor.scriptSetup]) {
     if (!block) continue
     if (block.src) imports.push(block.src)
-    imports.push(
-      ...moduleImports(
-        block.content,
-        /sx$/.test(block.lang ?? '') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-      ),
-    )
+    const kind = /sx$/.test(block.lang ?? '') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+    imports.push(...moduleImports(block.content, kind))
+    facade(block.content, kind, block.loc.start.line - 1)
   }
   for (const style of descriptor.styles)
     report(
@@ -126,13 +152,29 @@ function inspect(file, source, target) {
       if (key) {
         const component = desktopComponents[key]
         const props = [
-          'id',
           'key',
           'ref',
-          'accessibilityLabel',
+          ...commonAttributes,
+          ...gridItemAttributes,
           ...component.props,
           ...(component[target] ?? []),
         ]
+        for (const child of node.children ?? []) {
+          const slot =
+            child.type === 1 && child.tag === 'template'
+              ? child.props.find((prop) => prop.type === 7 && prop.name === 'slot')
+              : undefined
+          const name = slot?.arg?.isStatic ? slot.arg.content : slot && !slot.arg ? 'default' : null
+          if (name && !(component.slots ?? []).includes(name))
+            report(
+              child.loc.start.line,
+              'slot',
+              `${key}#${name}`,
+              `${key} has no ${name} slot on desktop.`,
+              key,
+              name,
+            )
+        }
         for (const prop of node.props) {
           let name = prop.name
           const line = prop.loc.start.line
@@ -150,9 +192,10 @@ function inspect(file, source, target) {
               continue
             }
             if (['if', 'else', 'else-if', 'for', 'once', 'memo'].includes(name)) continue
-            if (name === 'model' && !prop.arg && !prop.modifiers.length) {
-              name = 'modelValue'
-            } else if (name === 'bind' && prop.arg?.isStatic) name = prop.arg.content
+            if (name === 'slot') continue
+            if (name === 'model' && (!prop.arg || prop.arg.isStatic))
+              name = prop.arg ? prop.arg.content : 'modelValue'
+            else if (name === 'bind' && prop.arg?.isStatic) name = prop.arg.content
             else if (name === 'on' && prop.arg?.isStatic)
               name = 'on' + prop.arg.content[0].toUpperCase() + prop.arg.content.slice(1)
             else {
@@ -167,14 +210,25 @@ function inspect(file, source, target) {
               continue
             }
           }
-          if (!props.includes(name))
+          const camel = name.replace(/-([a-z])/g, (_match, letter) => letter.toUpperCase())
+          if (/^(data|aria)-/.test(name)) continue
+          if (component.refused?.[camel])
             report(
               line,
               'property',
-              `${key}.${name}`,
-              `${key}.${name} is outside the ${target} subset.`,
+              `${key}.${camel}`,
+              `${key}.${camel} is not available on desktop. ${component.refused[camel]}`,
               key,
-              name,
+              camel,
+            )
+          else if (!props.includes(camel))
+            report(
+              line,
+              'property',
+              `${key}.${camel}`,
+              `${key}.${camel} is outside the ${target} contract.`,
+              key,
+              camel,
             )
         }
       } else if (/^[Mm][-A-Z]/.test(node.tag))
@@ -247,7 +301,11 @@ export function formatFindings(findings, target) {
         .filter((group) => group.file === file.file && group.kind === kind)
         .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)))
         lines.push(
-          `    ${group.name}: line${group.count === 1 ? '' : 's'} ${group.lines.join(', ')}`,
+          `    ${group.name}: line${group.count === 1 ? '' : 's'} ${group.lines.join(', ')}${
+            kind === 'property' && desktopComponents[group.component]?.refused?.[group.property]
+              ? `. ${desktopComponents[group.component].refused[group.property]}`
+              : ''
+          }`,
         )
     }
   }
@@ -508,7 +566,7 @@ export async function planDesktop(options, cwd = process.cwd()) {
       [
         `The entry ${entry} was not found: looked for ${join(root, entry)}.${options.entry ? '' : " No --entry was given, so this project's default was used."}`,
         describe(available),
-        `Choose one with --entry${suggested ? `, or add --entry ${suggested} --starter to write a starter screen inside the desktop subset` : ''}.`,
+        `Choose one with --entry${suggested ? `, or add --entry ${suggested} --starter to write a starter screen that fits the desktop contract` : ''}.`,
       ].join('\n'),
       {
         sharedRoot: sourceRoot,
@@ -552,7 +610,31 @@ export async function planDesktop(options, cwd = process.cwd()) {
   } else if (!directory) {
     hostFiles.set(
       'src/main.ts',
-      `import { createHost } from '#desktop-host'\nimport { desktopRenderer } from './renderer'\nimport Entry from '#shared-ui/${entryRelative}'\nimport * as components from './components'\nlet app\nconst host = createHost({ title: ${JSON.stringify(name)}, onClose() { app?.unmount() } })\napp = desktopRenderer(host).createApp(Entry)\nfor (const [name, component] of Object.entries(components)) app.component(name, component)\n// Install application-specific providers and routing here before mounting.\nhost.setTheme(${JSON.stringify(preset.theme)} === 'midnight')\napp.mount(host.root)\nhost.show()\n`,
+      [
+        "import { createHost } from '#desktop-host'",
+        "import { createDesktopApp, createMavis, mavis, midnight } from '#mavis'",
+        `import Entry from '#shared-ui/${entryRelative}'`,
+        'let app: ReturnType<typeof createDesktopApp> | undefined',
+        'const host = createHost({',
+        `  title: ${JSON.stringify(name)},`,
+        '  onClose() {',
+        '    app?.unmount()',
+        '  },',
+        '})',
+        'app = createDesktopApp(host, Entry)',
+        'app.use(',
+        '  createMavis({',
+        '    host,',
+        '    theme: mavis,',
+        '    darkTheme: midnight,',
+        `    appearance: ${JSON.stringify(preset.theme === 'midnight' ? 'dark' : 'light')},`,
+        '  }),',
+        ')',
+        '// Install the providers and the router your screens use here, before mounting.',
+        'app.mount(host.root)',
+        'host.show()',
+        '',
+      ].join('\n'),
     )
     diagnostics.push(
       `Review ${destination}/src/main.ts to install any application-specific providers or router before mounting.`,
@@ -577,7 +659,7 @@ export async function planDesktop(options, cwd = process.cwd()) {
       )
         return candidate
   }
-  // The bundle is what the host entry reaches, so that is what has to fit the subset.
+  // The bundle is what the host entry reaches, so that is what has to fit the contract.
   const reached = [entry]
   for (const specifier of moduleImports(hostFiles.get('src/main.ts'))) {
     if (!specifier.startsWith('#shared-ui/')) continue
@@ -601,10 +683,10 @@ export async function planDesktop(options, cwd = process.cwd()) {
       [
         formatFindings(findings, target),
         '',
-        'No files changed. Keep the existing app and adapt a separate shared entry to the declared subset.',
+        'No files changed. Keep the existing app and adapt a separate shared entry to the desktop contract.',
         ...(suggested
           ? [
-              `To start from a screen inside the subset, rerun with --entry ${suggested} --starter: it writes that file and leaves yours as they are.`,
+              `To start from a screen that fits the contract, rerun with --entry ${suggested} --starter: it writes that file and leaves yours as they are.`,
             ]
           : []),
       ].join('\n'),

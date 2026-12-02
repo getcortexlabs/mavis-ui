@@ -11,6 +11,7 @@ rmSync(output, { recursive: true, force: true })
 mkdirSync(output, { recursive: true })
 prepareWindowsHost(join(output, 'node.exe'))
 cpSync(join(here, 'dist/main.mjs'), join(output, 'dist/main.mjs'))
+cpSync(join(here, 'dist/fonts'), join(output, 'dist/fonts'), { recursive: true })
 const runtime = dirname(require.resolve('@nativescript/windows-napi'))
 cpSync(runtime, join(output, 'node_modules/@nativescript/windows-napi'), { recursive: true })
 writeFileSync(
@@ -24,6 +25,7 @@ for (const [name, source] of [
   ['Vue', join(here, 'node_modules/vue/LICENSE')],
   ['VueRouter', join(here, 'node_modules/vue-router/LICENSE')],
   ['Jolt', join(here, 'node_modules/@rafaelaugusto/jolt/LICENSE')],
+  ['Lucide', join(here, 'node_modules/@getcortexlabs/mavis-desktop/fonts/LICENSE')],
   ['NativeScript', join(here, 'NativeScript-LICENSE')],
 ])
   cpSync(source, join(licenses, `${name}.txt`))

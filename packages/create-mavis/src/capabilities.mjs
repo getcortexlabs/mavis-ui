@@ -1,4 +1,4 @@
-import { desktopComponents } from '../templates/desktop/common/src/contract.mjs'
+import { commonAttributes, desktopComponents, gridItemAttributes } from './desktop-contract.mjs'
 import { adapters } from './adapters.mjs'
 
 /** Shape of `--capabilities --json`, for tools that read it. */
@@ -618,6 +618,30 @@ export function normalizeConfig(config) {
   return { ...migrated, target: layoutOf(migrated.targets, migrated.macosRuntime) }
 }
 
+const desktopTargets = ['macos', 'windows']
+
+/** One row per property: what each desktop host does with it, and why when it is not plain support. */
+function describeDesktopProperties(component) {
+  const names = [...component.props, ...desktopTargets.flatMap((target) => component[target] ?? [])]
+  return Object.fromEntries(
+    [...new Set(names)].map((name) => {
+      const support = (target) =>
+        component.refused?.[name]
+          ? 'refused'
+          : !component.props.includes(name) && !component[target]?.includes(name)
+            ? 'unsupported'
+            : component.inert?.[name]
+              ? 'inert'
+              : 'supported'
+      const note = component.refused?.[name] ?? component.inert?.[name] ?? component.differs?.[name]
+      return [
+        name,
+        { macos: support('macos'), windows: support('windows'), ...(note ? { note } : {}) },
+      ]
+    }),
+  )
+}
+
 /** The catalog as data: what `--capabilities --json` prints and CI reads. */
 export function describeCapabilities() {
   const entries = (family) => Object.entries(family).map(([id, entry]) => ({ id, ...entry }))
@@ -625,27 +649,26 @@ export function describeCapabilities() {
     catalogVersion,
     schemaVersion,
     desktop: {
-      contracts: desktopComponents,
       status: 'experimental',
       since: '0.1.0-rc.15',
-      components: [
-        'MScreen',
-        'MColumn',
-        'MRow',
-        'MGrid',
-        'MText',
-        'MInput',
-        'MButton',
-        'MLink',
-        'MCard',
-        'MAlert',
-        'MEmptyState',
-        'MReveal',
-      ],
+      package: '@getcortexlabs/mavis-desktop',
+      attributes: commonAttributes,
+      gridItemAttributes,
+      components: Object.keys(desktopComponents),
+      contracts: Object.fromEntries(
+        Object.entries(desktopComponents).map(([name, component]) => [
+          name,
+          {
+            slots: component.slots ?? [],
+            handle: component.handle ?? [],
+            properties: describeDesktopProperties(component),
+          },
+        ]),
+      ),
       limits: [
-        'Explicit property subset; unsupported properties fail at runtime.',
-        'MRow uses equal-width columns; MGrid adapts to minColumnWidth.',
-        'MReveal fades in through Jolt AppKit (Core Animation) and Windows (XAML Storyboard), respecting system motion settings.',
+        'A component missing from this list has no desktop implementation yet.',
+        'An attribute outside a component contract fails at runtime with the name of the attribute.',
+        'Inert properties are accepted so one shared file serves every host, and do nothing on desktop.',
         'NativeScript Core iOS/Android components are not desktop controls.',
       ],
       macosRuntime: versions.macosNodeApi,
@@ -715,7 +738,7 @@ export function formatCapabilities() {
   }
   lines.push(
     '',
-    'NativeScript desktop · experimental subset',
+    'NativeScript desktop · experimental · @getcortexlabs/mavis-desktop',
     `  ${data.desktop.components.join(', ')}`,
     ...data.desktop.limits.map((limit) => `  ${limit}`),
   )

@@ -231,17 +231,17 @@ export interface MacHostOptions {
   fonts?: string
 }
 
+export interface MacMenuItem {
+  label: string
+  /** The key pressed with Command; an upper-case letter adds Shift. */
+  key?: string
+  action: () => void
+}
+
 export type MacHost = DesktopHost & {
   window: any
-  addMenu(
-    name: string,
-    items: readonly (readonly [
-      label: string,
-      selector: string,
-      key: string,
-      action?: () => void,
-    ])[],
-  ): void
+  /** Adds a menu to the menu bar, after the application and Edit menus. */
+  addMenu(name: string, items: readonly MacMenuItem[]): void
 }
 
 /** The AppKit host: native views, text and controls behind the shared components. */
@@ -260,7 +260,9 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     width = 780,
     height = 620,
     onClose = () => {},
-    offscreen = false,
+    // MAVIS_DESKTOP_OFFSCREEN=1 runs an app with no window on screen, for checks on a machine
+    // someone is using.
+    offscreen = api.process?.env?.MAVIS_DESKTOP_OFFSCREEN === '1',
   } = options
   const app = api.NSApplication.sharedApplication
   app.setActivationPolicy(
@@ -807,7 +809,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
   window.delegate = delegate
 
   const menu = api.NSMenu.new()
-  function addMenu(
+  function systemMenu(
     name: string,
     items: readonly (readonly [string, string, string, (() => void)?])[],
   ) {
@@ -826,8 +828,13 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     item.submenu = submenu
     menu.addItem(item)
   }
-  addMenu(title, [[`Quit ${title}`, 'activate:', 'q', () => window.performClose(null)]])
-  addMenu('Edit', [
+  const addMenu = (name: string, items: readonly MacMenuItem[]) =>
+    systemMenu(
+      name,
+      items.map(({ label, key = '', action }) => [label, 'activate:', key, action] as const),
+    )
+  systemMenu(title, [[`Quit ${title}`, 'activate:', 'q', () => window.performClose(null)]])
+  systemMenu('Edit', [
     ['Undo', 'undo:', 'z'],
     ['Redo', 'redo:', 'Z'],
     ['Cut', 'cut:', 'x'],

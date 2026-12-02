@@ -1,6 +1,7 @@
 import { posix } from 'node:path'
 const { join } = posix
 import { configOf, versions as v } from './capabilities.mjs'
+import { desktopComponents } from './desktop-contract.mjs'
 import { packageCommands } from './package-manager.mjs'
 const json = (value) => JSON.stringify(value, null, 2) + '\n'
 
@@ -77,7 +78,7 @@ export async function desktopFiles(preset, copyTemplate, projectFiles) {
   files.set('.gitignore', files.get('.gitignore') + '.mavis/\nartifacts/\n')
   files.set(
     'README.md',
-    `# ${preset.name}\n\nShared Vue screens with NativeScript desktop hosts. This is an experimental component subset.\n\n## Start\n\n\`\`\`sh\n${commands.run('install:apps')}\n${preset.targets
+    `# ${preset.name}\n\nShared Vue screens with NativeScript desktop hosts. The desktop components are experimental and cover part of the Mavis catalog.\n\n## Start\n\n\`\`\`sh\n${commands.run('install:apps')}\n${preset.targets
       .filter((t) => ['macos', 'windows'].includes(t))
       .map((t) => commands.run(t))
       .join(
@@ -90,7 +91,7 @@ export async function desktopFiles(preset, copyTemplate, projectFiles) {
       )
       .join(
         '\n',
-      )}\n\nPackaged apps include Node and the NativeScript runtime. They do not need a globally installed Node or a development server. For distribution, add your own signing and installer/notarization workflow.\n\n## Current component contract\n\nMScreen, MColumn, MRow, MGrid, MText, MInput, MButton, MLink, MCard, MAlert, MEmptyState and MReveal. See \`apps/*/src/host.mjs\` for accepted properties; unsupported properties produce an error. MRow divides space evenly; MGrid adapts to minColumnWidth. NativeScript Core mobile widgets are not desktop controls. Existing Mavis components outside this subset require a desktop implementation.\n\nAppKit uses native menus and Core Animation. Windows uses XAML controls and Storyboards. MReveal fades in on both through the public Jolt desktop drivers and respects system motion settings. The built-in themes are supported; arbitrary theme overrides and motion recipes are outside this starter's contract.\n\nDesktop storage stays under the user's application-data directory, in \`${preset.name}\`. Nothing is sent to a server. Commit generated lockfiles.\n`,
+      )}\n\nPackaged apps include Node and the NativeScript runtime. They do not need a globally installed Node or a development server. For distribution, add your own signing and installer/notarization workflow.\n\n## Components\n\nThe desktop components come from \`@getcortexlabs/mavis-desktop\`: ${Object.keys(desktopComponents).join(', ')}. \`npx @getcortexlabs/create-mavis --capabilities --json\` lists the properties each one accepts on each host; an attribute outside that list stops the screen with an error that names it. Mavis components missing from the list have no desktop implementation yet.\n\nRows, columns and grids follow the layout rules of the Web and mobile renderers. AppKit draws native views, text and controls, and Windows draws XAML elements. Motion runs through the Jolt desktop drivers and respects the system's reduced motion setting. Themes are the objects the other hosts use: \`apps/*/src/main.ts\` passes them to \`createMavis\`.\n\nDesktop storage stays under the user's application-data directory, in \`${preset.name}\`. Nothing is sent to a server. Commit generated lockfiles.\n`,
   )
   return { preset, files: new Map([...files].sort(([a], [b]) => a.localeCompare(b))) }
 }
@@ -101,6 +102,8 @@ export async function desktopHostFiles(preset, target, copyTemplate, sharedRoot 
     NAME: preset.name,
     APPID: preset.name.replaceAll('-', ''),
     THEME: preset.theme,
+    APPEARANCE: preset.theme === 'midnight' ? 'dark' : 'light',
+    TARGET: target,
     SHARED: '#shared-ui',
     SHARED_ROOT: sharedRoot,
     STORAGE_FILE: preset.example === 'directory' ? 'directory.json' : 'project.txt',
@@ -132,6 +135,7 @@ export async function desktopHostFiles(preset, target, copyTemplate, sharedRoot 
       dependencies: {
         [runtime]: target === 'macos' ? v.macosNodeApi : v.windowsNapi,
         '@getcortexlabs/mavis-core': v.mavis,
+        '@getcortexlabs/mavis-desktop': v.mavis,
         '@rafaelaugusto/jolt': v.jolt,
         vue: v.vue,
         'vue-router': v.router,
@@ -146,7 +150,7 @@ export async function desktopHostFiles(preset, target, copyTemplate, sharedRoot 
   if (preset.packageManager === 'pnpm')
     files.set(
       'pnpm-workspace.yaml',
-      `packages: []\nnodeLinker: hoisted\nallowBuilds:\n  esbuild: true\nminimumReleaseAgeExclude:\n  - '@getcortexlabs/mavis-core@${v.mavis}'\n  - '@rafaelaugusto/jolt@${v.jolt}'\n`,
+      `packages: []\nnodeLinker: hoisted\nallowBuilds:\n  esbuild: true\nminimumReleaseAgeExclude:\n  - '@getcortexlabs/mavis-core@${v.mavis}'\n  - '@getcortexlabs/mavis-desktop@${v.mavis}'\n  - '@rafaelaugusto/jolt@${v.jolt}'\n`,
     )
   if (preset.packageManager === 'yarn') {
     files.set('yarn.lock', '')
