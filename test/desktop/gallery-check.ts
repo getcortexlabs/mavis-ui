@@ -13,6 +13,10 @@ import {
 } from '../../packages/desktop/src/index'
 import { createHost } from '../../packages/desktop/src/macos'
 import { Gallery, brand } from './gallery'
+import type { AppKitContext } from './sections/context'
+import * as feedback from './sections/feedback'
+import * as media from './sections/media'
+import * as structure from './sections/structure'
 
 const api = globalThis as any
 
@@ -265,6 +269,21 @@ export async function run(options: { output: string; window: boolean }) {
   assert.ok(host.window.contentView.hitTest(middle), 'The screen below still is')
   assert.equal(host.root.children.at(-1), layer)
   pass('The overlay sits above the screen and takes the pointer only where it has content')
+
+  const context: AppKitContext = {
+    api,
+    assert,
+    host,
+    find,
+    labelled,
+    frame,
+    textOf,
+    fontOf,
+    settle,
+    delay,
+    pass,
+  }
+  for (const family of [structure, media, feedback]) await family.appkit(context)
 
   const light = picture('gallery-light')
   const glyph = find('ghost').children.find((child) => child.props.icon)!

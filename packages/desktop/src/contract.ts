@@ -1,7 +1,11 @@
 /**
  * What the desktop hosts accept, component by component. Adoption diagnostics, the capability
- * report and the components themselves read this one description; it imports nothing.
+ * report and the components themselves read this one description; it imports data only.
  */
+import { feedbackContracts } from './contracts/feedback.js'
+import { mediaContracts } from './contracts/media.js'
+import { structureContracts } from './contracts/structure.js'
+
 export interface DesktopComponent {
   /** Every attribute and listener accepted on both hosts. */
   readonly props: readonly string[]
@@ -276,6 +280,9 @@ export const desktopComponents: Readonly<Record<string, DesktopComponent>> = Obj
     ],
     slots: ['default'],
   },
+  ...structureContracts,
+  ...mediaContracts,
+  ...feedbackContracts,
 })
 
 /** Attributes a child of MGrid may carry. */

@@ -17,6 +17,9 @@ import {
   MThemeProvider,
   defineTheme,
 } from '../../packages/desktop/src/index'
+import { Section as FeedbackSection } from './sections/feedback'
+import { Section as MediaSection } from './sections/media'
+import { Section as StructureSection } from './sections/structure'
 
 export const brand = defineTheme({
   name: 'brand',
@@ -270,6 +273,9 @@ export const Gallery = defineComponent({
             h('spinner', { identifier: 'meter', size: 24, value: 0.25 }),
             h(MText, { id: 'pointer', text: pointer.value }),
           ]),
+          h(StructureSection),
+          h(MediaSection),
+          h(FeedbackSection),
           h(MThemeProvider, { theme: brand }, () =>
             h(MCard, { id: 'brand-card', gap: 'sm' }, () => [
               h(MText, { id: 'brand-title', variant: 'title', text: 'A project theme' }),

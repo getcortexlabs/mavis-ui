@@ -15,6 +15,10 @@ import {
 } from '../../packages/desktop/src/index'
 import { createHost } from '../../packages/desktop/src/windows'
 import { Gallery } from './gallery'
+import type { XamlContext } from './sections/context'
+import * as feedback from './sections/feedback'
+import * as media from './sections/media'
+import * as structure from './sections/structure'
 
 /**
  * The gallery through real XAML. Every check runs even after one fails, so a single run on a
@@ -157,6 +161,20 @@ export async function run(options: { output: string; runtime: any; capture: stri
     assert.equal(Number(find('brand-title').native.FontSize), 30)
     assert.equal(Number(find('brand-action').native.CornerRadius.TopLeft), 6)
   })
+  const context: XamlContext = {
+    Windows,
+    Xaml,
+    assert,
+    host,
+    find,
+    labelled,
+    caption,
+    click,
+    settle,
+    delay,
+    check,
+  }
+  for (const family of [structure, media, feedback]) await family.xaml(context)
   let light = ''
   let dark = ''
   await check('The window is drawn in the light theme', async () => {

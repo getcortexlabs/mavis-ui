@@ -20,6 +20,9 @@ import { MInput } from './components/MInput.js'
 import { MReveal } from './components/MReveal.js'
 import { MScreen } from './components/MScreen.js'
 import { MAlert, MEmptyState } from './components/feedback.js'
+import * as feedback from './families/feedback.js'
+import * as media from './families/media.js'
+import * as structure from './families/structure.js'
 
 export {
   MAlert,
@@ -39,6 +42,9 @@ export {
   MText,
   MThemeProvider,
 }
+export * from './families/structure.js'
+export * from './families/media.js'
+export * from './families/feedback.js'
 export { useMavisTheme, useMavisNavigation, useMavisPlatform } from '@getcortexlabs/mavis-core/vue'
 export type {
   Appearance,
@@ -78,6 +84,9 @@ const components = {
   MSpan,
   MText,
   MThemeProvider,
+  ...(structure as Record<string, Component>),
+  ...(media as Record<string, Component>),
+  ...(feedback as Record<string, Component>),
 }
 
 export type MavisDesktopOptions = Omit<ThemeContextOptions, 'source'> & {
