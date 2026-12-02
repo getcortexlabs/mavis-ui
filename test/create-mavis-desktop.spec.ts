@@ -369,6 +369,7 @@ describe('desktop adoption in an existing project', () => {
 
   it('offers the starter beside an entry that is outside the subset', async () => {
     const root = await existing({ example: 'welcome' })
+    await writeFile(join(root, 'src/shared/Welcome.vue'), outside)
     const error = await refusal(planDesktop({ target: 'windows' }, root))
     expect(error.details.starter).toBe('src/shared/desktop/Welcome.vue')
     expect(error.message).toContain('rerun with --entry src/shared/desktop/Welcome.vue --starter')
