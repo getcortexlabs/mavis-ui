@@ -30,3 +30,7 @@ Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static
 The rule-of-thirds guides stay faint at rest and brighten while you drag or pinch, then fade back after you let go. The direction buttons, zoom slider, rotate and reset light them briefly too, and with `animated` the photo springs to the new crop. The guides are decorative and hidden from assistive technology.
 
 <<< @/../examples/catalog/shared/demos/ImageCropperDemo.vue
+
+## Desktop
+
+On the Mac and on Windows the frame moves over the picture with a drag or the arrow keys, and the slider and `+` and `-` zoom; the result is the rectangle in `modelValue`. The hosts cannot encode or rotate a picture yet, so there are no export or rotate buttons, `export()` reports an `error` with stage `export`, and on the Mac a picture saved at a resolution other than 72 dpi is measured in points. See [Desktop components](../guide/desktop-components#mimagecropper).

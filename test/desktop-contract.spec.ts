@@ -5,6 +5,12 @@ import {
   MThemeProvider,
   notificationCenterProps,
   tooltipProps,
+  avatarGroupProps,
+  carouselProps,
+  imageCompareProps,
+  imageCropperProps,
+  imageProps,
+  imageViewerProps,
 } from '../packages/core/src/vue/index'
 import {
   checkRefused,
@@ -26,6 +32,12 @@ const published: Record<string, Record<string, unknown>> = {
   MThemeProvider: MThemeProvider.props,
   MTooltip: tooltipProps,
   MNotificationCenter: notificationCenterProps,
+  MImage: imageProps,
+  MAvatarGroup: avatarGroupProps,
+  MImageViewer: imageViewerProps,
+  MImageCompare: imageCompareProps,
+  MImageCropper: imageCropperProps,
+  MCarousel: carouselProps,
 }
 const listener = (name: string) => /^on[A-Z]/.test(name)
 

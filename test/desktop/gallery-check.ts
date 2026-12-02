@@ -184,6 +184,8 @@ export async function run(options: { output: string; window: boolean }) {
 
   for (const node of host.nodes) {
     if (!node.native || !node.parent?.frame || node.props.hidden || !node.frame) continue
+    // A parent that clips shows the part of a larger child inside it: a comparison, a zoom.
+    if (node.parent.props.clip) continue
     assert.ok(
       node.frame.x >= -1 && node.frame.x + node.frame.width <= node.parent.frame.width + 1,
       `${node.kind} ${node.props.identifier ?? node.props.text ?? ''} leaves its parent`,

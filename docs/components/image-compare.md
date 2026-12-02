@@ -36,3 +36,7 @@ Both images keep their full geometry: the divider reveals a clipped image instea
 The handle lifts and stretches along the divider while you hold it, then springs back when you let go. On the Web each keyboard step nudges it toward the side it moves to, and pushing against either end gives a small bump. With `hint`, the divider sways once after both images have loaded, so people discover that it moves. The hint never changes `modelValue`, the slider value or what assistive technology reads; it stops as soon as someone drags, presses a key or disables the control, and it is skipped under reduced motion.
 
 <<< @/../examples/catalog/shared/demos/ImageCompareDemo.vue
+
+## Desktop
+
+On the Mac and on Windows the divider moves with a drag, the arrow keys, Page Up, Page Down, Home and End, and Escape puts back a drag in progress. On Windows the first picture is cut with a scroll viewer, so its corners are not rounded where the cut runs through it. See [Desktop components](../guide/desktop-components#mimagecompare).

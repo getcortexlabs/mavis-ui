@@ -19,17 +19,17 @@ Disponível na Mavis `0.1.0-alpha.7`.
 
 Preserva o espaço durante carregamento e falha. Resultados de fontes antigas são ignorados. Usa o carregamento da plataforma, sem cache global próprio ou promessa de cancelamento de rede.
 
-| Propriedade                 | Tipo                       | Padrão                              | Descrição                                            |
-| --------------------------- | -------------------------- | ----------------------------------- | ---------------------------------------------------- |
-| `src`                       | `string`                   | `required`                          | Imagem local, data URI ou URL conforme a plataforma. |
-| `alt`                       | `string`                   | `required`                          | Descrição; texto vazio para imagem decorativa.       |
-| `aspectRatio`               | `number`                   | `4 / 3`                             | Proporção positiva que reserva a altura.             |
-| `fit`                       | `cover  /  contain`        | `cover`                             | Recorte ou encaixe da imagem.                        |
-| `radius`                    | `token  /  number`         | `md`                                | Raio do tema ou número.                              |
-| `loadingLabel / errorLabel` | `string`                   | `Loading image / Image unavailable` | Textos de carregamento e falha.                      |
-| `reveal`                    | `fade  /  settle  /  none` | `fade`                              | Como a foto decodificada aparece.                    |
-| `zoom` | `number` | `1` | Maior escala da pinça ou do toque duplo, até 8. Acima de 1 a foto é dona da transformação, então `motionSurface` não pode ser usado. |
-| `gesture` | `MotionGesture` | — | Experimental. Recebe o arraste e a pinça da foto enquanto `zoom` passa de 1, para [relações entre gestos](/pt-BR/guide/platform-motion#relacoes-entre-gestos). |
+| Propriedade                 | Tipo                       | Padrão                              | Descrição                                                                                                                                                      |
+| --------------------------- | -------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src`                       | `string`                   | `required`                          | Imagem local, data URI ou URL conforme a plataforma.                                                                                                           |
+| `alt`                       | `string`                   | `required`                          | Descrição; texto vazio para imagem decorativa.                                                                                                                 |
+| `aspectRatio`               | `number`                   | `4 / 3`                             | Proporção positiva que reserva a altura.                                                                                                                       |
+| `fit`                       | `cover  /  contain`        | `cover`                             | Recorte ou encaixe da imagem.                                                                                                                                  |
+| `radius`                    | `token  /  number`         | `md`                                | Raio do tema ou número.                                                                                                                                        |
+| `loadingLabel / errorLabel` | `string`                   | `Loading image / Image unavailable` | Textos de carregamento e falha.                                                                                                                                |
+| `reveal`                    | `fade  /  settle  /  none` | `fade`                              | Como a foto decodificada aparece.                                                                                                                              |
+| `zoom`                      | `number`                   | `1`                                 | Maior escala da pinça ou do toque duplo, até 8. Acima de 1 a foto é dona da transformação, então `motionSurface` não pode ser usado.                           |
+| `gesture`                   | `MotionGesture`            | —                                   | Experimental. Recebe o arraste e a pinça da foto enquanto `zoom` passa de 1, para [relações entre gestos](/pt-BR/guide/platform-motion#relacoes-entre-gestos). |
 
 <<< @/../examples/catalog/shared/demos/ImageDemo.vue
 
@@ -65,3 +65,7 @@ As integrações experimentais de imagem, ícone, Sheet e Dialog estão descrita
 ```
 
 Alterações em src, srcset ou sizes invalidam resultados antigos de load/decode e preservam a geometria. O navegador escolhe a imagem e quando buscá-la; `loading` não garante o momento da requisição. Os atributos são exclusivos da Web. Ripple/distortion podem usar a imagem selecionada, mas dissolve com troca de fonte rejeita um srcset ativo, pois a aplicação controla a seleção responsiva.
+
+## Desktop
+
+No Mac e no Windows o host carrega a imagem fora da thread de desenho, mantém o espaço reservado enquanto ela carrega e mostra o texto de erro se ela falhar. `srcset`, `sizes`, `loading`, `decoding`, `fetchpriority`, `sharedTag`, `returnEntry`, `zoom` e `gesture` são aceitos, mas não têm efeito lá. Veja [Componentes de desktop](../guide/desktop-components#mimage).
