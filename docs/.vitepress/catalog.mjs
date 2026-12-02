@@ -265,6 +265,11 @@ export const upcomingComponents = [
   'sparkline',
   'heatmap',
   'gauge',
+  'calendar',
+  'date-picker',
+  'date-range-picker',
+  'time-picker',
+  'scheduler',
 ]
 export const componentUpdates = Object.fromEntries(upcomingComponents.map((id) => [id, 'updated']))
 // The same for guide pages, by the last segment of their path.
