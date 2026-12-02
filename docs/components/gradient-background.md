@@ -27,3 +27,7 @@ Available in Mavis 0.1.0-rc.12 for Vue + Vite, Nuxt and NativeScript. Keep the M
 Static by default, including SSR. Setting active starts Jolt angle motion. Palette changes animate without remounting slot content. Offer a visible play/pause control when enabling continuous motion. Reduced motion, hidden Web documents and unloaded/deactivated native views stop decoration. Web also pauses outside the viewport. Content remains interactive; choose foreground colors with adequate contrast across every palette.
 
 <<< @/../examples/catalog/shared/demos/GradientBackgroundDemo.vue
+
+## Desktop
+
+The box paints a native linear gradient; with `active`, a timer turns its angle ten times a second until `active` turns off, motion is reduced or the box is removed. The host cannot tell when the window is hidden, so the gradient keeps turning behind other windows. See [Desktop components](../guide/desktop-components#mgradientbackground).

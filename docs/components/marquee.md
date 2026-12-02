@@ -28,3 +28,7 @@ Jolt owns linear playback and pause/resume. Decorative repeated copies are hidde
 While the strip moves on Web, both edges fade softly into the background with a CSS mask, so items glide in and out instead of being cut; a still or reduced-motion list has no mask. Set `fade` to `false` to keep hard edges. NativeScript keeps hard edges. The play/pause control shows a matching glyph that pops when it switches; its accessible name is still the label.
 
 <<< @/../examples/catalog/shared/demos/MarqueeDemo.vue
+
+## Desktop
+
+The strip moves through the Jolt desktop drivers inside a clipped row, holds still while the pointer is over it and stays a still wrapping list under reduced motion. The edges stay hard (`fade` has no effect), the host cannot tell when the window is hidden, and Windows does not clip yet, so there the moving strip can be drawn past the edges of its row. See [Desktop components](../guide/desktop-components#mmarquee).

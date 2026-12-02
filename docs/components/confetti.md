@@ -27,3 +27,7 @@ The exposed burst() requests a celebration; stop() disposes it. A repeated reque
 `burst` → `void`; `skipped` → `disabled | reduced-motion | unavailable`.
 
 <<< @/../examples/catalog/shared/demos/ConfettiDemo.vue
+
+## Desktop
+
+A burst draws its pieces in the layer above the window, from the top of the component, and releases them when they land; the pieces never take the pointer. With reduced motion or `disabled` the component emits `skipped` instead. See [Desktop components](../guide/desktop-components#mconfetti).
