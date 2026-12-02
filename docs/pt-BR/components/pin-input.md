@@ -35,3 +35,7 @@ Um editor real sob células decorativas preserva seleção, colagem e preenchime
 ## Movimento
 
 Cada dígito surge com um salto na sua célula quando chega, e um código completo é recebido por uma onda curta que passa pelas células em ordem. Um código colado dispensa os saltos individuais e só mostra a onda. Quando um `error` aparece, a fileira de células balança uma vez. As células são decorativas: o editor real que fica sobre elas nunca se move, então digitação, seleção e preenchimento automático seguem intactos. Com movimento reduzido nada se move; um dígito novo apenas aparece em fade.
+
+## Desktop
+
+No desktop, cada dígito tem seu próprio editor: digitar passa para o próximo, Backspace num dígito vazio volta, as setas andam entre os dígitos e um código colado preenche a partir de onde caiu. Os dígitos depois do primeiro vazio esperam que ele seja preenchido, e `name` e `form` não têm efeito fora do navegador; veja [Componentes de desktop](../guide/desktop-components#mpininput).

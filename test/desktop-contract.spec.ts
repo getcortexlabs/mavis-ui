@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { componentProps } from '../packages/core/src/vue/props'
 import { MSpan, MThemeProvider } from '../packages/core/src/vue/index'
+import { formErrorsProps, formGroupProps } from '../packages/core/src/vue/workflow-props'
+import { numberInputProps } from '../packages/core/src/vue/configurator-props'
+import { rangeSliderProps, ratingProps } from '../packages/core/src/vue/discovery-props'
+import { pinInputProps } from '../packages/core/src/vue/screen-component-props'
 import {
   checkRefused,
   commonAttributes,
@@ -19,6 +23,12 @@ const published: Record<string, Record<string, unknown>> = {
   ...componentProps,
   MSpan: MSpan.props,
   MThemeProvider: MThemeProvider.props,
+  MRangeSlider: rangeSliderProps,
+  MNumberInput: numberInputProps,
+  MRating: ratingProps,
+  MPinInput: pinInputProps,
+  MFormGroup: formGroupProps,
+  MFormErrors: formErrorsProps,
 }
 const listener = (name: string) => /^on[A-Z]/.test(name)
 

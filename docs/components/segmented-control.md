@@ -16,25 +16,29 @@ Available in `0.1.0-alpha.4`.
 ## Usage
 
 ```vue
-<m-segmented-control v-model="period" label="Focus period" :options="[
-  { value: 'day', label: 'Day' },
-  { value: 'week', label: 'Week' },
-  { value: 'month', label: 'Month' }
-]" />
+<m-segmented-control
+  v-model="period"
+  label="Focus period"
+  :options="[
+    { value: 'day', label: 'Day' },
+    { value: 'week', label: 'Week' },
+    { value: 'month', label: 'Month' },
+  ]"
+/>
 ```
 
 Declare `period` as `ref<ChoiceValue | null>('week')` in your component. Import the type from `@getcortexlabs/mavis-core`.
 
 ## Props
 
-| Prop | Type | Default | Behavior |
-| --- | --- | --- | --- |
-| `options` | `readonly SegmentedOption[]` | required | Unique `value`, nonempty `label`, optional `disabled`. |
-| `modelValue` | `ChoiceValue \| null` | `null` | Selected string or finite number. |
-| `label` | `string` | required | Nonempty accessible group name; no automatic visible label. |
-| `disabled` | `boolean` | `false` | Disables the group. |
-| `width / grow / shrink` | dimension / number / number | `auto / 0 / context` | Layout participation. |
-| `id / accessibilityHidden` | string / boolean | — / false | Identifier and accessibility exclusion. |
+| Prop                       | Type                         | Default              | Behavior                                                    |
+| -------------------------- | ---------------------------- | -------------------- | ----------------------------------------------------------- |
+| `options`                  | `readonly SegmentedOption[]` | required             | Unique `value`, nonempty `label`, optional `disabled`.      |
+| `modelValue`               | `ChoiceValue \| null`        | `null`               | Selected string or finite number.                           |
+| `label`                    | `string`                     | required             | Nonempty accessible group name; no automatic visible label. |
+| `disabled`                 | `boolean`                    | `false`              | Disables the group.                                         |
+| `width / grow / shrink`    | dimension / number / number  | `auto / 0 / context` | Layout participation.                                       |
+| `id / accessibilityHidden` | string / boolean             | — / false            | Identifier and accessibility exclusion.                     |
 
 `update:modelValue` requests an enabled value different from the current one. Selection stays controlled even if the app rejects the request. `null`, empty options or a missing value show no selection; the component does not choose a fallback or clear state automatically. Numeric and string values remain distinct. Duplicate values throw `RangeError`; invalid values and empty labels throw `TypeError`.
 
@@ -62,3 +66,7 @@ On iOS with Core 9.1.3, disabled choices block taps but the native accessibility
 <<< @/../examples/catalog/shared/demos/SegmentedDemo.vue
 
 </details>
+
+## Desktop
+
+On the desktop the segments are buttons of equal width drawn with the colours of the theme; the control is one Tab stop and the arrow keys, Home and End ask for the next segment. The selection still belongs to your application; see [Desktop components](../guide/desktop-components#msegmentedcontrol).
