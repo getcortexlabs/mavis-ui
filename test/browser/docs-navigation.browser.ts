@@ -71,7 +71,9 @@ for (const pt of [false, true]) {
         : 'Updated · Next release · in development',
     )
     await page.goto(`${docsOrigin}${prefix}/components/popover`)
-    await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(0)
+    await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(
+      'popover' in componentUpdates ? 1 : 0,
+    )
     const base = sidebar
       .locator('.VPSidebarItem.level-0')
       .filter({ has: page.locator('.catalog-category', { hasText: /^Base$/ }) })

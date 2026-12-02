@@ -250,6 +250,16 @@ export const upcomingComponents = [
   'command-palette',
   'tour',
   'speed-dial',
+  'select',
+  'multi-select',
+  'combobox',
+  'tree-select',
+  'tag-input',
+  'search-bar',
+  'color-picker',
+  'file-picker',
+  'composer',
+  'transfer-list',
 ]
 export const componentUpdates = Object.fromEntries(upcomingComponents.map((id) => [id, 'updated']))
 // The same for guide pages, by the last segment of their path.
