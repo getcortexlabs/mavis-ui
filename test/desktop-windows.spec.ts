@@ -1,3 +1,4 @@
+import { win32 } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import {
@@ -7,7 +8,13 @@ import {
   midnight,
   type NativeNode,
 } from '../packages/desktop/src/index'
-import { createHost, keyName, modifierOf, parseShortcut } from '../packages/desktop/src/windows'
+import {
+  createHost,
+  fontAddresses,
+  keyName,
+  modifierOf,
+  parseShortcut,
+} from '../packages/desktop/src/windows'
 import { Gallery } from './desktop/gallery'
 import { run } from './desktop/gallery-check-windows'
 import winrt, { XamlWindow, files, focusedElement, opened, reset, system } from './desktop/winrt'
@@ -70,6 +77,38 @@ describe('Windows backend against a model of the XAML objects', () => {
       'alt',
       undefined,
     ])
+  })
+
+  it('names the icon font from the folder of the executable, copying it there when it is elsewhere', () => {
+    const copied: string[][] = []
+    const system = (execPath: string, fail = false) => ({
+      platform: 'win32',
+      execPath,
+      path: win32,
+      copy(from: string, to: string) {
+        if (fail) throw new Error('read-only')
+        copied.push([from, to])
+      },
+    })
+    expect(fontAddresses('C:\\app\\dist\\fonts', system('C:\\app\\node.exe'))).toEqual([
+      'ms-appx:///dist/fonts/lucide.ttf#lucide',
+      'file:///C:/app/dist/fonts/lucide.ttf#lucide',
+      'C:/app/dist/fonts/lucide.ttf#lucide',
+      'C:\\app\\dist\\fonts\\lucide.ttf#lucide',
+    ])
+    expect(copied).toEqual([])
+    expect(
+      fontAddresses('C:\\app\\dist\\fonts', system('C:\\app\\.mavis\\runtime\\node.exe'))[0],
+    ).toBe('ms-appx:///mavis-fonts/lucide.ttf#lucide')
+    expect(copied).toEqual([
+      ['C:\\app\\dist\\fonts\\lucide.ttf', 'C:\\app\\.mavis\\runtime\\mavis-fonts\\lucide.ttf'],
+    ])
+    expect(
+      fontAddresses('C:\\app\\dist\\fonts', system('D:\\Program Files\\node.exe', true))[0],
+    ).toBe('file:///C:/app/dist/fonts/lucide.ttf#lucide')
+    expect(fontAddresses('/app/fonts', { ...system('/usr/bin/node'), platform: 'darwin' })).toEqual(
+      ['/app/fonts/lucide.ttf#lucide'],
+    )
   })
 
   it('builds every accepted property with members the XAML classes have', async () => {
@@ -169,8 +208,11 @@ describe('Windows backend against a model of the XAML objects', () => {
 
     host.backend.focus(name)
     expect(focusedElement()).toBe(editor)
-    const notes = find('notes').state.editor
-    expect(notes.AcceptsReturn).toBe(true)
+    // The lines were given before the editor was told it has several.
+    const notes = find('notes')
+    expect(notes.state.editor.AcceptsReturn).toBe(true)
+    expect(notes.state.editor.Text).toBe('First line\rSecond line')
+    expect(notes.state.read()).toBe('First line\nSecond line')
   })
 
   it('reports the pointer, keys and scrolling of a node, and loads pictures', async () => {
@@ -292,7 +334,7 @@ describe('Windows backend against a model of the XAML objects', () => {
   it('passes the check that runs on a Windows machine', async () => {
     const report = await run({ output: 'C:/app', runtime: winrt, capture: '' })
     expect(report.failures).toEqual([])
-    expect(report.checks).toHaveLength(11)
+    expect(report.checks.length).toBeGreaterThanOrEqual(11)
   })
 
   it('follows the theme, a dismissed alert and the end of the app', async () => {

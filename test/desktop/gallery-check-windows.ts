@@ -41,8 +41,9 @@ export async function run(options: { output: string; runtime: any; capture: stri
   }
   const host = createHost({
     title: 'Mavis gallery',
+    // The window has to fit the screen of a hosted runner to be photographed whole.
     width: 900,
-    height: 1180,
+    height: 640,
     fonts: join(options.output, 'fonts'),
   })
   let theme!: MavisThemeContext
@@ -121,6 +122,20 @@ export async function run(options: { output: string; runtime: any; capture: stri
     }
     const primary = find('primary')
     assert.equal(primary.applied!.height, mavis.control.md.height)
+  })
+  await check('Icons are glyphs of the bundled font', () => {
+    const icon = find('ghost').children.find((child) => child.props.icon)!
+    console.log(`XAML icon font: ${host.iconFont}`)
+    // A glyph of the icon font is as wide as its size; a missing one falls back to a narrow box.
+    if (options.capture)
+      assert.ok(
+        Math.abs(Number(icon.native.ActualWidth) - Number(icon.props.fontSize)) <= 1,
+        `The icon is ${icon.native.ActualWidth} wide at size ${icon.props.fontSize}, through ${host.iconFont}`,
+      )
+  })
+  await check('A multiline input keeps every line it is given', () => {
+    assert.equal(String(find('notes').state.editor.Text), 'First line\rSecond line')
+    assert.equal(find('notes').state.read(), 'First line\nSecond line')
   })
   await check('A click runs the handler', async () => {
     await click(find('primary'))

@@ -198,6 +198,9 @@ function element(type: string) {
           enumerable: true,
           get: () => value,
           set(next: string) {
+            // A single-line TextBox keeps the first line; XAML stores a break as a return.
+            if (type === 'TextBox')
+              next = self.AcceptsReturn ? next.replace(/\r?\n/g, '\r') : next.split(/[\r\n]/)[0]!
             if (next === value) return
             value = next
             queueMicrotask(() => proxy[event]?.())

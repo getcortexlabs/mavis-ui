@@ -94,6 +94,45 @@ export function modifierOf(code: number) {
   return undefined
 }
 
+/**
+ * The ways a font file can be named to XAML, most likely first. An application address starts at
+ * the folder of the executable, so a font kept elsewhere is copied beside it.
+ */
+export function fontAddresses(
+  folder: string,
+  system: {
+    platform: string
+    execPath: string
+    path: {
+      dirname(path: string): string
+      relative(from: string, to: string): string
+      join(...parts: string[]): string
+      isAbsolute(path: string): boolean
+      resolve(path: string): string
+    }
+    copy(from: string, to: string): void
+  },
+) {
+  const plain = `${folder.replace(/\\/g, '/')}/lucide.ttf#lucide`
+  if (system.platform !== 'win32') return [plain]
+  const { path } = system
+  const home = path.dirname(system.execPath)
+  let relative = path.relative(home, path.resolve(folder))
+  if (relative.startsWith('..') || path.isAbsolute(relative))
+    try {
+      system.copy(path.join(folder, 'lucide.ttf'), path.join(home, 'mavis-fonts', 'lucide.ttf'))
+      relative = 'mavis-fonts'
+    } catch {
+      relative = ''
+    }
+  return [
+    ...(relative ? [`ms-appx:///${relative.replace(/\\/g, '/')}/lucide.ttf#lucide`] : []),
+    `file:///${plain}`,
+    plain,
+    plain.replace(/\//g, '\\'),
+  ]
+}
+
 export interface WindowsHostOptions {
   title?: string
   width?: number
@@ -103,7 +142,11 @@ export interface WindowsHostOptions {
   fonts?: string
 }
 
-export type WindowsHost = DesktopHost & { window: any }
+export type WindowsHost = DesktopHost & {
+  window: any
+  /** The address the icon font was found at, once an icon has been drawn. */
+  readonly iconFont: string | undefined
+}
 
 /** The XAML Islands host: native elements, text and controls behind the shared components. */
 export function createHost(options: WindowsHostOptions = {}): WindowsHost {
@@ -141,9 +184,45 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   })
   const weight = (value: unknown) =>
     Windows.UI.Text.FontWeights[weights[String(value ?? '400')] ?? 'Normal']
-  const family = (value: unknown) =>
+  let iconFont: string | undefined
+  /** An icon is as wide as it is tall: the address under which XAML measures it so is the font. */
+  function iconFamily(glyph: string) {
+    if (!iconFont) {
+      const node = (globalThis as any).process
+      const builtin = (name: string) => node?.getBuiltinModule?.(name)
+      const fs = builtin('node:fs')
+      const path = builtin('node:path')
+      const candidates =
+        fs && path
+          ? fontAddresses(fonts, {
+              platform: String(node.platform),
+              execPath: String(node.execPath),
+              path,
+              copy(from, to) {
+                fs.mkdirSync(path.dirname(to), { recursive: true })
+                fs.copyFileSync(from, to)
+              },
+            })
+          : [`${fonts}/lucide.ttf#lucide`]
+      iconFont = candidates[0]!
+      if (candidates.length > 1)
+        for (const candidate of candidates) {
+          const probe = new C.TextBlock()
+          probe.FontFamily = new Xaml.Media.FontFamily(candidate)
+          probe.FontSize = 100
+          probe.Text = glyph
+          probe.Measure({ Width: 1000, Height: 1000 })
+          if (Math.abs(Number(probe.DesiredSize.Width) - 100) <= 1) {
+            iconFont = candidate
+            break
+          }
+        }
+    }
+    return new Xaml.Media.FontFamily(iconFont)
+  }
+  const family = (value: unknown, glyph = '') =>
     value === 'lucide'
-      ? new Xaml.Media.FontFamily(`${fonts}/lucide.ttf#lucide`)
+      ? iconFamily(glyph)
       : value
         ? new Xaml.Media.FontFamily(String(value))
         : undefined
@@ -223,7 +302,7 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
     const size = Number(props.fontSize ?? 14)
     view.FontSize = size
     view.FontWeight = weight(props.fontWeight)
-    const face = family(props.fontFamily)
+    const face = family(props.fontFamily, String(props.text ?? node.text ?? ''))
     if (face) view.FontFamily = face
     view.FontStyle = props.italic
       ? Windows.UI.Text.FontStyle.Italic
@@ -268,7 +347,8 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
     editor.MinHeight = 0
     editor.MinWidth = 0
     editor.Background = clear()
-    const read = () => String(secure ? editor.Password : editor.Text)
+    // XAML keeps a line break as a carriage return; the model keeps a line feed.
+    const read = () => String(secure ? editor.Password : editor.Text).replace(/\r\n?/g, '\n')
     const changed = () => {
       if (state.updating || closed) return
       const limit = node.props.maxLength
@@ -610,7 +690,25 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
         }
       } else if (kind === 'input') {
         const state = node.state
-        if (key === 'value') {
+        // A single-line TextBox drops everything after the first line break it is given.
+        const lines = () => {
+          if (!state.secure) state.editor.AcceptsReturn = Boolean(node.props.multiline)
+        }
+        if (key === 'multiline') {
+          lines()
+          const kept = String(node.props.value ?? '')
+          if (!state.secure && state.read() !== kept) {
+            state.updating = true
+            try {
+              state.editor.Text = kept
+            } finally {
+              state.updating = false
+            }
+          }
+          state.stale = true
+          stale.add(node)
+        } else if (key === 'value') {
+          lines()
           const next = String(value ?? '')
           if (state.read() !== next) {
             state.updating = true
@@ -794,5 +892,7 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   }
 
   const host = createDesktopHost(backend, onClose)
-  return Object.assign(host, { window })
+  return Object.defineProperty(Object.assign(host, { window }), 'iconFont', {
+    get: () => iconFont,
+  }) as WindowsHost
 }
