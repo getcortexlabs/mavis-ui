@@ -30,3 +30,7 @@ O movimento usa Jolt e respeita movimento reduzido. Use `:animated="false"` para
 As guias da regra dos terços ficam discretas em repouso e se acendem enquanto você arrasta ou faz pinça, voltando a se apagar quando você solta. Os botões de direção, o slider de zoom, girar e redefinir também as acendem por um instante, e com `animated` a foto vai com uma mola até o novo recorte. As guias são decorativas e ficam ocultas para a tecnologia assistiva.
 
 <<< @/../examples/catalog/shared/demos/ImageCropperDemo.vue
+
+## Desktop
+
+No Mac e no Windows o quadro se move sobre a imagem arrastando ou com as setas, e o controle deslizante e as teclas `+` e `-` ajustam o zoom; o resultado é o retângulo em `modelValue`. Os hosts ainda não codificam nem giram imagens, então não há botões de exportar e girar, `export()` emite `error` com a etapa `export`, e no Mac uma imagem salva com resolução diferente de 72 dpi é medida em pontos. Veja [Componentes de desktop](../guide/desktop-components#mimagecropper).

@@ -342,7 +342,10 @@ export async function run(options: { output: string; runtime: any; capture: stri
   await check('Unmounting releases every element', async () => {
     app.unmount()
     await settle()
-    assert.equal(Number(host.root.native.Children.Size), 0)
+    // The overlay belongs to the host and stays, empty, once something has been shown in it.
+    const layer = host.root.children.find((child) => child.pinned)
+    assert.equal(Number(host.root.native.Children.Size), layer ? 1 : 0)
+    if (layer) assert.equal(Number(layer.state.content.Children.Size), 0)
   })
   host.close()
   return { checks, failures, picture: light, dark }

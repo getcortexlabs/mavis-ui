@@ -19,13 +19,13 @@ Included in Mavis 0.1.0-alpha.11 for Vue + Vite, Nuxt and NativeScript iOS/Andro
 ><template #default="{ item }">…</template></MCarousel>
 ```
 
-| Prop                                                  | Type                                | Default                                           | Description                                                       |
-| ----------------------------------------------------- | ----------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------- |
-| `items / itemKey`                                     | `readonly T[] / string or function` | `required / id`                                   | Slides with unique stable keys.                                   |
-| `modelValue / v-model`                                | `ChoiceValue or null`               | `null`                                            | Active slide key; absent or removed selection displays the first. |
-| `loop / disabled`                                     | `boolean`                           | `false`                                           | Wrap around the ends; disable interaction.                        |
-| `previousLabel / nextLabel / slideLabel / emptyLabel` | `string`                            | `Previous slide / Next slide / Slide / No slides` | Localizable labels.                                               |
-| `gesture` | `MotionGesture` | — | Experimental. Receives the current slide swipe, for [gesture relations](/guide/platform-motion#gesture-relations). |
+| Prop                                                  | Type                                | Default                                           | Description                                                                                                        |
+| ----------------------------------------------------- | ----------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `items / itemKey`                                     | `readonly T[] / string or function` | `required / id`                                   | Slides with unique stable keys.                                                                                    |
+| `modelValue / v-model`                                | `ChoiceValue or null`               | `null`                                            | Active slide key; absent or removed selection displays the first.                                                  |
+| `loop / disabled`                                     | `boolean`                           | `false`                                           | Wrap around the ends; disable interaction.                                                                         |
+| `previousLabel / nextLabel / slideLabel / emptyLabel` | `string`                            | `Previous slide / Next slide / Slide / No slides` | Localizable labels.                                                                                                |
+| `gesture`                                             | `MotionGesture`                     | —                                                 | Experimental. Receives the current slide swipe, for [gesture relations](/guide/platform-motion#gesture-relations). |
 
 Buttons, indicators, Web arrow keys and horizontal swipe change slides. Jolt animates entry and respects reduced motion. There is no autoplay. Only the active slide is mounted; keep drafts in the application by key. The slot receives item, index and itemKey. Web controls inside a slide do not start swipes, and vertical scrolling remains available. Give slides stable geometry to avoid layout jumps. Indicators are intended for small collections such as onboarding and featured stories.
 
@@ -36,3 +36,7 @@ A slide follows the finger and, once released past the threshold, the next one c
 There is still no autoplay. Only the active slide is mounted, which is why neighboring slides do not peek in during the drag.
 
 <<< @/../examples/catalog/shared/demos/CarouselDemo.vue
+
+## Desktop
+
+On the Mac and on Windows the slides turn with the buttons, a sideways drag of at least 40 points, or the arrow keys, Home and End on the page indicators. `gesture` is accepted and has no effect there. See [Desktop components](../guide/desktop-components#mcarousel).

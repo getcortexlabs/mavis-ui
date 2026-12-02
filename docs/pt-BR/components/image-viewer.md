@@ -54,3 +54,7 @@ Simulador de iPhone. Gestos do sistema demonstram o veto, o retorno à fotografi
 Emulador Android. Toques do sistema arrastam a foto, voltam à sua linha atual e reabrem a coleção após a remoção. O trecho final retoma o app da tela de início, demonstra o veto e restaura a foto movida.
 
 <<< @/../examples/catalog/shared/demos/ImageViewerDemo.vue
+
+## Desktop
+
+No Mac e no Windows o visualizador abre numa camada acima da tela, mantém o teclado dentro dela e o devolve à miniatura que o abriu. `+`, `-` e `0` controlam o zoom, as setas trocam de imagem ou movem a imagem ampliada, e arrastar com o ponteiro faz o mesmo. Veja [Componentes de desktop](../guide/desktop-components#mimageviewer).

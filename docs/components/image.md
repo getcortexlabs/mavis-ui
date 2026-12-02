@@ -19,17 +19,17 @@ Available in Mavis `0.1.0-alpha.7`.
 
 Reserves space during loading and failure. Obsolete source results are ignored. Uses platform loading, without its own global cache or a network cancellation guarantee.
 
-| Property                    | Type                       | Default                             | Description                                             |
-| --------------------------- | -------------------------- | ----------------------------------- | ------------------------------------------------------- |
-| `src`                       | `string`                   | `required`                          | Local image, data URI or URL according to the platform. |
-| `alt`                       | `string`                   | `required`                          | Description; empty text for a decorative image.         |
-| `aspectRatio`               | `number`                   | `4 / 3`                             | Positive ratio that reserves height.                    |
-| `fit`                       | `cover  /  contain`        | `cover`                             | Crop or fit the image.                                  |
-| `radius`                    | `token  /  number`         | `md`                                | Theme radius or number.                                 |
-| `loadingLabel / errorLabel` | `string`                   | `Loading image / Image unavailable` | Loading and error copy.                                 |
-| `reveal`                    | `fade  /  settle  /  none` | `fade`                              | How a decoded photo appears.                            |
-| `zoom` | `number` | `1` | Largest pinch or double-tap scale, up to 8. Above 1 the photo owns its transform, so `motionSurface` cannot be set. |
-| `gesture` | `MotionGesture` | — | Experimental. Receives the photo pan and pinch while `zoom` is above 1, for [gesture relations](/guide/platform-motion#gesture-relations). |
+| Property                    | Type                       | Default                             | Description                                                                                                                                |
+| --------------------------- | -------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src`                       | `string`                   | `required`                          | Local image, data URI or URL according to the platform.                                                                                    |
+| `alt`                       | `string`                   | `required`                          | Description; empty text for a decorative image.                                                                                            |
+| `aspectRatio`               | `number`                   | `4 / 3`                             | Positive ratio that reserves height.                                                                                                       |
+| `fit`                       | `cover  /  contain`        | `cover`                             | Crop or fit the image.                                                                                                                     |
+| `radius`                    | `token  /  number`         | `md`                                | Theme radius or number.                                                                                                                    |
+| `loadingLabel / errorLabel` | `string`                   | `Loading image / Image unavailable` | Loading and error copy.                                                                                                                    |
+| `reveal`                    | `fade  /  settle  /  none` | `fade`                              | How a decoded photo appears.                                                                                                               |
+| `zoom`                      | `number`                   | `1`                                 | Largest pinch or double-tap scale, up to 8. Above 1 the photo owns its transform, so `motionSurface` cannot be set.                        |
+| `gesture`                   | `MotionGesture`            | —                                   | Experimental. Receives the photo pan and pinch while `zoom` is above 1, for [gesture relations](/guide/platform-motion#gesture-relations). |
 
 <<< @/../examples/catalog/shared/demos/ImageDemo.vue
 
@@ -65,3 +65,7 @@ Experimental image, icon, Sheet and Dialog integrations are described in [Images
 ```
 
 Changes to src, srcset or sizes invalidate pending load/decode results while preserving geometry. The browser chooses the candidate and scheduling; `loading` does not guarantee request timing. These attributes are Web-only. Ripple/distortion may use the selected image, but dissolve source replacement rejects an active srcset because the application owns responsive source selection.
+
+## Desktop
+
+On the Mac and on Windows the host loads the picture off the drawing thread, keeps the frame while it loads and shows the error label if it fails. `srcset`, `sizes`, `loading`, `decoding`, `fetchpriority`, `sharedTag`, `returnEntry`, `zoom` and `gesture` are accepted and have no effect there. See [Desktop components](../guide/desktop-components#mimage).
