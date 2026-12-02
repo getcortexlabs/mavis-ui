@@ -142,10 +142,11 @@ export async function desktopHostFiles(preset, target, copyTemplate, sharedRoot 
         : {}),
     }),
   )
+  // pnpm's release age rule would hold back the versions this creator was published with.
   if (preset.packageManager === 'pnpm')
     files.set(
       'pnpm-workspace.yaml',
-      'packages: []\nnodeLinker: hoisted\nallowBuilds:\n  esbuild: true\n',
+      `packages: []\nnodeLinker: hoisted\nallowBuilds:\n  esbuild: true\nminimumReleaseAgeExclude:\n  - '@getcortexlabs/mavis-core@${v.mavis}'\n  - '@rafaelaugusto/jolt@${v.jolt}'\n`,
     )
   if (preset.packageManager === 'yarn') {
     files.set('yarn.lock', '')

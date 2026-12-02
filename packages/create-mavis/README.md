@@ -53,7 +53,7 @@ These experimental presets are included in RC.15. The macOS runtime is NativeScr
 
 The initial desktop contract has 12 components with bounded props; `--capabilities --json` lists them. It does not imply the full Vue mobile catalog runs on desktop. MReveal uses the public Jolt AppKit and Windows drivers to fade in with system motion preferences.
 
-Use `--add-macos` or `--add-windows` to preview an existing Vue app's desktop host; `--write` applies it. Source files stay in place. Install the new host's dependencies separately. Custom app providers/router remain application-owned. `package:macos` produces an ad hoc signed .app; `package:windows` produces an unsigned portable folder. Both include Node and native runtimes. See the [desktop guide](https://mavis-ui.getcortexlabs.com/guide/native-desktop) for exact coverage and distribution limits.
+Use `--add-macos` or `--add-windows` to preview an existing Vue app's desktop host; `--write` applies it and prints the install and run commands for the project's package manager. Only `--entry` and the files it imports are checked against the desktop subset; findings come grouped by file and kind, and `--json` returns them as data. `--starter` writes a starter entry inside the subset when the project has none. Source files stay in place, and `mavis.config.json` only gains the desktop keys. Custom app providers/router remain application-owned. `package:macos` produces an ad hoc signed .app; `package:windows` produces an unsigned portable folder. Both include Node and native runtimes. See the [desktop guide](https://mavis-ui.getcortexlabs.com/guide/native-desktop) for exact coverage and distribution limits.
 
 ## Shared screens and portability
 

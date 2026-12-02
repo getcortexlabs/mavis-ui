@@ -1,13 +1,21 @@
 import { lstat, mkdir, readFile, readdir, rename, rm, rmdir, writeFile } from 'node:fs/promises'
-import { isAbsolute, join, relative, resolve, sep, dirname, extname } from 'node:path'
+import { isAbsolute, join, relative, resolve, sep, dirname, posix as paths } from 'node:path'
+import ts from 'typescript'
 import { parse } from '@vue/compiler-sfc'
 import { desktopHostFiles } from './desktop.mjs'
 import { copyTemplate } from './scaffold.mjs'
 import { migrateConfig, targetNames, versions } from './capabilities.mjs'
 import { desktopComponents } from '../templates/desktop/common/src/contract.mjs'
 import { packageCommands, detectPackageManager } from './package-manager.mjs'
+import { editJson } from './json-edit.mjs'
 const json = (value) => JSON.stringify(value, null, 2) + '\n'
 const posix = (path) => path.split(sep).join('/')
+const tidy = (path) => paths.normalize(posix(path)).replace(/^\.\//, '').replace(/\/$/, '')
+const absent = (error) => ['ENOENT', 'ENOTDIR', 'EISDIR'].includes(error.code)
+// The order the host's bundler tries for an import without an extension.
+const sourceExtensions = ['.ts', '.js', '.mjs', '.vue']
+const conventionalRoots = ['shared', 'src/shared', 'app/shared']
+const listed = 12
 async function safe(root, name) {
   const path = resolve(root, name),
     rel = relative(root, path)
@@ -19,10 +27,231 @@ async function safe(root, name) {
     try {
       if ((await lstat(current)).isSymbolicLink()) throw new Error(`Refusing symlink: ${name}`)
     } catch (error) {
-      if (error.code !== 'ENOENT') throw error
+      if (!absent(error)) throw error
     }
   }
   return path
+}
+
+/** A refusal the person can act on; `details` is what `--json` returns. */
+export class DesktopAdoptionError extends Error {
+  constructor(code, message, details = {}) {
+    super(message)
+    this.name = 'DesktopAdoptionError'
+    this.code = code
+    this.details = details
+  }
+}
+
+const kindLabels = {
+  property: (target) => `properties outside the ${target} subset`,
+  component: () => 'Mavis components not implemented on desktop',
+  element: () => 'HTML elements with no desktop control',
+  import: () => '#mavis imports outside the desktop subset',
+  style: () => '<style> blocks',
+  modifier: () => 'directive modifiers',
+  directive: () => 'dynamic bindings and other directives',
+}
+const kebab = (name) => name.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase())
+const pascal = (tag) => tag.replace(/(?:^|-)([a-z])/g, (_match, letter) => letter.toUpperCase())
+
+function moduleImports(code, kind = ts.ScriptKind.TS) {
+  const names = []
+  const visit = (node) => {
+    if (
+      ts.isImportDeclaration(node)
+        ? !node.importClause?.isTypeOnly
+        : ts.isExportDeclaration(node) && !node.isTypeOnly
+    ) {
+      if (node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier))
+        names.push(node.moduleSpecifier.text)
+    } else if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+      node.arguments[0] &&
+      ts.isStringLiteralLike(node.arguments[0])
+    )
+      names.push(node.arguments[0].text)
+    ts.forEachChild(node, visit)
+  }
+  visit(ts.createSourceFile('module.ts', code, ts.ScriptTarget.Latest, false, kind))
+  return names
+}
+
+function inspect(file, source, target) {
+  const findings = [],
+    imports = []
+  const report = (line, kind, name, message, component = null, property = null) =>
+    findings.push({ file, line, kind, name, component, property, message })
+  const lineAt = (offset) => source.slice(0, offset).split('\n').length
+  for (const match of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"]#mavis['"]/g)) {
+    const start = match.index + match[0].indexOf('{') + 1
+    for (const item of match[1].matchAll(/[^,]+/g)) {
+      const name = item[0].trim().split(/\s+as\s+/)[0]
+      if (name && !(name in desktopComponents))
+        report(
+          lineAt(start + item.index + item[0].search(/\S/)),
+          'import',
+          name,
+          `${name} is outside the NativeScript desktop subset.`,
+          /^M[A-Z]/.test(name) ? name : null,
+        )
+    }
+  }
+  if (!file.endsWith('.vue')) return { findings, imports: moduleImports(source) }
+  const { descriptor, errors } = parse(source, { filename: file })
+  if (errors.length) throw new Error(`${file}: ${errors[0].message}`)
+  for (const block of [descriptor.script, descriptor.scriptSetup]) {
+    if (!block) continue
+    if (block.src) imports.push(block.src)
+    imports.push(
+      ...moduleImports(
+        block.content,
+        /sx$/.test(block.lang ?? '') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+      ),
+    )
+  }
+  for (const style of descriptor.styles)
+    report(
+      style.loc.start.line,
+      'style',
+      '<style>',
+      'CSS styles need a native desktop implementation; use the supported layout and theme props.',
+    )
+  const visit = (node) => {
+    if (node.type === 1) {
+      const key = Object.keys(desktopComponents).find(
+        (name) => name === node.tag || kebab(name) === node.tag,
+      )
+      if (key) {
+        const component = desktopComponents[key]
+        const props = [
+          'id',
+          'key',
+          'ref',
+          'accessibilityLabel',
+          ...component.props,
+          ...(component[target] ?? []),
+        ]
+        for (const prop of node.props) {
+          let name = prop.name
+          const line = prop.loc.start.line
+          if (prop.type === 7) {
+            const written = prop.rawName ?? `v-${name}`
+            if (prop.modifiers.length) {
+              report(
+                line,
+                'modifier',
+                written,
+                `v-${name} modifiers need an explicit desktop implementation.`,
+                key,
+                written,
+              )
+              continue
+            }
+            if (['if', 'else', 'else-if', 'for', 'once', 'memo'].includes(name)) continue
+            if (name === 'model' && !prop.arg && !prop.modifiers.length) {
+              name = 'modelValue'
+            } else if (name === 'bind' && prop.arg?.isStatic) name = prop.arg.content
+            else if (name === 'on' && prop.arg?.isStatic)
+              name = 'on' + prop.arg.content[0].toUpperCase() + prop.arg.content.slice(1)
+            else {
+              report(
+                line,
+                'directive',
+                written,
+                `dynamic bindings or directive v-${name} need an explicit desktop implementation.`,
+                key,
+                written,
+              )
+              continue
+            }
+          }
+          if (!props.includes(name))
+            report(
+              line,
+              'property',
+              `${key}.${name}`,
+              `${key}.${name} is outside the ${target} subset.`,
+              key,
+              name,
+            )
+        }
+      } else if (/^[Mm][-A-Z]/.test(node.tag))
+        report(
+          node.loc.start.line,
+          'component',
+          node.tag,
+          `${node.tag} is not implemented on desktop.`,
+          pascal(node.tag),
+        )
+      else if (node.tagType === 0 && !['template', 'slot'].includes(node.tag))
+        report(
+          node.loc.start.line,
+          'element',
+          node.tag,
+          `${node.tag} is not implemented on desktop.`,
+        )
+    }
+    for (const child of node.children ?? []) visit(child)
+  }
+  if (descriptor.template?.ast) visit(descriptor.template.ast)
+  return { findings, imports }
+}
+
+/** Counts by file and by kind, and one group per repeated finding with the lines it is on. */
+export function summarizeFindings(findings) {
+  const kinds = {},
+    files = new Map(),
+    groups = new Map()
+  for (const item of findings) {
+    kinds[item.kind] = (kinds[item.kind] ?? 0) + 1
+    const file = files.get(item.file) ?? { file: item.file, total: 0, kinds: {} }
+    file.total++
+    file.kinds[item.kind] = (file.kinds[item.kind] ?? 0) + 1
+    files.set(item.file, file)
+    const id = [item.file, item.kind, item.name].join('\n')
+    const group = groups.get(id) ?? {
+      file: item.file,
+      kind: item.kind,
+      name: item.name,
+      component: item.component,
+      property: item.property,
+      count: 0,
+      lines: [],
+    }
+    group.count++
+    group.lines.push(item.line)
+    groups.set(id, group)
+  }
+  return { total: findings.length, kinds, files: [...files.values()], groups: [...groups.values()] }
+}
+
+export function formatFindings(findings, target) {
+  const summary = summarizeFindings(findings)
+  const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+  const byCount = (counts) => Object.entries(counts).sort((a, b) => b[1] - a[1])
+  const width = String(summary.total).length
+  const lines = [
+    `Desktop adoption cannot reuse these sources yet: ${plural(summary.total, 'finding')} in ${plural(summary.files.length, 'file')}.`,
+    '',
+    ...byCount(summary.kinds).map(
+      ([kind, count]) => `  ${String(count).padStart(width)}  ${kindLabels[kind](target)}`,
+    ),
+  ]
+  for (const file of summary.files) {
+    lines.push('', `${file.file} (${file.total})`)
+    for (const [kind, count] of byCount(file.kinds)) {
+      lines.push(`  ${kindLabels[kind](target)} (${count})`)
+      for (const group of summary.groups
+        .filter((group) => group.file === file.file && group.kind === kind)
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)))
+        lines.push(
+          `    ${group.name}: line${group.count === 1 ? '' : 's'} ${group.lines.join(', ')}`,
+        )
+    }
+  }
+  return lines.join('\n')
 }
 
 export async function planDesktop(options, cwd = process.cwd()) {
@@ -38,16 +267,25 @@ export async function planDesktop(options, cwd = process.cwd()) {
     try {
       value = await readFile(await safe(root, name), 'utf8')
     } catch (error) {
-      if (error.code !== 'ENOENT') throw error
+      if (!absent(error)) throw error
     }
     original.set(name, value)
     return value
   }
-  const pkg = JSON.parse(await read('package.json'))
+  const manifest = await read('package.json')
+  if (manifest === undefined)
+    throw new DesktopAdoptionError(
+      'project',
+      `No package.json was found in ${root}. Run this inside the existing Mavis Vue project.`,
+      { lookedFor: [join(root, 'package.json')] },
+    )
+  const pkg = JSON.parse(manifest)
   const raw = await read('mavis.config.json')
-  const prior = raw ? migrateConfig(JSON.parse(raw)) : {}
+  const recorded = raw ? JSON.parse(raw) : undefined
+  const prior = recorded ? migrateConfig(recorded) : {}
   if (prior.mode === 'portable' || prior.apps?.macos?.toolkit === 'swiftui')
-    throw new Error(
+    throw new DesktopAdoptionError(
+      'project',
       'This project uses the SwiftUI compiler. Use its pinned creator or the archive/swiftui branch.',
     )
   const manager =
@@ -57,6 +295,12 @@ export async function planDesktop(options, cwd = process.cwd()) {
     detectPackageManager()
   const commands = packageCommands(manager)
   const destination = `apps/${target}`
+  const run = {
+    install: commands.installAt(destination),
+    start: commands.run(target),
+    build: commands.run(`build:${target}`),
+    package: commands.run(`package:${target}`),
+  }
   const marker = `${destination}/mavis.host.json`
   const previous = await read(marker)
   if (previous) {
@@ -64,23 +308,35 @@ export async function planDesktop(options, cwd = process.cwd()) {
     if (
       state.kind !== 'nativescript-desktop' ||
       state.target !== target ||
-      (options.entry && state.entry !== options.entry)
+      (options.entry && state.entry !== tidy(options.entry))
     )
-      throw new Error(`${destination} already belongs to another host configuration.`)
+      throw new DesktopAdoptionError(
+        'destination',
+        `${destination} already belongs to another host configuration.`,
+        { entry: state.entry ?? null },
+      )
     return {
       root,
       original,
       files,
       destination,
+      target,
       entry: state.entry,
       manager,
+      commands: run,
       diagnostics,
+      findings: [],
+      checked: [],
+      starter: null,
       alreadyAdded: true,
     }
   }
   try {
     await lstat(await safe(root, destination))
-    throw new Error(`${destination} already exists; no files were changed.`)
+    throw new DesktopAdoptionError(
+      'destination',
+      `${destination} already exists; no files were changed.`,
+    )
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
   }
@@ -103,7 +359,10 @@ export async function planDesktop(options, cwd = process.cwd()) {
         dep['@getcortexlabs/mavis-core'],
     )
   )
-    throw new Error('Desktop adoption needs an existing Mavis Vue project.')
+    throw new DesktopAdoptionError(
+      'project',
+      'Desktop adoption needs an existing Mavis Vue project.',
+    )
   for (const dep of dependencies)
     for (const name of [
       '@getcortexlabs/mavis-core',
@@ -114,122 +373,158 @@ export async function planDesktop(options, cwd = process.cwd()) {
         dep[name] &&
         ![versions.mavis, `^${versions.mavis}`, `~${versions.mavis}`].includes(dep[name])
       )
-        throw new Error(
+        throw new DesktopAdoptionError(
+          'project',
           `Align ${name} with this creator (${versions.mavis}) before adding desktop.`,
         )
-  let roots = options.roots ?? prior.portability?.roots
-  if (!roots) {
-    roots = []
-    for (const candidate of ['shared', 'src/shared', 'app/shared']) {
-      try {
-        if ((await lstat(await safe(root, candidate))).isDirectory()) roots.push(candidate)
-      } catch (error) {
-        if (error.code !== 'ENOENT') throw error
-      }
+  const folder = async (name) => {
+    try {
+      return (await lstat(await safe(root, name))).isDirectory()
+    } catch (error) {
+      if (!absent(error)) throw error
+      return false
     }
   }
+  const found = []
+  for (const candidate of conventionalRoots) if (await folder(candidate)) found.push(candidate)
+  const roots = (options.roots ?? prior.portability?.roots)?.map(tidy) ?? found
+  if (!roots.length)
+    throw new DesktopAdoptionError(
+      'shared-root',
+      `No shared root was found: looked for ${conventionalRoots.join(', ')} in ${root}.\nName the folder that holds the shared Vue screens with --shared-root.`,
+      { lookedFor: conventionalRoots.map((name) => join(root, name)), available: [] },
+    )
   if (roots.length !== 1)
-    throw new Error('Choose one --shared-root for the desktop entry and its shared imports.')
+    throw new DesktopAdoptionError(
+      'shared-root',
+      `Choose one --shared-root for the desktop entry and its shared imports. ${options.roots ? 'Given' : 'Found'}: ${roots.join(', ')}.`,
+      { lookedFor: roots.map((name) => join(root, name)), available: roots },
+    )
   const sourceRoot = roots[0]
-  await safe(root, sourceRoot)
-  const entry =
-    options.entry ?? `${sourceRoot}/${prior.example === 'directory' ? 'Directory' : 'Welcome'}.vue`
-  if (!entry.endsWith('.vue') || !(await read(entry)))
-    throw new Error('Choose an existing Vue component with --entry path/to/App.vue.')
-  const sources = new Map()
-  const inspect = async (folder) => {
-    for (const item of await readdir(await safe(root, folder), { withFileTypes: true })) {
-      const name = posix(join(folder, item.name))
-      await safe(root, name)
-      if (item.isDirectory()) {
-        if (!['node_modules', '.git', 'dist'].includes(item.name)) await inspect(name)
-      } else if (/\.(vue|ts|js|mjs)$/.test(name)) sources.set(name, await read(name))
-    }
-  }
-  await inspect(sourceRoot)
-  const entryRelative = relative(resolve(root, sourceRoot), resolve(root, entry))
-  if (entryRelative.startsWith('..') || isAbsolute(entryRelative))
-    throw new Error('--entry must be inside --shared-root.')
-  for (const [file, source] of sources) {
-    for (const match of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"]#mavis['"]/g))
-      for (const name of match[1].split(',').map((name) => name.trim().split(/\s+as\s+/)[0]))
-        if (name && !(name in desktopComponents))
-          diagnostics.push(`${file}: ${name} is outside the NativeScript desktop subset.`)
-    if (!file.endsWith('.vue')) continue
-    const { descriptor, errors } = parse(source, { filename: file })
-    if (errors.length) throw errors[0]
-    if (descriptor.styles.length)
-      diagnostics.push(
-        `${file}: CSS styles need a native desktop implementation; use the supported layout and theme props.`,
-      )
-    const visit = (node) => {
-      if (node.type === 1) {
-        const key = Object.keys(desktopComponents).find(
-          (name) =>
-            name === node.tag ||
-            name.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase()) === node.tag,
-        )
-        if (key) {
-          const component = desktopComponents[key]
-          const props = [
-            'id',
-            'key',
-            'ref',
-            'accessibilityLabel',
-            ...component.props,
-            ...(component[target] ?? []),
-          ]
-          for (const prop of node.props) {
-            let name = prop.name
-            if (prop.type === 7) {
-              if (prop.modifiers.length) {
-                diagnostics.push(
-                  `${file}:${prop.loc.start.line}: v-${name} modifiers need an explicit desktop implementation.`,
-                )
-                continue
-              }
-              if (['if', 'else', 'else-if', 'for', 'once', 'memo'].includes(name)) continue
-              if (name === 'model' && !prop.arg && !prop.modifiers.length) {
-                name = 'modelValue'
-              } else if (name === 'bind' && prop.arg?.isStatic) name = prop.arg.content
-              else if (name === 'on' && prop.arg?.isStatic)
-                name = 'on' + prop.arg.content[0].toUpperCase() + prop.arg.content.slice(1)
-              else {
-                diagnostics.push(
-                  `${file}:${prop.loc.start.line}: dynamic bindings or directive v-${name} need an explicit desktop implementation.`,
-                )
-                continue
-              }
-            }
-            if (!props.includes(name))
-              diagnostics.push(
-                `${file}:${prop.loc.start.line}: ${key}.${name} is outside the ${target} subset.`,
-              )
-          }
-        } else if (
-          /^[Mm][-A-Z]/.test(node.tag) ||
-          (node.tagType === 0 && !['template', 'slot'].includes(node.tag))
-        )
-          diagnostics.push(
-            `${file}:${node.loc.start.line}: ${node.tag} is not implemented on desktop.`,
-          )
+  if (!(await folder(sourceRoot)))
+    throw new DesktopAdoptionError(
+      'shared-root',
+      `The shared root ${sourceRoot} was not found: looked for ${join(root, sourceRoot)}.\n${found.length ? `Shared folders in this project: ${found.join(', ')}.` : `This project has no ${conventionalRoots.join(', ')} folder.`}\nPass an existing folder with --shared-root.`,
+      { sharedRoot: sourceRoot, lookedFor: [join(root, sourceRoot)], available: found },
+    )
+  const vueFiles = async () => {
+    const names = []
+    const walk = async (name) => {
+      const items = await readdir(await safe(root, name), { withFileTypes: true })
+      for (const item of items.sort((a, b) => a.name.localeCompare(b.name))) {
+        if (item.isDirectory()) {
+          if (!['node_modules', '.git', 'dist'].includes(item.name))
+            await walk(`${name}/${item.name}`)
+        } else if (item.isFile() && item.name.endsWith('.vue')) names.push(`${name}/${item.name}`)
       }
-      for (const child of node.children ?? []) visit(child)
     }
-    if (descriptor.template?.ast) visit(descriptor.template.ast)
+    await walk(sourceRoot)
+    return names
   }
-  if (diagnostics.length)
-    throw new Error(
-      `Desktop adoption cannot reuse these sources yet:\n${diagnostics.join('\n')}\nNo files changed. Keep the existing app and adapt a separate shared entry to the declared subset.`,
+  const describe = (names) =>
+    names.length
+      ? `Vue files under ${sourceRoot}: ${names.slice(0, listed).join(', ')}${names.length > listed ? ` and ${names.length - listed} more` : ''}.`
+      : `There are no Vue files under ${sourceRoot}.`
+  const exists = async (name) => (await read(name)) !== undefined
+  const starterEntry = async () => {
+    for (const candidate of [`${sourceRoot}/Welcome.vue`, `${sourceRoot}/desktop/Welcome.vue`])
+      if (!(await exists(candidate))) return candidate
+  }
+  const entry = options.entry
+    ? tidy(options.entry)
+    : options.starter
+      ? await starterEntry()
+      : `${sourceRoot}/${prior.example === 'directory' ? 'Directory' : 'Welcome'}.vue`
+  if (!entry)
+    throw new DesktopAdoptionError(
+      'starter',
+      `${sourceRoot}/Welcome.vue and ${sourceRoot}/desktop/Welcome.vue already exist. Name a new file for the starter with --entry.`,
+      { sharedRoot: sourceRoot },
+    )
+  if (!entry.endsWith('.vue')) {
+    const available = await vueFiles()
+    throw new DesktopAdoptionError(
+      'entry',
+      `--entry must name a Vue component (.vue); got ${entry}.\n${describe(available)}`,
+      { sharedRoot: sourceRoot, entry, available },
+    )
+  }
+  const entryRelative = posix(relative(resolve(root, sourceRoot), resolve(root, entry)))
+  if (!entryRelative || entryRelative.startsWith('..') || isAbsolute(entryRelative))
+    throw new DesktopAdoptionError(
+      'entry',
+      `--entry must be inside --shared-root: ${entry} is not under ${sourceRoot}.`,
+      { sharedRoot: sourceRoot, entry },
     )
   const name = String(prior.name ?? pkg.name ?? 'mavis-app')
     .replace(/^@[^/]+\//, '')
     .replace(/[^a-z0-9-]/g, '-')
     .slice(0, 64)
+  const present = await exists(entry)
+  const starter = new Map()
+  if (options.starter) {
+    if (present)
+      throw new DesktopAdoptionError(
+        'starter',
+        `${entry} already exists, and --starter never overwrites a file. Drop --starter to use it as the entry, or name a new file with --entry.`,
+        { sharedRoot: sourceRoot, entry },
+      )
+    const template = new Map()
+    await copyTemplate(template, 'desktop/welcome', '', { NAME: name })
+    starter.set(entry, template.get('Welcome.vue'))
+    const beside = paths.dirname(entry)
+    const services = await read(`${beside}/services.ts`)
+    if (services === undefined) {
+      let siblings = []
+      try {
+        siblings = await readdir(await safe(root, beside))
+      } catch (error) {
+        if (!absent(error)) throw error
+      }
+      const taken = siblings.find((item) => item.replace(/\.[^.]+$/, '') === 'services')
+      if (taken)
+        throw new DesktopAdoptionError(
+          'starter',
+          `${beside}/${taken} already answers the starter's ./services import. Name a file in another folder with --entry.`,
+          { sharedRoot: sourceRoot, entry },
+        )
+      await copyTemplate(template, 'shared', '.shared', {})
+      starter.set(`${beside}/services.ts`, template.get('.shared/services.ts'))
+    } else if (
+      !['projectServiceKey', 'useProjectService'].every((exported) =>
+        new RegExp(`export\\s+(?:const|function)\\s+${exported}\\b`).test(services),
+      )
+    )
+      throw new DesktopAdoptionError(
+        'starter',
+        `${beside}/services.ts exists and does not export projectServiceKey and useProjectService, which the starter screen uses. Name a file in another folder with --entry.`,
+        { sharedRoot: sourceRoot, entry },
+      )
+  } else if (!present) {
+    const available = await vueFiles()
+    const suggested = options.entry ? entry : await starterEntry()
+    throw new DesktopAdoptionError(
+      'entry',
+      [
+        `The entry ${entry} was not found: looked for ${join(root, entry)}.${options.entry ? '' : " No --entry was given, so this project's default was used."}`,
+        describe(available),
+        `Choose one with --entry${suggested ? `, or add --entry ${suggested} --starter to write a starter screen inside the desktop subset` : ''}.`,
+      ].join('\n'),
+      {
+        sharedRoot: sourceRoot,
+        entry,
+        lookedFor: [join(root, entry)],
+        available,
+        starter: suggested ?? null,
+      },
+    )
+  }
+  const sourceOf = async (name) => starter.get(name) ?? (await read(name))
   const directory =
+    !options.starter &&
     prior.example === 'directory' &&
     entry.endsWith('/Directory.vue') &&
-    sources.has(`${sourceRoot}/routes.ts`)
+    (await exists(`${sourceRoot}/routes.ts`))
   const preset = {
     name,
     theme: prior.theme ?? 'mavis',
@@ -242,19 +537,92 @@ export async function planDesktop(options, cwd = process.cwd()) {
     copyTemplate,
     posix(relative(resolve(root, destination), resolve(root, sourceRoot))),
   )
-  if (!directory) {
+  if (options.starter) {
+    const imports = {
+      "'#shared-ui/Welcome.vue'": `'#shared-ui/${entryRelative}'`,
+      "'#shared-ui/services'": `'#shared-ui/${paths.join(paths.dirname(entryRelative), 'services')}'`,
+    }
+    let main = hostFiles.get('src/main.ts')
+    for (const [from, to] of Object.entries(imports)) {
+      if (!main.includes(from))
+        throw new Error('The desktop starter entry no longer matches its host template.')
+      main = main.replace(from, () => to)
+    }
+    hostFiles.set('src/main.ts', main)
+  } else if (!directory) {
     hostFiles.set(
       'src/main.ts',
-      `import { createHost } from '#desktop-host'\nimport { desktopRenderer } from './renderer'\nimport Entry from '#shared-ui/${posix(entryRelative)}'\nimport * as components from './components'\nlet app\nconst host = createHost({ title: ${JSON.stringify(name)}, onClose() { app?.unmount() } })\napp = desktopRenderer(host).createApp(Entry)\nfor (const [name, component] of Object.entries(components)) app.component(name, component)\n// Install application-specific providers and routing here before mounting.\nhost.setTheme(${JSON.stringify(preset.theme)} === 'midnight')\napp.mount(host.root)\nhost.show()\n`,
+      `import { createHost } from '#desktop-host'\nimport { desktopRenderer } from './renderer'\nimport Entry from '#shared-ui/${entryRelative}'\nimport * as components from './components'\nlet app\nconst host = createHost({ title: ${JSON.stringify(name)}, onClose() { app?.unmount() } })\napp = desktopRenderer(host).createApp(Entry)\nfor (const [name, component] of Object.entries(components)) app.component(name, component)\n// Install application-specific providers and routing here before mounting.\nhost.setTheme(${JSON.stringify(preset.theme)} === 'midnight')\napp.mount(host.root)\nhost.show()\n`,
     )
     diagnostics.push(
       `Review ${destination}/src/main.ts to install any application-specific providers or router before mounting.`,
+    )
+  }
+  const locate = async (from, specifier) => {
+    const base = specifier.startsWith('.')
+      ? paths.join(paths.dirname(from), specifier)
+      : specifier.startsWith('#shared-ui/')
+        ? paths.join(sourceRoot, specifier.slice('#shared-ui/'.length))
+        : null
+    if (!base || base === '..' || base.startsWith('../') || paths.isAbsolute(base)) return
+    for (const candidate of [
+      base,
+      ...(/\.m?js$/.test(base) ? [base.replace(/\.m?js$/, '.ts')] : []),
+      ...sourceExtensions.map((extension) => base + extension),
+      ...sourceExtensions.map((extension) => `${base}/index${extension}`),
+    ])
+      if (
+        sourceExtensions.includes(paths.extname(candidate)) &&
+        (await sourceOf(candidate)) !== undefined
+      )
+        return candidate
+  }
+  // The bundle is what the host entry reaches, so that is what has to fit the subset.
+  const reached = [entry]
+  for (const specifier of moduleImports(hostFiles.get('src/main.ts'))) {
+    if (!specifier.startsWith('#shared-ui/')) continue
+    const file = await locate(entry, specifier)
+    if (file && !reached.includes(file)) reached.push(file)
+  }
+  const findings = []
+  for (let index = 0; index < reached.length; index++) {
+    const file = reached[index]
+    const result = inspect(file, await sourceOf(file), target)
+    findings.push(...result.findings)
+    for (const specifier of result.imports) {
+      const next = await locate(file, specifier)
+      if (next && !reached.includes(next)) reached.push(next)
+    }
+  }
+  if (findings.length) {
+    const suggested = options.starter ? undefined : await starterEntry()
+    throw new DesktopAdoptionError(
+      'findings',
+      [
+        formatFindings(findings, target),
+        '',
+        'No files changed. Keep the existing app and adapt a separate shared entry to the declared subset.',
+        ...(suggested
+          ? [
+              `To start from a screen inside the subset, rerun with --entry ${suggested} --starter: it writes that file and leaves yours as they are.`,
+            ]
+          : []),
+      ].join('\n'),
+      {
+        sharedRoot: sourceRoot,
+        entry,
+        checked: reached,
+        findings,
+        summary: summarizeFindings(findings),
+        starter: suggested ?? null,
+      },
     )
   }
   hostFiles.set(
     'mavis.host.json',
     json({ schemaVersion: 1, kind: 'nativescript-desktop', target, entry }),
   )
+  for (const [path, value] of starter) files.set(path, value)
   for (const [path, value] of hostFiles) {
     const file = posix(join(destination, path))
     if ((await read(file)) !== undefined) throw new Error(`Refusing to overwrite ${file}.`)
@@ -267,48 +635,91 @@ export async function planDesktop(options, cwd = process.cwd()) {
   }
   for (const [key, value] of Object.entries(scripts))
     if (pkg.scripts?.[key] && pkg.scripts[key] !== value)
-      throw new Error(`The existing ${key} script conflicts with this host.`)
-  files.set('package.json', json({ ...pkg, scripts: { ...pkg.scripts, ...scripts } }))
-  const targets = targetNames.filter(
+      throw new DesktopAdoptionError(
+        'scripts',
+        `The existing ${key} script conflicts with this host.`,
+      )
+  const nextManifest = editJson(manifest, { ...pkg, scripts: { ...pkg.scripts, ...scripts } })
+  if (nextManifest !== manifest) files.set('package.json', nextManifest)
+  const installed = targetNames.filter(
     (name) =>
-      name === target ||
-      prior.targets?.includes(name) ||
       (name === 'web' && dependencies.some((dep) => dep['@getcortexlabs/mavis-web'])) ||
       (name === 'native' && dependencies.some((dep) => dep['@getcortexlabs/mavis'])),
   )
-  files.set(
-    'mavis.config.json',
-    json({
-      ...prior,
-      schemaVersion: 2,
-      name,
-      targets,
-      framework: 'vue',
-      authoring: 'vue',
-      mode: 'direct',
-      execution: 'components',
-      packageManager: manager,
-      ...(targets.includes('macos') ? { macosRuntime: 'appkit' } : {}),
-      apps: {
-        ...prior.apps,
-        [target]: {
-          toolkit: target === 'macos' ? 'nativescript-appkit' : 'nativescript-xaml',
-          framework: 'vue',
-          runtime: target === 'macos' ? versions.macosNodeApi : versions.windowsNapi,
+  const withTarget = (list) => {
+    if (list.includes(target)) return list
+    const after = list.findIndex((name) => targetNames.indexOf(name) > targetNames.indexOf(target))
+    return after < 0 ? [...list, target] : [...list.slice(0, after), target, ...list.slice(after)]
+  }
+  const runtime = target === 'macos' ? 'macosNodeApi' : 'windowsNapi'
+  const app = {
+    toolkit: target === 'macos' ? 'nativescript-appkit' : 'nativescript-xaml',
+    framework: 'vue',
+    runtime: versions[runtime],
+  }
+  const toolkit = target === 'macos' ? { macosRuntime: 'appkit' } : {}
+  // Only what this host adds is written; the project's other choices and pins stay as recorded.
+  const config = recorded
+    ? editJson(raw, {
+        ...recorded,
+        ...(recorded.schemaVersion === undefined ? { schemaVersion: 2 } : {}),
+        targets: withTarget(
+          Array.isArray(recorded.targets) ? recorded.targets : (prior.targets ?? installed),
+        ),
+        apps: { ...(recorded.apps ?? prior.apps), [target]: app },
+        ...toolkit,
+        desktop: { ...recorded.desktop, existing: true },
+        versions: {
+          esbuild: versions.esbuild,
+          ...recorded.versions,
+          [runtime]: versions[runtime],
         },
-      },
-      desktop: { ...prior.desktop, existing: true },
-      versions: { ...prior.versions, ...versions },
-    }),
-  )
-  return { root, original, files, destination, entry, manager, diagnostics, alreadyAdded: false }
+      })
+    : json({
+        schemaVersion: 2,
+        name,
+        targets: withTarget(installed),
+        framework: 'vue',
+        authoring: 'vue',
+        mode: 'direct',
+        execution: 'components',
+        packageManager: manager,
+        ...toolkit,
+        apps: { [target]: app },
+        desktop: { existing: true },
+        versions: {
+          mavis: versions.mavis,
+          jolt: versions.jolt,
+          vue: versions.vue,
+          router: versions.router,
+          [runtime]: versions[runtime],
+          esbuild: versions.esbuild,
+        },
+      })
+  if (config !== raw) files.set('mavis.config.json', config)
+  return {
+    root,
+    original,
+    files,
+    destination,
+    target,
+    sharedRoot: sourceRoot,
+    entry,
+    manager,
+    commands: run,
+    diagnostics,
+    findings,
+    checked: reached,
+    starter: starter.size ? [...starter.keys()] : null,
+    alreadyAdded: false,
+  }
 }
 
 async function optional(path) {
   try {
     return await readFile(path, 'utf8')
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error
+    if (!absent(error)) throw error
   }
 }
 /** Optimistic transaction: refuse concurrent edits; roll back only bytes written by this plan. */

@@ -69,6 +69,20 @@ create-mavis --add-macos --shared-root src/shared --entry src/shared/Directory.v
 create-mavis --add-windows --shared-root src/shared --entry src/shared/Directory.vue --write
 ```
 
-O preview verifica o conjunto declarado de componentes/props, mantém as fontes no lugar e adiciona um host isolado e scripts na raiz. Destinos existentes, scripts conflitantes, symlinks e alterações desde o preview são recusados. Instale as dependências na pasta do novo host depois. O exemplo Directory registrado recebe a ligação de rotas e persistência; numa entrada personalizada, revise `apps/<destino>/src/main.ts` e instale os providers/router do app. Não é conversão automática de qualquer aplicação Vue.
+O preview verifica a entrada e os arquivos que ela importa contra o conjunto declarado de componentes e propriedades. Os outros arquivos da pasta compartilhada não são lidos, então uma tela só da Web ao lado da entrada não impede o host. As fontes ficam no lugar; o comando adiciona um host isolado e scripts na raiz. Destinos existentes, scripts conflitantes, symlinks e alterações desde o preview são recusados.
+
+Quando a pasta compartilhada ou a entrada não existe, a resposta diz qual caminho foi procurado e lista os arquivos Vue da pasta compartilhada. Quando as fontes estão fora do conjunto, os achados vêm agrupados por arquivo e por tipo, cada um com a contagem e as linhas. `--json` devolve os mesmos achados como dados, com `file`, `line`, `kind`, `component`, `property` e `message`, e um resumo por arquivo e por tipo. A recusa sai na saída padrão, também com `--json`, e o comando termina com status 1.
+
+Para começar por uma tela que já cabe no conjunto, acrescente `--starter`:
+
+```sh
+create-mavis --add-macos --shared-root src/shared --entry src/shared/desktop/Welcome.vue --starter --write
+```
+
+Ele escreve a tela inicial que um projeto desktop novo recebe, em `--entry` ou num caminho padrão livre da pasta compartilhada (`Welcome.vue`, depois `desktop/Welcome.vue`), junto com o `services.ts` que ela importa quando esse arquivo não existe. Nunca sobrescreve um arquivo. No terminal, um preview recusado oferece essa mesma tela.
+
+`--write` termina com os comandos de instalação e execução do gerenciador de pacotes do projeto. No `mavis.config.json` ele acrescenta o destino desktop, a entrada dele em `apps`, `desktop` e a versão do runtime desktop. Todas as outras chaves e versões já registradas mantêm valor, ordem e formatação. Com pnpm, `apps/<destino>/pnpm-workspace.yaml` lista as versões fixadas do Mavis core e do Jolt em `minimumReleaseAgeExclude`, para que uma regra de idade mínima de release não segure as versões com que esta CLI foi publicada.
+
+O exemplo Directory registrado recebe a ligação de rotas e persistência; numa entrada personalizada, revise `apps/<destino>/src/main.ts` e instale os providers/router do app. Não é conversão automática de qualquer aplicação Vue.
 
 O compilador SwiftUI, os templates e os testes desse alvo estão na branch [archive/swiftui](https://github.com/getcortexlabs/mavis-ui/tree/archive/swiftui). Para criar um app macOS com AppKit ou Windows com XAML, consulte o guia de [desktop NativeScript](./native-desktop).
