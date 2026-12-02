@@ -279,6 +279,36 @@ export const Gallery = defineComponent({
               },
             }),
             h('spinner', { identifier: 'meter', size: 24, value: 0.25 }),
+            // Vector shapes and gradient paint: what charts, gauges and backgrounds draw with.
+            h('view', { identifier: 'drawing', direction: 'row', gap: 8, height: 40 }, [
+              h('shape', {
+                identifier: 'triangle',
+                width: 40,
+                height: 40,
+                path: 'M0 0 L10 0 L0 10 Z',
+                viewBox: '0 0 10 10',
+                fill: '#FF0000',
+                label: 'A triangle',
+                role: 'image',
+              }),
+              h('shape', {
+                identifier: 'ring',
+                width: 40,
+                height: 40,
+                path: 'M20 4 A16 16 0 1 1 19.99 4',
+                stroke: '#0000FF',
+                strokeWidth: 4,
+                lineCap: 'round',
+                dash: [4, 2],
+              }),
+              h('view', {
+                identifier: 'fade',
+                width: 80,
+                height: 40,
+                radius: 8,
+                gradient: { colors: ['#FF0000', '#0000FF'], angle: 90 },
+              }),
+            ]),
             // What an overlay keeps the keyboard in: controls, one that is skipped, an editor.
             h(
               'view',

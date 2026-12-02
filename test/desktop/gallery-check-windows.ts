@@ -180,6 +180,29 @@ export async function run(options: { output: string; runtime: any; capture: stri
     assert.deepEqual(host.backend.scrollOffset(strip), { x: 0, y: 60 })
     await waitFor('scrolled 60')
   })
+  await check('A shape draws path data in its view box, and a view paints a gradient', () => {
+    const triangle = find('triangle')
+    const figures = triangle.state.path.Data.Figures
+    assert.equal(Number(figures.Size), 1)
+    const figure = figures.GetAt(0)
+    assert.equal(figure.IsClosed, true)
+    assert.deepEqual([Number(figure.StartPoint.X), Number(figure.StartPoint.Y)], [0, 0])
+    assert.equal(Number(figure.Segments.Size), 2)
+    const corner = figure.Segments.GetAt(0).Point
+    // The view box of 10 is drawn 40 wide.
+    assert.deepEqual([Number(corner.X), Number(corner.Y)], [40, 0])
+    assert.equal(Number(triangle.state.path.Fill.Color.R), 255)
+    const ring = find('ring').state.path
+    assert.equal(Number(ring.StrokeThickness), 4)
+    assert.equal(Number(ring.StrokeDashArray.Size), 2)
+    // Dashes are counted in stroke widths: 4 and 2 points at a width of 4.
+    assert.equal(Number(ring.StrokeDashArray.GetAt(0)), 1)
+    assert.equal(ring.StrokeStartLineCap, Xaml.Media.PenLineCap.Round)
+    const fill = find('fade').state.decoration.Background
+    assert.equal(Number(fill.GradientStops.Size), 2)
+    assert.deepEqual([Number(fill.StartPoint.X), Number(fill.EndPoint.X)], [0, 1])
+    assert.equal(Number(fill.GradientStops.GetAt(1).Color.B), 255)
+  })
   await check('A scope takes the keyboard and gives it back', async () => {
     assert.equal(find('scope-skipped').native.IsTabStop, false)
     host.backend.focus(find('stepper'))

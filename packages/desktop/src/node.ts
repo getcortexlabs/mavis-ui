@@ -63,6 +63,26 @@ export interface KeyEvent {
 
 export type Cursor = 'default' | 'pointer' | 'grab' | 'resize-x' | 'resize-y'
 
+/** A linear gradient behind a view. The angle follows CSS: 180, the default, runs downwards. */
+export interface Gradient {
+  colors: readonly string[]
+  /** Where each colour sits, from 0 to 1; evenly spaced when absent. */
+  stops?: readonly number[]
+  angle?: number
+}
+
+/** The ends of a gradient in the unit square of its box, y downwards. */
+export function gradientEnds(angle = 180) {
+  const radians = (angle * Math.PI) / 180
+  const dx = Math.sin(radians) / 2
+  const dy = -Math.cos(radians) / 2
+  const at = (value: number) => Math.round(value * 1e6) / 1e6
+  return {
+    start: { x: at(0.5 - dx), y: at(0.5 - dy) },
+    end: { x: at(0.5 + dx), y: at(0.5 + dy) },
+  }
+}
+
 /** What the person may choose in the dialog of the system. */
 export interface FileRequest {
   multiple: boolean
@@ -122,6 +142,7 @@ const paint = [
   'clip',
   'passthrough',
   'hollow',
+  'gradient',
 ]
 /** Pointer behaviour a view or a pressable can declare. */
 const pointer = ['tooltip', 'cursor', 'onHover', 'onDrag', 'onContext', 'onDrop', 'onDropHover']
@@ -186,6 +207,22 @@ export const hostProps: Readonly<Record<string, readonly string[]>> = Object.fre
     'onKey',
   ],
   spinner: [...layout, ...semantics, 'opacity', 'size', 'color', 'value'],
+  /** A vector shape: SVG path data in the coordinates of its view box, or of its own frame. */
+  shape: [
+    ...layout,
+    ...semantics,
+    ...pointer,
+    'opacity',
+    'path',
+    'viewBox',
+    'stretch',
+    'fill',
+    'stroke',
+    'strokeWidth',
+    'lineCap',
+    'lineJoin',
+    'dash',
+  ],
 })
 
 /** What an operating system supplies. Everything above it is shared between the hosts. */

@@ -2,7 +2,17 @@ import runtime from '@nativescript/windows-napi'
 import { windowsMotion } from '@rafaelaugusto/jolt/windows'
 import { createDesktopHost, type DesktopHost } from './host.js'
 import { localImage, measureImage } from './image.js'
-import type { Backend, DragEvent, FileRequest, KeyEvent, MenuCommand, NativeNode } from './node.js'
+import {
+  gradientEnds,
+  type Backend,
+  type DragEvent,
+  type FileRequest,
+  type Gradient,
+  type KeyEvent,
+  type MenuCommand,
+  type NativeNode,
+} from './node.js'
+import { fitPath, parsePath, readViewBox } from './path.js'
 
 const weights: Record<string, string> = {
   '100': 'Thin',
@@ -206,11 +216,110 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   // XAML children are addressed by position, so each parent keeps the order it gave them.
   const owners = new WeakMap<NativeNode, NativeNode>()
 
-  const brush = (value: string) => {
+  const tint = (value: string) => {
     const [alpha, red, green, blue] = value === 'transparent' ? [0, 0, 0, 0] : channels(value)
-    return new Xaml.Media.SolidColorBrush(Windows.UI.ColorHelper.FromArgb(alpha, red, green, blue))
+    return Windows.UI.ColorHelper.FromArgb(alpha, red, green, blue)
   }
+  const brush = (value: string) => new Xaml.Media.SolidColorBrush(tint(value))
   const clear = () => brush('transparent')
+  function gradientBrush(gradient: Gradient) {
+    const result = new Xaml.Media.LinearGradientBrush()
+    const { start, end } = gradientEnds(gradient.angle)
+    result.StartPoint = { X: start.x, Y: start.y }
+    result.EndPoint = { X: end.x, Y: end.y }
+    const last = Math.max(1, gradient.colors.length - 1)
+    gradient.colors.forEach((value, index) => {
+      const stop = new Xaml.Media.GradientStop()
+      stop.Color = tint(value)
+      stop.Offset = gradient.stops?.[index] ?? index / last
+      result.GradientStops.Append(stop)
+    })
+    return result
+  }
+  const caps: Record<string, string> = { butt: 'Flat', round: 'Round', square: 'Square' }
+  const joins: Record<string, string> = { miter: 'Miter', round: 'Round', bevel: 'Bevel' }
+  function drawShape(node: NativeNode) {
+    const state = node.state
+    const frame = node.applied
+    if (!frame) return
+    const props = node.props
+    const commands = fitPath(
+      state.commands,
+      readViewBox(props.viewBox),
+      frame.width,
+      frame.height,
+      Boolean(props.stretch),
+    )
+    const geometry = new Xaml.Media.PathGeometry()
+    let figure: any
+    let start = { X: 0, Y: 0 }
+    const open = (at: { X: number; Y: number }) => {
+      figure = new Xaml.Media.PathFigure()
+      figure.StartPoint = at
+      figure.IsFilled = true
+      figure.IsClosed = false
+      geometry.Figures.Append(figure)
+    }
+    for (const command of commands) {
+      if (command[0] === 'M') {
+        start = { X: command[1], Y: command[2] }
+        open(start)
+        continue
+      }
+      if (command[0] === 'Z') {
+        if (figure) figure.IsClosed = true
+        figure = undefined
+        continue
+      }
+      // A segment after a close starts a new figure where the closed one began.
+      if (!figure) open(start)
+      if (command[0] === 'L') {
+        const segment = new Xaml.Media.LineSegment()
+        segment.Point = { X: command[1], Y: command[2] }
+        figure.Segments.Append(segment)
+      } else {
+        const segment = new Xaml.Media.BezierSegment()
+        segment.Point1 = { X: command[1], Y: command[2] }
+        segment.Point2 = { X: command[3], Y: command[4] }
+        segment.Point3 = { X: command[5], Y: command[6] }
+        figure.Segments.Append(segment)
+      }
+    }
+    state.path.Data = geometry
+  }
+  function dashOf(node: NativeNode) {
+    const dash = node.props.dash
+    const path = node.state.path
+    if (!Array.isArray(dash) || !dash.length) {
+      path.StrokeDashArray = null
+      return
+    }
+    // XAML measures dashes in multiples of the stroke width.
+    const width = Math.max(0.0001, Number(node.props.strokeWidth ?? 1))
+    const lengths = new Xaml.Media.DoubleCollection()
+    for (const length of dash) lengths.Append(Number(length) / width)
+    path.StrokeDashArray = lengths
+  }
+  function shapeProperty(node: NativeNode, key: string, value: unknown) {
+    const path = node.state.path
+    if (key === 'path') {
+      node.state.commands = value ? parsePath(String(value)) : []
+      drawShape(node)
+    } else if (key === 'viewBox' || key === 'stretch') drawShape(node)
+    else if (key === 'fill') path.Fill = value ? brush(String(value)) : null
+    else if (key === 'stroke') path.Stroke = value ? brush(String(value)) : null
+    else if (key === 'strokeWidth') {
+      path.StrokeThickness = Number(value ?? 1)
+      dashOf(node)
+    } else if (key === 'lineCap') {
+      const cap = Xaml.Media.PenLineCap[caps[String(value)] ?? 'Flat']
+      path.StrokeStartLineCap = path.StrokeEndLineCap = path.StrokeDashCap = cap
+    } else if (key === 'lineJoin')
+      path.StrokeLineJoin = Xaml.Media.PenLineJoin[joins[String(value)] ?? 'Miter']
+    else if (key === 'dash') dashOf(node)
+    else return false
+    return true
+  }
   const edges = (value: number) => ({ Left: value, Top: value, Right: value, Bottom: value })
   const corners = (value: number) => ({
     TopLeft: value,
@@ -291,9 +400,19 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   }
 
   function paint(node: NativeNode, key: string, value: unknown) {
+    const gradient = node.props.gradient as Gradient | undefined
     if (key === 'backgroundColor') {
       if (node.kind === 'scroll') node.native.Background = value ? brush(String(value)) : clear()
-      else decoration(node).Background = value ? brush(String(value)) : clear()
+      // A gradient is painted over the colour, as on the Mac.
+      else if (!gradient?.colors?.length)
+        decoration(node).Background = value ? brush(String(value)) : clear()
+    } else if (key === 'gradient') {
+      const background = node.props.backgroundColor
+      decoration(node).Background = gradient?.colors?.length
+        ? gradientBrush(gradient)
+        : background
+          ? brush(String(background))
+          : clear()
     } else if (key === 'radius') {
       node.state.radius = Number(value ?? 0)
       round(node)
@@ -755,6 +874,12 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
         state.token = 0
         node.native = border
         node.measure = (available) => measureImage(node, available)
+      } else if (kind === 'shape') {
+        node.native = new C.Grid()
+        state.grid = node.native
+        state.path = new Xaml.Shapes.Path()
+        state.commands = []
+        node.native.Children.Append(state.path)
       } else if (kind === 'spinner') {
         const view = new C.ProgressRing()
         view.IsActive = true
@@ -824,7 +949,9 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
           stale.add(node)
         }
       } else if (kind === 'image') paintImage(node, key, value)
-      else if (kind === 'spinner') {
+      else if (kind === 'shape') {
+        if (!shapeProperty(node, key, value) && !paint(node, key, value)) pointing(node, key, value)
+      } else if (kind === 'spinner') {
         if (key === 'color' && value) node.native.Foreground = brush(String(value))
         else if (key === 'opacity') node.native.Opacity = value === undefined ? 1 : Number(value)
       } else if (!paint(node, key, value) && !pointing(node, key, value)) {
@@ -890,6 +1017,7 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       view.Height = h
       if (node.kind === 'image') roundImage(node)
       else round(node)
+      if (node.kind === 'shape') drawShape(node)
     },
     release(node) {
       const state = node.state

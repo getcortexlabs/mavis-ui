@@ -1,7 +1,16 @@
 import { appKitMotion } from '@rafaelaugusto/jolt/appkit'
 import { createDesktopHost, type DesktopHost } from './host.js'
 import { localImage, measureImage } from './image.js'
-import type { Backend, DragEvent, FileRequest, KeyEvent, NativeNode } from './node.js'
+import {
+  gradientEnds,
+  type Backend,
+  type DragEvent,
+  type FileRequest,
+  type Gradient,
+  type KeyEvent,
+  type NativeNode,
+} from './node.js'
+import { fitPath, parsePath, readViewBox } from './path.js'
 
 const api = globalThis as any
 
@@ -681,6 +690,79 @@ export function createHost(options: MacHostOptions = {}): MacHost {
   }
 
   /** A radius never exceeds half the shorter side: `full` is a circle or a pill, as in CSS. */
+  /** Layer changes made by the host are not animated; motion goes through Jolt. */
+  function quietly(change: () => void) {
+    api.CATransaction.begin()
+    api.CATransaction.setDisableActions(true)
+    try {
+      change()
+    } finally {
+      api.CATransaction.commit()
+    }
+  }
+  function layoutGradient(node: NativeNode) {
+    const gradient = node.state?.gradient
+    if (!gradient) return
+    quietly(() => {
+      gradient.frame = node.native.bounds
+      gradient.cornerRadius = node.native.layer.cornerRadius
+    })
+  }
+  function drawShape(node: NativeNode) {
+    const state = node.state
+    const frame = node.applied
+    if (!frame) return
+    const props = node.props
+    const commands = fitPath(
+      state.commands,
+      readViewBox(props.viewBox),
+      frame.width,
+      frame.height,
+      Boolean(props.stretch),
+    )
+    const path = api.CGPathCreateMutable()
+    for (const command of commands) {
+      if (command[0] === 'M') api.CGPathMoveToPoint(path, null, command[1], command[2])
+      else if (command[0] === 'L') api.CGPathAddLineToPoint(path, null, command[1], command[2])
+      else if (command[0] === 'C')
+        api.CGPathAddCurveToPoint(
+          path,
+          null,
+          command[1],
+          command[2],
+          command[3],
+          command[4],
+          command[5],
+          command[6],
+        )
+      else api.CGPathCloseSubpath(path)
+    }
+    quietly(() => {
+      state.layer.frame = node.native.bounds
+      state.layer.path = path
+    })
+  }
+  function shapeProperty(node: NativeNode, key: string, value: unknown) {
+    const layer = node.state.layer
+    if (key === 'path') {
+      node.state.commands = value ? parsePath(String(value)) : []
+      drawShape(node)
+    } else if (key === 'viewBox' || key === 'stretch') drawShape(node)
+    else if (key === 'fill' || key === 'stroke') {
+      const tint = value ? color(String(value)).CGColor : null
+      quietly(() => {
+        if (key === 'fill') layer.fillColor = tint
+        else layer.strokeColor = tint
+      })
+    } else if (key === 'strokeWidth') quietly(() => (layer.lineWidth = Number(value ?? 1)))
+    else if (key === 'lineCap') quietly(() => (layer.lineCap = String(value ?? 'butt')))
+    else if (key === 'lineJoin') quietly(() => (layer.lineJoin = String(value ?? 'miter')))
+    else if (key === 'dash')
+      quietly(() => (layer.lineDashPattern = Array.isArray(value) && value.length ? value : null))
+    else return false
+    return true
+  }
+
   function round(node: NativeNode) {
     const radius = node.state?.radius
     if (radius === undefined) return
@@ -688,6 +770,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     const limit = frame ? Math.min(frame.width, frame.height) / 2 : radius
     node.native.layer.cornerRadius = Math.min(radius, limit)
     if (node.kind === 'press') node.native.ring = Math.min(radius, limit)
+    layoutGradient(node)
   }
 
   function paint(node: NativeNode, key: string, value: unknown) {
@@ -717,7 +800,28 @@ export function createHost(options: MacHostOptions = {}): MacHost {
       }
     } else if (key === 'passthrough') view.passthrough = Boolean(value)
     else if (key === 'hollow') view.hollow = Boolean(value)
-    else return false
+    else if (key === 'gradient') {
+      const state = node.state
+      const gradient = value as Gradient | undefined
+      if (!gradient?.colors?.length) {
+        state.gradient?.removeFromSuperlayer()
+        state.gradient = undefined
+        return true
+      }
+      if (!state.gradient) {
+        state.gradient = api.CAGradientLayer.layer()
+        // Below the layers of the subviews.
+        layer.insertSublayerAtIndex(state.gradient, 0)
+      }
+      const { start, end } = gradientEnds(gradient.angle)
+      quietly(() => {
+        state.gradient.colors = gradient.colors.map((tint) => color(tint).CGColor)
+        state.gradient.locations = gradient.stops?.length ? [...gradient.stops] : null
+        state.gradient.startPoint = start
+        state.gradient.endPoint = end
+      })
+      layoutGradient(node)
+    } else return false
     return true
   }
 
@@ -951,6 +1055,14 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         node.native.layer.contentsGravity = gravity.cover
         node.state = { token: 0 }
         node.measure = (available) => measureImage(node, available)
+      } else if (kind === 'shape') {
+        node.native = MavisView.new()
+        node.native.wantsLayer = true
+        const layer = api.CAShapeLayer.layer()
+        layer.fillColor = null
+        layer.strokeColor = null
+        node.native.layer.addSublayer(layer)
+        node.state = { layer, commands: [] }
       } else if (kind === 'spinner') {
         const view = api.NSProgressIndicator.new()
         view.style = api.NSProgressIndicatorStyle.Spinning
@@ -1008,6 +1120,8 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         else if (key === 'tooltip') node.native.toolTip = value ? String(value) : null
         // A picture always clips to its own box, rounded or not.
         else if (key !== 'clip') paint(node, key, value)
+      } else if (kind === 'shape') {
+        if (!shapeProperty(node, key, value) && !paint(node, key, value)) pointing(node, key, value)
       } else if (kind === 'spinner') {
         if (key === 'value') {
           const view = node.native
@@ -1075,6 +1189,8 @@ export function createHost(options: MacHostOptions = {}): MacHost {
       }
       view.frame = rect(x, y, w, h)
       round(node)
+      layoutGradient(node)
+      if (node.kind === 'shape') drawShape(node)
     },
     release(node) {
       const state = node.state

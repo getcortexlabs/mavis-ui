@@ -141,6 +141,24 @@ const members: Record<string, readonly string[]> = {
   PasswordBox: [...control, 'Password', 'PasswordChanged', 'PlaceholderText', 'MaxLength'],
   ProgressRing: [...control, 'IsActive'],
   Run: ['Text', 'FontWeight', 'Foreground', 'FontStyle'],
+  Path: [
+    ...uiElement,
+    'Data',
+    'Fill',
+    'Stroke',
+    'StrokeThickness',
+    'StrokeStartLineCap',
+    'StrokeEndLineCap',
+    'StrokeDashCap',
+    'StrokeLineJoin',
+    'StrokeDashArray',
+  ],
+  PathGeometry: ['Figures', 'Transform', 'Bounds'],
+  PathFigure: ['StartPoint', 'IsClosed', 'IsFilled', 'Segments'],
+  LineSegment: ['Point'],
+  BezierSegment: ['Point1', 'Point2', 'Point3'],
+  LinearGradientBrush: ['StartPoint', 'EndPoint', 'GradientStops', 'Opacity'],
+  GradientStop: ['Color', 'Offset'],
 }
 
 export const elements = new Set<any>()
@@ -245,6 +263,9 @@ function element(type: string) {
           },
         })
       if (type === 'TextBlock') self.Inlines = new Vector(self)
+      if (type === 'PathGeometry') self.Figures = new Vector(self)
+      if (type === 'PathFigure') self.Segments = new Vector(self)
+      if (type === 'LinearGradientBrush') self.GradientStops = new Vector(self)
       const proxy = strict(type, self, members[type])
       elements.add(proxy)
       return proxy
@@ -323,7 +344,28 @@ export const Windows = strict('Windows', {
     }),
     Xaml: strict('Windows.UI.Xaml', {
       Controls,
+      Shapes: strict('Shapes', { Path: element('Path') }),
       Media: strict('Media', {
+        PathGeometry: element('PathGeometry'),
+        PathFigure: element('PathFigure'),
+        LineSegment: element('LineSegment'),
+        BezierSegment: element('BezierSegment'),
+        LinearGradientBrush: element('LinearGradientBrush'),
+        GradientStop: element('GradientStop'),
+        DoubleCollection: class {
+          items: number[] = []
+          get Size() {
+            return this.items.length
+          }
+          Append(value: number) {
+            this.items.push(value)
+          }
+          GetAt(index: number) {
+            return this.items[index]
+          }
+        },
+        PenLineCap: enumeration('PenLineCap', 'Flat', 'Square', 'Round', 'Triangle'),
+        PenLineJoin: enumeration('PenLineJoin', 'Miter', 'Bevel', 'Round'),
         Stretch: enumeration('Stretch', 'None', 'Fill', 'Uniform', 'UniformToFill'),
         Imaging: strict('Imaging', {
           BitmapImage: class {

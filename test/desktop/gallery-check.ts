@@ -393,6 +393,44 @@ export async function run(options: { output: string; window: boolean }) {
   assert.equal(host.backend.scrollOffset(strip).y, 300 - 80)
   pass('A scrolling view reports its offset and moves to one, within its content')
 
+  // The colour of a point of a view, drawn on its own.
+  const pixel = (node: NativeNode, x: number, y: number) => {
+    const view = node.native
+    const bitmap = view.bitmapImageRepForCachingDisplayInRect(view.bounds)
+    view.cacheDisplayInRectToBitmapImageRep(view.bounds, bitmap)
+    // The bitmap has the pixels of the screen: two or more per point.
+    const scale = Number(bitmap.pixelsWide) / Number(view.bounds.size.width)
+    const tint = bitmap.colorAtXY(Math.round(x * scale), Math.round(y * scale))
+    return tint
+      ? [tint.redComponent, tint.greenComponent, tint.blueComponent, tint.alphaComponent].map(
+          (channel: number) => Math.round(channel * 255),
+        )
+      : [0, 0, 0, 0]
+  }
+  const triangle = find('triangle')
+  assert.deepEqual(frame(triangle), { x: 0, y: 0, width: 40, height: 40 })
+  const inside = pixel(triangle, 6, 6)
+  // Colour management moves pure red a little: the triangle is red, not exactly #FF0000.
+  assert.ok(
+    inside[0]! > 200 && inside[2]! < 60 && inside[3]! > 200,
+    `The triangle fills its top left half: ${inside}`,
+  )
+  assert.equal(pixel(triangle, 34, 34)[3], 0, 'and nothing below its diagonal')
+  assert.equal(triangle.native.accessibilityLabel, 'A triangle')
+  const ring = find('ring').native.layer.sublayers.objectAtIndex(0)
+  assert.equal(String(ring.lineCap), 'round')
+  assert.equal(Number(ring.lineWidth), 4)
+  assert.equal(Number(ring.lineDashPattern.count), 2)
+  assert.ok(ring.path, 'The ring has a path')
+  assert.equal(pixel(find('ring'), 20, 20)[3], 0, 'A stroked ring is empty inside')
+  const fade = find('fade')
+  const [leftRed, , leftBlue] = pixel(fade, 6, 20)
+  const [rightRed, , rightBlue] = pixel(fade, 74, 20)
+  assert.ok(leftRed! > 200 && leftBlue! < 60, `The gradient starts red: ${leftRed}, ${leftBlue}`)
+  assert.ok(rightBlue! > 200 && rightRed! < 60, `and ends blue: ${rightRed}, ${rightBlue}`)
+  assert.equal(pixel(fade, 0, 0)[3], 0, 'A rounded box clips its gradient')
+  pass('A shape draws path data in its view box, and a view paints a gradient')
+
   const meter = find('meter').native
   assert.equal(meter.indeterminate, false)
   assert.equal(meter.doubleValue, 0.25)
