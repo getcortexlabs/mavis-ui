@@ -30,3 +30,7 @@ A aplicação controla painéis, rotas, retorno e permissão para avançar. A re
 Para SSR, forneça a mesma etapa e rascunho iniciais no servidor e cliente. Não serialize handles, controladores, transportes ou instâncias. Mudanças de rota e persistência após recarregar continuam na aplicação. O componente não impõe um wizard linear nem importa um roteador.
 
 <<< @/../examples/catalog/shared/demos/StepsDemo.vue
+
+## Desktop
+
+No desktop, cada etapa é um botão nativo com o número, o nome e o estado, e uma etapa só pede a troca quando está habilitada e não é a atual. Durante `loading`, a etapa atual fica ocupada e as outras esperam. Veja [Componentes de desktop](../guide/desktop-components#msteps).

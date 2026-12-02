@@ -35,3 +35,7 @@ Events: `update:collapsed(boolean)`, `error(unknown)`.
 The current destination sits on a soft highlight that glides to the next item when the app changes `modelValue`, across groups and in both the expanded and compact rail. The icon of the new destination gives a small bump as it arrives. Collapsing and expanding animate the rail's width; on expand the group headings slide in one after another, and the rail clips its content while it grows, so labels never spill outside its edge. The highlight is decoration: `aria-current`, the accessible names and the badge text change at once. Reduced motion settles the highlight and skips the heading arrivals. In forced colors the highlight becomes an outline.
 
 <<< @/../examples/catalog/shared/demos/NavigationRailDemo.vue
+
+## Desktop
+
+On the desktop the rail is a sidebar of link buttons with its groups and badges, one tab stop that the up and down arrows, Home and End move through. Collapsed, it shows the icons alone and names each destination in a tooltip. See [Desktop components](../guide/desktop-components#mnavigationrail).

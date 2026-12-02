@@ -11,6 +11,12 @@ import {
   imageCropperProps,
   imageProps,
   imageViewerProps,
+  appBarProps,
+  breadcrumbProps,
+  navigationRailProps,
+  paginationProps,
+  stepsProps,
+  tabBarProps,
 } from '../packages/core/src/vue/index'
 import {
   checkRefused,
@@ -38,6 +44,12 @@ const published: Record<string, Record<string, unknown>> = {
   MImageCompare: imageCompareProps,
   MImageCropper: imageCropperProps,
   MCarousel: carouselProps,
+  MAppBar: appBarProps,
+  MTabBar: tabBarProps,
+  MNavigationRail: navigationRailProps,
+  MBreadcrumb: breadcrumbProps,
+  MPagination: paginationProps,
+  MSteps: stepsProps,
 }
 const listener = (name: string) => /^on[A-Z]/.test(name)
 
