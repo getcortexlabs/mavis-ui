@@ -48,7 +48,9 @@ for (const pt of [false, true]) {
       Object.keys(guideUpdates).length + Object.keys(componentUpdates).length,
     )
     await expect(sidebar.locator('.catalog-legend')).toContainText('Mavis 0.1.0-rc.18')
-    await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(0)
+    await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(
+      'data-table' in componentUpdates ? 1 : 0,
+    )
     for (const component of [
       'tree-select',
       'masonry',
@@ -82,8 +84,10 @@ for (const pt of [false, true]) {
     await expect(base).toHaveClass(/collapsed/)
     await base.locator(':scope > .item').focus()
     await page.keyboard.press('Enter')
-    await expect(base.getByRole('link', { name: 'Accordion', exact: true })).toBeVisible()
-    await base.getByRole('link', { name: 'Accordion', exact: true }).click()
+    // A component changed by the next release carries its tag in the link's name.
+    const accordion = base.getByRole('link', { name: /^Accordion\b/ })
+    await expect(accordion).toBeVisible()
+    await accordion.click()
     await expect(page.locator('h1')).toHaveText('Accordion')
     await expect(
       page
