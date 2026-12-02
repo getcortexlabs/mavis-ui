@@ -177,7 +177,7 @@ export function createMavis(options: MavisDesktopOptions) {
       installAppToast(app, toast)
       const shared = createDesktopSharedNavigation()
       app.provide(sharedNavigationKey, shared)
-      if (host.backend.target === 'macos') app.provide(platformKey, createPlatformContext('macos'))
+      app.provide(platformKey, createPlatformContext(host.backend.target))
       const stop = watchEffect(() => {
         const current = context.theme.value
         host.backend.appearance(current.appearance === 'dark', current.colors.background)

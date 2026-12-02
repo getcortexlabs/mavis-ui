@@ -41,3 +41,7 @@ async function refreshStories(context: RefreshContext) {
   })
 }
 ```
+
+## Desktop
+
+No desktop não existe o gesto de puxar. Um botão Atualizar na barra executa a ação, e `mod+R` faz o mesmo (Command-R no Mac, Control-R no Windows) enquanto o controle está na tela; o mesmo botão cancela uma atualização em andamento, e a linha de status abaixo dele mostra cada estado. `threshold` é aceito sem efeito, e o Windows ainda não anuncia os estados. Veja [Componentes de desktop](../guide/desktop-components#mrefreshcontrol).

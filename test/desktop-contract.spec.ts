@@ -17,6 +17,12 @@ import {
   paginationProps,
   stepsProps,
   tabBarProps,
+  MPlatform,
+  collapsibleHeaderProps,
+  masonryProps,
+  refreshControlProps,
+  resizablePanelsProps,
+  virtualListProps,
 } from '../packages/core/src/vue/index'
 import { formErrorsProps, formGroupProps } from '../packages/core/src/vue/workflow-props'
 import { numberInputProps } from '../packages/core/src/vue/configurator-props'
@@ -60,6 +66,12 @@ const published: Record<string, Record<string, unknown>> = {
   MPinInput: pinInputProps,
   MFormGroup: formGroupProps,
   MFormErrors: formErrorsProps,
+  MPlatform: MPlatform.props,
+  MMasonry: masonryProps,
+  MResizablePanels: resizablePanelsProps,
+  MVirtualList: virtualListProps,
+  MCollapsibleHeader: collapsibleHeaderProps,
+  MRefreshControl: refreshControlProps,
 }
 const listener = (name: string) => /^on[A-Z]/.test(name)
 

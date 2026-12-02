@@ -34,3 +34,7 @@ The first time the collection is on screen, tiles rise in reading order, top to 
 Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static presentation.
 
 <<< @/../examples/catalog/shared/demos/MasonryDemo.vue
+
+## Desktop
+
+On the Mac and Windows hosts the tiles go into columns through the same `masonryLayout` helper, from the heights the tiles measure, and the columns follow the width of the window. New tiles arrive through the Jolt desktop drivers; a tile that changes place moves there at once, because region motion has no desktop driver yet. See [Desktop components](../guide/desktop-components#mmasonry).

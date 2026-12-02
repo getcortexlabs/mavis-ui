@@ -32,3 +32,7 @@ Na Web, o separador tem nome e limites acessíveis. Use setas, Shift+setas e Hom
 A alça do divisor se alonga ao longo dele e assume a cor primária enquanto é segurada. Cada passo pelo teclado, botão de ajuste e encaixe dá um pequeno empurrão na alça para o lado em que o divisor se move, inclusive nos limites. A alça é decorativa; o valor e o foco do separador não se movem com ela.
 
 <<< @/../examples/catalog/shared/demos/ResizablePanelsDemo.vue
+
+## Desktop
+
+Nos hosts de desktop, o divisor é arrastado com o ponteiro ou movido com as setas, Home e End quando está com o foco, respeitando os mesmos limites, passos e pontos de encaixe; com `collapsible`, Enter recolhe o primeiro painel. O Mac mostra o cursor de redimensionar sobre o divisor, e o Windows mantém a seta. Veja [Componentes de desktop](../guide/desktop-components#mresizablepanels).

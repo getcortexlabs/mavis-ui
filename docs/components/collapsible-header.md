@@ -32,3 +32,7 @@ Rows added after the first render arrive in sequence while the visible row keeps
 Reduced motion keeps the structure working: the header, title handoff and pinned section still follow the scroll, because they are where the content is, while the artwork parallax and row arrivals settle. On Web the header follows the effective setting of the region around it, so an app region configured with `configureMavisWebMotion(region, { reducedMotion: 'always' })` settles the parallax even when the system allows motion, and `'never'` keeps it. Every link in the header (collapse, pinned section, Back to top) reads the same scroll source; resizing the header or switching `sourceKey` rebinds them without adding observers. In the demo, the itinerary switch changes `sourceKey`: the outgoing feed returns to the top, its anchor transaction ends, and the new feed binds its header again.
 
 <<< @/../examples/catalog/shared/demos/CollapsibleHeaderDemo.vue
+
+## Desktop
+
+On the desktop hosts the header, the title handoff and the pinned section follow the scroll offset of the content, as on the other hosts, and the artwork parallax settles when the system reduces motion. Back to top and `scrollToTop` move the native scroll view. See [Desktop components](../guide/desktop-components#mcollapsibleheader).
