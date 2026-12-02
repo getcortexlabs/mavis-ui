@@ -30,3 +30,7 @@ Busca local em uma Sheet nos dois renderizadores. Cada seleção deve existir em
 Um valor recém-escolhido surge como chip com um pequeno salto, no lugar onde entra. A remoção continua imediata no seu modelo: o chip sai da árvore na hora enquanto uma cópia estática encolhe e desaparece e os vizinhos fecham o espaço, inclusive no último chip. Valores presentes na primeira renderização não se animam, e o movimento reduzido dispensa a chegada e a saída.
 
 <<< @/../examples/catalog/shared/demos/MultiSelectDemo.vue
+
+## Desktop
+
+No desktop, as opções abrem numa lista abaixo do campo com uma busca no topo, e as setas e o Return dessa busca agem sobre a lista. Os valores escolhidos ficam como chips abaixo do campo, cada um com seu botão de remover; veja [Componentes de desktop](../guide/desktop-components#mmultiselect).

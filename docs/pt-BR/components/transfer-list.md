@@ -26,3 +26,7 @@ Checkboxes usam Tab/Espaço; ações têm botões explícitos e não exigem arra
 Quando opções mudam de lado, a lista de origem fecha o espaço e elas chegam à outra lista uma após a outra, enquanto a contagem daquela lista dá um leve pulo. Opções que já estão na tela e os botões de ação nunca se movem sob o ponteiro. O Jolt não copia um checkbox, então a opção movida não deixa uma cópia desaparecendo. `:animated="false"` e o movimento reduzido mantêm cada mudança, sem o movimento.
 
 <<< @/../examples/catalog/shared/demos/TransferListDemo.vue
+
+## Desktop
+
+No desktop, as duas listas ficam lado a lado quando a janela tem largura para isso e uma acima da outra quando não tem. As opções passam de uma lista para a outra sem animação, então `animated` não tem efeito ali; veja [Componentes de desktop](../guide/desktop-components#mtransferlist).

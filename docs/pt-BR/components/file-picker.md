@@ -28,9 +28,13 @@ const selection = useFileSelection({
 </script>
 
 <template>
-  <m-file-picker :selection="selection" label="Documentos da viagem"
-    chooseLabel="Escolher arquivos" removeLabel="Remover"
-    emptyLabel="Nenhum arquivo selecionado" />
+  <m-file-picker
+    :selection="selection"
+    label="Documentos da viagem"
+    chooseLabel="Escolher arquivos"
+    removeLabel="Remover"
+    emptyLabel="Nenhum arquivo selecionado"
+  />
 </template>
 ```
 
@@ -38,14 +42,14 @@ const selection = useFileSelection({
 
 `createFileSelection(options)`, de `@getcortexlabs/mavis-core`, oferece o mesmo contrato sem depender de Vue; seu dono deve chamar `dispose()`. Crie uma instância por dono/requisição, nunca um singleton de módulo no servidor.
 
-| Opção | Padrão | Comportamento |
-| --- | --- | --- |
-| `multiple` | `false` | A seleção simples substitui o arquivo anterior após validar. A múltipla acrescenta. |
-| `accept` | `[]` | Extensões, tipos MIME exatos ou famílias como `image/*`. |
-| `maxCount` | `1`, ou `10` em múltipla | Limite de descritores. O modo simples sempre aceita no máximo um. |
-| `maxSize` | ausente | Limite por arquivo, em bytes. Um tamanho desconhecido não pode ser validado localmente. |
-| `initial` | `[]` | Descritores serializáveis existentes, sem criar handles ou prévias locais. |
-| `upload` | ausente | Callback do app para envio e nova tentativa explícitos. Sem ele, a UI apenas seleciona. |
+| Opção      | Padrão                   | Comportamento                                                                           |
+| ---------- | ------------------------ | --------------------------------------------------------------------------------------- |
+| `multiple` | `false`                  | A seleção simples substitui o arquivo anterior após validar. A múltipla acrescenta.     |
+| `accept`   | `[]`                     | Extensões, tipos MIME exatos ou famílias como `image/*`.                                |
+| `maxCount` | `1`, ou `10` em múltipla | Limite de descritores. O modo simples sempre aceita no máximo um.                       |
+| `maxSize`  | ausente                  | Limite por arquivo, em bytes. Um tamanho desconhecido não pode ser validado localmente. |
+| `initial`  | `[]`                     | Descritores serializáveis existentes, sem criar handles ou prévias locais.              |
+| `upload`   | ausente                  | Callback do app para envio e nova tentativa explícitos. Sem ele, a UI apenas seleciona. |
 
 Cancelar preserva a seleção anterior. Um lote inválido é rejeitado por inteiro e seus novos recursos são liberados. Selecionar novamente o mesmo arquivo é permitido e gera outro ID. Seleções separadas não são deduplicadas no modo múltiplo. Os filtros e limites ajudam a interface; a validação definitiva pertence ao servidor. Quando o provedor não informa o MIME, informe uma extensão aceita para permitir esse arquivo.
 
@@ -92,19 +96,19 @@ Falhar na prévia não rejeita o arquivo. `selection.preview(id)` é estado de c
 
 ## Props do componente
 
-| Prop | Finalidade |
-| --- | --- |
-| `selection` | `FileSelectionController` obrigatório. |
-| `label` | Rótulo visível/acessível obrigatório e não vazio. |
-| `disabled` | Bloqueia ações e pausa trabalho ativo; padrão false. |
-| `chooseLabel / uploadLabel / cancelLabel / retryLabel / removeLabel` | Textos traduzíveis das ações; padrões em inglês. Os nomes acessíveis incluem o arquivo. |
-| `dropLabel / dropActiveLabel` | Só na Web. O convite ao lado da ação de escolher e o texto que o substitui enquanto arquivos estão sobre a zona; os padrões são `or drop them here` e `Release to add`. O convite fica oculto onde o aparelho não tem ponteiro com hover. |
-| `hint` | Restrições opcionais nas palavras do aplicativo, como tipos aceitos e limite de tamanho. |
-| `emptyLabel / pendingLabel` | Textos dos estados vazio e indeterminado. |
-| `formatSize` | `(bytes) => string` opcional. O padrão é `fileSizeText` do core: unidades binárias, no máximo uma casa decimal, ponto como separador. |
-| `celebrate` | Confete opcional quando o último arquivo pendente termina de ser enviado; o padrão é false. Não acontece com movimento reduzido nem onde o renderizador não tem confete. |
-| `statusLabels` | Mapa opcional dos cinco nomes de estado. |
-| `errorLabels` | Mapa opcional dos erros de seleção. O transporte controla suas mensagens de falha. |
+| Prop                                                                 | Finalidade                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `selection`                                                          | `FileSelectionController` obrigatório.                                                                                                                                                                                                    |
+| `label`                                                              | Rótulo visível/acessível obrigatório e não vazio.                                                                                                                                                                                         |
+| `disabled`                                                           | Bloqueia ações e pausa trabalho ativo; padrão false.                                                                                                                                                                                      |
+| `chooseLabel / uploadLabel / cancelLabel / retryLabel / removeLabel` | Textos traduzíveis das ações; padrões em inglês. Os nomes acessíveis incluem o arquivo.                                                                                                                                                   |
+| `dropLabel / dropActiveLabel`                                        | Só na Web. O convite ao lado da ação de escolher e o texto que o substitui enquanto arquivos estão sobre a zona; os padrões são `or drop them here` e `Release to add`. O convite fica oculto onde o aparelho não tem ponteiro com hover. |
+| `hint`                                                               | Restrições opcionais nas palavras do aplicativo, como tipos aceitos e limite de tamanho.                                                                                                                                                  |
+| `emptyLabel / pendingLabel`                                          | Textos dos estados vazio e indeterminado.                                                                                                                                                                                                 |
+| `formatSize`                                                         | `(bytes) => string` opcional. O padrão é `fileSizeText` do core: unidades binárias, no máximo uma casa decimal, ponto como separador.                                                                                                     |
+| `celebrate`                                                          | Confete opcional quando o último arquivo pendente termina de ser enviado; o padrão é false. Não acontece com movimento reduzido nem onde o renderizador não tem confete.                                                                  |
+| `statusLabels`                                                       | Mapa opcional dos cinco nomes de estado.                                                                                                                                                                                                  |
+| `errorLabels`                                                        | Mapa opcional dos erros de seleção. O transporte controla suas mensagens de falha.                                                                                                                                                        |
 
 Não há eventos ou slots do componente. O controlador é dono do estado e funciona independentemente de formulários. Nomes e ações quebram em mais linhas em telas estreitas. Prévias são decorativas; o nome visível identifica o conteúdo.
 
@@ -127,6 +131,10 @@ const attachmentPicker = ref<InputHandle>() // vincule ref="attachmentPicker" ao
 attachmentPicker.value?.focus()
 attachmentPicker.value?.blur()
 ```
+
+## Desktop
+
+No desktop, o botão de escolher abre a janela de arquivos do sistema, e arquivos soltos sobre o campo entram na mesma seleção. Não há confete ali, então `celebrate` não tem efeito; veja [Componentes de desktop](../guide/desktop-components#mfilepicker).
 
 ## Exemplo completo
 

@@ -33,3 +33,7 @@ Type to update the controlled query. Return or the mobile Search key emits `subm
 The search icon takes a quick look around as the text changes and, while `searching` is set, pulses calmly until the app clears it. The Clear button pops in with the first character and shrinks away once the field is empty; Cancel arrives when `showCancel` turns on and leaves the same way. While they leave, neither acts. The editor itself never moves or resizes: it keeps focus, the caret and the typed text in place, so the field does not grow on focus. Reduced motion settles the pulse instead of repeating it.
 
 <<< @/../examples/catalog/shared/demos/SearchBarDemo.vue
+
+## Desktop
+
+On the desktop Return submits the search and Escape empties a field that has text, as the search fields of the system do. While `searching` is true the system progress ring takes the place of the search icon; see [Desktop components](../guide/desktop-components#msearchbar).

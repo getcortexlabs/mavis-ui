@@ -100,3 +100,7 @@ Results arrive one after another when the list opens or a new search brings diff
 The demo uses an application-owned in-memory service with cancellable timers. Its switches trigger one failure or deliberately deliver obsolete short-query responses after newer results. These controls are for demonstrating host behavior; no external API or credentials are included.
 
 <<< @/../examples/catalog/shared/demos/ComboboxDemo.vue
+
+## Desktop
+
+On the desktop the results open under the field while the field keeps the keyboard: the arrows move through them, Return takes one and Escape puts back the label of the current value. The list closes on its own, so `closeLabel` has no effect there; see [Desktop components](../guide/desktop-components#mcombobox).

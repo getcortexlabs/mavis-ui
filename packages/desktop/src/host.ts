@@ -135,6 +135,16 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
     if (node.native && !closed) backend.remove(node)
     node.applied = undefined
     nodes.delete(node)
+    // Once the app is gone, an empty overlay is all the window holds: it goes too, and comes
+    // back the next time a layer asks for it.
+    const layer = overlay
+    if (layer && node !== layer && !layer.children.length && root.children.length === 1) {
+      overlay = undefined
+      root.children.splice(root.children.indexOf(layer), 1)
+      layer.parent = null
+      layer.dispose?.()
+      detach(layer)
+    }
   }
 
   function place(node: NativeNode) {

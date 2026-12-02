@@ -1,34 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { componentProps } from '../packages/core/src/vue/props'
 import { componentProps as registry } from '../packages/core/src/vue/component-props'
-import {
-  MSpan,
-  MThemeProvider,
-  notificationCenterProps,
-  tooltipProps,
-  avatarGroupProps,
-  carouselProps,
-  imageCompareProps,
-  imageCropperProps,
-  imageProps,
-  imageViewerProps,
-  appBarProps,
-  breadcrumbProps,
-  navigationRailProps,
-  paginationProps,
-  stepsProps,
-  tabBarProps,
-  MPlatform,
-  collapsibleHeaderProps,
-  masonryProps,
-  refreshControlProps,
-  resizablePanelsProps,
-  virtualListProps,
-} from '../packages/core/src/vue/index'
-import { formErrorsProps, formGroupProps } from '../packages/core/src/vue/workflow-props'
-import { numberInputProps } from '../packages/core/src/vue/configurator-props'
-import { rangeSliderProps, ratingProps } from '../packages/core/src/vue/discovery-props'
-import { pinInputProps } from '../packages/core/src/vue/screen-component-props'
+import { MPlatform, MSpan, MThemeProvider } from '../packages/core/src/vue/index'
 import {
   checkRefused,
   commonAttributes,
@@ -45,40 +18,10 @@ const desktopOnly: Record<string, string[]> = {
 }
 const published: Record<string, Record<string, unknown>> = {
   ...componentProps,
+  ...registry,
   MSpan: MSpan.props,
   MThemeProvider: MThemeProvider.props,
-  MTooltip: tooltipProps,
-  MNotificationCenter: notificationCenterProps,
-  MImage: imageProps,
-  MAvatarGroup: avatarGroupProps,
-  MImageViewer: imageViewerProps,
-  MImageCompare: imageCompareProps,
-  MImageCropper: imageCropperProps,
-  MCarousel: carouselProps,
-  MAppBar: appBarProps,
-  MTabBar: tabBarProps,
-  MNavigationRail: navigationRailProps,
-  MBreadcrumb: breadcrumbProps,
-  MPagination: paginationProps,
-  MSteps: stepsProps,
-  MRangeSlider: rangeSliderProps,
-  MNumberInput: numberInputProps,
-  MRating: ratingProps,
-  MPinInput: pinInputProps,
-  MFormGroup: formGroupProps,
-  MFormErrors: formErrorsProps,
   MPlatform: MPlatform.props,
-  MMasonry: masonryProps,
-  MResizablePanels: resizablePanelsProps,
-  MVirtualList: virtualListProps,
-  MCollapsibleHeader: collapsibleHeaderProps,
-  MRefreshControl: refreshControlProps,
-  MPopover: registry.MPopover,
-  MMenu: registry.MMenu,
-  MCommandPalette: registry.MCommandPalette,
-  MTour: registry.MTour,
-  MTourTarget: registry.MTourTarget,
-  MSpeedDial: registry.MSpeedDial,
 }
 const listener = (name: string) => /^on[A-Z]/.test(name)
 

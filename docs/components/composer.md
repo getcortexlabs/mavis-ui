@@ -53,3 +53,7 @@ Android emulator. Gboard edits the sheet draft. The text survives keyboard dismi
 Desktop Chromium. Keyboard input updates the controlled draft, which remains available when the sheet reopens.
 
 <<< @/../examples/catalog/shared/demos/ComposerDemo.vue
+
+## Desktop
+
+On the desktop Command-Return on the Mac and Control-Enter on Windows send the message while anything in the composer has the keyboard. There is no software keyboard to follow, so `followKeyboard` and `keyboardOffset` have no effect; see [Desktop components](../guide/desktop-components#mcomposer).

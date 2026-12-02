@@ -31,9 +31,14 @@ const options: ChoiceOption[] = [
 <template>
   <MScreen scroll>
     <MColumn padding="lg" gap="md">
-      <MSelect v-model="interest" :options="options" label="Seu universo"
-        placeholder="Escolha um interesse" closeLabel="Fechar"
-        emptyText="Nenhum interesse disponível" />
+      <MSelect
+        v-model="interest"
+        :options="options"
+        label="Seu universo"
+        placeholder="Escolha um interesse"
+        closeLabel="Fechar"
+        emptyText="Nenhum interesse disponível"
+      />
       <MButton variant="ghost" @click="interest = null">Limpar escolha</MButton>
     </MColumn>
   </MScreen>
@@ -42,18 +47,18 @@ const options: ChoiceOption[] = [
 
 ## API
 
-| Prop | Tipo | Padrão | Finalidade |
-| --- | --- | --- | --- |
-| `modelValue / v-model` | `ChoiceValue \| null` | `null` | Valor controlado. Null significa nenhuma escolha. |
-| `options` | `readonly ChoiceOption[]` | obrigatório | O [contrato de opções do Radio](./radio): valores estáveis string/número finito, rótulos e helperText/disabled opcionais. |
-| `label` | string | obrigatório | Rótulo visível do campo e título da lista. |
-| `placeholder` | string | `Select an option` | Texto quando nenhuma opção corresponde ao valor. |
-| `helperText` | string | `''` | Explicação abaixo do campo. |
-| `error` | string | `''` | Substitui a ajuda e aplica a borda de erro. |
-| `disabled` | boolean | `false` | Impede abertura; fecha uma lista aberta sem mudar o valor. |
-| `closeLabel` | string | `Close` | Nome acessível do botão de fechar. |
-| `emptyText` | string | `No options available` | Mensagem na lista vazia. |
-| `width / grow / shrink` | dimension / number | `auto` / `0` / contexto | Dimensão e distribuição do campo. |
+| Prop                    | Tipo                      | Padrão                  | Finalidade                                                                                                                |
+| ----------------------- | ------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue / v-model`  | `ChoiceValue \| null`     | `null`                  | Valor controlado. Null significa nenhuma escolha.                                                                         |
+| `options`               | `readonly ChoiceOption[]` | obrigatório             | O [contrato de opções do Radio](./radio): valores estáveis string/número finito, rótulos e helperText/disabled opcionais. |
+| `label`                 | string                    | obrigatório             | Rótulo visível do campo e título da lista.                                                                                |
+| `placeholder`           | string                    | `Select an option`      | Texto quando nenhuma opção corresponde ao valor.                                                                          |
+| `helperText`            | string                    | `''`                    | Explicação abaixo do campo.                                                                                               |
+| `error`                 | string                    | `''`                    | Substitui a ajuda e aplica a borda de erro.                                                                               |
+| `disabled`              | boolean                   | `false`                 | Impede abertura; fecha uma lista aberta sem mudar o valor.                                                                |
+| `closeLabel`            | string                    | `Close`                 | Nome acessível do botão de fechar.                                                                                        |
+| `emptyText`             | string                    | `No options available`  | Mensagem na lista vazia.                                                                                                  |
+| `width / grow / shrink` | dimension / number        | `auto` / `0` / contexto | Dimensão e distribuição do campo.                                                                                         |
 
 `id` identifica o botão que abre a lista. `accessibilityHidden` segue o [contrato compartilhado](../guide/component-contract). Traduza placeholder, closeLabel e emptyText junto com os rótulos e a ajuda.
 
@@ -78,6 +83,10 @@ Os dois temas usam os mesmos tokens do Input. Rótulos longos quebram e a seta m
 **Movimento:** a seta do campo gira com uma mola quando a lista abre e volta quando ela fecha. As opções chegam uma após a outra enquanto a Sheet sobe, e o check da opção escolhida surge com um salto quando a linha dela assenta. Papéis, o cursor do teclado e o foco pertencem às linhas desde o primeiro quadro; só a apresentação se move, e o movimento reduzido a assenta na hora. O movimento passa pelo Jolt nas duas plataformas.
 
 O primeiro escopo é uma lista local, sem virtualização. A validação cobre listas vazias, com quatro e com 50 opções; 50 é um tamanho testado, não uma garantia de desempenho. Busca, carregamento remoto, seleção múltipla e templates de opção ficam para depois. Prefira [Radio](./radio) para poucas opções que devam ficar visíveis.
+
+## Desktop
+
+No Mac e no Windows, a lista abre logo abaixo do campo, por cima da tela, e dá para navegar e escolher só pelo teclado: setas, Home, End, Return e as primeiras letras da opção. Escape ou um clique fora fecha a lista e o foco volta para o campo; veja [Componentes de desktop](../guide/desktop-components#mselect).
 
 ## Exemplo completo
 
