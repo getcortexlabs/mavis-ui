@@ -35,7 +35,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm ci --prefix examples/appkit --no-audit --no-fund
       - run: npx tsc --noEmit -p examples/appkit/tsconfig.json
-      - run: npx vitest run test/desktop-renderer.spec.ts test/desktop-layout.spec.ts test/desktop-components.spec.ts --maxWorkers=2
+      - run: npx vitest run test/desktop-renderer.spec.ts test/desktop-layout.spec.ts test/desktop-components.spec.ts test/desktop-windows.spec.ts --maxWorkers=2
       - name: Render every accepted property through AppKit and check the native views
         run: node scripts/check-desktop-gallery.mjs
       - name: Run the standalone app outside the checkout through AppKit input

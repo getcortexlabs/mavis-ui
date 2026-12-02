@@ -1,0 +1,199 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import {
+  createDesktopApp,
+  createMavis,
+  mavis,
+  midnight,
+  type NativeNode,
+} from '../packages/desktop/src/index'
+import { createHost, modifierOf, parseShortcut } from '../packages/desktop/src/windows'
+import { Gallery } from './desktop/gallery'
+import { XamlWindow, focusedElement, opened, reset, system } from './desktop/winrt'
+
+vi.mock('@rafaelaugusto/jolt/windows', () => ({
+  windowsMotion: () => ({
+    animate: () => ({ finished: Promise.resolve(true), cancel() {} }),
+    dispose() {},
+  }),
+}))
+
+const settle = async () => {
+  await nextTick()
+  await Promise.resolve()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+}
+async function gallery() {
+  const host = createHost({ title: 'Gallery', width: 900, height: 1180, fonts: 'C:/app/fonts' })
+  const app = createDesktopApp(host, Gallery)
+  app.use(createMavis({ host, theme: mavis, darkTheme: midnight, appearance: 'light' }))
+  app.mount(host.root)
+  host.show()
+  await settle()
+  const find = (id: string) => {
+    const node = host.find(id)
+    if (!node) throw new Error(`Missing ${id}`)
+    return node
+  }
+  const caption = (node: NativeNode) =>
+    node.children.find((child) => child.kind === 'text' && !child.props.icon)!.native.Text
+  const key = (name: 'PreviewKeyDown' | 'PreviewKeyUp', code: number) => {
+    const event = { Key: code, Handled: false }
+    host.root.native[name](null, event)
+    return event
+  }
+  return { host, app, find, caption, key }
+}
+
+describe('Windows backend against a model of the XAML objects', () => {
+  beforeEach(reset)
+
+  it('reads a shortcut as a virtual key and its modifiers', () => {
+    expect(parseShortcut('mod+shift+k')).toEqual({
+      code: 75,
+      control: true,
+      shift: true,
+      alt: false,
+    })
+    expect(parseShortcut('f5')).toMatchObject({ code: 116, control: false })
+    expect(parseShortcut('alt+enter')).toMatchObject({ code: 13, alt: true })
+    expect(parseShortcut('mod+1')).toMatchObject({ code: 49, control: true })
+    expect(parseShortcut('mod')).toBeUndefined()
+    expect(parseShortcut(undefined)).toBeUndefined()
+    expect([17, 163, 16, 160, 18, 165, 65].map(modifierOf)).toEqual([
+      'control',
+      'control',
+      'shift',
+      'shift',
+      'alt',
+      'alt',
+      undefined,
+    ])
+  })
+
+  it('builds every accepted property with members the XAML classes have', async () => {
+    const { host, find } = await gallery()
+    expect(XamlWindow.current.shown).toBe(true)
+    // Each parent holds its native children in the order of the nodes.
+    const walk = (node: NativeNode) => {
+      const content = node.state?.content
+      if (content)
+        expect(content.Children.items).toEqual(
+          node.children.filter((child) => child.native).map((child) => child.native),
+        )
+      for (const child of node.children) walk(child)
+    }
+    walk(host.root)
+
+    // Moving a node to another parent takes it out of the first.
+    const [small, header] = [find('small'), find('header')]
+    host.backend.insert(header, small, undefined)
+    expect(find('buttons').state.content.Children.items).not.toContain(small.native)
+    expect(header.state.content.Children.items.at(-1)).toBe(small.native)
+
+    const title = find('title').native
+    expect(title.Text).toBe('Mavis on the desktop')
+    expect(title.FontSize).toBe(mavis.typography.title.fontSize)
+    expect(title.attached.headingLevel).toBe(1)
+    expect(title.attached.automationId).toBe('title')
+    expect(find('lead').native.Inlines.items.map((run: any) => run.Text)).toEqual([
+      'Native controls, ',
+      'one shared screen',
+      '.',
+    ])
+    const icon = find('ghost').children.find((child) => child.props.icon)!.native
+    expect(icon.FontFamily.Source).toBe('C:/app/fonts/lucide.ttf#lucide')
+    expect(find('disabled').native.IsEnabled).toBe(false)
+    expect(find('loading').children.some((child) => child.native.type === 'ProgressRing')).toBe(
+      true,
+    )
+    // A frame is a position on the parent canvas and a size.
+    const primary = find('primary')
+    expect(primary.native.Height).toBe(mavis.control.md.height)
+    expect(primary.native.attached.left + primary.native.Width).toBeLessThanOrEqual(900)
+    expect(find('card').state.decoration.CornerRadius.TopLeft).toBeGreaterThan(0)
+  })
+
+  it('runs clicks and shortcuts, and leaves a disabled button alone', async () => {
+    const { find, caption, key } = await gallery()
+    const primary = find('primary')
+    primary.native.Click()
+    await settle()
+    expect(caption(primary)).toBe('Saved 1')
+
+    expect(key('PreviewKeyDown', 83).Handled).toBe(false)
+    key('PreviewKeyDown', 17)
+    expect(key('PreviewKeyDown', 83).Handled).toBe(true)
+    await settle()
+    expect(caption(primary)).toBe('Saved 2')
+    key('PreviewKeyUp', 17)
+    key('PreviewKeyDown', 83)
+    // A modifier still held when the window loses the keyboard is forgotten.
+    key('PreviewKeyDown', 162)
+    XamlWindow.current.emit('deactivate')
+    key('PreviewKeyDown', 83)
+    await settle()
+    expect(caption(primary)).toBe('Saved 2')
+
+    find('disabled').native.Click()
+    find('link').native.Click()
+    expect(opened).toHaveLength(1)
+  })
+
+  it('edits the model, limits the length and swaps the editor for a secure one', async () => {
+    const { host, find } = await gallery()
+    const name = find('name')
+    const editor = name.state.editor
+    expect(editor.type).toBe('TextBox')
+    expect(editor.attached.name).toBe('Name')
+    editor.Text = 'Grace Hopper'
+    editor.TextChanged()
+    await settle()
+    expect(name.props.value).toBe('Grace Hopper')
+
+    const password = find('password')
+    expect(password.state.editor.type).toBe('PasswordBox')
+    expect(password.state.editor.Password).toBe('secret')
+    const toggle = [...host.nodes].find((node) => node.props.label === 'Show password')!
+    toggle.native.Click()
+    await settle()
+    expect(password.state.editor.type).toBe('TextBox')
+    expect(password.state.editor.Text).toBe('secret')
+    expect(password.native.Children.items).toEqual([password.state.editor])
+    password.state.editor.Text = 'a'.repeat(30)
+    password.state.editor.TextChanged()
+    await settle()
+    expect(password.state.editor.Text).toBe('a'.repeat(16))
+    expect(password.props.value).toBe('a'.repeat(16))
+
+    host.backend.focus(name)
+    expect(focusedElement()).toBe(editor)
+    const notes = find('notes').state.editor
+    expect(notes.AcceptsReturn).toBe(true)
+  })
+
+  it('follows the theme, a dismissed alert and the end of the app', async () => {
+    const { host, app, find } = await gallery()
+    const root = host.root.native
+    expect(root.RequestedTheme).toBe(1)
+    const before = find('title').native.Foreground.Color
+    system(true)
+    await settle()
+    // The app pinned the light appearance, so the system does not move it.
+    expect(root.RequestedTheme).toBe(1)
+    expect(find('title').native.Foreground.Color).toEqual(before)
+
+    const dismiss = [...host.nodes].find((node) => node.props.label === 'Dismiss message')!
+    dismiss.native.Click()
+    await settle()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(host.find('alert')).toBeUndefined()
+
+    const primary = find('primary').native
+    app.unmount()
+    host.close()
+    expect(root.Children.items).toEqual([])
+    expect(primary.Click).toBeNull()
+    expect(root.PreviewKeyDown).toBeNull()
+  })
+})

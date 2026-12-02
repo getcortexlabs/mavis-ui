@@ -32,6 +32,43 @@ function channels(value: string) {
   return [full.length === 8 ? channel(6) : 255, channel(0), channel(2), channel(4)] as const
 }
 
+export interface Shortcut {
+  code: number
+  control: boolean
+  shift: boolean
+  alt: boolean
+}
+const named: Record<string, number> = {
+  enter: 13,
+  return: 13,
+  escape: 27,
+  esc: 27,
+  space: 32,
+  tab: 9,
+}
+
+/** `mod+shift+k`, `f5`, `enter` as a virtual key code and its modifiers: mod is Control. */
+export function parseShortcut(value: unknown): Shortcut | undefined {
+  if (typeof value !== 'string' || !value) return undefined
+  const shortcut = { code: 0, control: false, shift: false, alt: false }
+  for (const part of value.toLowerCase().split('+')) {
+    if (part === 'mod' || part === 'ctrl' || part === 'control') shortcut.control = true
+    else if (part === 'shift') shortcut.shift = true
+    else if (part === 'alt' || part === 'option') shortcut.alt = true
+    else if (part in named) shortcut.code = named[part]!
+    else if (/^f\d{1,2}$/.test(part)) shortcut.code = 111 + Number(part.slice(1))
+    else if (/^[a-z0-9]$/.test(part)) shortcut.code = part.toUpperCase().charCodeAt(0)
+  }
+  return shortcut.code ? shortcut : undefined
+}
+/** Control, Shift and Menu arrive as the generic key or as their left and right variants. */
+export function modifierOf(code: number) {
+  if (code === 17 || code === 162 || code === 163) return 'control' as const
+  if (code === 16 || code === 160 || code === 161) return 'shift' as const
+  if (code === 18 || code === 164 || code === 165) return 'alt' as const
+  return undefined
+}
+
 export interface WindowsHostOptions {
   title?: string
   width?: number
@@ -284,31 +321,42 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
     }
   }
 
-  /** `mod+shift+k`, `f5`, `enter`: mod is Control. */
-  function accelerate(node: NativeNode, value: unknown) {
-    const accelerators = node.native.KeyboardAccelerators
-    if (!accelerators || !Xaml.Input.KeyboardAccelerator) return
-    accelerators.Clear()
-    if (typeof value !== 'string' || !value) return
-    const keys = Windows.System.VirtualKey
-    const modifiers = Windows.System.VirtualKeyModifiers
-    const accelerator = new Xaml.Input.KeyboardAccelerator()
-    let mask = modifiers.None
-    for (const part of value.toLowerCase().split('+')) {
-      if (part === 'mod' || part === 'ctrl' || part === 'control') mask |= modifiers.Control
-      else if (part === 'shift') mask |= modifiers.Shift
-      else if (part === 'alt' || part === 'option') mask |= modifiers.Menu
-      else if (part === 'enter' || part === 'return') accelerator.Key = keys.Enter
-      else if (part === 'escape' || part === 'esc') accelerator.Key = keys.Escape
-      else if (part === 'space') accelerator.Key = keys.Space
-      else if (part === 'tab') accelerator.Key = keys.Tab
-      else if (/^f\d{1,2}$/.test(part)) accelerator.Key = keys[`F${part.slice(1)}`]
-      else if (/^\d$/.test(part)) accelerator.Key = keys[`Number${part}`]
-      else accelerator.Key = keys[part.toUpperCase()]
+  // Shortcuts are matched here against key events from the root: the runtime does not project
+  // the vector behind `KeyboardAccelerators`.
+  const shortcuts = new Map<NativeNode, Shortcut>()
+  const held = { control: false, shift: false, alt: false }
+  const keyDown = (_sender: unknown, event: any) => {
+    if (closed) return
+    const code = Number(event.Key)
+    const modifier = modifierOf(code)
+    if (modifier) {
+      held[modifier] = true
+      return
     }
-    accelerator.Modifiers = mask
-    accelerators.Append(accelerator)
+    for (const [node, shortcut] of shortcuts) {
+      if (
+        shortcut.code !== code ||
+        shortcut.control !== held.control ||
+        shortcut.shift !== held.shift ||
+        shortcut.alt !== held.alt ||
+        node.props.disabled
+      )
+        continue
+      event.Handled = true
+      node.props.onPress?.()
+      return
+    }
   }
+  const keyUp = (_sender: unknown, event: any) => {
+    const modifier = modifierOf(Number(event.Key))
+    if (modifier) held[modifier] = false
+  }
+  canvas.PreviewKeyDown = keyDown
+  canvas.PreviewKeyUp = keyUp
+  // A modifier released while another window has the keyboard never reports its key up.
+  window.on('deactivate', () => {
+    held.control = held.shift = held.alt = false
+  })
 
   let resized = () => {}
   const backend: Backend = {
@@ -422,7 +470,11 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       } else if (!paint(node, key, value)) {
         if (kind === 'press') {
           if (key === 'disabled') node.native.IsEnabled = !value
-          else if (key === 'shortcut') accelerate(node, value)
+          else if (key === 'shortcut') {
+            const shortcut = parseShortcut(value)
+            if (shortcut) shortcuts.set(node, shortcut)
+            else shortcuts.delete(node)
+          }
         } else if (kind === 'scroll' && key === 'scroll') {
           const view = node.native
           view.VerticalScrollMode = value === 'y' ? C.ScrollMode.Enabled : C.ScrollMode.Disabled
@@ -435,6 +487,8 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       }
     },
     insert(parent, child, before) {
+      // A XAML element has one parent: leave the previous one before joining another.
+      if (owners.has(child) && owners.get(child) !== parent) backend.remove(child)
       const { content, order } = parent.state as { content: any; order: NativeNode[] }
       const current = order.indexOf(child)
       if (current >= 0) {
@@ -478,6 +532,7 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
     release(node) {
       const state = node.state
       stale.delete(node)
+      shortcuts.delete(node)
       if (!state) return
       if (state.editor) release(state.editor, state.secure)
       if (node.kind === 'press') node.native.Click = null
@@ -536,6 +591,8 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       closed = true
       clearInterval(timer)
       canvas.SizeChanged = null
+      canvas.PreviewKeyDown = canvas.PreviewKeyUp = null
+      shortcuts.clear()
       settings.ColorValuesChanged = null
     },
     afterLayout() {
