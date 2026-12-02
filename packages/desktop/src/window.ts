@@ -26,7 +26,8 @@ const titlesOf = (host: DesktopHost) => {
 function showTitle(host: DesktopHost) {
   if (host.closed) return
   const state = titlesOf(host)
-  const text = state.claims.findLast((claim) => claim.text)?.text ?? state.route ?? state.name
+  const claim = [...state.claims].reverse().find((each) => each.text)
+  const text = claim?.text ?? state.route ?? state.name
   if (text !== undefined) host.backend.title(text)
 }
 
