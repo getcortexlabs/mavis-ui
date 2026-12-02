@@ -27,3 +27,7 @@ Disponível no Mavis 0.1.0-rc.12 para Vue + Vite, Nuxt e NativeScript. Mantenha 
 Estático por padrão, inclusive no SSR. Active inicia o movimento de ângulo do Jolt. Trocar a paleta anima sem remontar o conteúdo do slot. Ofereça controle visível de ativar/pausar ao habilitar movimento contínuo. Movimento reduzido, documento Web oculto e views nativas descarregadas/desativadas interrompem a decoração. A Web também pausa fora da área visível. O conteúdo permanece interativo; escolha cores de texto com contraste adequado em todas as paletas.
 
 <<< @/../examples/catalog/shared/demos/GradientBackgroundDemo.vue
+
+## Desktop
+
+A caixa pinta um gradiente linear nativo; com `active`, um temporizador gira o ângulo dez vezes por segundo até `active` desligar, o movimento ser reduzido ou a caixa sair da tela. O host não sabe quando a janela está escondida, então o gradiente continua girando atrás de outras janelas. Veja [Componentes de desktop](../guide/desktop-components#mgradientbackground).

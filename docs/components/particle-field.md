@@ -27,3 +27,7 @@ Available in Mavis 0.1.0-rc.12 for Vue + Vite, Nuxt and NativeScript. Keep the M
 Uses the Jolt emitter, with no component animation loop or particle solver. Pausing disposes existing particles; resuming starts a new field. Duration limits emission; existing particles may live until their lifetime ends. Reduced motion suppresses emission. Web pauses outside the viewport/background; native stops on unload, deactivation or application suspension. The slot remains mounted and usable. Provide a visible pause control for continuous emission.
 
 <<< @/../examples/catalog/shared/demos/ParticleFieldDemo.vue
+
+## Desktop
+
+While `active`, particles rise from the bottom of the box as native views moved by the Jolt desktop drivers, added and released four times a second; turning `active` off, reduced motion or removing the field releases them all. The host cannot tell when the window is hidden, and Windows does not clip yet, so there a fast particle can be drawn above the box. See [Desktop components](../guide/desktop-components#mparticlefield).

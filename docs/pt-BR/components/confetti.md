@@ -27,3 +27,7 @@ O método exposto burst() solicita a celebração; stop() a descarta. Repetir su
 `burst` → `void`; `skipped` → `disabled | reduced-motion | unavailable`.
 
 <<< @/../examples/catalog/shared/demos/ConfettiDemo.vue
+
+## Desktop
+
+O estouro desenha os pedaços na camada acima da janela, a partir do topo do componente, e libera tudo quando eles caem; os pedaços nunca capturam o ponteiro. Com movimento reduzido ou `disabled`, o componente emite `skipped` no lugar. Veja [Componentes de desktop](../guide/desktop-components#mconfetti).

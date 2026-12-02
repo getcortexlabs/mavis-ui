@@ -27,3 +27,7 @@ Disponível no Mavis 0.1.0-rc.12 para Vue + Vite, Nuxt e NativeScript. Mantenha 
 Usa o emissor Jolt, sem loop ou simulação própria do componente. Pausar descarta partículas existentes; retomar inicia um novo campo. Duration limita a emissão; partículas existentes podem durar até o fim da vida. Movimento reduzido suprime a emissão. Web pausa fora da área visível/em segundo plano; nativo interrompe ao descarregar, desativar ou suspender o app. O slot permanece montado e utilizável. Ofereça controle visível para pausar emissão contínua.
 
 <<< @/../examples/catalog/shared/demos/ParticleFieldDemo.vue
+
+## Desktop
+
+Enquanto `active` estiver ligado, as partículas sobem do fundo da caixa como views nativas movidas pelos drivers do Jolt, criadas e liberadas quatro vezes por segundo; desligar `active`, reduzir o movimento ou remover o campo libera todas. O host não sabe quando a janela está escondida e o Windows ainda não recorta, então lá uma partícula rápida pode passar do topo da caixa. Veja [Componentes de desktop](../guide/desktop-components#mparticlefield).
