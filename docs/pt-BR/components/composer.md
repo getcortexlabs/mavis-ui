@@ -53,3 +53,7 @@ Emulador Android. O Gboard edita o rascunho na folha. O texto continua disponív
 Chromium de desktop. O teclado atualiza o rascunho controlado. Ao reabrir a folha, o texto continua disponível.
 
 <<< @/../examples/catalog/shared/demos/ComposerDemo.vue
+
+## Desktop
+
+No desktop, Command-Return no Mac e Control-Enter no Windows enviam a mensagem enquanto o foco estiver em qualquer parte do composer. Não há teclado virtual para acompanhar, então `followKeyboard` e `keyboardOffset` não têm efeito; veja [Componentes de desktop](../guide/desktop-components#mcomposer).

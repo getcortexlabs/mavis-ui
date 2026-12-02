@@ -30,3 +30,7 @@ Local search in a Sheet on both renderers. Every selected value must exist in op
 A newly chosen value pops in as a chip where it lands. Removing one stays immediate in your model: the chip leaves the tree at once while a static copy shrinks and fades and its neighbours close the gap, including the last one. Values present on the first render do not animate, and reduced motion skips the arrival and the exit.
 
 <<< @/../examples/catalog/shared/demos/MultiSelectDemo.vue
+
+## Desktop
+
+On the desktop the options open in a list under the field with a search field on top, and its arrows and Return act on the list. Chosen values stay as chips under the field, each with its own remove button; see [Desktop components](../guide/desktop-components#mmultiselect).

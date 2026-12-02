@@ -23,3 +23,7 @@ Enter ou vírgula confirma uma tag. Cole uma lista separada por vírgulas ou que
 Uma tag nova surge com um pequeno salto no lugar onde entra; uma tag removida encolhe enquanto as outras fecham o espaço, e o modelo muda na hora. Digitar uma tag que já existe limpa o editor e faz a tag existente tremer, para deixar claro por que nada foi adicionado. Ao atingir `maxTags`, todas as tags tremem juntas e o texto extra fica no editor. O editor mantém o foco e nunca se move. Com movimento reduzido, o resultado é o mesmo, sem o movimento.
 
 <<< @/../examples/catalog/shared/demos/TagInputDemo.vue
+
+## Desktop
+
+No desktop, vírgula ou Return confirma uma tag e Backspace com o campo vazio remove a última, como na Web. As tags entram e saem sem animação; veja [Componentes de desktop](../guide/desktop-components#mtaginput).

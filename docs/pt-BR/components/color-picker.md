@@ -31,3 +31,7 @@ A prévia mostra uma amostra `Aa` e o código da cor em quase preto ou branco, o
 Chromium, com mouse. Ao selecionar uma cor, o fundo do botão muda e a amostra mantém a borda de um pixel do tema ativo.
 
 <<< @/../examples/catalog/shared/demos/ColorPickerDemo.vue
+
+## Desktop
+
+No desktop, cada canal é uma trilha que segue o arraste e as setas, com Page Up e Page Down para passos de dez e Home e End para os extremos. A prévia muda na hora, então `animated` não tem efeito ali; veja [Componentes de desktop](../guide/desktop-components#mcolorpicker).

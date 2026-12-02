@@ -26,3 +26,7 @@ Checkboxes work with Tab/Space; movement has explicit buttons, so no dragging is
 When options move, the list they left closes the gap and they arrive in the other list one after another, while that list's count gives a small bump. Options already on screen and the move buttons never move under the pointer. Jolt cannot copy a checkbox, so a moved option does not leave behind a fading copy. `:animated="false"` and reduced motion keep every change and drop the movement.
 
 <<< @/../examples/catalog/shared/demos/TransferListDemo.vue
+
+## Desktop
+
+On the desktop the two lists sit side by side when the window is wide enough and one above the other when it is not. Options move without motion, so `animated` has no effect there; see [Desktop components](../guide/desktop-components#mtransferlist).

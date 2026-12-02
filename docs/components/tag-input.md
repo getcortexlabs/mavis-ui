@@ -17,3 +17,7 @@ Enter or a comma commits a tag. Paste a comma- or newline-separated list to add 
 A new tag pops in where it lands; a removed one shrinks away while the others close the gap, and the model changes at once. Typing a tag that is already there clears the editor and shakes the existing tag, so it is clear why nothing was added. When `maxTags` is reached, all tags shake together and the extra text stays in the editor. The editor itself holds focus and never moves. Reduced motion keeps the results and drops the movement.
 
 <<< @/../examples/catalog/shared/demos/TagInputDemo.vue
+
+## Desktop
+
+On the desktop a comma or Return confirms a tag and Backspace in the empty field removes the last one, as on the Web. Tags come and go without motion; see [Desktop components](../guide/desktop-components#mtaginput).

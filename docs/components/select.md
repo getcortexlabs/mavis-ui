@@ -31,8 +31,12 @@ const options: ChoiceOption[] = [
 <template>
   <MScreen scroll>
     <MColumn padding="lg" gap="md">
-      <MSelect v-model="interest" :options="options" label="Your world"
-        placeholder="Choose an interest" />
+      <MSelect
+        v-model="interest"
+        :options="options"
+        label="Your world"
+        placeholder="Choose an interest"
+      />
       <MButton variant="ghost" @click="interest = null">Clear selection</MButton>
     </MColumn>
   </MScreen>
@@ -41,18 +45,18 @@ const options: ChoiceOption[] = [
 
 ## API
 
-| Prop | Type | Default | Purpose |
-| --- | --- | --- | --- |
-| `modelValue / v-model` | `ChoiceValue \| null` | `null` | Controlled value. Null means no choice. |
-| `options` | `readonly ChoiceOption[]` | required | The [Radio choice contract](./radio#shared-choice-contract): stable string/finite-number values, labels and optional helperText/disabled. |
-| `label` | string | required | Visible field label and list title. |
-| `placeholder` | string | `Select an option` | Field text when no option matches the value. |
-| `helperText` | string | `''` | Explanation below the field. |
-| `error` | string | `''` | Replaces helper text and gives the field an error border. |
-| `disabled` | boolean | `false` | Blocks opening; closes an open list without changing the value. |
-| `closeLabel` | string | `Close` | Accessible name of the list's close button. |
-| `emptyText` | string | `No options available` | Message inside an empty list. |
-| `width / grow / shrink` | dimension / number | `auto` / `0` / layout context | Field size and space distribution. |
+| Prop                    | Type                      | Default                       | Purpose                                                                                                                                   |
+| ----------------------- | ------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue / v-model`  | `ChoiceValue \| null`     | `null`                        | Controlled value. Null means no choice.                                                                                                   |
+| `options`               | `readonly ChoiceOption[]` | required                      | The [Radio choice contract](./radio#shared-choice-contract): stable string/finite-number values, labels and optional helperText/disabled. |
+| `label`                 | string                    | required                      | Visible field label and list title.                                                                                                       |
+| `placeholder`           | string                    | `Select an option`            | Field text when no option matches the value.                                                                                              |
+| `helperText`            | string                    | `''`                          | Explanation below the field.                                                                                                              |
+| `error`                 | string                    | `''`                          | Replaces helper text and gives the field an error border.                                                                                 |
+| `disabled`              | boolean                   | `false`                       | Blocks opening; closes an open list without changing the value.                                                                           |
+| `closeLabel`            | string                    | `Close`                       | Accessible name of the list's close button.                                                                                               |
+| `emptyText`             | string                    | `No options available`        | Message inside an empty list.                                                                                                             |
+| `width / grow / shrink` | dimension / number        | `auto` / `0` / layout context | Field size and space distribution.                                                                                                        |
 
 `id` identifies the opener. `accessibilityHidden` follows the [shared contract](../guide/component-contract). Translate placeholder, closeLabel and emptyText along with labels and help.
 
@@ -77,6 +81,10 @@ Both themes use the same tokens as Input. Long field labels wrap, and the chevro
 **Motion:** the field's chevron turns with a spring as the list opens and turns back as it closes. The options arrive one after another as the sheet rises, and the chosen option's check pops in once its row has landed. Roles, the keyboard cursor and focus belong to the rows from the first frame; only their presentation moves, and reduced motion settles it at once. Motion runs through Jolt on both platforms.
 
 The first scope is a local, unvirtualized list. Validation covers empty, four-option and 50-option lists; 50 is a tested size, not a guaranteed performance limit. Search, remote loading, multiple selection and custom option templates are deferred. Prefer [Radio](./radio) for a short list that should remain visible.
+
+## Desktop
+
+On the Mac and Windows the list opens under the field, above the screen, and the arrows, Home, End, Return and the first letters of an option move and choose without the mouse. Escape or a click outside closes it and the keyboard goes back to the field; see [Desktop components](../guide/desktop-components#mselect).
 
 ## Full example
 

@@ -31,3 +31,7 @@ The preview shows an `Aa` sample and the color code in near-black or white, whic
 Chromium, mouse input. Selecting a palette color changes the button background. The swatch keeps its one-pixel border from the active theme.
 
 <<< @/../examples/catalog/shared/demos/ColorPickerDemo.vue
+
+## Desktop
+
+On the desktop each channel is a track that follows a drag and the arrow keys, with Page Up and Page Down for steps of ten and Home and End for the ends. The preview changes at once, so `animated` has no effect there; see [Desktop components](../guide/desktop-components#mcolorpicker).

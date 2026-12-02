@@ -104,3 +104,7 @@ Os resultados chegam um após o outro quando a lista abre ou quando uma nova bus
 A demo usa serviço em memória da aplicação e timers canceláveis. Os switches provocam uma falha ou entregam respostas antigas depois das novas. Não há API externa nem credenciais.
 
 <<< @/../examples/catalog/shared/demos/ComboboxDemo.vue
+
+## Desktop
+
+No desktop, os resultados abrem abaixo do campo e o foco continua no campo: as setas percorrem a lista, Return escolhe e Escape devolve o rótulo do valor atual. A lista fecha sozinha, então `closeLabel` não tem efeito ali; veja [Componentes de desktop](../guide/desktop-components#mcombobox).
