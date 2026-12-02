@@ -37,17 +37,17 @@ Disponível na `0.1.0-alpha.4`.
 
 ## Propriedades
 
-| Propriedade | Tipo | Padrão | Comportamento |
-| --- | --- | --- | --- |
-| `width` | `number \| % \| auto` | `auto` | Preenche a largura disponível na Column. |
-| `height` | `number \| % \| auto` | `16` | Altura do bloco. |
-| `radius` | token de radius ou número | `sm` | Arredondamento; `full` com dimensões iguais produz um círculo. |
-| `animated` | `boolean` | `true` | Habilita o pulso quando o sistema permite movimento. |
-| `effect` | `pulse \| shimmer \| wave` | `pulse` | `wave` sincroniza cada pulso pela posição na tela, então blocos vizinhos formam uma só onda. |
-| `loading` | `boolean` | `true` | `false` troca o bloco pelo slot default, que chega no lugar dele. |
-| `index` | `number` | `0` | Ordem de chegada quando vários blocos trocam juntos. |
-| `grow / shrink` | `number` | `0 / contexto` | Participação no layout, como Box. |
-| `id` | `string` | — | Identificador opcional. |
+| Propriedade     | Tipo                       | Padrão         | Comportamento                                                                                |
+| --------------- | -------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
+| `width`         | `number \| % \| auto`      | `auto`         | Preenche a largura disponível na Column.                                                     |
+| `height`        | `number \| % \| auto`      | `16`           | Altura do bloco.                                                                             |
+| `radius`        | token de radius ou número  | `sm`           | Arredondamento; `full` com dimensões iguais produz um círculo.                               |
+| `animated`      | `boolean`                  | `true`         | Habilita o pulso quando o sistema permite movimento.                                         |
+| `effect`        | `pulse \| shimmer \| wave` | `pulse`        | `wave` sincroniza cada pulso pela posição na tela, então blocos vizinhos formam uma só onda. |
+| `loading`       | `boolean`                  | `true`         | `false` troca o bloco pelo slot default, que chega no lugar dele.                            |
+| `index`         | `number`                   | `0`            | Ordem de chegada quando vários blocos trocam juntos.                                         |
+| `grow / shrink` | `number`                   | `0 / contexto` | Participação no layout, como Box.                                                            |
+| `id`            | `string`                   | —              | Identificador opcional.                                                                      |
 
 Números usam DIP no nativo e px na Web. Porcentagens precisam de um pai com dimensão definida no eixo correspondente. `auto` não mede o conteúdo futuro: este bloco é vazio. Use dimensões explícitas para reservar espaço. Em Row, use `shrink=0` para preservar o tamanho de um círculo. Larguras automáticas preenchem a Column; larguras explícitas usam `flex-start` para preservar blocos menores. Em Row, defina a largura ou use `width=0` com `grow=1` para dividir o espaço disponível.
 
@@ -74,6 +74,10 @@ Coloque o conteúdo real dentro do skeleton e mude `loading` quando ele estiver 
   <m-text variant="heading">{{ title }}</m-text>
 </m-skeleton>
 ```
+
+## Desktop
+
+No Mac e no Windows as formas ficam ocultas para tecnologias assistivas, pulsam em onda e dão lugar ao conteúdo. `effect="shimmer"` passa um brilho no Mac; o Windows pulsa no lugar, porque ainda não recorta a view nos cantos. Veja [Componentes de desktop](../guide/desktop-components#mskeleton).
 
 ## Exemplo completo
 

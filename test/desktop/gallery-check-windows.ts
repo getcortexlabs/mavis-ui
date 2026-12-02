@@ -452,7 +452,10 @@ export async function run(options: { output: string; runtime: any; capture: stri
   await check('Unmounting releases every element', async () => {
     app.unmount()
     await settle()
-    assert.equal(Number(host.root.native.Children.Size), 0)
+    // The overlay of the host stays with the window once something has used it, empty.
+    const kept = host.root.children.filter((node) => node.pinned)
+    assert.equal(Number(host.root.native.Children.Size), kept.length)
+    for (const node of kept) assert.equal(node.children.length, 0)
   })
   host.close()
   return { checks, failures, picture: light, dark }

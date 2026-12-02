@@ -1,7 +1,13 @@
 import { defineComponent, h, provide } from 'vue'
-import { layoutDirection, screenProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import {
+  layoutDirection,
+  screenProps,
+  useAppToastHost,
+  useMavisTheme,
+} from '@getcortexlabs/mavis-core/vue'
 import { useDesktopHost } from '../context.js'
 import { hostAttrs } from '../style.js'
+import { MToast } from './MToast.js'
 
 export const MScreen = defineComponent({
   name: 'MScreen',
@@ -10,6 +16,7 @@ export const MScreen = defineComponent({
   setup(props, { attrs, slots }) {
     const { theme } = useMavisTheme()
     const host = useDesktopHost()
+    const appToast = useAppToastHost()
     provide(layoutDirection, 'column')
     return () => {
       const insets = host.backend.insets()
@@ -26,7 +33,12 @@ export const MScreen = defineComponent({
           paddingRight: insets.right,
           ...hostAttrs('MScreen', props, attrs),
         },
-        slots.default?.(),
+        [
+          slots.default?.(),
+          appToast?.requested.value
+            ? h(MToast, { controller: appToast.controller, closeLabel: appToast.closeLabel })
+            : null,
+        ],
       )
       return slots.overlay
         ? h('view', { layout: 'layers' }, [
