@@ -354,6 +354,11 @@ export const targetCapabilities = {
         'MBreadcrumb',
         'MPagination',
         'MSteps',
+        'MChart',
+        'MDonutChart',
+        'MSparkline',
+        'MHeatmap',
+        'MGauge',
       ],
       contract: 'packages/desktop/src/contract.ts',
       validation: {

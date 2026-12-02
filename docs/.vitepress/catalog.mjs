@@ -260,6 +260,11 @@ export const upcomingComponents = [
   'file-picker',
   'composer',
   'transfer-list',
+  'chart',
+  'donut-chart',
+  'sparkline',
+  'heatmap',
+  'gauge',
 ]
 export const componentUpdates = Object.fromEntries(upcomingComponents.map((id) => [id, 'updated']))
 // The same for guide pages, by the last segment of their path.
