@@ -139,13 +139,76 @@ describe('NativeScript desktop creator', () => {
     await writeFile(entry, '<template><MCard><template #footer /></MCard></template>')
     await expect(planDesktop({ target: 'windows' }, root)).rejects.toThrow('MCard#footer: line 1')
   })
-  it('rejects DOM elements, unknown native components, CSS and DOM event modifiers before adoption', async () => {
+  it('accepts a styled screen and says what the desktop ignores in it', async () => {
+    const root = await existing()
+    await writeFile(
+      join(root, 'src/shared/Directory.vue'),
+      [
+        '<template>',
+        '  <MColumn class="page" :class="{ wide }" data-kind="list">',
+        '    <MText class="title">Places</MText>',
+        '  </MColumn>',
+        '</template>',
+        '<style scoped>',
+        '.page { padding: 16px; gap: 8px; border-radius: 12px; transition: opacity 0.2s }',
+        '.title:hover { color: red }',
+        '</style>',
+      ].join('\n'),
+    )
+    const plan = await planDesktop({ target: 'macos' }, root)
+    expect(plan.findings).toEqual([])
+    expect(
+      plan.notes.map((item: { kind: string; line: number }) => [item.kind, item.line]),
+    ).toEqual([
+      ['style', 6],
+      ['class', 2],
+      ['class', 2],
+      ['class', 3],
+    ])
+    expect(plan.diagnostics).toContain(
+      'Ignored on desktop: 1 <style> block and 3 class attributes. Colours, spacing and type come from the theme and from component properties.',
+    )
+    expect(plan.diagnostics.join('\n')).toContain(
+      'src/shared/Directory.vue:6 This <style> block is not applied on desktop. Use component properties instead: padding → padding, gap → gap, border-radius → radius, color → tone. 1 other declaration has no shared equivalent.',
+    )
+  })
+  it('refuses HTML elements and inline styles with what to write instead', async () => {
+    const root = await existing()
+    await writeFile(
+      join(root, 'src/shared/Directory.vue'),
+      [
+        '<template>',
+        '  <div><h2>Places</h2><span>3</span></div>',
+        '  <MRow style="padding: 8px; justify-content: space-between">',
+        '    <MText :style="{ fontWeight: 600, letterSpacing: \'1px\' }">Title</MText>',
+        '  </MRow>',
+        '</template>',
+      ].join('\n'),
+    )
+    const error = await refusal(planDesktop({ target: 'macos' }, root))
+    const messages = Object.fromEntries(
+      error.details.findings.map((item: { name: string; message: string }) => [
+        item.name,
+        item.message,
+      ]),
+    )
+    expect(messages).toEqual({
+      div: '<div> has no desktop control. Use MColumn, MRow or MBox.',
+      h2: '<h2> has no desktop control. Use MText (its `as` prop keeps the heading level).',
+      span: '<span> has no desktop control. Use MSpan inside MText.',
+      'MRow.style':
+        'Inline styles are not applied on desktop. Use component properties instead: padding → padding, justify-content → justify.',
+      'MText.style':
+        'Inline styles are not applied on desktop. Use component properties instead: font-weight → weight on MText. 1 other declaration has no shared equivalent.',
+    })
+    expect(error.message).toContain('    div: line 2. Use MColumn, MRow or MBox.')
+  })
+  it('rejects DOM elements, unknown native components and DOM event modifiers before adoption', async () => {
     const root = await existing()
     const entry = join(root, 'src/shared/Directory.vue')
     for (const source of [
       '<template><div>DOM</div></template>',
       '<template><MUnknown /></template>',
-      '<template><MText>Text</MText></template><style>.text { color: red }</style>',
       '<template><MButton @click.stop="() => {}">Save</MButton></template>',
     ]) {
       await writeFile(entry, source)
@@ -227,8 +290,9 @@ describe('desktop adoption in an existing project', () => {
       'src/shared/Legacy.vue',
     ])
     expect(error.details.summary.files).toEqual([
-      { file: 'src/shared/Legacy.vue', total: 2, kinds: { style: 1, element: 1 } },
+      { file: 'src/shared/Legacy.vue', total: 1, kinds: { element: 1 } },
     ])
+    expect(error.details.notes.map((item: { kind: string }) => item.kind)).toEqual(['style'])
   })
 
   it('says which shared root and entry it looked for and which Vue files exist', async () => {
@@ -508,15 +572,23 @@ describe('desktop adoption in an existing project', () => {
         ['component', 7],
         ['element', 8],
         ['directive', 8],
-        ['style', 10],
       ]),
     )
+    expect(error.details.notes).toEqual([
+      {
+        file: 'src/shared/Directory.vue',
+        line: 10,
+        kind: 'style',
+        name: '<style>',
+        message:
+          'This <style> block is not applied on desktop. Use component properties instead: color → tone.',
+      },
+    ])
     const entry = summary.files.find(
       (item: { file: string }) => item.file === 'src/shared/Directory.vue',
     )
     expect(entry.kinds).toEqual({
       import: 2,
-      style: 1,
       property: 2,
       modifier: 1,
       component: 1,

@@ -78,6 +78,34 @@ describe('portability audit and import migration', () => {
       result.diagnostics.find((d: { code: string }) => d.code === 'renderer-import').line,
     ).toBe(2)
   })
+  it('says what to write instead of an element, a style block and an inline style', () => {
+    const source = [
+      '<template>',
+      '  <section class="page"><h1>Places</h1></section>',
+      '  <MRow style="gap: 8px; cursor: pointer"><MText>Row</MText></MRow>',
+      '</template>',
+      '<style>.page { padding: 16px; border-radius: 8px }</style>',
+    ].join('\n')
+    const messages = inspectSource(source, 'Styled.vue').diagnostics.map(
+      (item: { code: string; message: string }) => `${item.code}: ${item.message}`,
+    )
+    expect(messages).toContain(
+      'element: <section> is platform-specific. Use MColumn, MRow or MBox, or move it into a host adapter.',
+    )
+    expect(messages).toContain(
+      'element: <h1> is platform-specific. Use MText (its `as` prop keeps the heading level), or move it into a host adapter.',
+    )
+    expect(messages).toContain(
+      'css: CSS needs renderer review, and desktop hosts do not apply it. Prefer Mavis layout, typography and spacing props in shared screens. Use component properties instead: padding → padding, border-radius → radius.',
+    )
+    expect(messages).toContain(
+      'styling: Review this inline style on the Web and mobile renderers; desktop hosts refuse it. Prefer shared props and tokens. Use component properties instead: gap → gap. 1 other declaration has no shared equivalent.',
+    )
+    expect(messages).toContain(
+      'styling: Review this class on the Web and mobile renderers; desktop hosts ignore it. Prefer shared props and tokens.',
+    )
+  })
+
   it('checks template expressions while respecting script-local browser-like names', () => {
     const global = inspectSource(
       '<template><MText>{{ document.title }}</MText></template>',

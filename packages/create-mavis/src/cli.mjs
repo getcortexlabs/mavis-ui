@@ -234,6 +234,7 @@ try {
               alreadyAdded: preview.alreadyAdded,
               applied,
               findings: preview.findings,
+              notes: preview.notes ?? [],
               diagnostics: preview.diagnostics,
               commands: preview.commands,
             },

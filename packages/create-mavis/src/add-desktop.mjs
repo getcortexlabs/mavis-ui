@@ -13,6 +13,7 @@ import {
 } from './desktop-contract.mjs'
 import { packageCommands, detectPackageManager } from './package-manager.mjs'
 import { editJson } from './json-edit.mjs'
+import { describeStyles, elementReplacement } from './replacements.mjs'
 const json = (value) => JSON.stringify(value, null, 2) + '\n'
 const posix = (path) => path.split(sep).join('/')
 const tidy = (path) => paths.normalize(posix(path)).replace(/^\.\//, '').replace(/\/$/, '')
@@ -106,9 +107,12 @@ function facadeImports(code, kind = ts.ScriptKind.TS) {
 
 function inspect(file, source, target) {
   const findings = [],
+    notes = [],
     imports = []
   const report = (line, kind, name, message, component = null, property = null) =>
     findings.push({ file, line, kind, name, component, property, message })
+  // Accepted and ignored on desktop: worth knowing, never a reason to refuse the host.
+  const note = (line, kind, name, message) => notes.push({ file, line, kind, name, message })
   const facade = (code, kind, offset = 0) => {
     for (const { name, line } of facadeImports(code, kind)) {
       if (desktopExports.includes(name)) continue
@@ -126,7 +130,7 @@ function inspect(file, source, target) {
   }
   if (!file.endsWith('.vue')) {
     facade(source, /sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
-    return { findings, imports: moduleImports(source) }
+    return { findings, notes, imports: moduleImports(source) }
   }
   const { descriptor, errors } = parse(source, { filename: file })
   if (errors.length) throw new Error(`${file}: ${errors[0].message}`)
@@ -138,11 +142,13 @@ function inspect(file, source, target) {
     facade(block.content, kind, block.loc.start.line - 1)
   }
   for (const style of descriptor.styles)
-    report(
+    note(
       style.loc.start.line,
       'style',
       '<style>',
-      'CSS styles need a native desktop implementation; use the supported layout and theme props.',
+      ['This <style> block is not applied on desktop.', describeStyles(style.content)]
+        .filter(Boolean)
+        .join(' '),
     )
   const visit = (node) => {
     if (node.type === 1) {
@@ -212,6 +218,25 @@ function inspect(file, source, target) {
           }
           const camel = name.replace(/-([a-z])/g, (_match, letter) => letter.toUpperCase())
           if (/^(data|aria)-/.test(name)) continue
+          if (camel === 'class') {
+            note(line, 'class', `${key}.class`, 'class is ignored on desktop.')
+            continue
+          }
+          if (camel === 'style') {
+            const written =
+              prop.type === 6 ? (prop.value?.content ?? '') : (prop.exp?.content ?? '')
+            report(
+              line,
+              'property',
+              `${key}.style`,
+              ['Inline styles are not applied on desktop.', describeStyles(written)]
+                .filter(Boolean)
+                .join(' '),
+              key,
+              'style',
+            )
+            continue
+          }
           if (component.refused?.[camel])
             report(
               line,
@@ -239,18 +264,37 @@ function inspect(file, source, target) {
           `${node.tag} is not implemented on desktop.`,
           pascal(node.tag),
         )
-      else if (node.tagType === 0 && !['template', 'slot'].includes(node.tag))
+      else if (node.tagType === 0 && !['template', 'slot'].includes(node.tag)) {
+        const replacement = elementReplacement(node.tag)
         report(
           node.loc.start.line,
           'element',
           node.tag,
-          `${node.tag} is not implemented on desktop.`,
+          `<${node.tag}> has no desktop control.${replacement ? ` Use ${replacement}.` : ''}`,
         )
+      }
     }
     for (const child of node.children ?? []) visit(child)
   }
   if (descriptor.template?.ast) visit(descriptor.template.ast)
-  return { findings, imports }
+  return { findings, notes, imports }
+}
+
+/** What the desktop ignores in the files it checked, as lines for a person to read. */
+export function formatNotes(notes) {
+  if (!notes.length) return []
+  const count = (kind) => notes.filter((item) => item.kind === kind).length
+  const plural = (total, word) => `${total} ${word}${total === 1 ? '' : 's'}`
+  const parts = [
+    count('style') && plural(count('style'), '<style> block'),
+    count('class') && plural(count('class'), 'class attribute'),
+  ].filter(Boolean)
+  return [
+    `Ignored on desktop: ${parts.join(' and ')}. Colours, spacing and type come from the theme and from component properties.`,
+    ...notes
+      .filter((item) => item.kind === 'style')
+      .map((item) => `  ${item.file}:${item.line} ${item.message}`),
+  ]
 }
 
 /** Counts by file and by kind, and one group per repeated finding with the lines it is on. */
@@ -304,7 +348,9 @@ export function formatFindings(findings, target) {
           `    ${group.name}: line${group.count === 1 ? '' : 's'} ${group.lines.join(', ')}${
             kind === 'property' && desktopComponents[group.component]?.refused?.[group.property]
               ? `. ${desktopComponents[group.component].refused[group.property]}`
-              : ''
+              : kind === 'element' && elementReplacement(group.name)
+                ? `. Use ${elementReplacement(group.name)}.`
+                : ''
           }`,
         )
     }
@@ -666,11 +712,13 @@ export async function planDesktop(options, cwd = process.cwd()) {
     const file = await locate(entry, specifier)
     if (file && !reached.includes(file)) reached.push(file)
   }
-  const findings = []
+  const findings = [],
+    notes = []
   for (let index = 0; index < reached.length; index++) {
     const file = reached[index]
     const result = inspect(file, await sourceOf(file), target)
     findings.push(...result.findings)
+    notes.push(...result.notes)
     for (const specifier of result.imports) {
       const next = await locate(file, specifier)
       if (next && !reached.includes(next)) reached.push(next)
@@ -683,6 +731,8 @@ export async function planDesktop(options, cwd = process.cwd()) {
       [
         formatFindings(findings, target),
         '',
+        ...formatNotes(notes),
+        ...(notes.length ? [''] : []),
         'No files changed. Keep the existing app and adapt a separate shared entry to the desktop contract.',
         ...(suggested
           ? [
@@ -695,11 +745,13 @@ export async function planDesktop(options, cwd = process.cwd()) {
         entry,
         checked: reached,
         findings,
+        notes,
         summary: summarizeFindings(findings),
         starter: suggested ?? null,
       },
     )
   }
+  diagnostics.push(...formatNotes(notes))
   hostFiles.set(
     'mavis.host.json',
     json({ schemaVersion: 1, kind: 'nativescript-desktop', target, entry }),
@@ -791,6 +843,7 @@ export async function planDesktop(options, cwd = process.cwd()) {
     commands: run,
     diagnostics,
     findings,
+    notes,
     checked: reached,
     starter: starter.size ? [...starter.keys()] : null,
     alreadyAdded: false,

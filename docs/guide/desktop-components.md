@@ -46,12 +46,80 @@ The window can be resized freely. Layout runs again for the new width and the na
 
 The Web and mobile renderers do not implement these yet. [#476](https://github.com/getcortexlabs/mavis-ui/issues/476) tracks taking them into the published contract, so a shared screen can use them everywhere.
 
-## What a shared file can keep
+## One screen for Web, mobile and desktop
 
-- `class` and `data-*` attributes are ignored. A screen styled for the Web keeps working; the classes have no effect here.
-- `<style>` blocks are not applied. Colours, type, spacing and radii come from the theme and from component properties. `create-mavis --add-macos` reports each block so the difference is visible before the host exists.
-- Properties that only make sense elsewhere are accepted and do nothing: form attributes (`name`, `form`, `type` on a button), software keyboard hints (`inputmode`, `returnKey`, `autocapitalize`, `dismissKeyboard`), `target` and `rel`. The table below marks them.
-- HTML elements (`<div>`, `<span>`, `<img>`) are not desktop controls. A screen that renders one stops with an error naming the element.
+A screen written with Mavis components and their properties runs on every host as it is. This one has no element, class or style of its own, and each host draws it with its own controls: HTML in the browser, NativeScript views on a phone, AppKit and XAML here.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { MScreen, MColumn, MRow, MText, MInput, MButton, MCard } from '#mavis'
+
+const name = ref('')
+const guests = ref<string[]>([])
+function add() {
+  if (!name.value.trim()) return
+  guests.value.push(name.value.trim())
+  name.value = ''
+}
+</script>
+
+<template>
+  <MScreen scroll>
+    <MColumn padding="lg" gap="md">
+      <MText variant="title" as="h1">Guests</MText>
+      <MRow gap="sm" align="end">
+        <MInput v-model="name" label="Name" :grow="1" :width="0" @submit="add" />
+        <MButton text="Add" icon="plus" :disabled="!name.trim()" @click="add" />
+      </MRow>
+      <MCard v-for="guest in guests" :key="guest" padding="md" elevation="sm">
+        <MText>{{ guest }}</MText>
+      </MCard>
+    </MColumn>
+  </MScreen>
+</template>
+```
+
+`#mavis` resolves to the renderer of the app that bundles the file: `@getcortexlabs/mavis-web`, `@getcortexlabs/mavis/vue` or `@getcortexlabs/mavis-desktop`. Create all of them at once with `create-mavis my-app --targets web,native,macos,windows`.
+
+## Styles, classes and HTML in a shared file
+
+There is no CSS engine on the desktop. The decision for what a shared file already carries is:
+
+| In the file                        | On desktop                   | What the checks report                                                                               |
+| ---------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Component properties, theme tokens | Applied                      | Nothing                                                                                              |
+| `class`, `:class`, `data-*`        | Ignored                      | A note that counts them; it does not block the host                                                  |
+| `<style>` block                    | Not applied                  | A note with the properties that replace its declarations                                             |
+| Inline `style`, `:style`           | Refused                      | A finding with the properties that say the same thing                                                |
+| HTML elements                      | Refused: no desktop control  | A finding that names the Mavis component to use                                                      |
+| A component outside the list above | Refused until it is rendered | A finding; the [index](https://github.com/getcortexlabs/mavis-ui/issues/461) says which issue has it |
+
+So a screen styled for the Web keeps its classes and its `<style>` block and still opens on the desktop, where it gets its look from the theme. An inline style or an HTML element stops it, because ignoring either would change the layout of the screen instead of only its paint.
+
+The declarations with a direct replacement:
+
+| CSS                                               | Write instead                                 |
+| ------------------------------------------------- | --------------------------------------------- |
+| `padding`, `padding-inline`, `padding-block`      | `padding`, `paddingX`, `paddingY`             |
+| `gap`                                             | `gap`                                         |
+| `display: flex`, `flex-direction`                 | MRow or MColumn                               |
+| `justify-content`, `align-items`, `flex-wrap`     | `justify`, `align`, `wrap`                    |
+| `flex-grow`, `flex-shrink`, `width`, `height`     | `grow`, `shrink`, `width`, `height`           |
+| `grid-template-columns`, `grid-column`            | `columns` or `minColumnWidth`, `columnSpan`   |
+| `background-color`, `border-radius`               | `backgroundColor`, `radius`                   |
+| `border-width`, `border-color`                    | `borderWidth`, `borderColor` on MBox          |
+| `box-shadow`                                      | `elevation` on MCard                          |
+| `color`, `font-size`, `font-weight`, `text-align` | `tone`, `variant`, `weight`, `align` on MText |
+| `-webkit-line-clamp`, `user-select`               | `maxLines`, `selectable` on MText             |
+
+Anything else belongs in the theme (`defineTheme`), or stays a Web-only refinement in the class.
+
+`create-mavis --check-portability` reports the same cases for a whole shared folder, each with its replacement, so a file can move one step at a time. `create-mavis --add-macos` reports them for the entry and what it imports.
+
+Two more rules apply at runtime:
+
+- Properties that only make sense elsewhere are accepted and do nothing: form attributes (`name`, `form`, `type` on a button), software keyboard hints (`inputmode`, `returnKey`, `autocapitalize`, `dismissKeyboard`), `target` and `rel`. The tables below mark them.
 - An attribute a component does not have stops the screen with an error naming the component and the attribute, instead of being dropped silently.
 
 ## Themes and appearance

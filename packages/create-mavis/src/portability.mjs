@@ -4,6 +4,7 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } 
 import ts from 'typescript'
 import { parse } from '@vue/compiler-sfc'
 import { components, composables } from './shared-api.mjs'
+import { describeStyles, elementReplacement } from './replacements.mjs'
 
 const rendererImports = new Set(['@getcortexlabs/mavis-web', '@getcortexlabs/mavis/vue'])
 const sharedNames = new Set([...components, ...composables])
@@ -108,7 +109,12 @@ export function inspectSource(source, filename, { allowImports = [] } = {}) {
       report(
         'css',
         style.loc.start.offset,
-        'CSS needs renderer review. Prefer Mavis layout, typography and spacing props in shared screens.',
+        [
+          'CSS needs renderer review, and desktop hosts do not apply it. Prefer Mavis layout, typography and spacing props in shared screens.',
+          describeStyles(style.content),
+        ]
+          .filter(Boolean)
+          .join(' '),
       )
     const visit = (node) => {
       if (node.type === 5) templateExpressions.push(node.content)
@@ -126,7 +132,11 @@ export function inspectSource(source, filename, { allowImports = [] } = {}) {
           report(
             'element',
             node.loc.start.offset,
-            `<${node.tag}> is platform-specific. Use a shared Mavis component or move it into a host adapter.`,
+            `<${node.tag}> is platform-specific. ${
+              elementReplacement(node.tag)
+                ? `Use ${elementReplacement(node.tag)}`
+                : 'Use a shared Mavis component'
+            }, or move it into a host adapter.`,
           )
         for (const prop of node.props) {
           if (
@@ -138,7 +148,18 @@ export function inspectSource(source, filename, { allowImports = [] } = {}) {
             report(
               'styling',
               prop.loc.start.offset,
-              'Review class/style across both renderers; prefer shared props and tokens.',
+              [
+                prop.name === 'class' || prop.arg?.content === 'class'
+                  ? 'Review this class on the Web and mobile renderers; desktop hosts ignore it. Prefer shared props and tokens.'
+                  : 'Review this inline style on the Web and mobile renderers; desktop hosts refuse it. Prefer shared props and tokens.',
+                prop.name === 'class' || prop.arg?.content === 'class'
+                  ? ''
+                  : describeStyles(
+                      prop.type === 6 ? (prop.value?.content ?? '') : (prop.exp?.content ?? ''),
+                    ),
+              ]
+                .filter(Boolean)
+                .join(' '),
             )
           if (
             prop.type === 7 &&

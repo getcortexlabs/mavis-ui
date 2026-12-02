@@ -46,12 +46,80 @@ A janela pode ser redimensionada à vontade. O layout roda de novo para a nova l
 
 Os renderizadores Web e mobile ainda não implementam esses atributos. A [#476](https://github.com/getcortexlabs/mavis-ui/issues/476) acompanha a entrada deles no contrato publicado, para uma tela compartilhada poder usá-los em todos os hosts.
 
-## O que um arquivo compartilhado pode manter
+## Uma tela para Web, mobile e desktop
 
-- `class` e atributos `data-*` são ignorados. Uma tela estilizada para a Web continua funcionando; as classes não têm efeito aqui.
-- Blocos `<style>` não são aplicados. Cores, tipografia, espaçamento e raios vêm do tema e das propriedades dos componentes. O `create-mavis --add-macos` informa cada bloco, para a diferença aparecer antes de o host existir.
-- Propriedades que só fazem sentido em outro lugar são aceitas e não fazem nada: atributos de formulário (`name`, `form`, `type` no botão), dicas do teclado virtual (`inputmode`, `returnKey`, `autocapitalize`, `dismissKeyboard`), `target` e `rel`. A tabela abaixo marca cada uma.
-- Elementos HTML (`<div>`, `<span>`, `<img>`) não são controles de desktop. Uma tela que renderiza um deles para com um erro que diz qual é o elemento.
+Uma tela escrita com componentes da Mavis e as propriedades deles roda em todos os hosts como está. Esta não tem elemento, classe nem estilo próprios, e cada host a desenha com os seus controles: HTML no navegador, views NativeScript no celular, AppKit e XAML aqui.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { MScreen, MColumn, MRow, MText, MInput, MButton, MCard } from '#mavis'
+
+const name = ref('')
+const guests = ref<string[]>([])
+function add() {
+  if (!name.value.trim()) return
+  guests.value.push(name.value.trim())
+  name.value = ''
+}
+</script>
+
+<template>
+  <MScreen scroll>
+    <MColumn padding="lg" gap="md">
+      <MText variant="title" as="h1">Convidados</MText>
+      <MRow gap="sm" align="end">
+        <MInput v-model="name" label="Nome" :grow="1" :width="0" @submit="add" />
+        <MButton text="Adicionar" icon="plus" :disabled="!name.trim()" @click="add" />
+      </MRow>
+      <MCard v-for="guest in guests" :key="guest" padding="md" elevation="sm">
+        <MText>{{ guest }}</MText>
+      </MCard>
+    </MColumn>
+  </MScreen>
+</template>
+```
+
+`#mavis` resolve para o renderizador do app que empacota o arquivo: `@getcortexlabs/mavis-web`, `@getcortexlabs/mavis/vue` ou `@getcortexlabs/mavis-desktop`. Para criar todos de uma vez: `create-mavis meu-app --targets web,native,macos,windows`.
+
+## Estilos, classes e HTML num arquivo compartilhado
+
+Não há motor de CSS no desktop. A decisão para o que um arquivo compartilhado já carrega é esta:
+
+| No arquivo                                 | No desktop                         | O que as verificações informam                                                                         |
+| ------------------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Propriedades de componente, tokens do tema | Aplicados                          | Nada                                                                                                   |
+| `class`, `:class`, `data-*`                | Ignorados                          | Uma nota com a contagem; não bloqueia o host                                                           |
+| Bloco `<style>`                            | Não é aplicado                     | Uma nota com as propriedades que substituem as declarações                                             |
+| `style` e `:style` inline                  | Recusados                          | Um achado com as propriedades que dizem a mesma coisa                                                  |
+| Elementos HTML                             | Recusados: não há controle desktop | Um achado que diz qual componente da Mavis usar                                                        |
+| Componente fora da lista acima             | Recusado até ser renderizado       | Um achado; o [índice](https://github.com/getcortexlabs/mavis-ui/issues/461) diz em qual issue ele está |
+
+Assim, uma tela estilizada para a Web mantém as classes e o bloco `<style>` e ainda abre no desktop, onde recebe a aparência do tema. Um estilo inline ou um elemento HTML interrompe a adoção, porque ignorar qualquer um dos dois mudaria o layout da tela, e não só a pintura.
+
+As declarações que têm substituto direto:
+
+| CSS                                               | Escreva no lugar                              |
+| ------------------------------------------------- | --------------------------------------------- |
+| `padding`, `padding-inline`, `padding-block`      | `padding`, `paddingX`, `paddingY`             |
+| `gap`                                             | `gap`                                         |
+| `display: flex`, `flex-direction`                 | MRow ou MColumn                               |
+| `justify-content`, `align-items`, `flex-wrap`     | `justify`, `align`, `wrap`                    |
+| `flex-grow`, `flex-shrink`, `width`, `height`     | `grow`, `shrink`, `width`, `height`           |
+| `grid-template-columns`, `grid-column`            | `columns` ou `minColumnWidth`, `columnSpan`   |
+| `background-color`, `border-radius`               | `backgroundColor`, `radius`                   |
+| `border-width`, `border-color`                    | `borderWidth`, `borderColor` no MBox          |
+| `box-shadow`                                      | `elevation` no MCard                          |
+| `color`, `font-size`, `font-weight`, `text-align` | `tone`, `variant`, `weight`, `align` no MText |
+| `-webkit-line-clamp`, `user-select`               | `maxLines`, `selectable` no MText             |
+
+O que sobrar vai para o tema (`defineTheme`) ou continua na classe, como um refinamento só da Web.
+
+O `create-mavis --check-portability` informa os mesmos casos para uma pasta compartilhada inteira, cada um com o substituto, para um arquivo poder migrar um passo de cada vez. O `create-mavis --add-macos` informa os casos da entrada e do que ela importa.
+
+Duas regras valem em tempo de execução:
+
+- Propriedades que só fazem sentido em outro lugar são aceitas e não fazem nada: atributos de formulário (`name`, `form`, `type` no botão), dicas do teclado virtual (`inputmode`, `returnKey`, `autocapitalize`, `dismissKeyboard`), `target` e `rel`. As tabelas abaixo marcam cada uma.
 - Um atributo que o componente não tem interrompe a tela com um erro que cita o componente e o atributo, em vez de ser descartado em silêncio.
 
 ## Temas e aparência
