@@ -70,3 +70,7 @@ const indicator = marker.scrollLinked(listSource, { x: [0, 96] }, { range: [0, 2
 <video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/scroll-sources-web-en.mp4"></video>
 <figcaption>Chromium. The catalog jumps to row eight, returns to the start and compares two horizontal scroll indicators.</figcaption>
 </figure>
+
+## Desktop
+
+On the Mac and Windows hosts only the rows in view, plus `overscan`, exist as native views. Each row keeps its identity by key while the list scrolls, a row whose control has the keyboard stays until the focus leaves it, and `scrollToIndex` moves the native scroll view. `animated` and `motionScroll` are accepted with no effect yet: rows are placed at once. See [Desktop components](../guide/desktop-components#mvirtuallist).

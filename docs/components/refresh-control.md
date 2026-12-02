@@ -41,3 +41,7 @@ async function refreshStories(context: RefreshContext) {
   })
 }
 ```
+
+## Desktop
+
+A desktop has no pull gesture. A Refresh button in the toolbar runs the action, and so does `mod+R` (Command-R on the Mac, Control-R on Windows) while the control is shown; the same button cancels a running refresh and the status line under it names each state. `threshold` is accepted with no effect, and Windows does not announce the states yet. See [Desktop components](../guide/desktop-components#mrefreshcontrol).

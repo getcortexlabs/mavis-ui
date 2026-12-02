@@ -32,3 +32,7 @@ Linhas adicionadas depois da primeira renderização chegam em sequência enquan
 Com movimento reduzido, a estrutura continua funcionando: o cabeçalho, a troca de título e a seção fixa seguem a rolagem, porque indicam onde está o conteúdo, enquanto o parallax da imagem e a chegada das linhas assentam. Na Web o cabeçalho segue a configuração efetiva da região em volta, então uma região do app configurada com `configureMavisWebMotion(region, { reducedMotion: 'always' })` assenta o parallax mesmo quando o sistema permite movimento, e `'never'` o mantém. Todas as ligações do cabeçalho (colapso, seção fixa, Voltar ao topo) leem a mesma fonte de rolagem; redimensionar o cabeçalho ou trocar `sourceKey` refaz as ligações sem acrescentar observadores. Na demonstração, a troca de roteiro muda `sourceKey`: o feed que sai volta ao topo, encerra sua transação de âncora, e o novo feed liga o cabeçalho de novo.
 
 <<< @/../examples/catalog/shared/demos/CollapsibleHeaderDemo.vue
+
+## Desktop
+
+Nos hosts de desktop, o cabeçalho, a troca de título e a seção fixa acompanham a rolagem do conteúdo como nos outros hosts, e o parallax da imagem assenta quando o sistema reduz o movimento. Voltar ao topo e `scrollToTop` movem a view de rolagem nativa. Veja [Componentes de desktop](../guide/desktop-components#mcollapsibleheader).

@@ -180,15 +180,15 @@ describe('Windows backend against a model of the XAML objects', () => {
     const { host, key } = await gallery()
     const ran: string[] = []
     const remove = host.backend.menu('View', [
-      { label: 'Reload', shortcut: 'mod+r', action: () => ran.push('reload') },
+      { label: 'Reload', shortcut: 'mod+e', action: () => ran.push('reload') },
       { label: 'Zoom', shortcut: 'mod+0', disabled: true, action: () => ran.push('zoom') },
       { label: 'About', action: () => ran.push('about') },
     ])
     key('PreviewKeyDown', 17)
-    expect(key('PreviewKeyDown', 82).Handled).toBe(true)
+    expect(key('PreviewKeyDown', 69).Handled).toBe(true)
     expect(key('PreviewKeyDown', 48).Handled).toBe(false)
     remove()
-    expect(key('PreviewKeyDown', 82).Handled).toBe(false)
+    expect(key('PreviewKeyDown', 69).Handled).toBe(false)
     expect(ran).toEqual(['reload'])
     host.backend.title('Places')
     expect(XamlWindow.current.title).toBe('Places')

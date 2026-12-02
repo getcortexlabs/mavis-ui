@@ -103,17 +103,34 @@ describe('platform-owned conditional UI', () => {
     expect(Object.keys(apps[0]!._context.components)).toEqual([])
   })
 
-  it('answers for the Mac only where the Mac generator asks', async () => {
+  it('answers for the Mac and Windows only on the desktop hosts', async () => {
     for (const platform of ['web', 'ios', 'android'] as const)
-      expect(createPlatformContext(platform).isMacOS).toBe(false)
+      expect(createPlatformContext(platform)).toMatchObject({
+        isDesktop: false,
+        isMacOS: false,
+        isWindows: false,
+      })
     expect(createPlatformContext('macos')).toEqual({
       platform: 'macos',
       isWeb: false,
       isNative: false,
       isIOS: false,
       isAndroid: false,
+      isDesktop: true,
       isMacOS: true,
+      isWindows: false,
     })
+    expect(createPlatformContext('windows')).toEqual({
+      platform: 'windows',
+      isWeb: false,
+      isNative: false,
+      isIOS: false,
+      isAndroid: false,
+      isDesktop: true,
+      isMacOS: false,
+      isWindows: true,
+    })
+    expect(() => createPlatformContext('linux' as never)).toThrow('Unknown Mavis platform.')
     let web: ReturnType<typeof useMavisPlatform> | undefined
     const app = createSSRApp({
       setup() {
@@ -126,6 +143,48 @@ describe('platform-owned conditional UI', () => {
     }).use(createMavisServices())
     expect((await renderToString(app)).replace(/<!--.*?-->/g, '')).toBe('Elsewhere and here')
     expect(web).toMatchObject({ platform: 'web', isMacOS: false })
+  })
+
+  it.each(['macos', 'windows'] as const)(
+    'selects the desktop branch and its own system on %s',
+    (platform) => {
+      const other = platform === 'macos' ? 'windows' : 'macos'
+      const root = node('root')
+      const app = renderer.createApp({
+        render: () =>
+          (['desktop', platform, other, 'native', 'web', ['web', 'desktop']] as const).map((only) =>
+            h(
+              MPlatform,
+              { only },
+              { default: () => h('label', String(only)), fallback: () => h('label', 'no') },
+            ),
+          ),
+      })
+      app.provide(platformKey, createPlatformContext(platform))
+      app.mount(root)
+      expect(
+        root.children.filter((child) => !child.tag.startsWith('#')).map((child) => child.text),
+      ).toEqual(['desktop', platform, 'no', 'no', 'no', 'web,desktop'])
+      app.unmount()
+    },
+  )
+
+  it.each(['web', 'ios', 'android'] as const)('keeps desktop content out of %s', (platform) => {
+    const root = node('root')
+    const app = renderer.createApp({
+      render: () =>
+        h(
+          MPlatform,
+          { only: ['desktop', 'windows'] },
+          { default: () => h('label', 'Desktop'), fallback: () => h('label', 'Elsewhere') },
+        ),
+    })
+    app.provide(platformKey, createPlatformContext(platform))
+    app.mount(root)
+    expect(
+      root.children.filter((child) => !child.tag.startsWith('#')).map((child) => child.text),
+    ).toEqual(['Elsewhere'])
+    app.unmount()
   })
 
   it.each(['ios', 'android'] as const)('keeps Mac content out of %s', (platform) => {

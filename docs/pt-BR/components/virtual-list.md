@@ -70,3 +70,7 @@ const indicator = marker.scrollLinked(listSource, { x: [0, 96] }, { range: [0, 2
 <video controls playsinline preload="metadata" style="width:100%;max-width:390px" src="/media/scroll-sources-web-pt.mp4"></video>
 <figcaption>Chromium. O catálogo vai à oitava linha, retorna ao início e compara os dois indicadores de rolagem horizontal.</figcaption>
 </figure>
+
+## Desktop
+
+No Mac e no Windows, só as linhas visíveis, mais o `overscan`, existem como views nativas. Cada linha mantém a identidade pela chave enquanto a lista rola, a linha cujo controle está com o teclado fica até o foco sair dela, e `scrollToIndex` move a view de rolagem nativa. `animated` e `motionScroll` são aceitos, mas ainda sem efeito: as linhas vão direto para o lugar. Veja [Componentes de desktop](../guide/desktop-components#mvirtuallist).

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { componentProps } from '../packages/core/src/vue/props'
-import { MSpan, MThemeProvider } from '../packages/core/src/vue/index'
+import {
+  MPlatform,
+  MSpan,
+  MThemeProvider,
+  collapsibleHeaderProps,
+  masonryProps,
+  refreshControlProps,
+  resizablePanelsProps,
+  virtualListProps,
+} from '../packages/core/src/vue/index'
 import {
   checkRefused,
   commonAttributes,
@@ -19,6 +28,12 @@ const published: Record<string, Record<string, unknown>> = {
   ...componentProps,
   MSpan: MSpan.props,
   MThemeProvider: MThemeProvider.props,
+  MPlatform: MPlatform.props,
+  MMasonry: masonryProps,
+  MResizablePanels: resizablePanelsProps,
+  MVirtualList: virtualListProps,
+  MCollapsibleHeader: collapsibleHeaderProps,
+  MRefreshControl: refreshControlProps,
 }
 const listener = (name: string) => /^on[A-Z]/.test(name)
 

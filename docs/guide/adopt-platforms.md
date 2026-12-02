@@ -67,6 +67,7 @@ const { isNative } = useMavisPlatform()
 <template>
   <MPlatform only="web"><MButton text="Print" /></MPlatform>
   <MPlatform only="native"><MButton text="Share" /></MPlatform>
+  <MPlatform only="desktop"><MButton text="Open in a new window" /></MPlatform>
   <MPlatform :only="['ios', 'android']">
     <MText>App content</MText>
     <template #fallback><MText>Browser content</MText></template>
@@ -75,7 +76,7 @@ const { isNative } = useMavisPlatform()
 </template>
 ```
 
-`only` requires `web`, `native`, `ios`, `android`, `macos`, or a nonempty array of these. The component creates no layout wrapper and evaluates only the selected slot. Excluded child components do not run setup or mount. The composable returns an immutable app-owned `{ platform, isWeb, isNative, isIOS, isAndroid, isMacOS }`; `platform` is `web`, `ios`, `android` or `macos`. A mobile browser remains Web, including during Nuxt SSR/SSG. Width and touch capability do not decide the renderer.
+`only` requires `web`, `native`, `ios`, `android`, `desktop`, `macos`, `windows`, or a nonempty array of these. `native` is the mobile renderer on iOS and Android; `desktop` is the Mac and Windows hosts, so one branch can address both. The component creates no layout wrapper and evaluates only the selected slot. Excluded child components do not run setup or mount. The composable returns an immutable app-owned `{ platform, isWeb, isNative, isIOS, isAndroid, isDesktop, isMacOS, isWindows }`; `platform` is `web`, `ios`, `android`, `macos` or `windows`. A mobile browser remains Web, including during Nuxt SSR/SSG. Width and touch capability do not decide the renderer.
 
 
 This controls component instantiation, not module loading or tree shaking. Static imports and parent setup still execute. Isolate native-only packages, browser globals and device services in host modules. No custom `v-web`/`v-native` compiler transform is required.
