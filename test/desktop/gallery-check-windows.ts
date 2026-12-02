@@ -193,6 +193,100 @@ export async function run(options: { output: string; runtime: any; capture: stri
     const remove = host.backend.menu('View', [{ label: 'Reload', shortcut: 'mod+r', action() {} }])
     remove()
   })
+  // What the runtime projects decides how menus, pickers and dropped files can be built. This
+  // reports and never fails: the model of the test suite has none of these.
+  if (options.capture) {
+    const seen: Record<string, unknown> = {}
+    const attempt = (name: string, body: () => unknown) => {
+      try {
+        seen[name] = body()
+      } catch (error) {
+        seen[name] = `error: ${error instanceof Error ? error.message : String(error)}`
+      }
+    }
+    const members = (value: any) => {
+      const names = new Set<string>()
+      for (
+        let current = value;
+        current && current !== Object.prototype;
+        current = Object.getPrototypeOf(current)
+      )
+        for (const name of Object.getOwnPropertyNames(current)) names.add(name)
+      return [...names].filter((name) => name !== 'constructor').slice(0, 40)
+    }
+    attempt('vectorView', () => {
+      const list = Windows.Globalization.ApplicationLanguages.Languages
+      return {
+        size: list.Size,
+        length: list.length,
+        first: typeof list.GetAt === 'function' ? list.GetAt(0) : undefined,
+        iterable: typeof list[Symbol.iterator],
+        array: Array.isArray(list),
+        members: members(list),
+      }
+    })
+    attempt('menuFlyout', () => {
+      const menu = new Xaml.Controls.MenuFlyout()
+      const item = new Xaml.Controls.MenuFlyoutItem()
+      item.Text = 'Probe'
+      const items = menu.Items
+      const before = items.Size
+      const append = typeof items.Append
+      if (append === 'function') items.Append(item)
+      return { append, before, after: items.Size, members: members(items) }
+    })
+    attempt('filePicker', () => {
+      const picker = new Windows.Storage.Pickers.FileOpenPicker()
+      const filter = picker.FileTypeFilter
+      const append = typeof filter.Append
+      if (append === 'function') filter.Append('*')
+      return { append, size: filter.Size, members: members(picker) }
+    })
+    attempt('drop', () => {
+      const target = new Xaml.Controls.Grid()
+      target.AllowDrop = true
+      return {
+        allowDrop: target.AllowDrop,
+        operation: Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy,
+      }
+    })
+    attempt('popup', () => {
+      const popup = new Xaml.Controls.Primitives.Popup()
+      return { isOpen: popup.IsOpen, members: members(popup).slice(0, 12) }
+    })
+    attempt('slider', () => {
+      const slider = new Xaml.Controls.Slider()
+      slider.Maximum = 10
+      slider.Value = 4
+      return { value: slider.Value }
+    })
+    attempt('checkBox', () => {
+      const box = new Xaml.Controls.CheckBox()
+      box.IsChecked = true
+      return { checked: box.IsChecked, type: typeof box.IsChecked }
+    })
+    attempt('toggle', () => {
+      const toggle = new Xaml.Controls.ToggleSwitch()
+      toggle.IsOn = true
+      return { on: toggle.IsOn }
+    })
+    attempt('comboBox', () => {
+      const combo = new Xaml.Controls.ComboBox()
+      const append = typeof combo.Items.Append
+      if (append === 'function') combo.Items.Append('One')
+      return { append, size: combo.Items.Size }
+    })
+    attempt('runtime', () => ({
+      keys: Object.keys(options.runtime),
+      native: Object.keys(options.runtime.native ?? {}).slice(0, 60),
+      interop: Object.keys(options.runtime.interop ?? {}),
+    }))
+    attempt('focus', () => ({
+      focused: String(Xaml.Input.FocusManager.GetFocusedElement?.()),
+      first: find('scope-first').native.Focus(Xaml.FocusState.Programmatic),
+    }))
+    console.log(`XAML probe: ${JSON.stringify(seen)}`)
+  }
   await check('A scoped project theme reaches the elements', () => {
     assert.equal(Number(find('brand-title').native.FontSize), 30)
     assert.equal(Number(find('brand-action').native.CornerRadius.TopLeft), 6)

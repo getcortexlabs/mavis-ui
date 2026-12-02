@@ -2,7 +2,7 @@ import runtime from '@nativescript/windows-napi'
 import { windowsMotion } from '@rafaelaugusto/jolt/windows'
 import { createDesktopHost, type DesktopHost } from './host.js'
 import { localImage, measureImage } from './image.js'
-import type { Backend, DragEvent, KeyEvent, MenuCommand, NativeNode } from './node.js'
+import type { Backend, DragEvent, FileRequest, KeyEvent, MenuCommand, NativeNode } from './node.js'
 
 const weights: Record<string, string> = {
   '100': 'Thin',
@@ -133,7 +133,41 @@ export function fontAddresses(
   ]
 }
 
+/**
+ * The script that shows the file dialog of the system. XAML's own picker needs a window handle
+ * this runtime cannot give it, so the dialog comes from PowerShell, owned by the window.
+ */
+export function fileDialogScript(request: FileRequest, hwnd: number) {
+  const patterns = request.accept.flatMap((accept) =>
+    accept.startsWith('.')
+      ? [`*${accept}`]
+      : accept === 'image/*'
+        ? ['*.png', '*.jpg', '*.jpeg', '*.gif', '*.webp', '*.bmp']
+        : accept === 'audio/*'
+          ? ['*.mp3', '*.wav', '*.m4a']
+          : accept === 'video/*'
+            ? ['*.mp4', '*.mov', '*.webm']
+            : accept === 'application/pdf'
+              ? ['*.pdf']
+              : [],
+  )
+  // A type with no known extension leaves the dialog open: the selection checks what comes back.
+  const narrowed = patterns.length > 0 && !patterns.some((pattern) => /['|]/.test(pattern))
+  const filter = narrowed ? `Files|${patterns.join(';')}|All files|*.*` : 'All files|*.*'
+  return [
+    'Add-Type -AssemblyName System.Windows.Forms',
+    '$dialog = New-Object System.Windows.Forms.OpenFileDialog',
+    `$dialog.Multiselect = $${request.multiple}`,
+    `$dialog.Filter = '${filter}'`,
+    '$owner = New-Object System.Windows.Forms.NativeWindow',
+    `$owner.AssignHandle([IntPtr]${Math.trunc(Number(hwnd)) || 0})`,
+    "if ($dialog.ShowDialog($owner) -eq 'OK') { $dialog.FileNames | ForEach-Object { [Console]::Out.WriteLine($_) } }",
+  ].join('; ')
+}
+
 export interface WindowsHostOptions {
+  /** Replaces the dialog of the system for choosing files. */
+  chooseFiles?: (request: FileRequest) => Promise<string[] | null>
   title?: string
   width?: number
   height?: number
@@ -492,6 +526,9 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
           }
         : null
       if (value) reachable(node)
+    } else if (key === 'onDrop' || key === 'onDropHover') {
+      // Not yet: reading the dropped items needs a collection this runtime may not project.
+      return true
     } else if (key === 'onScroll') {
       if (node.kind !== 'scroll') return true
       view.ViewChanged = value ? () => node.props.onScroll?.(backend.scrollOffset(node)) : null
@@ -900,6 +937,24 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
     focused: () => (closed ? null : focusedNode),
     onKey(listener) {
       keyFilter = listener
+    },
+    chooseFiles(request) {
+      if (options.chooseFiles) return options.chooseFiles(request)
+      const run = (globalThis as any).process?.getBuiltinModule?.('node:child_process')?.execFile
+      if (!run || closed) return Promise.resolve(null)
+      return new Promise((resolve) =>
+        run(
+          'powershell.exe',
+          ['-NoProfile', '-STA', '-Command', fileDialogScript(request, Number(window.hwnd))],
+          { encoding: 'utf8', windowsHide: true },
+          (error: unknown, output: string) => {
+            const paths = String(output ?? '')
+              .split(/\r?\n/)
+              .filter(Boolean)
+            resolve(error || !paths.length ? null : paths)
+          },
+        ),
+      )
     },
     title(text) {
       // The runtime documents this for the windows it draws itself; a XAML host may refuse it.

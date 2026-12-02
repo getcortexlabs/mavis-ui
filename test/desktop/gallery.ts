@@ -282,6 +282,12 @@ export const Gallery = defineComponent({
                 onContext: (at: { x: number; y: number }) => {
                   pointer.value = `context ${Math.round(at.x)},${Math.round(at.y)}`
                 },
+                onDrop: (paths: string[]) => {
+                  pointer.value = `dropped ${paths.map((path) => path.split(/[\\/]/).pop()).join(' ')}`
+                },
+                onDropHover: (inside: boolean) => {
+                  pointer.value = inside ? 'drop over' : 'drop left'
+                },
               },
               [
                 h('press', { identifier: 'scope-first', width: 60, height: 28, label: 'First' }),

@@ -1,5 +1,13 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
+import {
+  createDesktopFilePicker,
+  createDesktopFileSource,
+  getDesktopFile,
+} from '../packages/desktop/src/index'
 import { harness } from './desktop-harness'
 
 const Dialog = defineComponent({
@@ -26,6 +34,53 @@ const Dialog = defineComponent({
           : null,
       ])
   },
+})
+
+describe('desktop files', () => {
+  it('turns the paths the dialog returns into files the selection owns', async () => {
+    const { host, log } = harness()
+    const folder = mkdtempSync(join(tmpdir(), 'mavis-files-'))
+    const photo = join(folder, 'photo.PNG')
+    const notes = join(folder, 'notes')
+    writeFileSync(photo, 'abc')
+    writeFileSync(notes, 'hello')
+    const picker = createDesktopFilePicker(host)
+    const live = { cancelled: false, onCancel: () => () => {} }
+
+    log.files = null
+    expect(await picker.pick({ multiple: true, accept: ['image/*'] }, live)).toBeNull()
+    expect(log.requests).toEqual([{ multiple: true, accept: ['image/*'] }])
+
+    log.files = [photo, notes]
+    const [first, second] = (await picker.pick({ multiple: true, accept: [] }, live))!
+    expect([first!.name, first!.size, first!.type]).toEqual(['photo.PNG', 3, 'image/png'])
+    expect([second!.name, second!.size, second!.type]).toEqual(['notes', 5, undefined])
+    expect(getDesktopFile(first!.handle)).toEqual({
+      path: photo,
+      name: 'photo.PNG',
+      size: 3,
+      type: 'image/png',
+    })
+    expect(await first!.preview!()).toBe(photo)
+    expect(await second!.preview!()).toBeUndefined()
+    first!.release()
+    expect(() => getDesktopFile(first!.handle)).toThrow('unavailable or has been released')
+    expect(await first!.preview!()).toBeUndefined()
+
+    expect(
+      await picker.pick({ multiple: false, accept: [] }, { ...live, cancelled: true }),
+    ).toBeNull()
+    const dropped = await createDesktopFileSource([join(folder, 'missing.pdf')]).pick(
+      { multiple: true, accept: [] },
+      live,
+    )
+    expect([dropped![0]!.name, dropped![0]!.size, dropped![0]!.type]).toEqual([
+      'missing.pdf',
+      undefined,
+      'application/pdf',
+    ])
+    rmSync(folder, { recursive: true })
+  })
 })
 
 describe('desktop host keyboard', () => {

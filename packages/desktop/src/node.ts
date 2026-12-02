@@ -63,6 +63,13 @@ export interface KeyEvent {
 
 export type Cursor = 'default' | 'pointer' | 'grab' | 'resize-x' | 'resize-y'
 
+/** What the person may choose in the dialog of the system. */
+export interface FileRequest {
+  multiple: boolean
+  /** Extensions (`.pdf`), MIME types or MIME families (`image/*`); empty accepts anything. */
+  accept: readonly string[]
+}
+
 /** A command of the application: an item of the menu bar on the Mac, a shortcut on Windows. */
 export interface MenuCommand {
   label: string
@@ -117,7 +124,7 @@ const paint = [
   'hollow',
 ]
 /** Pointer behaviour a view or a pressable can declare. */
-const pointer = ['tooltip', 'cursor', 'onHover', 'onDrag', 'onContext']
+const pointer = ['tooltip', 'cursor', 'onHover', 'onDrag', 'onContext', 'onDrop', 'onDropHover']
 const view = [...layout, ...semantics, ...paint, ...pointer]
 const font = ['fontSize', 'fontWeight', 'fontFamily', 'lineHeight', 'color']
 
@@ -206,6 +213,8 @@ export interface Backend {
   focused(): NativeNode | null
   /** Every key pressed in the window, before the control that has the keyboard. */
   onKey(listener: (event: KeyEvent) => boolean | void): void
+  /** The paths chosen in the dialog of the system, or null when it was dismissed. */
+  chooseFiles(request: FileRequest): Promise<string[] | null>
   title(text: string): void
   /** Adds commands under a name; the returned function takes them away. */
   menu(name: string, commands: readonly MenuCommand[]): () => void

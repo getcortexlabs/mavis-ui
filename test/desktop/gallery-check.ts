@@ -319,6 +319,34 @@ export async function run(options: { output: string; window: boolean }) {
   await waitFor('context 5,7')
   pass('An editor reports the keys it does not type, and a view a secondary click')
 
+  const board = api.NSPasteboard.pasteboardWithUniqueName()
+  board.clearContents()
+  board.writeObjects([api.NSURL.fileURLWithPath(join(options.output, 'fonts', 'lucide.ttf'))])
+  assert.equal(Number(scope.native.draggingEntered()), 1)
+  await waitFor('drop over')
+  assert.equal(scope.native.performDragOperation({ draggingPasteboard: board }), true)
+  await waitFor('dropped lucide.ttf')
+  board.releaseGlobally()
+  assert.equal(
+    Number(find('handle').native.draggingEntered()),
+    0,
+    'Only a view that asks takes a drop',
+  )
+  const panel = host.filePanel({ multiple: true, accept: ['.pdf', 'image/*'] })
+  assert.equal(panel.allowsMultipleSelection, true)
+  assert.equal(panel.canChooseDirectories, false)
+  assert.equal(Number(panel.allowedContentTypes.count), 2)
+  assert.equal(String(panel.allowedContentTypes.objectAtIndex(0).identifier), 'com.adobe.pdf')
+  assert.equal(
+    Number(
+      host.filePanel({ multiple: false, accept: ['.pdf', 'x/unknown'] }).allowedContentTypes.count,
+    ),
+    0,
+    'A type the system does not know leaves the dialog open',
+  )
+  assert.equal(await host.backend.chooseFiles({ multiple: false, accept: [] }), null)
+  pass('A view takes dropped files, and the file dialog asks for the types of the request')
+
   const bar = host.menuBar
   const menus = Number(bar.numberOfItems)
   let reloaded = 0

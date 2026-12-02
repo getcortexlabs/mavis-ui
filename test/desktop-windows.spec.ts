@@ -10,6 +10,7 @@ import {
 } from '../packages/desktop/src/index'
 import {
   createHost,
+  fileDialogScript,
   fontAddresses,
   keyName,
   modifierOf,
@@ -125,6 +126,34 @@ describe('Windows backend against a model of the XAML objects', () => {
     await settle()
     expect(tapped.Handled).toBe(true)
     expect(pointer()).toBe('context 5,7')
+    host.stop()
+  })
+
+  it('writes the file dialog for a request and takes a replacement for it', async () => {
+    const script = fileDialogScript({ multiple: true, accept: ['.pdf', 'image/*'] }, 4242)
+    expect(script).toContain('$dialog.Multiselect = $true')
+    expect(script).toContain(
+      "$dialog.Filter = 'Files|*.pdf;*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp|All files|*.*'",
+    )
+    expect(script).toContain('$owner.AssignHandle([IntPtr]4242)')
+    // A type with no known extension, or an extension that could leave the quotes, opens to all.
+    expect(fileDialogScript({ multiple: false, accept: ['x/unknown'] }, 1)).toContain(
+      "$dialog.Filter = 'All files|*.*'",
+    )
+    expect(fileDialogScript({ multiple: false, accept: [".a'; rm"] }, 1)).toContain(
+      "$dialog.Filter = 'All files|*.*'; $owner",
+    )
+    const asked: unknown[] = []
+    const host = createHost({
+      chooseFiles: async (request) => {
+        asked.push(request)
+        return ['C:\\notes.txt']
+      },
+    })
+    expect(await host.backend.chooseFiles({ multiple: false, accept: ['.txt'] })).toEqual([
+      'C:\\notes.txt',
+    ])
+    expect(asked).toEqual([{ multiple: false, accept: ['.txt'] }])
     host.stop()
   })
 

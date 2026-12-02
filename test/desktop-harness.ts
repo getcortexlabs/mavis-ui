@@ -21,6 +21,8 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
     appearance: [] as { dark: boolean; background: string }[],
     focused: null as NativeNode | null,
     title: '',
+    files: null as string[] | null,
+    requests: [] as { multiple: boolean; accept: readonly string[] }[],
     menus: [] as { name: string; commands: readonly MenuCommand[] }[],
   }
   let keys: (event: KeyEvent) => boolean | void = () => false
@@ -98,6 +100,10 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
     focused: () => log.focused,
     onKey(listener) {
       keys = listener
+    },
+    chooseFiles(request) {
+      log.requests.push(request)
+      return Promise.resolve(log.files)
     },
     title(text) {
       log.title = text

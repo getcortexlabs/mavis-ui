@@ -1,7 +1,7 @@
 import { appKitMotion } from '@rafaelaugusto/jolt/appkit'
 import { createDesktopHost, type DesktopHost } from './host.js'
 import { localImage, measureImage } from './image.js'
-import type { Backend, DragEvent, KeyEvent, NativeNode } from './node.js'
+import type { Backend, DragEvent, FileRequest, KeyEvent, NativeNode } from './node.js'
 
 const api = globalThis as any
 
@@ -125,6 +125,44 @@ function keyOf(event: any): KeyEvent {
     alt: Boolean(held & flags.Option),
   }
 }
+const families: Record<string, string> = {
+  'image/*': 'public.image',
+  'audio/*': 'public.audio',
+  'video/*': 'public.movie',
+  'text/*': 'public.text',
+}
+/** The paths of the files a pasteboard carries. */
+function filesOf(pasteboard: any) {
+  const urls = pasteboard?.readObjectsForClassesOptions([api.NSURL.class()], {
+    NSPasteboardURLReadingFileURLsOnly: true,
+  })
+  const paths: string[] = []
+  for (let index = 0; index < Number(urls?.count ?? 0); index++)
+    paths.push(String(urls.objectAtIndex(index).path))
+  return paths
+}
+/** What every view that accepts dropped files does with a drag. */
+const dropping = {
+  draggingEntered(this: any) {
+    if (!this.drop) return 0
+    this.dropHover?.(true)
+    // NSDragOperationCopy.
+    return 1
+  },
+  draggingExited(this: any) {
+    this.dropHover?.(false)
+  },
+  prepareForDragOperation(this: any) {
+    return Boolean(this.drop)
+  },
+  performDragOperation(this: any, sender: any) {
+    this.dropHover?.(false)
+    const paths = this.drop ? filesOf(sender.draggingPasteboard) : []
+    if (!paths.length) return false
+    this.drop(paths)
+    return true
+  },
+}
 /** The keys an editor reports as commands rather than as key events. */
 const commandKeys: Record<string, string> = {
   'moveUp:': 'ArrowUp',
@@ -178,6 +216,20 @@ function define() {
     declare tracking?: any
     declare pointer?: any
     declare context?: ((at: { x: number; y: number }) => void) | null
+    declare drop?: ((paths: string[]) => void) | null
+    declare dropHover?: ((inside: boolean) => void) | null
+    draggingEntered() {
+      return dropping.draggingEntered.call(this)
+    }
+    draggingExited() {
+      dropping.draggingExited.call(this)
+    }
+    prepareForDragOperation() {
+      return dropping.prepareForDragOperation.call(this)
+    }
+    performDragOperation(sender: unknown) {
+      return dropping.performDragOperation.call(this, sender)
+    }
     // The bridge overrides the Objective-C property name, not its isFlipped selector.
     get flipped() {
       return true
@@ -221,6 +273,20 @@ function define() {
     declare dragging?: boolean
     declare context?: ((at: { x: number; y: number }) => void) | null
     declare focusChange?: (() => void) | null
+    declare drop?: ((paths: string[]) => void) | null
+    declare dropHover?: ((inside: boolean) => void) | null
+    draggingEntered() {
+      return dropping.draggingEntered.call(this)
+    }
+    draggingExited() {
+      dropping.draggingExited.call(this)
+    }
+    prepareForDragOperation() {
+      return dropping.prepareForDragOperation.call(this)
+    }
+    performDragOperation(sender: unknown) {
+      return dropping.performDragOperation.call(this, sender)
+    }
     get flipped() {
       return true
     }
@@ -378,6 +444,8 @@ export interface MacHostOptions {
   onClose?: () => void
   /** No window on screen and no activation: for checks that read the native tree. */
   offscreen?: boolean
+  /** Replaces the dialog of the system for choosing files. */
+  chooseFiles?: (request: FileRequest) => Promise<string[] | null>
   /** The folder that holds `lucide.ttf`; defaults to `fonts` beside the running bundle. */
   fonts?: string
 }
@@ -393,6 +461,8 @@ export type MacHost = DesktopHost & {
   window: any
   /** The menu bar of the application: an `NSMenu`. */
   menuBar: any
+  /** The dialog `chooseFiles` presents for a request, before it is shown. */
+  filePanel(request: FileRequest): any
   /** Adds a menu to the menu bar, after the application and Edit menus. */
   addMenu(name: string, items: readonly MacMenuItem[]): void
 }
@@ -722,6 +792,12 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         view.keyPress = value ? (event: KeyEvent) => node.props.onKey?.(event) : null
     } else if (key === 'onContext') {
       view.context = value ? (at: { x: number; y: number }) => node.props.onContext?.(at) : null
+    } else if (key === 'onDrop') {
+      view.drop = value ? (paths: string[]) => node.props.onDrop?.(paths) : null
+      if (value) view.registerForDraggedTypes(['public.file-url'])
+      else view.unregisterDraggedTypes()
+    } else if (key === 'onDropHover') {
+      view.dropHover = value ? (inside: boolean) => node.props.onDropHover?.(inside) : null
     } else return false
     return true
   }
@@ -757,6 +833,28 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         if (current()) node.props.onError?.()
       },
     )
+  }
+
+  function filePanel(request: FileRequest) {
+    const panel = api.NSOpenPanel.openPanel()
+    panel.canChooseFiles = true
+    panel.canChooseDirectories = false
+    panel.allowsMultipleSelection = request.multiple
+    api.objc?.import?.('UniformTypeIdentifiers')
+    const kinds = request.accept
+      .map((accept) =>
+        accept.startsWith('.')
+          ? api.UTType?.typeWithFilenameExtension(accept.slice(1))
+          : families[accept]
+            ? api.UTType?.typeWithIdentifier(families[accept])
+            : api.UTType?.typeWithMIMEType(accept),
+      )
+      // The system invents a type for a name it does not know.
+      .filter((kind) => kind && !String(kind.identifier).startsWith('dyn.'))
+    // A type the system does not know leaves the dialog open to every file: the selection
+    // checks what comes back.
+    if (kinds.length && kinds.length === request.accept.length) panel.allowedContentTypes = kinds
+    return panel
   }
 
   const backend: Backend = {
@@ -984,6 +1082,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
       if (focusedNode === node) focusedNode = null
       if (!state) return
       if (node.native.context) node.native.context = null
+      if (node.native.drop || node.native.dropHover) node.native.drop = node.native.dropHover = null
       if (state.editor) {
         state.editor.delegate = null
         state.editor.focusChange = null
@@ -1064,6 +1163,21 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     },
     onKey(listener) {
       window.keyFilter = listener
+    },
+    chooseFiles(request) {
+      if (options.chooseFiles) return options.chooseFiles(request)
+      // A dialog is something on screen.
+      if (offscreen || closed) return Promise.resolve(null)
+      return new Promise((resolve) => {
+        const panel = filePanel(request)
+        panel.beginSheetModalForWindowCompletionHandler(window, (response: unknown) => {
+          const urls = Number(response) === 1 ? panel.URLs : null
+          const paths: string[] = []
+          for (let index = 0; index < Number(urls?.count ?? 0); index++)
+            paths.push(String(urls.objectAtIndex(index).path))
+          resolve(urls ? paths : null)
+        })
+      })
     },
     title(text) {
       if (!closed) window.title = text
@@ -1213,5 +1327,5 @@ export function createHost(options: MacHostOptions = {}): MacHost {
   if (!offscreen) app.mainMenu = menuBar
 
   const host = createDesktopHost(backend, onClose)
-  return Object.assign(host, { window, addMenu, menuBar })
+  return Object.assign(host, { window, addMenu, menuBar, filePanel })
 }
