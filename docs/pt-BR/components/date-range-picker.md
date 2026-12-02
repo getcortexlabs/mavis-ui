@@ -60,3 +60,7 @@ O SSR Web entrega o editor textual imediatamente e desabilita calendário/limpez
 
 
 A alpha.11 oferece `dateFormat` nos dois editores, com o calendário dentro de cada campo. Veja [edição localizada e helpers de fuso](./date-picker#edição-localizada-e-formatação-de-instantes). Os modelos do intervalo continuam sendo datas civis canônicas; os rascunhos preservam o formato exibido.
+
+## Desktop
+
+Cada ponta do intervalo tem o próprio campo e abre o calendário logo abaixo dele; na escolha do fim, a faixa a partir do início acompanha o ponteiro ou o dia selecionado. `startName` e `endName` não têm efeito fora do navegador. Veja [Componentes desktop](../guide/desktop-components#mdaterangepicker).

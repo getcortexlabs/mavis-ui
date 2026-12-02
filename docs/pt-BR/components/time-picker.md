@@ -35,3 +35,7 @@ Dentro da folha, um mostrador grande exibe o horário provisório. Hora, minutos
 Ao lado do mostrador, um ícone mostra a parte do dia do horário provisório: lua até 05:00, nascer do sol até 08:00, sol até 17:00, pôr do sol até 20:00 e lua de novo depois disso. Ele surge com um pop quando a parte muda, é decorativo e fica oculto junto com o mostrador. O core exporta a mesma regra como `dayPart(time)`.
 
 <<< @/../examples/catalog/shared/demos/TimePickerDemo.vue
+
+## Desktop
+
+A ação de relógio abre uma camada abaixo do campo com a hora, os minutos e, no relógio de 12 horas, o período: cada parte é um botão que as setas, Page Up e Page Down ajustam, com botões de menos e mais ao lado, em vez da roda do celular. O ciclo de horas segue o idioma ou `hourCycle`, e `name` não tem efeito. Veja [Componentes desktop](../guide/desktop-components#mtimepicker).

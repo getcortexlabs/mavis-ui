@@ -39,3 +39,7 @@ Ao trocar de período, os dias e eventos chegam do lado de onde vieram. Um event
 O movimento usa Jolt e respeita movimento reduzido. Use `:animated="false"` para apresentação estática.
 
 <<< @/../examples/catalog/shared/demos/SchedulerDemo.vue
+
+## Desktop
+
+As visões de dia e de semana, as faixas, a lista de eventos e os botões de mover e redimensionar são os compartilhados, e as alças de um evento alto se arrastam com o ponteiro ou andam pelas setas, sempre no passo de `slotMinutes`; os horários são lidos com Intl no `timeZone`, como na Web. Os eventos entram e reagem como nas outras plataformas, mas os vizinhos de um evento movido não deslizam até as novas faixas e, como em todas as plataformas, o scheduler não cria eventos. Veja [Componentes desktop](../guide/desktop-components#mscheduler).

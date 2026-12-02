@@ -39,3 +39,7 @@ Paging to another range brings its days and events in from the side they came fr
 Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static presentation.
 
 <<< @/../examples/catalog/shared/demos/SchedulerDemo.vue
+
+## Desktop
+
+The day and week views, lanes, event list and move and resize buttons are the shared ones, and the handles of a tall event are dragged with the pointer or stepped with the arrow keys, snapping to `slotMinutes`; times are read with Intl in `timeZone`, as on the Web. Events arrive and bump as elsewhere, but the neighbours of a moved event do not glide to their new lanes, and, as on every platform, the scheduler does not create events. See [Desktop components](../guide/desktop-components#mscheduler).

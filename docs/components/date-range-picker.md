@@ -60,3 +60,7 @@ Web SSR renders the text editor immediately, with calendar/clear actions disable
 
 
 Alpha.9 supports `dateFormat` on both editors, with calendar actions embedded in each input. See [localized editing and timezone helpers](./date-picker#localized-editing-and-instant-formatting). Range models remain canonical civil dates; drafts retain their displayed format.
+
+## Desktop
+
+Each end of the range is its own field and opens the calendar just under itself; while the end is chosen, the band from the start follows the pointer or the selected day. `startName` and `endName` have no effect outside the browser. See [Desktop components](../guide/desktop-components#mdaterangepicker).

@@ -126,3 +126,7 @@ dateTimeToCivilDate(instant, { timeZone: 'America/Sao_Paulo' }) // '2026-11-02'
 The helper accepts a valid Date or epoch milliseconds and requires an explicit IANA `timeZone` or `UTC`. It rejects ambiguous strings and unknown zones. `locale` defaults to en-US. `dateStyle` and `timeStyle` accept short, medium, long or full; omitted together they default to medium date plus short time. Supplying just one renders only that part. Web/SSR uses Intl.DateTimeFormat, iOS NSDateFormatter and Android DateFormat with a Gregorian calendar. OS locale and timezone databases control punctuation and daylight-saving rules; output text is not a storage format and need not be byte-identical across platforms. No dependency or timezone database is bundled.
 
 Use `dateTimeToCivilDate` only when explicitly converting an instant to a calendar day. A picker value already is a day and does not accept timeZone or shift through UTC. No inverse conversion from a local day/time to an instant is implied.
+
+## Desktop
+
+The field is the desktop MInput, and its calendar action opens the month in a layer just under the field instead of a sheet; the layer keeps Tab inside, closes with Escape or a click outside and gives the keyboard back to the action. Typing, `dateFormat`, limits and validation are the shared ones, and `name` has no effect without an HTML form. See [Desktop components](../guide/desktop-components#mdatepicker).

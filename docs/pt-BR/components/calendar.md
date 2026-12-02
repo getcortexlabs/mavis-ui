@@ -32,3 +32,7 @@ O calendário se move com Jolt. Ao trocar de mês, a grade entra pelo lado para 
 A Mavis nunca lê o relógio do aparelho; para marcar o dia de hoje, informe `today`. Valores, foco e anúncios mudam na hora: o movimento é decoração e respeita a preferência de movimento reduzido.
 
 <<< @/../examples/catalog/shared/demos/CalendarDemo.vue
+
+## Desktop
+
+No Mac e no Windows, o mês é uma grade de botões nativos com uma única parada de Tab: as setas mudam o dia, Home e End levam ao começo e ao fim da semana, Page Up e Page Down trocam o mês (com Shift, o ano) e Enter ou Espaço escolhe a data. Intervalos, dias indisponíveis, `today`, o idioma e o primeiro dia da semana funcionam como na Web, e o ponteiro mostra a prévia do intervalo. Veja [Componentes desktop](../guide/desktop-components#mcalendar).

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { componentProps } from '../packages/core/src/vue/props'
+import { componentProps as allProps } from '../packages/core/src/vue/component-props'
 import { MSpan, MThemeProvider } from '../packages/core/src/vue/index'
 import {
   checkRefused,
@@ -19,6 +20,11 @@ const published: Record<string, Record<string, unknown>> = {
   ...componentProps,
   MSpan: MSpan.props,
   MThemeProvider: MThemeProvider.props,
+  MCalendar: allProps.MCalendar,
+  MDatePicker: allProps.MDatePicker,
+  MDateRangePicker: allProps.MDateRangePicker,
+  MTimePicker: allProps.MTimePicker,
+  MScheduler: allProps.MScheduler,
 }
 const listener = (name: string) => /^on[A-Z]/.test(name)
 

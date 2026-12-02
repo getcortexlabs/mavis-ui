@@ -35,3 +35,7 @@ Inside the sheet, a large readout shows the provisional time. Hour, minutes and 
 Beside the readout, a glyph shows the part of the day for the provisional time: a moon until 05:00, a sunrise until 08:00, a sun until 17:00, a sunset until 20:00 and the moon again after that. It pops in when the part changes, is decorative and is hidden with the readout. Core exports the same rule as `dayPart(time)`.
 
 <<< @/../examples/catalog/shared/demos/TimePickerDemo.vue
+
+## Desktop
+
+The clock action opens a layer under the field with the hour, the minutes and, on a 12-hour clock, the period: each is a button that the arrow keys, Page Up and Page Down step, with minus and plus buttons beside it, instead of a wheel. The hour cycle follows the locale or `hourCycle`, and `name` has no effect. See [Desktop components](../guide/desktop-components#mtimepicker).
