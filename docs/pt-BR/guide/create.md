@@ -42,7 +42,9 @@ Flags explícitas são respeitadas. **Back** volta; **Change choices** revisa o 
 | `--familiar`                    | vue, react, angular, svelte, solid, other: só orientação, veja abaixo        |
 | `--macos-runtime`               | appkit                                                     |
 | `--framework`                   | vue; plain, react, angular, svelte, solid (somente native)                   |
-| `--add-macos` / `--add-windows` | Preview da adoção desktop; `--write` aplica                                  |
+| `--add-macos` / `--add-windows` | Preview da adoção desktop; `--write` aplica, `--json` devolve os achados     |
+| `--shared-root` / `--entry`     | Pasta compartilhada e entrada Vue da adoção desktop; só o que a entrada importa é verificado |
+| `--starter`                     | Escreve uma entrada inicial dentro do conjunto desktop para o novo host      |
 
 ## O que dá para criar
 

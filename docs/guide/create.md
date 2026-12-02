@@ -42,7 +42,9 @@ Explicit flags are preserved. **Back** revisits an answer; **Change choices** re
 | `--familiar`                    | vue, react, angular, svelte, solid, other: advice only, see below              |
 | `--macos-runtime`               | appkit                                                      |
 | `--framework`                   | vue; plain, react, angular, svelte, solid (native only)                        |
-| `--add-macos` / `--add-windows` | Preview desktop adoption; `--write` applies                                    |
+| `--add-macos` / `--add-windows` | Preview desktop adoption; `--write` applies, `--json` returns the findings     |
+| `--shared-root` / `--entry`     | Shared folder and Vue entry for desktop adoption; only what the entry imports is checked |
+| `--starter`                     | Write a starter entry inside the desktop subset for the new host               |
 
 ## What can be created
 

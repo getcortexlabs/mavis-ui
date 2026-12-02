@@ -52,7 +52,7 @@ NativeScript continua exigindo Android SDK/JDK e, para iOS, macOS/Xcode. A CLI p
 
 ## Adicionar macOS ou Windows
 
-Use `create-mavis --add-macos` para AppKit ou `create-mavis --add-windows` para XAML. Confira a prévia e acrescente `--write` para aplicar. Consulte o guia de [desktop NativeScript](./native-desktop).
+Use `create-mavis --add-macos` para AppKit ou `create-mavis --add-windows` para XAML. Confira a prévia e acrescente `--write` para aplicar. A prévia verifica a entrada e o que ela importa, e `--starter` escreve uma primeira tela dentro do conjunto desktop quando o projeto não tem nenhuma. Consulte o guia de [desktop NativeScript](./native-desktop).
 
 ## Mostrar conteúdo por plataforma
 
