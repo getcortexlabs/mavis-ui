@@ -9,6 +9,8 @@ import {
 
 export interface DesktopHost extends NativeHost {
   readonly root: NativeNode
+  /** A layer above the screens that only takes the pointer where it has content. */
+  readonly overlay: NativeNode
   readonly nodes: Set<NativeNode>
   readonly backend: Backend
   readonly closed: boolean
@@ -153,8 +155,22 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
   }
 
   backend.onResize(layout)
+  let overlay: NativeNode | undefined
   const api: DesktopHost = {
     root,
+    get overlay() {
+      if (!overlay) {
+        overlay = create('view')
+        overlay.pinned = true
+        overlay.props = { absolute: true, layout: 'layers', hollow: true }
+        backend.apply(overlay, 'hollow', true, undefined)
+        overlay.parent = root
+        root.children.push(overlay)
+        attach(overlay, root)
+        layout()
+      }
+      return overlay
+    },
     nodes,
     backend,
     create,

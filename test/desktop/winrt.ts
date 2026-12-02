@@ -65,6 +65,12 @@ const uiElement = [
   'KeyDown',
   'GotFocus',
   'LostFocus',
+  'PointerEntered',
+  'PointerExited',
+  'ManipulationMode',
+  'ManipulationStarted',
+  'ManipulationDelta',
+  'ManipulationCompleted',
 ]
 const control = [
   ...uiElement,
@@ -102,7 +108,8 @@ const text = [
 const members: Record<string, readonly string[]> = {
   Canvas: [...uiElement, 'Background'],
   Grid: [...uiElement, 'Background'],
-  Border: [...uiElement, 'Background', 'BorderThickness', 'BorderBrush', 'CornerRadius'],
+  Border: [...uiElement, 'Background', 'BorderThickness', 'BorderBrush', 'CornerRadius', 'Child'],
+  Image: [...uiElement, 'Source', 'Stretch', 'ImageOpened', 'ImageFailed'],
   TextBlock: [...uiElement, ...text],
   Button: [...control, 'Content', 'Click'],
   ScrollViewer: [
@@ -112,6 +119,7 @@ const members: Record<string, readonly string[]> = {
     'HorizontalScrollBarVisibility',
     'VerticalScrollMode',
     'HorizontalScrollMode',
+    'ViewChanged',
   ],
   TextBox: [
     ...control,
@@ -139,8 +147,24 @@ function element(type: string) {
         type,
         parent: undefined,
         attached: {} as Record<string, unknown>,
-        ActualWidth: 0,
-        ActualHeight: 0,
+        actual: { width: 0, height: 0 },
+        // XAML reports the size it arranged: the one the element was given.
+        get ActualWidth() {
+          return typeof self.Width === 'number' && !Number.isNaN(self.Width)
+            ? self.Width
+            : self.actual.width
+        },
+        set ActualWidth(value: number) {
+          self.actual.width = value
+        },
+        get ActualHeight() {
+          return typeof self.Height === 'number' && !Number.isNaN(self.Height)
+            ? self.Height
+            : self.actual.height
+        },
+        set ActualHeight(value: number) {
+          self.actual.height = value
+        },
         DesiredSize: { Width: 0, Height: 0 },
         // Present on every element, and without the vector methods, as in the runtime.
         KeyboardAccelerators: {},
@@ -167,7 +191,43 @@ function element(type: string) {
           return true
         },
       }
+      // XAML raises the change after the text is set, whoever set it.
+      const changing = (property: string, event: string) => {
+        let value = ''
+        Object.defineProperty(self, property, {
+          enumerable: true,
+          get: () => value,
+          set(next: string) {
+            if (next === value) return
+            value = next
+            queueMicrotask(() => proxy[event]?.())
+          },
+        })
+      }
+      if (type === 'TextBox') changing('Text', 'TextChanged')
+      if (type === 'PasswordBox') changing('Password', 'PasswordChanged')
       if (type === 'Canvas' || type === 'Grid') self.Children = new Vector(self)
+      if (type === 'ScrollViewer')
+        Object.assign(self, {
+          HorizontalOffset: 0,
+          VerticalOffset: 0,
+          // The offsets are boxed numbers in WinRT; the model takes what the backend passes.
+          ChangeView(x: number | null, y: number | null) {
+            const moved =
+              (x !== null && x !== self.HorizontalOffset) ||
+              (y !== null && y !== self.VerticalOffset)
+            if (x !== null) self.HorizontalOffset = x
+            if (y !== null) self.VerticalOffset = y
+            if (moved) self.ViewChanged?.()
+            return true
+          },
+          ScrollToHorizontalOffset(x: number) {
+            self.ChangeView(x, null)
+          },
+          ScrollToVerticalOffset(y: number) {
+            self.ChangeView(null, y)
+          },
+        })
       if (type === 'TextBlock') self.Inlines = new Vector(self)
       const proxy = strict(type, self, members[type])
       elements.add(proxy)
@@ -198,6 +258,7 @@ class UISettings {
 }
 
 export const opened: string[] = []
+export const files: string[] = []
 const Controls = strict('Controls', {
   Canvas: Object.assign(element('Canvas'), { SetLeft: attach('left'), SetTop: attach('top') }),
   Grid: element('Grid'),
@@ -208,6 +269,11 @@ const Controls = strict('Controls', {
   TextBox: element('TextBox'),
   PasswordBox: element('PasswordBox'),
   ProgressRing: element('ProgressRing'),
+  Image: element('Image'),
+  ToolTipService: {
+    SetToolTip: attach('tooltip'),
+    GetToolTip: (view: any) => view.attached.tooltip,
+  },
   ScrollBarVisibility: enumeration('ScrollBarVisibility', 'Disabled', 'Auto', 'Hidden', 'Visible'),
   ScrollMode: enumeration('ScrollMode', 'Disabled', 'Enabled', 'Auto'),
 })
@@ -242,6 +308,29 @@ export const Windows = strict('Windows', {
     Xaml: strict('Windows.UI.Xaml', {
       Controls,
       Media: strict('Media', {
+        Stretch: enumeration('Stretch', 'None', 'Fill', 'Uniform', 'UniformToFill'),
+        Imaging: strict('Imaging', {
+          BitmapImage: class {
+            UriSource: unknown
+            PixelWidth = 0
+            PixelHeight = 0
+            stream: unknown
+            SetSourceAsync(stream: { size: [number, number] }) {
+              this.stream = stream
+              ;[this.PixelWidth, this.PixelHeight] = stream.size
+              // XAML tells the element that shows the picture once it has decoded it.
+              return Promise.resolve().then(() => {
+                for (const shown of elements)
+                  if (shown.type === 'Image' && shown.Source === this) shown.ImageOpened?.()
+              })
+            }
+          },
+          RenderTargetBitmap: class {
+            RenderAsync() {
+              return Promise.resolve()
+            }
+          },
+        }),
         SolidColorBrush: class {
           constructor(readonly Color: unknown) {}
         },
@@ -260,6 +349,15 @@ export const Windows = strict('Windows', {
           SetHelpText: attach('help'),
         }),
         Peers: strict('Peers', {
+          ButtonAutomationPeer: class {
+            constructor(readonly owner: any) {
+              if (owner.type !== 'Button') throw new TypeError('Not a Button')
+            }
+            GetPattern() {
+              return { Invoke: () => this.owner.IsEnabled !== false && this.owner.Click?.() }
+            }
+          },
+          PatternInterface: enumeration('PatternInterface', 'Invoke', 'Selection', 'Value'),
           AccessibilityView: enumeration('AccessibilityView', 'Raw', 'Control', 'Content'),
           AutomationHeadingLevel: enumeration(
             'AutomationHeadingLevel',
@@ -274,6 +372,12 @@ export const Windows = strict('Windows', {
         }),
       }),
       Input: strict('Input', {
+        ManipulationModes: strict('ManipulationModes', {
+          None: 0,
+          TranslateX: 1,
+          TranslateY: 2,
+          System: 0x10000,
+        }),
         FocusManager: { GetFocusedElement: () => focused },
         KeyboardAccelerator: class {},
       }),
@@ -294,6 +398,22 @@ export const Windows = strict('Windows', {
         opened.push(uri.value)
       },
     },
+  }),
+  Storage: strict('Windows.Storage', {
+    StorageFile: {
+      // A file whose name says how large its picture is, or one that cannot be opened.
+      GetFileFromPathAsync(path: string) {
+        files.push(path)
+        // The folder remote and inline pictures are fetched into holds one pixel each here.
+        const size = /(\d+)x(\d+)/.exec(path) ?? (path.includes('mavis-images') ? [0, 1, 1] : null)
+        return size
+          ? Promise.resolve({
+              OpenAsync: () => Promise.resolve({ size: [Number(size[1]), Number(size[2])] }),
+            })
+          : Promise.reject(new Error(`No file at ${path}`))
+      },
+    },
+    FileAccessMode: enumeration('FileAccessMode', 'Read', 'ReadWrite'),
   }),
   Foundation: strict('Windows.Foundation', {
     Uri: class {
@@ -334,6 +454,7 @@ export class XamlWindow {
 export function reset() {
   elements.clear()
   opened.length = 0
+  files.length = 0
   focused = undefined
   UISettings.dark = false
 }
@@ -343,4 +464,10 @@ export const system = (dark: boolean) => {
 }
 export const focusedElement = () => focused
 
-export default { Windows, XamlWindow, native: { pumpMessages() {} } }
+export default {
+  Windows,
+  XamlWindow,
+  native: { pumpMessages() {} },
+  toPromise: <T>(operation: Promise<T>) => operation,
+  awaitWithPump: <T>(operation: Promise<T>) => operation,
+}

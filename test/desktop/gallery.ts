@@ -32,6 +32,10 @@ export const brand = defineTheme({
   components: { button: { radius: 6 }, card: { padding: 'md', radius: 'md', elevation: 'sm' } },
 })
 
+/** One opaque pixel, as a picture that needs no file and no network. */
+export const pixel =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+
 /** One screen that uses every property the desktop contract accepts for the first components. */
 export const Gallery = defineComponent({
   name: 'Gallery',
@@ -42,6 +46,7 @@ export const Gallery = defineComponent({
     const notes = ref('First line\nSecond line')
     const saved = ref(true)
     const count = ref(0)
+    const pointer = ref('idle')
     return () =>
       h(MScreen, { id: 'gallery', scroll: true }, () =>
         h(MColumn, { id: 'page', padding: 'lg', gap: 'lg' }, () => [
@@ -213,6 +218,58 @@ export const Gallery = defineComponent({
             },
             { actions: () => h(MButton, { id: 'add', text: 'Add a place', icon: 'plus' }) },
           ),
+          // What the components are built from: the host elements and what they report.
+          h('view', { identifier: 'primitives', direction: 'column', gap: 12 }, [
+            h('view', {
+              identifier: 'handle',
+              height: 24,
+              backgroundColor: '#D8D4DC',
+              radius: 6,
+              tooltip: 'Drag to resize',
+              cursor: 'resize-x',
+              onHover: (inside: boolean) => {
+                pointer.value = inside ? 'inside' : 'outside'
+              },
+              onDrag: (event: { phase: string; dx: number }) => {
+                pointer.value = `${event.phase} ${event.dx}`
+              },
+            }),
+            h('press', {
+              identifier: 'stepper',
+              height: 32,
+              label: 'Step',
+              onKey: (event: { key: string; shift: boolean }) => {
+                pointer.value = `${event.shift ? 'shift ' : ''}${event.key}`
+                return event.key.startsWith('Arrow')
+              },
+            }),
+            h(
+              'scroll',
+              {
+                identifier: 'strip',
+                scroll: 'y',
+                height: 80,
+                direction: 'column',
+                onScroll: (at: { y: number }) => {
+                  pointer.value = `scrolled ${at.y}`
+                },
+              },
+              [h('view', { height: 300 })],
+            ),
+            h('image', {
+              identifier: 'picture',
+              source: pixel,
+              aspectRatio: 4,
+              radius: 8,
+              fit: 'cover',
+              label: 'A pixel',
+              onLoad: (size: { width: number; height: number }) => {
+                pointer.value = `loaded ${size.width}x${size.height}`
+              },
+            }),
+            h('spinner', { identifier: 'meter', size: 24, value: 0.25 }),
+            h(MText, { id: 'pointer', text: pointer.value }),
+          ]),
           h(MThemeProvider, { theme: brand }, () =>
             h(MCard, { id: 'brand-card', gap: 'sm' }, () => [
               h(MText, { id: 'brand-title', variant: 'title', text: 'A project theme' }),

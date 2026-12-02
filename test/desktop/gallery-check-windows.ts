@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { promisify } from 'node:util'
+import { defineComponent, h, nextTick } from 'vue'
+import {
+  createDesktopApp,
+  createMavis,
+  mavis,
+  midnight,
+  useMavisTheme,
+  type MavisThemeContext,
+  type NativeNode,
+} from '../../packages/desktop/src/index'
+import { createHost } from '../../packages/desktop/src/windows'
+import { Gallery } from './gallery'
+
+/**
+ * The gallery through real XAML. Every check runs even after one fails, so a single run on a
+ * Windows machine says everything that is wrong.
+ */
+export async function run(options: { output: string; runtime: any; capture: string }) {
+  const { Windows, toPromise, awaitWithPump } = options.runtime
+  const Xaml = Windows.UI.Xaml
+  const checks: string[] = []
+  const failures: string[] = []
+  async function check(name: string, body: () => unknown) {
+    try {
+      await body()
+      checks.push(name)
+      console.log(`XAML: ${name}`)
+    } catch (error) {
+      failures.push(`${name}: ${error instanceof Error ? error.message : String(error)}`)
+      console.error(`XAML failed: ${name}\n${error instanceof Error ? error.stack : error}`)
+    }
+  }
+  const host = createHost({
+    title: 'Mavis gallery',
+    width: 900,
+    height: 1180,
+    fonts: join(options.output, 'fonts'),
+  })
+  let theme!: MavisThemeContext
+  const app = createDesktopApp(
+    host,
+    defineComponent(() => {
+      theme = useMavisTheme()
+      return () => h(Gallery)
+    }),
+  )
+  app.use(createMavis({ host, theme: mavis, darkTheme: midnight, appearance: 'light' }))
+  app.mount(host.root)
+  host.show()
+  const settle = async () => {
+    await nextTick()
+    await delay(250)
+  }
+  await settle()
+  const find = (id: string) => {
+    const node = host.find(id)
+    assert.ok(node, `Missing ${id}`)
+    return node
+  }
+  const labelled = (label: string) => {
+    const node = [...host.nodes].find((entry) => entry.props.label === label)
+    assert.ok(node, `Missing ${label}`)
+    return node
+  }
+  const caption = (node: NativeNode) =>
+    String(node.children.find((child) => child.kind === 'text' && !child.props.icon)!.native.Text)
+  const click = async (node: NativeNode) => {
+    const peer = new Xaml.Automation.Peers.ButtonAutomationPeer(node.native)
+    peer.GetPattern(Xaml.Automation.Peers.PatternInterface.Invoke).Invoke()
+    await settle()
+  }
+  const pointer = () => String(find('pointer').native.Text)
+  const waitFor = async (expected: string) => {
+    for (let attempt = 0; attempt < 60 && pointer() !== expected; attempt++) await delay(100)
+    assert.equal(pointer(), expected)
+  }
+  const picture = async (name: string, background: string) => {
+    if (!options.capture) return ''
+    const bitmap = new Xaml.Media.Imaging.RenderTargetBitmap()
+    await awaitWithPump(toPromise(bitmap.RenderAsync(host.root.native)), 10000)
+    await delay(250)
+    const file = join(options.output, `${name}.png`)
+    await promisify(execFile)('pwsh', [
+      '-NoProfile',
+      '-File',
+      options.capture,
+      '-WindowHandle',
+      String(host.window.hwnd),
+      '-Output',
+      file,
+      '-ExpectedBackground',
+      background,
+    ])
+    return file
+  }
+
+  await check('Text takes its variant from the theme', () => {
+    const title = find('title').native
+    assert.equal(String(title.Text), 'Mavis on the desktop')
+    assert.equal(Number(title.FontSize), mavis.typography.title.fontSize)
+    assert.ok(Number(title.ActualWidth) > 0)
+  })
+  await check('Elements take the frames the layout gave them', () => {
+    for (const id of ['header', 'primary', 'card', 'wide', 'name', 'brand-card']) {
+      const node = find(id)
+      const frame = node.applied!
+      assert.ok(
+        Math.abs(Number(node.native.ActualWidth) - frame.width) <= 1 &&
+          Math.abs(Number(node.native.ActualHeight) - frame.height) <= 1,
+        `${id} is ${node.native.ActualWidth}x${node.native.ActualHeight}, laid out as ${frame.width}x${frame.height}`,
+      )
+    }
+    const primary = find('primary')
+    assert.equal(primary.applied!.height, mavis.control.md.height)
+  })
+  await check('A click runs the handler', async () => {
+    await click(find('primary'))
+    assert.equal(caption(find('primary')), 'Saved 1')
+    assert.equal(Boolean(find('disabled').native.IsEnabled), false)
+  })
+  await check('Inputs edit the model and swap the editor for a secure one', async () => {
+    const name = find('name')
+    name.state.editor.Text = 'Grace Hopper'
+    await settle()
+    assert.equal(name.props.value, 'Grace Hopper')
+    const password = find('password')
+    assert.equal(password.state.secure, true)
+    assert.equal(String(password.state.editor.Password), 'secret')
+    await click(labelled('Show password'))
+    assert.equal(password.state.secure, false)
+    assert.equal(String(password.state.editor.Text), 'secret')
+  })
+  await check('A picture loads from a file and takes the height of its ratio', async () => {
+    await waitFor('loaded 1x1')
+    const shown = find('picture')
+    assert.equal(shown.applied!.height, Math.round(shown.applied!.width / 4))
+  })
+  await check('A view has a tooltip and listens for a drag', () => {
+    const handle = find('handle').native
+    assert.equal(String(Xaml.Controls.ToolTipService.GetToolTip(handle)), 'Drag to resize')
+    const modes = Xaml.Input.ManipulationModes
+    assert.equal(Number(handle.ManipulationMode), modes.TranslateX | modes.TranslateY)
+  })
+  await check('A scrolling view reports its offset and moves to one', async () => {
+    const strip = find('strip')
+    host.backend.scrollTo(strip, 0, 60)
+    await settle()
+    assert.deepEqual(host.backend.scrollOffset(strip), { x: 0, y: 60 })
+    await waitFor('scrolled 60')
+  })
+  await check('A scoped project theme reaches the elements', () => {
+    assert.equal(Number(find('brand-title').native.FontSize), 30)
+    assert.equal(Number(find('brand-action').native.CornerRadius.TopLeft), 6)
+  })
+  let light = ''
+  let dark = ''
+  await check('The window is drawn in the light theme', async () => {
+    light = await picture('gallery-light', mavis.colors.background)
+  })
+  await check('The window follows the appearance the application selects', async () => {
+    theme.setAppearance('dark')
+    await settle()
+    assert.equal(host.root.native.RequestedTheme, Xaml.ElementTheme.Dark)
+    dark = await picture('gallery-dark', midnight.colors.background)
+    theme.setAppearance('light')
+    await settle()
+  })
+  await check('Unmounting releases every element', async () => {
+    app.unmount()
+    await settle()
+    assert.equal(Number(host.root.native.Children.Size), 0)
+  })
+  host.close()
+  return { checks, failures, picture: light, dark }
+}

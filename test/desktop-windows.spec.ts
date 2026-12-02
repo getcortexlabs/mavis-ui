@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import {
   createDesktopApp,
   createMavis,
@@ -7,9 +7,10 @@ import {
   midnight,
   type NativeNode,
 } from '../packages/desktop/src/index'
-import { createHost, modifierOf, parseShortcut } from '../packages/desktop/src/windows'
+import { createHost, keyName, modifierOf, parseShortcut } from '../packages/desktop/src/windows'
 import { Gallery } from './desktop/gallery'
-import { XamlWindow, focusedElement, opened, reset, system } from './desktop/winrt'
+import { run } from './desktop/gallery-check-windows'
+import winrt, { XamlWindow, files, focusedElement, opened, reset, system } from './desktop/winrt'
 
 vi.mock('@rafaelaugusto/jolt/windows', () => ({
   windowsMotion: () => ({
@@ -170,6 +171,128 @@ describe('Windows backend against a model of the XAML objects', () => {
     expect(focusedElement()).toBe(editor)
     const notes = find('notes').state.editor
     expect(notes.AcceptsReturn).toBe(true)
+  })
+
+  it('reports the pointer, keys and scrolling of a node, and loads pictures', async () => {
+    const host = createHost({ width: 400, height: 300, fonts: 'C:/app/fonts' })
+    const seen: unknown[] = []
+    const loaded: unknown[] = []
+    const app = createDesktopApp(
+      host,
+      defineComponent(
+        () => () =>
+          h(
+            'scroll',
+            { identifier: 'list', scroll: 'y', onScroll: (at: unknown) => seen.push(at) },
+            [
+              h('view', {
+                identifier: 'handle',
+                height: 40,
+                tooltip: 'Drag to resize',
+                cursor: 'resize-x',
+                onHover: (inside: boolean) => seen.push(inside),
+                onDrag: (event: unknown) => seen.push(event),
+              }),
+              h('press', {
+                identifier: 'stepper',
+                height: 40,
+                onKey: (event: { key: string }) => {
+                  seen.push(event)
+                  return event.key === 'ArrowRight'
+                },
+              }),
+              h('image', {
+                identifier: 'local',
+                source: 'C:/pictures/cover-640x320.png',
+                onLoad: (size: unknown) => loaded.push(size),
+              }),
+              h('image', {
+                identifier: 'web',
+                source: 'https://example.com/a.png',
+                fit: 'contain',
+              }),
+              h('image', {
+                identifier: 'missing',
+                source: 'C:/pictures/none.png',
+                onError: () => loaded.push('error'),
+              }),
+              h('view', { height: 900 }),
+            ],
+          ),
+      ),
+    )
+    app.use(createMavis({ host, theme: mavis, appearance: 'light' }))
+    app.mount(host.root)
+    await settle()
+    const find = (id: string) => host.find(id)!
+
+    const handle = find('handle').native
+    expect(handle.attached.tooltip).toBe('Drag to resize')
+    // A panel is only under the pointer once it has a background.
+    expect(handle.Background.Color).toEqual({ A: 0, R: 0, G: 0, B: 0 })
+    handle.PointerEntered()
+    handle.PointerExited()
+    expect(handle.ManipulationMode).toBe(3)
+    handle.ManipulationStarted(null, { Position: { X: 4, Y: 5 }, Cumulative: undefined })
+    handle.ManipulationDelta(null, {
+      Position: { X: 14, Y: 5 },
+      Cumulative: { Translation: { X: 10, Y: 0 } },
+    })
+    handle.ManipulationCompleted(null, {
+      Position: { X: 24, Y: 5 },
+      Cumulative: { Translation: { X: 20, Y: 0 } },
+    })
+    expect(seen).toEqual([
+      true,
+      false,
+      { phase: 'start', x: 4, y: 5, dx: 0, dy: 0 },
+      { phase: 'move', x: 14, y: 5, dx: 10, dy: 0 },
+      { phase: 'end', x: 24, y: 5, dx: 20, dy: 0 },
+    ])
+
+    seen.length = 0
+    const stepper = find('stepper').native
+    host.root.native.PreviewKeyDown(null, { Key: 16 })
+    const right = { Key: 39, Handled: false }
+    const left = { Key: 37, Handled: false }
+    stepper.KeyDown(null, right)
+    stepper.KeyDown(null, left)
+    expect(seen).toEqual([
+      { key: 'ArrowRight', shift: true, mod: false, alt: false },
+      { key: 'ArrowLeft', shift: true, mod: false, alt: false },
+    ])
+    expect([right.Handled, left.Handled]).toEqual([true, false])
+    expect([65, 49, 116, 13].map(keyName)).toEqual(['a', '1', 'F5', 'Enter'])
+
+    seen.length = 0
+    host.backend.scrollTo(find('list'), 0, 120)
+    expect(host.backend.scrollOffset(find('list'))).toEqual({ x: 0, y: 120 })
+    host.backend.scrollTo(find('list'), 0, 40, true)
+    expect(seen).toEqual([
+      { x: 0, y: 120 },
+      { x: 0, y: 40 },
+    ])
+
+    await settle()
+    expect(files).toEqual(['C:\\pictures\\cover-640x320.png', 'C:\\pictures\\none.png'])
+    // XAML reports the picture once it has decoded the stream it was given.
+    expect(loaded).toHaveLength(2)
+    expect(loaded).toEqual(expect.arrayContaining(['error', { width: 640, height: 320 }]))
+    // The picture takes the width of the column and the height its own size implies.
+    expect(find('local').native.Height).toBe(200)
+    const web = find('web').state.image
+    expect(web.Source.UriSource.value).toBe('https://example.com/a.png')
+    expect(web.Stretch).toBe(2)
+
+    app.unmount()
+    expect(stepper.KeyDown).toBeNull()
+    expect(handle.PointerEntered).toBeNull()
+  })
+
+  it('passes the check that runs on a Windows machine', async () => {
+    const report = await run({ output: 'C:/app', runtime: winrt, capture: '' })
+    expect(report.failures).toEqual([])
+    expect(report.checks).toHaveLength(11)
   })
 
   it('follows the theme, a dismissed alert and the end of the app', async () => {

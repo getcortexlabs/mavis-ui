@@ -11,6 +11,8 @@ export interface NativeNode extends LayoutNode {
   /** Private to the backend: delegates, editors, layers. */
   state?: any
   applied?: Frame & { contentWidth?: number; contentHeight?: number }
+  /** Stays the last of its siblings: the overlay of the window. */
+  pinned?: boolean
   dispose?: () => void
 }
 
@@ -42,6 +44,25 @@ export interface DesktopMotion {
   dispose(): void
 }
 
+/** A drag over a node, in the coordinates of that node. `dx` and `dy` are since it began. */
+export interface DragEvent {
+  phase: 'start' | 'move' | 'end' | 'cancel'
+  x: number
+  y: number
+  dx: number
+  dy: number
+}
+
+/** A key pressed on a focused control. Names follow `KeyboardEvent.key`. */
+export interface KeyEvent {
+  key: string
+  shift: boolean
+  mod: boolean
+  alt: boolean
+}
+
+export type Cursor = 'default' | 'pointer' | 'grab' | 'resize-x' | 'resize-y'
+
 const layout = [
   'hidden',
   'absolute',
@@ -70,6 +91,7 @@ const layout = [
   'minColumnWidth',
   'span',
   'scroll',
+  'aspectRatio',
 ]
 const semantics = ['identifier', 'label', 'role', 'accessibilityHidden', 'heading', 'state']
 const paint = [
@@ -81,15 +103,28 @@ const paint = [
   'opacity',
   'clip',
   'passthrough',
+  'hollow',
 ]
-const view = [...layout, ...semantics, ...paint]
+/** Pointer behaviour a view or a pressable can declare. */
+const pointer = ['tooltip', 'cursor', 'onHover', 'onDrag']
+const view = [...layout, ...semantics, ...paint, ...pointer]
 const font = ['fontSize', 'fontWeight', 'fontFamily', 'lineHeight', 'color']
 
 /** The vocabulary between the components and a host: every value already resolved. */
 export const hostProps: Readonly<Record<string, readonly string[]>> = Object.freeze({
   view,
-  scroll: view,
-  press: [...view, 'disabled', 'busy', 'shortcut', 'focusColor', 'onPress', 'onPressChange'],
+  scroll: [...view, 'onScroll'],
+  press: [
+    ...view,
+    'disabled',
+    'busy',
+    'shortcut',
+    'focusColor',
+    'onPress',
+    'onPressChange',
+    'onKey',
+  ],
+  image: [...layout, ...semantics, ...paint, 'tooltip', 'source', 'fit', 'onLoad', 'onError'],
   text: [
     ...layout,
     ...semantics,
@@ -130,7 +165,7 @@ export const hostProps: Readonly<Record<string, readonly string[]>> = Object.fre
     'onFocus',
     'onBlur',
   ],
-  spinner: [...layout, ...semantics, 'opacity', 'size', 'color'],
+  spinner: [...layout, ...semantics, 'opacity', 'size', 'color', 'value'],
 })
 
 /** What an operating system supplies. Everything above it is shared between the hosts. */
@@ -154,6 +189,9 @@ export interface Backend {
   reducedMotion(): boolean
   motion(node: NativeNode): DesktopMotion
   focus(node: NativeNode | null): void
+  /** The offset of a scrolling node, and a way to move it. */
+  scrollOffset(node: NativeNode): { x: number; y: number }
+  scrollTo(node: NativeNode, x: number, y: number, animated?: boolean): void
   announce(message: string): void
   open(url: string): void
   show(): void

@@ -1,6 +1,7 @@
 import { appKitMotion } from '@rafaelaugusto/jolt/appkit'
 import { createDesktopHost, type DesktopHost } from './host.js'
-import type { Backend, NativeNode } from './node.js'
+import { localImage, measureImage } from './image.js'
+import type { Backend, DragEvent, KeyEvent, NativeNode } from './node.js'
 
 const api = globalThis as any
 
@@ -98,6 +99,56 @@ function shortcut(value: unknown) {
   return { key, mask }
 }
 
+const keyNames: Record<number, string> = {
+  36: 'Enter',
+  48: 'Tab',
+  49: ' ',
+  51: 'Backspace',
+  53: 'Escape',
+  115: 'Home',
+  116: 'PageUp',
+  117: 'Delete',
+  119: 'End',
+  121: 'PageDown',
+  123: 'ArrowLeft',
+  124: 'ArrowRight',
+  125: 'ArrowDown',
+  126: 'ArrowUp',
+}
+function keyOf(event: any): KeyEvent {
+  const flags = api.NSEventModifierFlags
+  const held = Number(event.modifierFlags)
+  return {
+    key: keyNames[Number(event.keyCode)] ?? String(event.charactersIgnoringModifiers ?? ''),
+    shift: Boolean(held & flags.Shift),
+    mod: Boolean(held & flags.Command),
+    alt: Boolean(held & flags.Option),
+  }
+}
+const cursors: Record<string, string> = {
+  pointer: 'pointingHandCursor',
+  grab: 'openHandCursor',
+  'resize-x': 'resizeLeftRightCursor',
+  'resize-y': 'resizeUpDownCursor',
+}
+const gravity: Record<string, string> = { cover: 'resizeAspectFill', contain: 'resizeAspect' }
+/** The tracking area of a view that listens for the pointer entering and leaving it. */
+function track(view: any) {
+  if (view.tracking) {
+    view.removeTrackingArea(view.tracking)
+    view.tracking = undefined
+  }
+  if (!view.hover) return
+  const options = api.NSTrackingAreaOptions
+  view.tracking = api.NSTrackingArea.alloc().initWithRectOptionsOwnerUserInfo(
+    view.bounds,
+    options.MouseEnteredAndExited | options.ActiveInKeyWindow | options.InVisibleRect,
+    view,
+    null,
+  )
+  view.addTrackingArea(view.tracking)
+}
+
 let classes: ReturnType<typeof define> | undefined
 
 function define() {
@@ -106,12 +157,32 @@ function define() {
       api.NativeClass(this)
     }
     declare passthrough?: boolean
+    declare hollow?: boolean
+    declare hover?: ((inside: boolean) => void) | null
+    declare tracking?: any
+    declare pointer?: any
     // The bridge overrides the Objective-C property name, not its isFlipped selector.
     get flipped() {
       return true
     }
     hitTest(point: unknown) {
-      return this.passthrough ? null : super.hitTest(point)
+      if (this.passthrough) return null
+      const hit = super.hitTest(point)
+      // A hollow view is only where its children are.
+      return this.hollow && hit === this ? null : hit
+    }
+    updateTrackingAreas() {
+      super.updateTrackingAreas()
+      track(this)
+    }
+    mouseEntered() {
+      this.hover?.(true)
+    }
+    mouseExited() {
+      this.hover?.(false)
+    }
+    resetCursorRects() {
+      if (this.pointer) this.addCursorRectCursor(this.bounds, this.pointer)
     }
   }
   /** A borderless button that owns the clicks of everything inside it except other controls. */
@@ -121,8 +192,30 @@ function define() {
     }
     declare pressChange?: (pressed: boolean) => void
     declare ring?: number
+    declare hover?: ((inside: boolean) => void) | null
+    declare tracking?: any
+    declare pointer?: any
+    declare keyPress?: ((event: KeyEvent) => boolean | void) | null
+    declare dragging?: boolean
     get flipped() {
       return true
+    }
+    updateTrackingAreas() {
+      super.updateTrackingAreas()
+      track(this)
+    }
+    mouseEntered() {
+      this.hover?.(true)
+    }
+    mouseExited() {
+      this.hover?.(false)
+    }
+    resetCursorRects() {
+      if (this.pointer) this.addCursorRectCursor(this.bounds, this.pointer)
+    }
+    keyDown(event: unknown) {
+      if (this.keyPress?.(keyOf(event))) return
+      super.keyDown(event)
     }
     hitTest(point: unknown) {
       const hit = super.hitTest(point)
@@ -136,6 +229,12 @@ function define() {
       return this
     }
     mouseDown(event: unknown) {
+      // A button that is dragged takes the focus and leaves the pointer to its recognizer:
+      // the tracking loop of NSButton would swallow the drag.
+      if (this.dragging) {
+        this.window?.makeFirstResponder(this)
+        return
+      }
       this.pressChange?.(true)
       try {
         super.mouseDown(event)
@@ -158,9 +257,9 @@ function define() {
     static {
       api.NativeClass(this)
     }
-    declare callback?: (() => void) | null
-    activate() {
-      this.callback?.()
+    declare callback?: ((sender: any) => void) | null
+    activate(sender: unknown) {
+      this.callback?.(sender)
     }
   }
   const editing = (Base: any) =>
@@ -490,6 +589,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         view.shadow = shadow
       }
     } else if (key === 'passthrough') view.passthrough = Boolean(value)
+    else if (key === 'hollow') view.hollow = Boolean(value)
     else return false
     return true
   }
@@ -515,6 +615,89 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     else if (key === 'state') return true
     else return false
     return true
+  }
+
+  /** Tooltip, cursor and the listeners that need something installed on the view. */
+  function pointing(node: NativeNode, key: string, value: unknown) {
+    const view = node.native
+    if (key === 'tooltip') view.toolTip = value ? String(value) : null
+    else if (key === 'cursor') {
+      const name = cursors[String(value)]
+      view.pointer = name ? api.NSCursor[name] : undefined
+      view.window?.invalidateCursorRectsForView(view)
+    } else if (key === 'onHover') {
+      view.hover = value ? (inside: boolean) => node.props.onHover?.(inside) : null
+      track(view)
+    } else if (key === 'onDrag') {
+      const state = node.state
+      if (value && !state.pan) {
+        const target = MavisAction.new()
+        target.callback = (sender: any) => {
+          const phases: Record<number, DragEvent['phase']> = {
+            1: 'start',
+            2: 'move',
+            3: 'end',
+            4: 'cancel',
+            5: 'cancel',
+          }
+          const phase = phases[Number(sender.state)]
+          if (!phase) return
+          const at = sender.locationInView(view)
+          const moved = sender.translationInView(view)
+          node.props.onDrag?.({ phase, x: at.x, y: at.y, dx: moved.x, dy: moved.y })
+        }
+        const recognizer = api.NSPanGestureRecognizer.alloc().initWithTargetAction(
+          target,
+          'activate:',
+        )
+        // A click on a control inside still reaches it when the pointer does not move.
+        recognizer.delaysPrimaryMouseButtonEvents = false
+        view.addGestureRecognizer(recognizer)
+        state.pan = { target, recognizer }
+      } else if (!value && state.pan) {
+        view.removeGestureRecognizer(state.pan.recognizer)
+        state.pan.target.callback = null
+        state.pan = undefined
+      }
+      if (node.kind === 'press') view.dragging = Boolean(value)
+    } else if (key === 'onKey') {
+      if (node.kind === 'press')
+        view.keyPress = value ? (event: KeyEvent) => node.props.onKey?.(event) : null
+    } else return false
+    return true
+  }
+
+  function loadImage(node: NativeNode, value: unknown) {
+    const state = node.state
+    const token = ++state.token
+    const layer = node.native.layer
+    if (!value) {
+      layer.contents = null
+      state.natural = undefined
+      host.layout()
+      return
+    }
+    const current = () => !closed && node.state === state && state.token === token
+    localImage(String(value)).then(
+      (path) => {
+        if (!current()) return
+        const image = api.NSImage.alloc().initWithContentsOfFile(path)
+        const size = image?.size
+        if (!image || !size || !size.width || !size.height) {
+          node.props.onError?.()
+          return
+        }
+        const scale = Number(window.backingScaleFactor) || 2
+        layer.contentsScale = image.recommendedLayerContentsScale(scale)
+        layer.contents = image.layerContentsForContentsScale(scale)
+        state.natural = { width: Number(size.width), height: Number(size.height) }
+        node.props.onLoad?.(state.natural)
+        host.layout()
+      },
+      () => {
+        if (current()) node.props.onError?.()
+      },
+    )
   }
 
   const backend: Backend = {
@@ -578,7 +761,25 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         const content = MavisView.new()
         view.documentView = content
         node.native = view
-        node.state = { content }
+        const clip = view.contentView
+        clip.postsBoundsChangedNotifications = true
+        const observer =
+          api.NSNotificationCenter.defaultCenter.addObserverForNameObjectQueueUsingBlock(
+            'NSViewBoundsDidChangeNotification',
+            clip,
+            null,
+            () => {
+              if (!closed && node.props.onScroll) node.props.onScroll(backend.scrollOffset(node))
+            },
+          )
+        node.state = { content, observer }
+      } else if (kind === 'image') {
+        node.native = MavisView.new()
+        node.native.wantsLayer = true
+        node.native.layer.masksToBounds = true
+        node.native.layer.contentsGravity = gravity.cover
+        node.state = { token: 0 }
+        node.measure = (available) => measureImage(node, available)
       } else if (kind === 'spinner') {
         const view = api.NSProgressIndicator.new()
         view.style = api.NSProgressIndicatorStyle.Spinning
@@ -598,7 +799,11 @@ export function createHost(options: MacHostOptions = {}): MacHost {
       node.native.wantsLayer = true
     },
     apply(node, key, value) {
-      if (closed || key.startsWith('on')) return
+      if (closed) return
+      if (key.startsWith('on')) {
+        pointing(node, key, value)
+        return
+      }
       if (semantics(node, key, value)) {
         if (node.kind === 'input' && (key === 'identifier' || key === 'label')) {
           node.state.stale = true
@@ -625,8 +830,24 @@ export function createHost(options: MacHostOptions = {}): MacHost {
           node.state.stale = true
           stale.add(node)
         }
+      } else if (kind === 'image') {
+        if (key === 'source') loadImage(node, value)
+        else if (key === 'fit')
+          node.native.layer.contentsGravity = gravity[String(value)] ?? gravity.cover
+        else if (key === 'tooltip') node.native.toolTip = value ? String(value) : null
+        // A picture always clips to its own box, rounded or not.
+        else if (key !== 'clip') paint(node, key, value)
       } else if (kind === 'spinner') {
-        if (key === 'color' && value) {
+        if (key === 'value') {
+          const view = node.native
+          const known = typeof value === 'number'
+          view.indeterminate = !known
+          if (known) {
+            view.minValue = 0
+            view.maxValue = 1
+            view.doubleValue = Math.max(0, Math.min(1, value))
+          } else view.startAnimation(null)
+        } else if (key === 'color' && value) {
           const [red, green, blue] = [1, 3, 5].map(
             (index) => Number.parseInt(String(value).slice(index, index + 2), 16) / 255,
           )
@@ -636,7 +857,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
           )
         } else if (key === 'opacity')
           node.native.alphaValue = value === undefined ? 1 : Number(value)
-      } else if (!paint(node, key, value)) {
+      } else if (!paint(node, key, value) && !pointing(node, key, value)) {
         if (kind === 'press') {
           if (key === 'disabled') node.native.enabled = !value
           else if (key === 'shortcut') {
@@ -696,6 +917,16 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         state.action.callback = null
         node.native.target = null
         node.native.pressChange = undefined
+        node.native.keyPress = null
+      }
+      if (state.pan) {
+        node.native.removeGestureRecognizer(state.pan.recognizer)
+        state.pan.target.callback = null
+      }
+      if (state.observer) api.NSNotificationCenter.defaultCenter.removeObserver(state.observer)
+      if (node.native.hover) {
+        node.native.hover = null
+        track(node.native)
       }
       if (node.kind === 'spinner') node.native.stopAnimation(null)
       node.state = undefined
@@ -746,6 +977,27 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     motion: (node) => appKitMotion(node.native),
     focus(node) {
       window.makeFirstResponder(node ? (node.state?.editor ?? node.native) : null)
+    },
+    scrollOffset(node) {
+      const origin = node.native.contentView.bounds.origin
+      return { x: Number(origin.x), y: Number(origin.y) }
+    },
+    scrollTo(node, x, y, animated = false) {
+      const view = node.native
+      const clip = view.contentView
+      const content = node.state.content.frame.size
+      const visible = clip.bounds.size
+      const point = {
+        x: Math.max(0, Math.min(x, content.width - visible.width)),
+        y: Math.max(0, Math.min(y, content.height - visible.height)),
+      }
+      if (animated && !backend.reducedMotion()) {
+        api.NSAnimationContext.beginGrouping()
+        api.NSAnimationContext.currentContext.duration = 0.25
+        clip.animator().setBoundsOrigin(point)
+        api.NSAnimationContext.endGrouping()
+      } else clip.scrollToPoint(point)
+      view.reflectScrolledClipView(clip)
     },
     announce(message) {
       api.NSAccessibilityPostNotificationWithUserInfo?.(
@@ -845,5 +1097,6 @@ export function createHost(options: MacHostOptions = {}): MacHost {
   ])
   if (!offscreen) app.mainMenu = menu
 
-  return Object.assign(createDesktopHost(backend, onClose), { window, addMenu })
+  const host = createDesktopHost(backend, onClose)
+  return Object.assign(host, { window, addMenu })
 }

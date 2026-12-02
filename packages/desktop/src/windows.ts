@@ -1,7 +1,8 @@
 import runtime from '@nativescript/windows-napi'
 import { windowsMotion } from '@rafaelaugusto/jolt/windows'
 import { createDesktopHost, type DesktopHost } from './host.js'
-import type { Backend, NativeNode } from './node.js'
+import { localImage, measureImage } from './image.js'
+import type { Backend, DragEvent, KeyEvent, NativeNode } from './node.js'
 
 const weights: Record<string, string> = {
   '100': 'Thin',
@@ -61,6 +62,30 @@ export function parseShortcut(value: unknown): Shortcut | undefined {
   }
   return shortcut.code ? shortcut : undefined
 }
+const keyNames: Record<number, string> = {
+  8: 'Backspace',
+  9: 'Tab',
+  13: 'Enter',
+  27: 'Escape',
+  32: ' ',
+  33: 'PageUp',
+  34: 'PageDown',
+  35: 'End',
+  36: 'Home',
+  37: 'ArrowLeft',
+  38: 'ArrowUp',
+  39: 'ArrowRight',
+  40: 'ArrowDown',
+  46: 'Delete',
+}
+/** The `KeyboardEvent.key` name of a virtual key code. */
+export function keyName(code: number) {
+  if (keyNames[code]) return keyNames[code]!
+  if ((code >= 48 && code <= 57) || (code >= 65 && code <= 90))
+    return String.fromCharCode(code).toLowerCase()
+  if (code >= 112 && code <= 123) return `F${code - 111}`
+  return ''
+}
 /** Control, Shift and Menu arrive as the generic key or as their left and right variants. */
 export function modifierOf(code: number) {
   if (code === 17 || code === 162 || code === 163) return 'control' as const
@@ -82,7 +107,7 @@ export type WindowsHost = DesktopHost & { window: any }
 
 /** The XAML Islands host: native elements, text and controls behind the shared components. */
 export function createHost(options: WindowsHostOptions = {}): WindowsHost {
-  const { Windows, XamlWindow, native } = runtime
+  const { Windows, XamlWindow, native, toPromise } = runtime
   const Xaml = Windows.UI.Xaml
   const C = Xaml.Controls
   const Automation = Xaml.Automation.AutomationProperties
@@ -321,6 +346,131 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
     }
   }
 
+  /** A panel without a background is not under the pointer in XAML: give it a clear one. */
+  function reachable(node: NativeNode) {
+    if (node.kind === 'view' && !node.state.reachable) {
+      node.state.reachable = true
+      node.native.Background = clear()
+    }
+  }
+  /** Tooltip and the listeners that need something installed on the element. */
+  function pointing(node: NativeNode, key: string, value: unknown) {
+    const view = node.native
+    if (key === 'tooltip') {
+      C.ToolTipService.SetToolTip(view, value ? String(value) : null)
+      if (value) reachable(node)
+    } else if (key === 'cursor' || key === 'hollow') return true
+    else if (key === 'onHover') {
+      view.PointerEntered = value ? () => node.props.onHover?.(true) : null
+      view.PointerExited = value ? () => node.props.onHover?.(false) : null
+      if (value) reachable(node)
+    } else if (key === 'onDrag') {
+      const modes = Xaml.Input.ManipulationModes
+      const report = (phase: DragEvent['phase']) => (_sender: unknown, event: any) => {
+        const moved = event.Cumulative?.Translation
+        const at = event.Position
+        node.props.onDrag?.({
+          phase,
+          x: Number(at?.X ?? 0),
+          y: Number(at?.Y ?? 0),
+          dx: Number(moved?.X ?? 0),
+          dy: Number(moved?.Y ?? 0),
+        })
+      }
+      view.ManipulationMode = value ? modes.TranslateX | modes.TranslateY : modes.System
+      view.ManipulationStarted = value ? report('start') : null
+      view.ManipulationDelta = value ? report('move') : null
+      view.ManipulationCompleted = value ? report('end') : null
+      if (value) reachable(node)
+    } else if (key === 'onKey') {
+      if (node.kind !== 'press') return true
+      view.KeyDown = value
+        ? (_sender: unknown, event: any) => {
+            const key: KeyEvent = {
+              key: keyName(Number(event.Key)),
+              shift: held.shift,
+              mod: held.control,
+              alt: held.alt,
+            }
+            if (key.key && node.props.onKey?.(key)) event.Handled = true
+          }
+        : null
+    } else if (key === 'onScroll') {
+      if (node.kind !== 'scroll') return true
+      view.ViewChanged = value ? () => node.props.onScroll?.(backend.scrollOffset(node)) : null
+    } else return false
+    return true
+  }
+
+  function paintImage(node: NativeNode, key: string, value: unknown) {
+    const border = node.native
+    if (key === 'backgroundColor') border.Background = value ? brush(String(value)) : clear()
+    else if (key === 'radius') {
+      node.state.radius = Number(value ?? 0)
+      roundImage(node)
+    } else if (key === 'borderWidth') border.BorderThickness = edges(Number(value ?? 0))
+    else if (key === 'borderColor') border.BorderBrush = value ? brush(String(value)) : clear()
+    else if (key === 'opacity') border.Opacity = value === undefined ? 1 : Number(value)
+    else if (key === 'tooltip') C.ToolTipService.SetToolTip(border, value ? String(value) : null)
+    else if (key === 'fit')
+      node.state.image.Stretch =
+        value === 'contain' ? Xaml.Media.Stretch.Uniform : Xaml.Media.Stretch.UniformToFill
+    else if (key === 'source') loadImage(node, value)
+  }
+  function roundImage(node: NativeNode) {
+    const radius = node.state?.radius
+    if (radius === undefined) return
+    const frame = node.applied
+    const limit = frame ? Math.min(frame.width, frame.height) / 2 : radius
+    node.native.CornerRadius = corners(Math.min(radius, limit))
+  }
+  function loadImage(node: NativeNode, value: unknown) {
+    const state = node.state
+    const token = ++state.token
+    const current = () => !closed && node.state === state && state.token === token
+    const failed = () => {
+      if (current()) node.props.onError?.()
+    }
+    if (!value) {
+      state.image.Source = null
+      state.natural = undefined
+      host.layout()
+      return
+    }
+    const bitmap = new Xaml.Media.Imaging.BitmapImage()
+    state.image.ImageOpened = () => {
+      if (!current()) return
+      state.natural = { width: Number(bitmap.PixelWidth), height: Number(bitmap.PixelHeight) }
+      node.props.onLoad?.(state.natural)
+      host.layout()
+    }
+    state.image.ImageFailed = failed
+    const source = String(value)
+    try {
+      if (/^https?:/i.test(source)) {
+        // XAML fetches and decodes a web address itself, away from the UI thread.
+        bitmap.UriSource = new Windows.Foundation.Uri(source)
+        state.image.Source = bitmap
+        return
+      }
+    } catch {
+      failed()
+      return
+    }
+    // A file is read through a stream: XAML refuses plain file addresses.
+    localImage(source)
+      .then((path) =>
+        toPromise(Windows.Storage.StorageFile.GetFileFromPathAsync(path.replace(/\//g, '\\'))),
+      )
+      .then((file: any) => toPromise(file.OpenAsync(Windows.Storage.FileAccessMode.Read)))
+      .then((stream: any) => {
+        if (!current()) return
+        state.image.Source = bitmap
+        return toPromise(bitmap.SetSourceAsync(stream))
+      })
+      .catch(failed)
+  }
+
   // Shortcuts are matched here against key events from the root: the runtime does not project
   // the vector behind `KeyboardAccelerators`.
   const shortcuts = new Map<NativeNode, Shortcut>()
@@ -418,6 +568,14 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
         state.order = []
         view.Content = state.content
         node.native = view
+      } else if (kind === 'image') {
+        const border = new C.Border()
+        state.image = new C.Image()
+        state.image.Stretch = Xaml.Media.Stretch.UniformToFill
+        border.Child = state.image
+        state.token = 0
+        node.native = border
+        node.measure = (available) => measureImage(node, available)
       } else if (kind === 'spinner') {
         const view = new C.ProgressRing()
         view.IsActive = true
@@ -431,7 +589,11 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       } else node.native = surface(state)
     },
     apply(node, key, value) {
-      if (closed || key.startsWith('on')) return
+      if (closed) return
+      if (key.startsWith('on')) {
+        pointing(node, key, value)
+        return
+      }
       if (semantics(node, key, value)) {
         if (node.kind === 'input') {
           node.state.stale = true
@@ -464,10 +626,11 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
           state.stale = true
           stale.add(node)
         }
-      } else if (kind === 'spinner') {
+      } else if (kind === 'image') paintImage(node, key, value)
+      else if (kind === 'spinner') {
         if (key === 'color' && value) node.native.Foreground = brush(String(value))
         else if (key === 'opacity') node.native.Opacity = value === undefined ? 1 : Number(value)
-      } else if (!paint(node, key, value)) {
+      } else if (!paint(node, key, value) && !pointing(node, key, value)) {
         if (kind === 'press') {
           if (key === 'disabled') node.native.IsEnabled = !value
           else if (key === 'shortcut') {
@@ -527,7 +690,8 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       C.Canvas.SetTop(view, y)
       view.Width = w
       view.Height = h
-      round(node)
+      if (node.kind === 'image') roundImage(node)
+      else round(node)
     },
     release(node) {
       const state = node.state
@@ -535,8 +699,16 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       shortcuts.delete(node)
       if (!state) return
       if (state.editor) release(state.editor, state.secure)
-      if (node.kind === 'press') node.native.Click = null
+      if (node.kind === 'press') node.native.Click = node.native.KeyDown = null
       if (node.kind === 'spinner') node.native.IsActive = false
+      if (node.kind === 'scroll') node.native.ViewChanged = null
+      if (node.kind === 'image') state.image.ImageOpened = state.image.ImageFailed = null
+      if (node.props.onHover) node.native.PointerEntered = node.native.PointerExited = null
+      if (node.props.onDrag)
+        node.native.ManipulationStarted =
+          node.native.ManipulationDelta =
+          node.native.ManipulationCompleted =
+            null
       node.state = undefined
     },
     viewport: () => ({ width: canvas.ActualWidth || width, height: canvas.ActualHeight || height }),
@@ -576,6 +748,22 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
         }
       }
     },
+    scrollOffset: (node) => ({
+      x: Number(node.native.HorizontalOffset),
+      y: Number(node.native.VerticalOffset),
+    }),
+    scrollTo(node, x, y, animated = false) {
+      const view = node.native
+      if (animated && !backend.reducedMotion())
+        try {
+          view.ChangeView(x, y, null, false)
+          return
+        } catch {
+          // Without boxed numbers the offsets are set directly.
+        }
+      view.ScrollToHorizontalOffset(x)
+      view.ScrollToVerticalOffset(y)
+    },
     announce() {},
     open(url) {
       void Windows.System.Launcher.LaunchUriAsync(new Windows.Foundation.Uri(url))
@@ -605,5 +793,6 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
     },
   }
 
-  return Object.assign(createDesktopHost(backend, onClose), { window })
+  const host = createDesktopHost(backend, onClose)
+  return Object.assign(host, { window })
 }

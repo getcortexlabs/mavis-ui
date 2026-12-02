@@ -25,7 +25,11 @@ export function desktopRenderer(host: NativeHost) {
     insert(node, parent, anchor) {
       const previous = node.parent
       if (previous) previous.children.splice(previous.children.indexOf(node), 1)
-      const index = anchor ? parent.children.indexOf(anchor) : parent.children.length
+      // The overlay stays the last child of the root, above whatever is mounted after it.
+      const last = parent.children.at(-1)
+      const end = last?.pinned && node !== last ? last : null
+      const before = anchor ?? end
+      const index = before ? parent.children.indexOf(before) : parent.children.length
       parent.children.splice(index < 0 ? parent.children.length : index, 0, node)
       node.parent = parent
       host.attach(node, parent)

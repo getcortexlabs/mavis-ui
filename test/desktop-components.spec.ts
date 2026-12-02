@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defineComponent, h, ref, watch } from 'vue'
+import { Teleport, defineComponent, h, ref, watch } from 'vue'
 import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import {
   MAlert,
@@ -567,6 +567,55 @@ describe('desktop components', () => {
     expect(frame(view.find('layer'))).toEqual([0, 0, 800, 600])
     expect(view.find('layer').parent!.props).toMatchObject({ absolute: true, passthrough: true })
     expect(view.find('badge').frame!.y).toBeGreaterThan(500)
+  })
+
+  it('keeps teleported content in a layer above the screen that is mounted after it', async () => {
+    const view = harness()
+    const layer = view.host.overlay
+    expect(view.host.overlay).toBe(layer)
+    const shown = ref(true)
+    await view.mount(
+      defineComponent(() => () => [
+        h(MScreen, { id: 'screen' }, () => h(MText, { text: 'Screen' })),
+        shown.value
+          ? h(Teleport, { to: view.host.overlay }, [
+              h('view', { identifier: 'toast', justifySelf: 'end', alignSelf: 'end', width: 200 }, [
+                h(MText, { id: 'message', text: 'Saved' }),
+              ]),
+            ])
+          : null,
+      ]),
+    )
+    const top = view.host.root.children.filter((child) => child.kind[0] !== '#')
+    expect(top.at(-1)).toBe(layer)
+    expect(top.map((child) => child.kind)).toEqual(['scroll', 'view'])
+    expect(layer.props).toMatchObject({ absolute: true, hollow: true })
+    expect(frame(layer)).toEqual([0, 0, 800, 600])
+    const toast = view.find('toast')
+    expect(toast.parent).toBe(layer)
+    expect(frame(toast).slice(0, 3)).toEqual([600, 600 - toast.frame!.height, 200])
+    shown.value = false
+    await view.settle()
+    expect(view.host.find('toast')).toBeUndefined()
+    expect(layer.children.filter((child) => child.native)).toEqual([])
+  })
+
+  it('sizes a picture by its ratio, then by what it loaded', async () => {
+    const view = harness()
+    await view.mount(() =>
+      h(MScreen, () =>
+        h(MColumn, { id: 'column', width: 300, align: 'stretch' }, () => [
+          h('image', { identifier: 'ratio', source: 'a.png', aspectRatio: 1.5 }),
+          h('image', { identifier: 'natural', source: 'b.png' }),
+        ]),
+      ),
+    )
+    expect(frame(view.find('ratio'))).toEqual([0, 0, 300, 200])
+    expect(view.find('natural').frame!.height).toBe(0)
+    view.find('natural').state.natural = { width: 600, height: 150 }
+    view.host.layout()
+    await view.settle()
+    expect(frame(view.find('natural'))).toEqual([0, 200, 300, 75])
   })
 
   it('reads role and testId on every component and ignores class', async () => {

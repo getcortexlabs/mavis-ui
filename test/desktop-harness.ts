@@ -1,4 +1,5 @@
 import { nextTick, type Component } from 'vue'
+import { measureImage } from '../packages/desktop/src/image'
 import {
   createDesktopApp,
   createDesktopHost,
@@ -14,6 +15,7 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
     animations: [] as { node: NativeNode; property: string; to: number }[],
     announcements: [] as string[],
     opened: [] as string[],
+    scrolls: [] as { node: NativeNode; x: number; y: number; animated: boolean }[],
     appearance: [] as { dark: boolean; background: string }[],
     focused: null as NativeNode | null,
   }
@@ -51,6 +53,10 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
           width: Number(node.props.size ?? 16),
           height: Number(node.props.size ?? 16),
         })
+      if (node.kind === 'image') {
+        node.state = { natural: undefined }
+        node.measure = (width) => measureImage(node, width)
+      }
     },
     apply() {},
     insert() {},
@@ -83,6 +89,12 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
     }),
     focus(node) {
       log.focused = node
+    },
+    scrollOffset: (node) => node.native.offset ?? { x: 0, y: 0 },
+    scrollTo(node, x, y, animated = false) {
+      node.native.offset = { x, y }
+      log.scrolls.push({ node, x, y, animated })
+      node.props.onScroll?.({ x, y })
     },
     announce(message) {
       log.announcements.push(message)

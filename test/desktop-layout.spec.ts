@@ -206,6 +206,22 @@ describe('desktop layout', () => {
     ])
   })
 
+  it('gives a node with a ratio the height its width implies', () => {
+    const picture = box({ aspectRatio: 2 })
+    const leaf = text(10, { aspectRatio: 4 })
+    const pinned = box({ aspectRatio: 2, height: 30 })
+    const column = root(box({ direction: 'column', align: 'stretch' }, [picture, leaf, pinned]))
+    expect(frames(column)).toEqual([
+      [0, 0, 400, 200],
+      [0, 200, 400, 100],
+      [0, 300, 400, 30],
+    ])
+    const row = root(
+      box({ direction: 'row', align: 'start' }, [box({ width: 120, aspectRatio: 1.5 })]),
+    )
+    expect(frames(row)).toEqual([[0, 0, 120, 80]])
+  })
+
   it('centres content inside a minimum height', () => {
     const button = box(
       { direction: 'row', justify: 'center', align: 'center', minHeight: 44, paddingX: 16 },

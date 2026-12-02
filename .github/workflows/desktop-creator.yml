@@ -7,6 +7,7 @@ on:
       - 'packages/desktop/**'
       - 'scripts/*desktop*'
       - 'scripts/check-windows-runtime.cjs'
+      - 'test/desktop/**'
       - '.github/workflows/desktop-creator.yml'
   workflow_dispatch:
 permissions:
@@ -36,7 +37,7 @@ jobs:
   windows-runtime:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false || startsWith(github.head_ref, 'release/')
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,6 +46,10 @@ jobs:
       - run: npm install --prefix artifacts/windows-runtime --no-audit --no-fund @nativescript/windows-napi@1.0.0-beta.20
       - run: node packages/create-mavis/templates/desktop/windows/prepare-host.mjs artifacts/windows-runtime/node.exe
       - run: ./artifacts/windows-runtime/node.exe scripts/check-windows-runtime.cjs
+      # The gallery is bundled from the sources, so it only needs the bundler and its imports.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Render every desktop component through XAML and check the native elements
+        run: ./artifacts/windows-runtime/node.exe scripts/check-desktop-gallery.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -52,6 +57,8 @@ jobs:
           path: |
             artifacts/windows-runtime/*.json
             artifacts/windows-runtime/*.png
+            artifacts/desktop-gallery/*.json
+            artifacts/desktop-gallery/*.png
 
   generated-desktop:
     needs: creator-package

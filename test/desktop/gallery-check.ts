@@ -197,6 +197,75 @@ export async function run(options: { output: string; window: boolean }) {
   assert.equal(brand.colors.primary, '#0055AA')
   pass('A scoped project theme sets the family, sizes, radii and colours of native views')
 
+  const pointer = () => textOf(find('pointer'))
+  const waitFor = async (expected: string) => {
+    for (let attempt = 0; attempt < 40 && pointer() !== expected; attempt++) await delay(50)
+    assert.equal(pointer(), expected)
+  }
+  await waitFor('loaded 1x1')
+  const shown = find('picture')
+  assert.ok(shown.native.layer.contents, 'The picture is the contents of its layer')
+  assert.equal(frame(shown).height, Math.round(frame(shown).width / 4))
+  assert.equal(shown.native.layer.cornerRadius, 8)
+  assert.equal(String(shown.native.accessibilityLabel), 'A pixel')
+  pass('A picture loads off the drawing thread and takes the height of its ratio')
+
+  const handle = find('handle')
+  assert.equal(String(handle.native.toolTip), 'Drag to resize')
+  // The tooltip brings a tracking area of its own; this is the one for the hover.
+  assert.ok(handle.native.trackingAreas.containsObject(handle.native.tracking))
+  handle.native.mouseEntered(null)
+  await waitFor('inside')
+  handle.native.mouseExited(null)
+  await waitFor('outside')
+  assert.equal(handle.native.gestureRecognizers.count, 1)
+  handle.state.pan.target.activate({
+    state: 2,
+    locationInView: () => ({ x: 30, y: 4 }),
+    translationInView: () => ({ x: 18, y: 0 }),
+  })
+  await waitFor('move 18')
+  pass('A view reports the pointer over it and a drag, and has a tooltip')
+
+  const stepper = find('stepper')
+  const press = (code: number, characters: string, flags = 0) =>
+    stepper.native.keyDown(
+      api.NSEvent.keyEventWithTypeLocationModifierFlagsTimestampWindowNumberContextCharactersCharactersIgnoringModifiersIsARepeatKeyCode(
+        api.NSEventType.KeyDown,
+        { x: 0, y: 0 },
+        flags,
+        0,
+        host.window.windowNumber,
+        null,
+        characters,
+        characters,
+        false,
+        code,
+      ),
+    )
+  press(124, String.fromCharCode(0xf703), api.NSEventModifierFlags.Shift)
+  await waitFor('shift ArrowRight')
+  pass('A focused control reports the keys it is given')
+
+  const strip = find('strip')
+  host.backend.scrollTo(strip, 0, 60)
+  assert.deepEqual(host.backend.scrollOffset(strip), { x: 0, y: 60 })
+  await waitFor('scrolled 60')
+  host.backend.scrollTo(strip, 0, 5000)
+  assert.equal(host.backend.scrollOffset(strip).y, 300 - 80)
+  pass('A scrolling view reports its offset and moves to one, within its content')
+
+  const meter = find('meter').native
+  assert.equal(meter.indeterminate, false)
+  assert.equal(meter.doubleValue, 0.25)
+  const layer = host.overlay
+  await settle()
+  const middle = { x: 450, y: 300 }
+  assert.equal(layer.native.hitTest(middle), null, 'An empty overlay is not under the pointer')
+  assert.ok(host.window.contentView.hitTest(middle), 'The screen below still is')
+  assert.equal(host.root.children.at(-1), layer)
+  pass('The overlay sits above the screen and takes the pointer only where it has content')
+
   const light = picture('gallery-light')
   const glyph = find('ghost').children.find((child) => child.props.icon)!
   const tint = (node: NativeNode) =>

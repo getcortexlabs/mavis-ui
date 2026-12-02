@@ -32,6 +32,8 @@ export interface LayoutProps {
   minColumnWidth?: number
   span?: number
   scroll?: 'x' | 'y'
+  /** Width over height, for a leaf whose height follows its width. */
+  aspectRatio?: number
 }
 
 export interface Frame {
@@ -174,10 +176,13 @@ export function createLayout() {
 
   /** Lays out the subtree for a definite width and returns the height it takes. */
   function arrange(node: LayoutNode, width: number, height?: number): number {
+    const props = node.props
+    // A ratio gives the height its width implies, unless the parent already fixed one.
+    if (height === undefined && props.aspectRatio && props.aspectRatio > 0)
+      height = Math.max(width / props.aspectRatio, props.minHeight ?? 0)
     const key = `${width}|${height ?? ''}`
     const known = heights.get(node)?.get(key)
     if (known !== undefined && last.get(node) === key) return known
-    const props = node.props
     let result: number
     if (node.measure) result = height ?? Math.max(node.measure(width).height, props.minHeight ?? 0)
     else {
