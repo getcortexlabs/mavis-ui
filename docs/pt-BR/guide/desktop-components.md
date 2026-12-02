@@ -16,9 +16,9 @@ O [guia de desktop](./native-desktop) trata de criar, executar e empacotar um ho
 
 ## O que existe
 
-MScreen, MColumn, MRow, MBox, MGrid, MText, MSpan, MIcon, MInput, MReveal, MButton, MLink, MCard, MAlert, MEmptyState e MThemeProvider. Um componente da Mavis fora dessa lista ainda não tem implementação de desktop; o [índice de paridade](https://github.com/getcortexlabs/mavis-ui/issues/461) acompanha o restante por família.
+MScreen, MColumn, MRow, MBox, MGrid, MText, MSpan, MIcon, MInput, MReveal, MButton, MLink, MCard, MAlert, MEmptyState, MThemeProvider, MStack, MSeparator, MPlatform, MMasonry, MResizablePanels, MVirtualList, MCollapsibleHeader, MRefreshControl, MImage, MAvatar, MAvatarGroup, MImageViewer, MImageCompare, MImageCropper, MCarousel, MBadge, MChip, MProgress, MSkeleton, MToast, MTooltip, MNotificationCenter, MCheckbox, MSwitch, MRadioGroup, MSegmentedControl, MSlider, MRangeSlider, MNumberInput, MRating, MPinInput, MFormGroup, MFormErrors, MAppBar, MTabBar, MTabs, MNavigationRail, MBreadcrumb, MPagination e MSteps. Um componente da Mavis fora dessa lista ainda não tem implementação de desktop; o [índice de paridade](https://github.com/getcortexlabs/mavis-ui/issues/461) acompanha o restante por família.
 
-Os componentes são escritos uma vez para os dois sistemas. Cada host fornece seis primitivas nativas (uma view, uma view com rolagem, um controle pressionável, texto, um editor de texto e um indicador de progresso), e os componentes são montados a partir delas. O layout é calculado por um único motor, então uma linha, uma coluna ou uma grade têm os mesmos quadros no Mac e no Windows.
+Os componentes são escritos uma vez para os dois sistemas. Cada host fornece algumas primitivas nativas (uma view, uma view com rolagem, um controle pressionável, texto, um editor de texto, um indicador de progresso, uma imagem e uma forma vetorial), e os componentes são montados a partir delas. O que abre acima da tela, como um aviso, uma dica ou um visualizador de imagens, é desenhado dentro da janela e fica com o teclado enquanto está aberto. O layout é calculado por um único motor, então uma linha, uma coluna ou uma grade têm os mesmos quadros no Mac e no Windows.
 
 ## Layout
 
@@ -147,7 +147,15 @@ setAppearance('dark') // 'light', 'dark' ou 'system' para voltar a seguir o sist
 
 Uma família de fonte escrita por plataforma também pode citar o desktop: `{ web, ios, android, macos, windows }`. Sem `macos`, o Mac usa o nome de `ios`; sem `windows`, o Windows usa a fonte do sistema. Veja [Tipografia](./typography#carregamento-de-fontes-e-unidades).
 
-`useMavisPlatform()` informa `macos` no host do Mac. O Windows ainda não tem um valor de plataforma, e o `MPlatform` não faz parte do pacote de desktop ([#477](https://github.com/getcortexlabs/mavis-ui/issues/477)).
+`useMavisPlatform()` informa `macos` no host do Mac e `windows` no Windows; `isDesktop` vale true nos dois, e `MPlatform only="desktop"` atende os dois sistemas.
+
+## Navegação e comandos
+
+`createDesktopNavigation(host, router, opções)` envolve um Vue Router para `createMavis({ navigation })`. A janela recebe o `meta.title` da rota (ou `opções.title(rota)`), o título de um MAppBar ou de `useWindowTitle(título)` quando houver um na tela, e `opções.name` nos outros casos. Voltar e Avançar são Command-[ e Command-] num menu Navegar no Mac e Alt com as setas no Windows; `history: false` desliga os dois.
+
+`useDesktopCommands(menu, comandos)` declara comandos enquanto um componente está montado; `addDesktopCommands(host, menu, comandos)` faz o mesmo a partir da entrada do host e devolve `{ update, remove }`. Um comando é `{ label, shortcut?, disabled?, action }`. No Mac os comandos entram na barra de menus; o Windows não tem barra de menus neste host e chega a eles pelos atalhos. Um atalho que os dois hosts não conseguem ler, ou repetido, gera erro.
+
+`useSharedNavigation().navigate()` executa a rota e resolve `{ status: 'unavailable', reason: 'unsupported' }`, como a Web faz sem suporte: não há voo de elemento compartilhado no desktop.
 
 ## Movimento
 

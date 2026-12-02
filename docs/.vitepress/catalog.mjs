@@ -202,8 +202,49 @@ export const componentCategories = [
 
 // Badges describe changes introduced in the current release, or in the next one for the ids
 // listed as upcoming. Clear both lists when a release is published.
-export const upcomingComponents = []
-export const componentUpdates = {}
+// Components whose pages gained a Desktop section in the next release.
+export const upcomingComponents = [
+  'stack',
+  'separator',
+  'masonry',
+  'resizable-panels',
+  'virtual-list',
+  'collapsible-header',
+  'refresh-control',
+  'image',
+  'avatar',
+  'avatar-group',
+  'image-viewer',
+  'image-compare',
+  'image-cropper',
+  'carousel',
+  'badge',
+  'chip',
+  'progress',
+  'skeleton',
+  'toast',
+  'tooltip',
+  'notification-center',
+  'checkbox',
+  'switch',
+  'radio',
+  'segmented-control',
+  'slider',
+  'range-slider',
+  'number-input',
+  'rating',
+  'pin-input',
+  'form-group',
+  'form-errors',
+  'app-bar',
+  'tab-bar',
+  'tabs',
+  'navigation-rail',
+  'breadcrumb',
+  'pagination',
+  'steps',
+]
+export const componentUpdates = Object.fromEntries(upcomingComponents.map((id) => [id, 'updated']))
 // The same for guide pages, by the last segment of their path.
 export const upcomingGuides = [
   'native-desktop',

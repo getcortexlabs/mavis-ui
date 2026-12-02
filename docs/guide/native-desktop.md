@@ -38,11 +38,11 @@ Windows XAML needs a compatibility manifest on its hosting executable. The gener
 
 `shared/Welcome.vue` demonstrates controlled input, a counter and an asynchronous host service. `shared/Directory.vue` shares search, details, editing, a route table and persistence with the other selected hosts. Desktop stores data under the user's application-data directory, scoped to the generated project name.
 
-The desktop components come from `@getcortexlabs/mavis-desktop`: **MScreen, MColumn, MRow, MBox, MGrid, MText, MSpan, MIcon, MInput, MReveal, MButton, MLink, MCard, MAlert, MEmptyState and MThemeProvider**, with the properties of their published contracts. The set is smaller than the Vue Web/mobile catalog. [Desktop components](./desktop-components) lists every property per host, what a shared file can keep, and how layout, themes and motion behave.
+The desktop components come from `@getcortexlabs/mavis-desktop`, with the properties of their published contracts. [Desktop components](./desktop-components) names the components the package has, lists every property per host, what a shared file can keep, and how layout, themes and motion behave.
 
 - Rows size their children from content, columns stretch them, and grids take `columns`, `minColumnWidth` or both, with the same rules as the other renderers.
 - The app follows the system's light or dark appearance by default, through the same themes the other hosts use.
-- AppKit provides native application and editing menus; `host.addMenu(name, items)` in `src/main.ts` adds your own. `shortcut` on a button works on both systems, with `mod` as Command or Control.
+- AppKit provides native application and editing menus; `addDesktopCommands(host, menu, commands)` in `src/main.ts`, or `useDesktopCommands` in a component, adds your own commands; on the Mac they join the menu bar and on Windows they answer to their shortcuts. `shortcut` on a button works on both systems, with `mod` as Command or Control.
 - Motion runs through the public Jolt drivers, using Core Animation on macOS and XAML storyboards on Windows, and settles at once when the system reduces motion.
 - An attribute a component does not have, or an HTML element, stops the screen with an error that names it. `class` and `data-*` are ignored.
 

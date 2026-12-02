@@ -16,9 +16,9 @@ The [desktop guide](./native-desktop) covers creating, running and packaging a h
 
 ## What is here
 
-MScreen, MColumn, MRow, MBox, MGrid, MText, MSpan, MIcon, MInput, MReveal, MButton, MLink, MCard, MAlert, MEmptyState and MThemeProvider. A Mavis component missing from this list has no desktop implementation yet; the [parity index](https://github.com/getcortexlabs/mavis-ui/issues/461) tracks the rest by family.
+MScreen, MColumn, MRow, MBox, MGrid, MText, MSpan, MIcon, MInput, MReveal, MButton, MLink, MCard, MAlert, MEmptyState, MThemeProvider, MStack, MSeparator, MPlatform, MMasonry, MResizablePanels, MVirtualList, MCollapsibleHeader, MRefreshControl, MImage, MAvatar, MAvatarGroup, MImageViewer, MImageCompare, MImageCropper, MCarousel, MBadge, MChip, MProgress, MSkeleton, MToast, MTooltip, MNotificationCenter, MCheckbox, MSwitch, MRadioGroup, MSegmentedControl, MSlider, MRangeSlider, MNumberInput, MRating, MPinInput, MFormGroup, MFormErrors, MAppBar, MTabBar, MTabs, MNavigationRail, MBreadcrumb, MPagination and MSteps. A Mavis component missing from this list has no desktop implementation yet; the [parity index](https://github.com/getcortexlabs/mavis-ui/issues/461) tracks the rest by family.
 
-The components are written once for both systems. Each host supplies six native primitives (a view, a scrolling view, a pressable control, text, a text editor and a progress ring), and the components are built from those. Layout is computed by one engine, so a row, a column or a grid has the same frames on the Mac and on Windows.
+The components are written once for both systems. Each host supplies a few native primitives (a view, a scrolling view, a pressable control, text, a text editor, a progress ring, a picture and a vector shape), and the components are built from those. What opens above the screen, such as a toast, a tooltip or a picture viewer, is drawn in the window and keeps the keyboard while it is open. Layout is computed by one engine, so a row, a column or a grid has the same frames on the Mac and on Windows.
 
 ## Layout
 
@@ -147,7 +147,15 @@ setAppearance('dark') // 'light', 'dark', or 'system' to follow the system again
 
 A font family written per platform may name the desktop too: `{ web, ios, android, macos, windows }`. Without `macos` the Mac uses the `ios` name; without `windows`, Windows uses its system font. See [Typography](./typography#font-loading-and-units).
 
-`useMavisPlatform()` reports `macos` on the Mac host. Windows has no platform value yet, and `MPlatform` is not part of the desktop package ([#477](https://github.com/getcortexlabs/mavis-ui/issues/477)).
+`useMavisPlatform()` reports `macos` on the Mac host and `windows` on Windows; `isDesktop` is true on both, and `MPlatform only="desktop"` addresses both systems.
+
+## Navigation and commands
+
+`createDesktopNavigation(host, router, options)` wraps a Vue Router for `createMavis({ navigation })`. The window takes the route's `meta.title` (or `options.title(route)`), the title of an MAppBar or `useWindowTitle(title)` when one is shown, and `options.name` otherwise. Back and Forward are Command-[ and Command-] in a Navigate menu on the Mac and Alt with the arrows on Windows; `history: false` turns them off.
+
+`useDesktopCommands(menu, commands)` declares commands while a component is mounted; `addDesktopCommands(host, menu, commands)` does the same from the host entry and returns `{ update, remove }`. A command is `{ label, shortcut?, disabled?, action }`. On the Mac the commands join the menu bar; Windows has no menu bar in this host and reaches them by their shortcuts. A shortcut both hosts cannot read, or one used twice, throws.
+
+`useSharedNavigation().navigate()` runs the route and resolves `{ status: 'unavailable', reason: 'unsupported' }`, as the Web does without support: there are no shared element flights on the desktop.
 
 ## Motion
 

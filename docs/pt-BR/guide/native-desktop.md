@@ -38,11 +38,11 @@ O XAML exige um manifesto de compatibilidade no executável que hospeda o runtim
 
 `shared/Welcome.vue` demonstra input controlado, contador e serviço assíncrono do host. `shared/Directory.vue` compartilha busca, detalhes, edição, rotas e persistência com os demais hosts selecionados. O desktop salva os dados na pasta de dados do usuário, dentro de uma pasta com o nome do projeto.
 
-Os componentes de desktop vêm do `@getcortexlabs/mavis-desktop`: **MScreen, MColumn, MRow, MBox, MGrid, MText, MSpan, MIcon, MInput, MReveal, MButton, MLink, MCard, MAlert, MEmptyState e MThemeProvider**, com as propriedades dos contratos publicados. O conjunto é menor que o catálogo Vue Web/mobile. A página [Componentes de desktop](./desktop-components) lista cada propriedade por host, o que um arquivo compartilhado pode manter e como layout, temas e movimento se comportam.
+Os componentes de desktop vêm do `@getcortexlabs/mavis-desktop`, com as propriedades dos contratos publicados. A página [Componentes de desktop](./desktop-components) diz quais componentes o pacote tem, lista cada propriedade por host, o que um arquivo compartilhado pode manter e como layout, temas e movimento se comportam.
 
 - Linhas dimensionam os filhos pelo conteúdo, colunas esticam os filhos e grades aceitam `columns`, `minColumnWidth` ou os dois, com as mesmas regras dos outros renderizadores.
 - Por padrão o app segue a aparência clara ou escura do sistema, com os mesmos temas dos outros hosts.
-- O AppKit fornece os menus nativos do app e de edição; `host.addMenu(nome, itens)` em `src/main.ts` acrescenta os seus. `shortcut` num botão funciona nos dois sistemas, com `mod` valendo Command ou Control.
+- O AppKit fornece os menus nativos do app e de edição; `addDesktopCommands(host, menu, comandos)` em `src/main.ts`, ou `useDesktopCommands` num componente, acrescenta os seus comandos; no Mac eles entram na barra de menus e no Windows respondem aos atalhos. `shortcut` num botão funciona nos dois sistemas, com `mod` valendo Command ou Control.
 - O movimento roda pelos drivers públicos do Jolt, com Core Animation no macOS e storyboards XAML no Windows, e assenta de uma vez quando o sistema reduz movimento.
 - Um atributo que o componente não tem, ou um elemento HTML, interrompe a tela com um erro que diz qual é. `class` e `data-*` são ignorados.
 

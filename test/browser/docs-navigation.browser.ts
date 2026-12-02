@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { componentUpdates, guideUpdates } from '../../docs/.vitepress/catalog.mjs'
 const docsOrigin = process.env.MAVIS_DOCS_ORIGIN ?? 'http://127.0.0.1:4173'
 
 for (const pt of [false, true]) {
@@ -22,7 +23,7 @@ for (const pt of [false, true]) {
     })
     await expect(data).not.toHaveClass(/collapsed/)
     await expect(data.locator('.catalog-count')).toHaveText('9')
-    // Guides changed by the next release carry a tag in the menu; no component does yet.
+    // Guides and components changed by the next release carry a tag in the menu.
     const guides = sidebar.locator('.VPSidebarItem.level-0').filter({
       has: page.locator('.catalog-category', { hasText: pt ? 'Comece aqui' : 'Start here' }),
     })
@@ -43,7 +44,9 @@ for (const pt of [false, true]) {
         .filter({ hasText: pt ? 'Tipografia' : 'Typography' })
         .locator('.catalog-status.updated'),
     ).toHaveText(pt ? 'Atualizado' : 'Updated')
-    await expect(sidebar.locator('.catalog-status')).toHaveCount(6)
+    await expect(sidebar.locator('.catalog-status')).toHaveCount(
+      Object.keys(guideUpdates).length + Object.keys(componentUpdates).length,
+    )
     await expect(sidebar.locator('.catalog-legend')).toContainText('Mavis 0.1.0-rc.18')
     await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(0)
     for (const component of [
@@ -55,9 +58,18 @@ for (const pt of [false, true]) {
       'notification-center',
     ]) {
       await page.goto(`${docsOrigin}${prefix}/components/${component}`)
-      await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(0)
+      await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(
+        component in componentUpdates ? 1 : 0,
+      )
       await expect(page.locator('.component-preview iframe')).toBeVisible()
     }
+    await page.goto(`${docsOrigin}${prefix}/components/masonry`)
+    await expect(page.locator('.doc-masthead .catalog-status.updated')).toHaveAttribute(
+      'title',
+      pt
+        ? 'Atualizado · Próxima versão · em desenvolvimento'
+        : 'Updated · Next release · in development',
+    )
     await page.goto(`${docsOrigin}${prefix}/components/popover`)
     await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(0)
     const base = sidebar
