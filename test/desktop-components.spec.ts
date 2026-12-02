@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, ref, watch } from 'vue'
 import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import {
   MAlert,
@@ -22,6 +22,7 @@ import {
   iconGlyph,
   mavis,
   midnight,
+  useMavisTheme,
 } from '../packages/desktop/src/index'
 import { harness } from './desktop-harness'
 
@@ -646,6 +647,104 @@ describe('desktop components', () => {
       background: midnight.colors.background,
     })
     expect(view.find('copy').props.color).toBe(midnight.colors.text)
+  })
+
+  it('applies every part of a project theme, light and dark, and tells the app what changed', async () => {
+    const family = {
+      web: 'Georgia, serif',
+      ios: 'Georgia',
+      android: 'serif',
+      windows: 'Cambria',
+    }
+    const day = defineTheme({
+      name: 'day',
+      colors: { primary: '#0055AA', surface: '#FFFFFF', text: '#101010' },
+      space: { md: 20 },
+      radius: { md: 9 },
+      typography: {
+        title: { fontFamily: family, fontSize: 30, fontWeight: '800', lineHeight: 1.3 },
+        body: { fontFamily: 'Avenir Next', letterSpacing: 0.02 },
+      },
+      control: { md: { height: 40, padding: 18, fontSize: 15 } },
+      components: {
+        button: { fontFamily: family, fontWeight: '700', radius: 6 },
+        input: { fontSize: 18, paddingX: 14 },
+        card: { padding: 'md', radius: 'md', elevation: 'md' },
+      },
+      elevation: { md: { y: 6, blur: 18 } },
+    })
+    const night = defineTheme({
+      name: 'night',
+      appearance: 'dark',
+      colors: { primary: '#99CCFF', surface: '#202020', text: '#F0F0F0' },
+      radius: { md: 9 },
+    })
+    const seen: string[] = []
+    const Screen = defineComponent(() => {
+      const context = useMavisTheme()
+      watch(
+        () => [context.appearance.value, context.systemAppearance.value, context.theme.value.name],
+        (next) => seen.push(next.join(' ')),
+      )
+      return () =>
+        h(MScreen, () => [
+          h(MText, { id: 'title', variant: 'title', text: 'Title' }),
+          h(MText, { id: 'copy', text: 'Body' }),
+          h(MButton, { id: 'action', text: 'Go' }),
+          h(MInput, { id: 'field', label: 'Name' }),
+          h(MCard, { id: 'card' }, () => h(MText, { text: 'Card' })),
+          h(MThemeProvider, { theme: night }, () =>
+            h(MCard, { id: 'scoped' }, () => h(MText, { id: 'inside', text: 'Scoped' })),
+          ),
+        ])
+    })
+    for (const target of ['macos', 'windows'] as const) {
+      const view = harness(undefined, target)
+      seen.length = 0
+      const mounted = await view.mount(Screen, { theme: day, darkTheme: night })
+      expect(view.find('title').props).toMatchObject({
+        fontFamily: target === 'macos' ? 'Georgia' : 'Cambria',
+        fontSize: 30,
+        fontWeight: '800',
+        lineHeight: 1.3,
+      })
+      expect(view.find('copy').props).toMatchObject({
+        fontFamily: 'Avenir Next',
+        letterSpacing: 0.02,
+        color: '#101010',
+      })
+      const action = view.find('action')
+      expect(action.props).toMatchObject({
+        minHeight: 40,
+        paddingX: 18,
+        radius: 6,
+        backgroundColor: '#0055AA',
+      })
+      expect(action.children.find((child) => child.kind === 'text')!.props).toMatchObject({
+        fontFamily: target === 'macos' ? 'Georgia' : 'Cambria',
+        fontSize: 15,
+        fontWeight: '700',
+      })
+      const editor = view.host.find('field')!
+      expect(editor.props).toMatchObject({ fontSize: 18, fontFamily: 'Avenir Next' })
+      expect(view.find('card').props).toMatchObject({
+        paddingX: 20,
+        radius: 9,
+        backgroundColor: '#FFFFFF',
+        shadow: `0 6 18 0 ${day.elevation.md.color}`,
+      })
+      expect(view.find('scoped').props.backgroundColor).toBe('#202020')
+      expect(view.find('inside').props.color).toBe('#F0F0F0')
+
+      await view.system('dark')
+      expect(view.find('action').props.backgroundColor).toBe('#99CCFF')
+      expect(view.find('card').props.backgroundColor).toBe('#202020')
+      mounted.runWithContext(useMavisTheme).setAppearance('light')
+      await view.settle()
+      expect(view.find('card').props.backgroundColor).toBe('#FFFFFF')
+      expect(view.log.appearance.at(-1)).toEqual({ dark: false, background: day.colors.background })
+      expect(seen).toEqual(['system dark night', 'light dark day'])
+    }
   })
 
   it('releases every node when a screen is replaced', async () => {

@@ -63,7 +63,7 @@ export const MInput = defineComponent({
         [
           h('text', {
             text: props.label,
-            ...typography(theme.value, 'caption', '600'),
+            ...typography(theme.value, host.backend.target, 'caption', '600'),
             color: props.error ? colors.danger : colors.text,
             accessibilityHidden: true,
           }),
@@ -107,7 +107,7 @@ export const MInput = defineComponent({
                 help: message || undefined,
                 fontSize,
                 fontWeight: tokens.fontWeight,
-                fontFamily: tokens.fontFamily === undefined ? familyOf(theme.value, 'body') : '',
+                fontFamily: familyOf(theme.value, host.backend.target, tokens.fontFamily),
                 lineHeight: tokens.lineHeight,
                 color: colors.text,
                 placeholderColor: colors.muted,
@@ -153,7 +153,7 @@ export const MInput = defineComponent({
           message
             ? h('text', {
                 text: message,
-                ...typography(theme.value, 'caption'),
+                ...typography(theme.value, host.backend.target, 'caption'),
                 color: props.error ? colors.danger : colors.muted,
                 accessibilityHidden: true,
               })

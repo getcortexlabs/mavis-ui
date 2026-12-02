@@ -136,6 +136,7 @@ export const hostProps: Readonly<Record<string, readonly string[]>> = Object.fre
 /** What an operating system supplies. Everything above it is shared between the hosts. */
 export interface Backend {
   name: string
+  target: 'macos' | 'windows'
   root(node: NativeNode): void
   create(node: NativeNode): void
   apply(node: NativeNode, key: string, value: unknown, previous: unknown): void

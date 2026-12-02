@@ -313,6 +313,7 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   let resized = () => {}
   const backend: Backend = {
     name: 'Windows',
+    target: 'windows',
     root(node) {
       node.native = canvas
       node.state = { content: canvas, order: [] }

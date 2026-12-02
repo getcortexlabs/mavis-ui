@@ -12,7 +12,7 @@ import {
   type NativeNode,
 } from '../../packages/desktop/src/index'
 import { createHost } from '../../packages/desktop/src/macos'
-import { Gallery } from './gallery'
+import { Gallery, brand } from './gallery'
 
 const api = globalThis as any
 
@@ -178,6 +178,24 @@ export async function run(options: { output: string; window: boolean }) {
     )
   }
   pass('No view is laid out past the width of its parent')
+
+  const brandTitle = fontOf(find('brand-title'))
+  assert.equal(String(brandTitle.familyName), 'Georgia')
+  assert.equal(brandTitle.pointSize, 30)
+  assert.equal(find('brand-card').native.layer.cornerRadius, 9)
+  const themed = find('brand-action')
+  // The control size is a minimum: the label and the button's own padding can ask for more.
+  assert.ok(frame(themed).height >= 40 && frame(themed).height < mavis.control.md.height)
+  assert.equal(themed.native.layer.cornerRadius, 6)
+  const fill = api.NSColor.colorWithCGColor(themed.native.layer.backgroundColor)
+  assert.deepEqual(
+    [fill.redComponent, fill.greenComponent, fill.blueComponent].map((part) =>
+      Math.round(part * 255),
+    ),
+    [0x00, 0x55, 0xaa],
+  )
+  assert.equal(brand.colors.primary, '#0055AA')
+  pass('A scoped project theme sets the family, sizes, radii and colours of native views')
 
   const light = picture('gallery-light')
   const glyph = find('ghost').children.find((child) => child.props.icon)!

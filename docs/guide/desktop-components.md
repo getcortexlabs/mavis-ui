@@ -132,6 +132,21 @@ app.use(createMavis({ host, theme: mavis, darkTheme: midnight }))
 
 `appearance` defaults to `system`: the app follows the operating system and switches while it runs. `useMavisTheme()` and `MThemeProvider` work as they do on the Web, including a scoped theme for part of a screen. Colours, typography (family, size, weight, line height, letter spacing), control sizes, radii and the `button`, `input` and `card` component tokens are read from the theme. Card elevation is drawn as a shadow on the Mac; Windows draws the border without the shadow for now ([#478](https://github.com/getcortexlabs/mavis-ui/issues/478)).
 
+A theme made with `defineTheme` is installed the same way, and the app is told when the system or its own choice changes: the values `useMavisTheme()` returns are reactive.
+
+```ts
+const brand = defineTheme({ name: 'brand', colors: { primary: '#0055AA' }, radius: { md: 9 } })
+const brandNight = defineTheme({ name: 'brand-night', appearance: 'dark' })
+app.use(createMavis({ host, theme: brand, darkTheme: brandNight }))
+
+// In a component:
+const { theme, appearance, systemAppearance, setAppearance } = useMavisTheme()
+watch(systemAppearance, (next) => console.log('the system is now', next))
+setAppearance('dark') // 'light', 'dark', or 'system' to follow the system again
+```
+
+A font family written per platform may name the desktop too: `{ web, ios, android, macos, windows }`. Without `macos` the Mac uses the `ios` name; without `windows`, Windows uses its system font. See [Typography](./typography#font-loading-and-units).
+
 `useMavisPlatform()` reports `macos` on the Mac host. Windows has no platform value yet, and `MPlatform` is not part of the desktop package ([#477](https://github.com/getcortexlabs/mavis-ui/issues/477)).
 
 ## Motion

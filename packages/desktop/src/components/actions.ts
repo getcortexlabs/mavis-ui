@@ -117,7 +117,7 @@ export const MButton = defineComponent({
                 text,
                 fontSize: size.fontSize,
                 fontWeight: tokens.fontWeight,
-                fontFamily: familyOf(theme.value, 'body'),
+                fontFamily: familyOf(theme.value, host.backend.target, tokens.fontFamily),
                 lineHeight: tokens.lineHeight,
                 color: colors[tone],
                 textAlign: 'center',
@@ -174,7 +174,7 @@ export const MLink = defineComponent({
         [
           h('text', {
             text,
-            ...typography(theme.value, 'body'),
+            ...typography(theme.value, host.backend.target, 'body'),
             color: theme.value.colors.primary,
             underline: true,
             shrink: 1,

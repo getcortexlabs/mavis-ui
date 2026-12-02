@@ -5,6 +5,7 @@ import {
   resolveRadius,
   resolveSpace,
   validateWeight,
+  type FontFamily,
   type FontWeight,
   type MavisTheme,
   type Shadow,
@@ -38,18 +39,24 @@ export function shadowValue(shadow: Shadow | undefined) {
   return `${shadow.x} ${shadow.y} ${shadow.blur} ${shadow.spread} ${shadow.color}`
 }
 
-/** Desktop hosts use the system font unless the theme names one family for every platform. */
-export function familyOf(theme: MavisTheme, variant: TextVariant) {
-  const family = theme.typography[variant].fontFamily
-  return typeof family === 'string' ? fontFamily(family, 'ios') : family.ios
+export type DesktopTarget = 'macos' | 'windows'
+
+/** The family a control names for itself, or the one of the body text. */
+export function familyOf(theme: MavisTheme, target: DesktopTarget, own?: FontFamily) {
+  return fontFamily(own ?? theme.typography.body.fontFamily, target)
 }
 
-export function typography(theme: MavisTheme, variant: TextVariant, weight?: FontWeight) {
+export function typography(
+  theme: MavisTheme,
+  target: DesktopTarget,
+  variant: TextVariant,
+  weight?: FontWeight,
+) {
   const type = theme.typography[variant]
   return {
     fontSize: type.fontSize,
     fontWeight: weight ? validateWeight(weight) : type.fontWeight,
-    fontFamily: familyOf(theme, variant),
+    fontFamily: fontFamily(type.fontFamily, target),
     lineHeight: type.lineHeight,
     letterSpacing: type.letterSpacing,
   }

@@ -218,6 +218,7 @@ export const guideUpdates = {
   'macos-appkit': 'updated',
   create: 'updated',
   'adopt-platforms': 'updated',
+  typography: 'updated',
 }
 const statusText = (status, pt) =>
   status === 'new'

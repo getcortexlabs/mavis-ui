@@ -9,7 +9,7 @@ import {
 } from '@getcortexlabs/mavis-core/vue'
 import { hostAttrs, typography } from '../style.js'
 import { useMotionSurface } from '../motion.js'
-import { useNode } from '../context.js'
+import { useDesktopHost, useNode } from '../context.js'
 
 const levels = { h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, h6: 6 } as const
 
@@ -19,6 +19,7 @@ export const MText = defineComponent({
   props: textProps,
   setup(props, { attrs, slots }) {
     const { theme } = useMavisTheme()
+    const { target } = useDesktopHost().backend
     const shrink = useLayoutShrink()
     const node = useNode()
     useMotionSurface(() => props.motionSurface, node)
@@ -44,7 +45,7 @@ export const MText = defineComponent({
               })),
             )
           : undefined,
-        ...typography(theme.value, props.variant, props.weight),
+        ...typography(theme.value, target, props.variant, props.weight),
         color: theme.value.colors[props.tone],
         textAlign: props.align,
         maxLines: props.wrap ? lines : 1,

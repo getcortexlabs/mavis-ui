@@ -14,7 +14,23 @@ import {
   MScreen,
   MSpan,
   MText,
+  MThemeProvider,
+  defineTheme,
 } from '../../packages/desktop/src/index'
+
+export const brand = defineTheme({
+  name: 'brand',
+  colors: { primary: '#0055AA', surface: '#F2F6FB' },
+  radius: { md: 9 },
+  typography: {
+    title: {
+      fontFamily: { web: 'Georgia, serif', ios: 'Georgia', android: 'serif' },
+      fontSize: 30,
+    },
+  },
+  control: { md: { height: 40, padding: 18, fontSize: 15 } },
+  components: { button: { radius: 6 }, card: { padding: 'md', radius: 'md', elevation: 'sm' } },
+})
 
 /** One screen that uses every property the desktop contract accepts for the first components. */
 export const Gallery = defineComponent({
@@ -196,6 +212,12 @@ export const Gallery = defineComponent({
               compact: true,
             },
             { actions: () => h(MButton, { id: 'add', text: 'Add a place', icon: 'plus' }) },
+          ),
+          h(MThemeProvider, { theme: brand }, () =>
+            h(MCard, { id: 'brand-card', gap: 'sm' }, () => [
+              h(MText, { id: 'brand-title', variant: 'title', text: 'A project theme' }),
+              h(MRow, () => h(MButton, { id: 'brand-action', text: 'Continue' })),
+            ]),
           ),
         ]),
       )

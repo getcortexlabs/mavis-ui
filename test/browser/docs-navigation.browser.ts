@@ -37,7 +37,13 @@ for (const pt of [false, true]) {
       'title',
       pt ? 'Novo · Próxima versão · em desenvolvimento' : 'New · Next release · in development',
     )
-    await expect(sidebar.locator('.catalog-status')).toHaveCount(5)
+    await expect(
+      sidebar
+        .locator('.VPSidebarItem.level-1')
+        .filter({ hasText: pt ? 'Tipografia' : 'Typography' })
+        .locator('.catalog-status.updated'),
+    ).toHaveText(pt ? 'Atualizado' : 'Updated')
+    await expect(sidebar.locator('.catalog-status')).toHaveCount(6)
     await expect(sidebar.locator('.catalog-legend')).toContainText('Mavis 0.1.0-rc.18')
     await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(0)
     for (const component of [

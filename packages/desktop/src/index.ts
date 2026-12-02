@@ -102,7 +102,7 @@ export function createMavis(options: MavisDesktopOptions) {
       app.provide(themeKey, context)
       app.provide(desktopHostKey, host)
       app.provide(navigationKey, navigation)
-      if (host.backend.name === 'AppKit') app.provide(platformKey, createPlatformContext('macos'))
+      if (host.backend.target === 'macos') app.provide(platformKey, createPlatformContext('macos'))
       const stop = watchEffect(() => {
         const current = context.theme.value
         host.backend.appearance(current.appearance === 'dark', current.colors.background)

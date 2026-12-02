@@ -519,6 +519,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
 
   const backend: Backend = {
     name: 'AppKit',
+    target: 'macos',
     root(node) {
       node.native = rootView
       node.state = { content: rootView }

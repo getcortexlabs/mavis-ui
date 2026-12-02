@@ -59,7 +59,7 @@ export function librarySidebar(prefix, pt) {
   categories
     .find((group) => group.text === (pt ? 'Texto' : 'Text'))
     .items.push(
-      link('Typography', 'Tipografia', '/guide/typography'),
+      guideLink(prefix, pt, 'typography', pt ? 'Tipografia' : 'Typography'),
       link(
         'Animated text & numbers',
         'Texto e números animados',

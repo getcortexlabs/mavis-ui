@@ -9,7 +9,7 @@ import {
 } from '../packages/desktop/src/index'
 
 /** A host with no operating system behind it: text is half its font size wide per character. */
-export function harness(size = { width: 800, height: 600 }) {
+export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'windows' = 'macos') {
   const log = {
     animations: [] as { node: NativeNode; property: string; to: number }[],
     announcements: [] as string[],
@@ -23,6 +23,7 @@ export function harness(size = { width: 800, height: 600 }) {
   const observers = new Set<(appearance: 'light' | 'dark') => void>()
   const backend: Backend = {
     name: 'Test',
+    target,
     root(node) {
       node.native = {}
     },

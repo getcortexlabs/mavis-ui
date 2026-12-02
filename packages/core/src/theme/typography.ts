@@ -1,4 +1,11 @@
-import type { ComponentTheme, FontFamily, FontWeight, Shadow, Typography } from './types.js'
+import type {
+  ComponentTheme,
+  FontFamily,
+  FontPlatform,
+  FontWeight,
+  Shadow,
+  Typography,
+} from './types.js'
 
 export const fontWeights: readonly FontWeight[] = [
   'normal',
@@ -31,14 +38,20 @@ export function freezeFamily(value: FontFamily): FontFamily {
   ) {
     throw new TypeError('A font family needs web, ios and android names')
   }
+  for (const desktop of ['macos', 'windows'] as const)
+    if (value[desktop] !== undefined && typeof value[desktop] !== 'string')
+      throw new TypeError(`The ${desktop} font family must be a name`)
   return Object.freeze({ ...value })
 }
-export function fontFamily(value: FontFamily, platform: 'web' | 'ios' | 'android') {
+export function fontFamily(value: FontFamily, platform: FontPlatform) {
   if (value === 'system')
     return platform === 'web'
       ? 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
       : ''
-  return typeof value === 'string' ? value : value[platform]
+  if (typeof value === 'string') return value
+  if (platform === 'macos') return value.macos ?? value.ios
+  if (platform === 'windows') return value.windows ?? ''
+  return value[platform]
 }
 function finite(value: number, name: string, minimum = 0) {
   if (!Number.isFinite(value) || value < minimum) throw new RangeError(`Invalid ${name}: ${value}`)
