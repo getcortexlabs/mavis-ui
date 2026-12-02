@@ -32,14 +32,14 @@ const notifications = ref(true)
 
 ## API
 
-| Prop | Tipo | Padrão | Finalidade |
-| --- | --- | --- | --- |
-| `modelValue / v-model` | boolean | `false` | Valor controlado de ligado ou desligado. |
-| `label` | string | obrigatório | Rótulo visível e nome acessível. |
-| `helperText` | string | `''` | Explicação opcional abaixo do rótulo. |
-| `disabled` | boolean | `false` | Impede ativação pelo rótulo e pelo controle. |
-| `width` | número, percentual ou `auto` | `auto` | Largura da linha completa. |
-| `grow / shrink` | number | `0` / contexto do layout | Distribuição de espaço no layout pai. |
+| Prop                   | Tipo                         | Padrão                   | Finalidade                                   |
+| ---------------------- | ---------------------------- | ------------------------ | -------------------------------------------- |
+| `modelValue / v-model` | boolean                      | `false`                  | Valor controlado de ligado ou desligado.     |
+| `label`                | string                       | obrigatório              | Rótulo visível e nome acessível.             |
+| `helperText`           | string                       | `''`                     | Explicação opcional abaixo do rótulo.        |
+| `disabled`             | boolean                      | `false`                  | Impede ativação pelo rótulo e pelo controle. |
+| `width`                | número, percentual ou `auto` | `auto`                   | Largura da linha completa.                   |
+| `grow / shrink`        | number                       | `0` / contexto do layout | Distribuição de espaço no layout pai.        |
 
 `id` identifica o controle. `accessibilityHidden` segue o [contrato compartilhado](../guide/component-contract).
 
@@ -67,3 +67,7 @@ O mesmo arquivo roda no catálogo NativeScript e na prévia Web.
 ## Em contexto
 
 [Perfil](../showcase/profile) combina campos de texto e preferências de notificação. Salvar e Descartar pertencem à tela; sair dela reinicia a demonstração local.
+
+## Desktop
+
+No desktop, o switch é desenhado com as cores do tema, não o switch do sistema, e um clique ou a barra de espaço liga e desliga enquanto o botão desliza pelo trilho. Arrastar o botão não faz nada, e nenhum dos dois sistemas informa ainda à tecnologia assistiva se ele está ligado; veja [Componentes de desktop](../guide/desktop-components#mswitch).

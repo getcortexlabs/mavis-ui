@@ -1,4 +1,119 @@
 import type { DesktopComponent } from '../contract.js'
 
+const sized = ['id', 'accessibilityHidden', 'grow', 'shrink', 'width'] as const
+const slider = [
+  'id',
+  'accessibilityHidden',
+  'modelValue',
+  'min',
+  'max',
+  'step',
+  'disabled',
+  'label',
+  'showValue',
+  'formatValue',
+  'ticks',
+  'onUpdate:modelValue',
+] as const
+const noForm = 'HTML form participation has no meaning outside the browser.'
+
 /** The desktop contract of the choices family. Data only: it imports no code. */
-export const choicesContracts: Readonly<Record<string, DesktopComponent>> = Object.freeze({})
+export const choicesContracts: Readonly<Record<string, DesktopComponent>> = Object.freeze({
+  MCheckbox: {
+    props: [
+      ...sized,
+      'modelValue',
+      'indeterminate',
+      'label',
+      'helperText',
+      'indeterminateLabel',
+      'disabled',
+      'onUpdate:modelValue',
+      'onUpdate:indeterminate',
+    ],
+  },
+  MSwitch: {
+    props: [...sized, 'modelValue', 'label', 'helperText', 'disabled', 'onUpdate:modelValue'],
+  },
+  MRadioGroup: {
+    props: [
+      ...sized,
+      'modelValue',
+      'options',
+      'label',
+      'helperText',
+      'disabled',
+      'onUpdate:modelValue',
+    ],
+  },
+  MSegmentedControl: {
+    props: [...sized, 'options', 'modelValue', 'label', 'disabled', 'onUpdate:modelValue'],
+  },
+  MSlider: { props: slider },
+  MRangeSlider: { props: [...slider, 'lowerLabel', 'upperLabel', 'readonly'] },
+  MNumberInput: {
+    props: [
+      ...sized,
+      'label',
+      'disabled',
+      'readonly',
+      'helperText',
+      'error',
+      'modelValue',
+      'draft',
+      'min',
+      'max',
+      'step',
+      'locale',
+      'name',
+      'placeholder',
+      'incrementLabel',
+      'decrementLabel',
+      'onUpdate:modelValue',
+      'onUpdate:draft',
+      'onValidityChange',
+      'onFocus',
+      'onBlur',
+    ],
+    inert: { name: noForm },
+    handle: ['focus', 'blur'],
+  },
+  MRating: {
+    props: [
+      'id',
+      'label',
+      'modelValue',
+      'max',
+      'step',
+      'disabled',
+      'readonly',
+      'clearable',
+      'clearLabel',
+      'formatValue',
+      'onUpdate:modelValue',
+    ],
+  },
+  MPinInput: {
+    props: [
+      'id',
+      'label',
+      'modelValue',
+      'length',
+      'disabled',
+      'readonly',
+      'required',
+      'name',
+      'form',
+      'error',
+      'helperText',
+      'onUpdate:modelValue',
+      'onComplete',
+      'onFocus',
+      'onBlur',
+    ],
+    inert: { name: noForm, form: noForm },
+    handle: ['focus', 'blur'],
+  },
+  MFormGroup: { props: ['id', 'label', 'description'], slots: ['default'] },
+  MFormErrors: { props: ['form', 'title', 'announce', 'onFocus'] },
+})

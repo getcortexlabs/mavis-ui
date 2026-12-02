@@ -15,11 +15,11 @@ Available in Mavis alpha.5.
 
 Create one `useFormController()` per form. Register fields with `useFormField(form, { name, label, target, enabled?, reveal? })`, where `target` returns an `InputHandle`. The controller never queries a DOM ID or owns the draft. `reveal` can activate a cached step and await Vue `nextTick()` before resolving the mounted handle.
 
-| Prop | Type | Default | Purpose |
-| --- | --- | --- | --- |
-| `form` | `FormController` | required | Request/component-owned controller. |
-| `title` | `string` | `Review these fields` | Visible summary heading. |
-| `announce` | `boolean` | `false` | Opt-in Web alert role; otherwise a named region. |
+| Prop       | Type             | Default               | Purpose                                          |
+| ---------- | ---------------- | --------------------- | ------------------------------------------------ |
+| `form`     | `FormController` | required              | Request/component-owned controller.              |
+| `title`    | `string`         | `Review these fields` | Visible summary heading.                         |
+| `announce` | `boolean`        | `false`               | Opt-in Web alert role; otherwise a named region. |
 
 `form.setErrors([{ field, message }])` replaces the summary without focusing automatically. `await form.focusFirstError()` is an explicit host action, normally after an unsuccessful submission. Unregistered or disabled fields are skipped; their messages remain visible. Clicking an available error invokes `focusError(field)` and emits `focus(field, focused)`. Only one outstanding focus operation owns the result, preventing a late section reveal from stealing a later focus request.
 
@@ -28,3 +28,7 @@ Create one `useFormController()` per form. Register fields with `useFormField(fo
 Vue composables release field registrations and dispose controllers on scope disposal. Cached fields only expose their handle while active; supply `reveal` when errors can point into another step. Register all step fields in the owning form if a summary must reach an unvisited step. Keep draft values and the retained panel lifecycle in the host. SSR renders only the provided errors; it does not focus or validate automatically.
 
 <<< @/../examples/catalog/shared/demos/FormDemo.vue
+
+## Desktop
+
+On the desktop each error is a button that moves the keyboard to the field it names, and with `announce` the system reads the summary aloud when it changes. An error whose field is not registered is shown but cannot be chosen; see [Desktop components](../guide/desktop-components#mformerrors).

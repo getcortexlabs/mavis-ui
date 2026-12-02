@@ -32,14 +32,14 @@ const notifications = ref(true)
 
 ## API
 
-| Prop | Type | Default | Purpose |
-| --- | --- | --- | --- |
-| `modelValue / v-model` | boolean | `false` | Controlled on/off value. |
-| `label` | string | required | Visible label and accessible name. |
-| `helperText` | string | `''` | Optional explanation below the label. |
-| `disabled` | boolean | `false` | Prevents activation from the label and control. |
-| `width` | number, percentage or `auto` | `auto` | Width of the complete row. |
-| `grow / shrink` | number | `0` / layout context | Space distribution in the parent layout. |
+| Prop                   | Type                         | Default              | Purpose                                         |
+| ---------------------- | ---------------------------- | -------------------- | ----------------------------------------------- |
+| `modelValue / v-model` | boolean                      | `false`              | Controlled on/off value.                        |
+| `label`                | string                       | required             | Visible label and accessible name.              |
+| `helperText`           | string                       | `''`                 | Optional explanation below the label.           |
+| `disabled`             | boolean                      | `false`              | Prevents activation from the label and control. |
+| `width`                | number, percentage or `auto` | `auto`               | Width of the complete row.                      |
+| `grow / shrink`        | number                       | `0` / layout context | Space distribution in the parent layout.        |
 
 `id` identifies the control. `accessibilityHidden` follows the [shared component contract](../guide/component-contract).
 
@@ -67,3 +67,7 @@ The same file runs in the NativeScript catalog and Web preview.
 ## In context
 
 [Profile](../showcase/profile) combines text fields and notification preferences. Save and Discard belong to that screen; leaving it resets the local demonstration.
+
+## Desktop
+
+On the desktop the switch is drawn with the colours of the theme, not the switch of the system, and a click or Space turns it on or off while the thumb slides along its track. Dragging the thumb does nothing, and neither host reports the on state to assistive technology yet; see [Desktop components](../guide/desktop-components#mswitch).

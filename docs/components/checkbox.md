@@ -34,16 +34,16 @@ const mixed = ref(true)
 
 ## API
 
-| Prop | Type | Default | Purpose |
-| --- | --- | --- | --- |
-| `modelValue / v-model` | boolean | `false` | Controlled checked value. |
-| `indeterminate` | boolean | `false` | Controlled partial-selection display; takes precedence over checked. |
-| `label` | string | required | Visible label and accessible name. |
-| `helperText` | string | `''` | Optional supporting text. |
-| `indeterminateLabel` | string | `Partially selected` | Accessible description of the mixed state. Translate with the label. |
-| `disabled` | boolean | `false` | Prevents activation from the whole row and keyboard. |
-| `width` | number, percentage or `auto` | `auto` | Width of the full row. |
-| `grow / shrink` | number | `0` / layout context | Space distribution in the parent. |
+| Prop                   | Type                         | Default              | Purpose                                                              |
+| ---------------------- | ---------------------------- | -------------------- | -------------------------------------------------------------------- |
+| `modelValue / v-model` | boolean                      | `false`              | Controlled checked value.                                            |
+| `indeterminate`        | boolean                      | `false`              | Controlled partial-selection display; takes precedence over checked. |
+| `label`                | string                       | required             | Visible label and accessible name.                                   |
+| `helperText`           | string                       | `''`                 | Optional supporting text.                                            |
+| `indeterminateLabel`   | string                       | `Partially selected` | Accessible description of the mixed state. Translate with the label. |
+| `disabled`             | boolean                      | `false`              | Prevents activation from the whole row and keyboard.                 |
+| `width`                | number, percentage or `auto` | `auto`               | Width of the full row.                                               |
+| `grow / shrink`        | number                       | `0` / layout context | Space distribution in the parent.                                    |
 
 `id` identifies the control. `accessibilityHidden` follows the [shared component contract](../guide/component-contract).
 
@@ -73,3 +73,7 @@ This file runs in both catalogs and the preview. The app derives select-all and 
 ## In context
 
 [Library](../showcase/library) combines independent filters, select-all, result cards and an empty state in a complete screen.
+
+## Desktop
+
+On the desktop the checkbox is a button drawn with the colours of the theme, not the checkbox of the system. A click or Space toggles it, and a mixed box becomes checked first, as on the Web. Neither host reports the checked state to assistive technology yet; see [Desktop components](../guide/desktop-components#mcheckbox).

@@ -37,14 +37,14 @@ The group renders its options; no separate `MRadio` item or platform layout is r
 
 ## API
 
-| Prop | Type | Default | Purpose |
-| --- | --- | --- | --- |
-| `modelValue / v-model` | `ChoiceValue \| null` | `null` | Controlled selection; null means no choice. |
-| `options` | `readonly ChoiceOption[]` | required | Ordered list of uniquely identified options. |
-| `label` | string | required | Visible group label. |
-| `helperText` | string | `''` | Optional explanation below the group label. |
-| `disabled` | boolean | `false` | Disables every option without changing the value. |
-| `width / grow / shrink` | dimension / number | `auto` / `0` / layout context | Group size and space distribution. |
+| Prop                    | Type                      | Default                       | Purpose                                           |
+| ----------------------- | ------------------------- | ----------------------------- | ------------------------------------------------- |
+| `modelValue / v-model`  | `ChoiceValue \| null`     | `null`                        | Controlled selection; null means no choice.       |
+| `options`               | `readonly ChoiceOption[]` | required                      | Ordered list of uniquely identified options.      |
+| `label`                 | string                    | required                      | Visible group label.                              |
+| `helperText`            | string                    | `''`                          | Optional explanation below the group label.       |
+| `disabled`              | boolean                   | `false`                       | Disables every option without changing the value. |
+| `width / grow / shrink` | dimension / number        | `auto` / `0` / layout context | Group size and space distribution.                |
 
 `id` identifies the group. `accessibilityHidden` follows the [shared contract](../guide/component-contract).
 
@@ -54,15 +54,15 @@ The group renders its options; no separate `MRadio` item or platform layout is r
 
 `ChoiceValue` is a string or finite number. `ChoiceOption` has `value`, a non-empty `label`, optional `helperText` and optional `disabled`. Labels can change with the language without changing values. The number `1` and string `'1'` are different choices; `0` and `''` are valid values. Duplicate values, empty labels and invalid values throw. The same core types are used by [Select](./select).
 
-| Change | Result |
-| --- | --- |
-| Initial null or empty list | Nothing is selected. No implicit first choice. |
-| Parent accepts an activation | The requested option becomes selected. |
-| Parent rejects an activation | The previous selection remains, including the browser input state. |
-| Selected option is disabled | It stays selected and cannot be activated. Other enabled options remain available. |
+| Change                                             | Result                                                                                        |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Initial null or empty list                         | Nothing is selected. No implicit first choice.                                                |
+| Parent accepts an activation                       | The requested option becomes selected.                                                        |
+| Parent rejects an activation                       | The previous selection remains, including the browser input state.                            |
+| Selected option is disabled                        | It stays selected and cannot be activated. Other enabled options remain available.            |
 | Selected option is removed, or the value is absent | No option is marked; the model is left untouched. Reintroducing that value restores its mark. |
-| Labels or order change | Selection follows the value. |
-| Parent writes null | The selection clears without an event. |
+| Labels or order change                             | Selection follows the value.                                                                  |
+| Parent writes null                                 | The selection clears without an event.                                                        |
 
 The app owns required-field validation, persistence and submission. The group does not mutate the options array or choose a fallback.
 
@@ -84,3 +84,7 @@ NativeScript draws the themed circle above a native button input surface. Androi
 </details>
 
 [Focus session](../showcase/focus) uses Radio for the ambience preference alongside a Slider, loading action and session summary. Use [Checkbox](./checkbox) for independent selections and [Switch](./switch) for a boolean setting.
+
+## Desktop
+
+On the desktop each option is a button drawn with the colours of the theme, and the group is a single Tab stop: the arrow keys, Home and End select the next option that is available. Neither host tells assistive technology which option is selected yet; see [Desktop components](../guide/desktop-components#mradiogroup).
