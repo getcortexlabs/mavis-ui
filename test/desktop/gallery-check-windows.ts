@@ -16,8 +16,16 @@ import {
 import { createHost } from '../../packages/desktop/src/windows'
 import { Gallery } from './gallery'
 import type { XamlContext } from './sections/context'
+import * as charts from './sections/charts'
+import * as choices from './sections/choices'
+import * as dates from './sections/dates'
 import * as feedback from './sections/feedback'
+import * as fields from './sections/fields'
+import * as lists from './sections/lists'
 import * as media from './sections/media'
+import * as motion from './sections/motion'
+import * as navigation from './sections/navigation'
+import * as overlays from './sections/overlays'
 import * as structure from './sections/structure'
 
 /**
@@ -304,7 +312,20 @@ export async function run(options: { output: string; runtime: any; capture: stri
     delay,
     check,
   }
-  for (const family of [structure, media, feedback]) await family.xaml(context)
+  const families = [
+    structure,
+    media,
+    feedback,
+    overlays,
+    choices,
+    fields,
+    navigation,
+    lists,
+    dates,
+    charts,
+    motion,
+  ]
+  for (const family of families) await family.xaml(context)
   let light = ''
   let dark = ''
   await check('The window is drawn in the light theme', async () => {

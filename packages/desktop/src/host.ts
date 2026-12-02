@@ -289,6 +289,12 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
         const innermost = index === scopes.length - 1
         scopes.splice(index, 1)
         if (closed || !innermost) return
+        // A click may have taken the keyboard to something outside the scope: it stays there.
+        const current = backend.focused()
+        let outside = Boolean(current && attached(current))
+        for (let inner = current; inner && outside; inner = inner.parent)
+          if (inner === node) outside = false
+        if (outside) return
         if (scope.restore?.native && attached(scope.restore)) backend.focus(scope.restore)
         else backend.focus(null)
       }

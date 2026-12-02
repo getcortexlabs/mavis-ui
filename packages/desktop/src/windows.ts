@@ -526,9 +526,32 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
           }
         : null
       if (value) reachable(node)
-    } else if (key === 'onDrop' || key === 'onDropHover') {
-      // Not yet: reading the dropped items needs a collection this runtime may not project.
-      return true
+    } else if (key === 'onDrop') {
+      view.AllowDrop = Boolean(value)
+      view.DragOver = value
+        ? (_sender: unknown, event: any) => {
+            event.AcceptedOperation =
+              Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy
+          }
+        : null
+      view.Drop = value
+        ? (_sender: unknown, event: any) => {
+            node.props.onDropHover?.(false)
+            // The items are asked for while the drop is still being handled.
+            toPromise(event.DataView.GetStorageItemsAsync())
+              .then((items: any) => {
+                const paths: string[] = []
+                for (let index = 0; index < Number(items.Size); index++)
+                  paths.push(String(items.GetAt(index).Path))
+                if (paths.length && !closed) node.props.onDrop?.(paths)
+              })
+              .catch(() => {})
+          }
+        : null
+      if (value) reachable(node)
+    } else if (key === 'onDropHover') {
+      view.DragEnter = value ? () => node.props.onDropHover?.(true) : null
+      view.DragLeave = value ? () => node.props.onDropHover?.(false) : null
     } else if (key === 'onScroll') {
       if (node.kind !== 'scroll') return true
       view.ViewChanged = value ? () => node.props.onScroll?.(backend.scrollOffset(node)) : null
@@ -882,6 +905,8 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
           node.native.LostFocus =
             null
       if (node.props.onContext) node.native.RightTapped = null
+      if (node.props.onDrop) node.native.DragOver = node.native.Drop = null
+      if (node.props.onDropHover) node.native.DragEnter = node.native.DragLeave = null
       if (node.kind === 'spinner') node.native.IsActive = false
       if (node.kind === 'scroll') node.native.ViewChanged = null
       if (node.kind === 'image') state.image.ImageOpened = state.image.ImageFailed = null

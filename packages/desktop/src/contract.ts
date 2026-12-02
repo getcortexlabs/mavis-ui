@@ -2,8 +2,16 @@
  * What the desktop hosts accept, component by component. Adoption diagnostics, the capability
  * report and the components themselves read this one description; it imports data only.
  */
+import { chartsContracts } from './contracts/charts.js'
+import { choicesContracts } from './contracts/choices.js'
+import { datesContracts } from './contracts/dates.js'
 import { feedbackContracts } from './contracts/feedback.js'
+import { fieldsContracts } from './contracts/fields.js'
+import { listsContracts } from './contracts/lists.js'
 import { mediaContracts } from './contracts/media.js'
+import { motionContracts } from './contracts/motion.js'
+import { navigationContracts } from './contracts/navigation.js'
+import { overlaysContracts } from './contracts/overlays.js'
 import { structureContracts } from './contracts/structure.js'
 
 export interface DesktopComponent {
@@ -283,6 +291,14 @@ export const desktopComponents: Readonly<Record<string, DesktopComponent>> = Obj
   ...structureContracts,
   ...mediaContracts,
   ...feedbackContracts,
+  ...overlaysContracts,
+  ...choicesContracts,
+  ...fieldsContracts,
+  ...navigationContracts,
+  ...listsContracts,
+  ...datesContracts,
+  ...chartsContracts,
+  ...motionContracts,
 })
 
 /** Attributes a child of MGrid may carry. */

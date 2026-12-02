@@ -14,8 +14,16 @@ import {
 import { createHost } from '../../packages/desktop/src/macos'
 import { Gallery, brand } from './gallery'
 import type { AppKitContext } from './sections/context'
+import * as charts from './sections/charts'
+import * as choices from './sections/choices'
+import * as dates from './sections/dates'
 import * as feedback from './sections/feedback'
+import * as fields from './sections/fields'
+import * as lists from './sections/lists'
 import * as media from './sections/media'
+import * as motion from './sections/motion'
+import * as navigation from './sections/navigation'
+import * as overlays from './sections/overlays'
 import * as structure from './sections/structure'
 
 const api = globalThis as any
@@ -409,7 +417,20 @@ export async function run(options: { output: string; window: boolean }) {
     delay,
     pass,
   }
-  for (const family of [structure, media, feedback]) await family.appkit(context)
+  const families = [
+    structure,
+    media,
+    feedback,
+    overlays,
+    choices,
+    fields,
+    navigation,
+    lists,
+    dates,
+    charts,
+    motion,
+  ]
+  for (const family of families) await family.appkit(context)
 
   const light = picture('gallery-light')
   const glyph = find('ghost').children.find((child) => child.props.icon)!

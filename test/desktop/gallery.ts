@@ -17,8 +17,16 @@ import {
   MThemeProvider,
   defineTheme,
 } from '../../packages/desktop/src/index'
+import { Section as ChartsSection } from './sections/charts'
+import { Section as ChoicesSection } from './sections/choices'
+import { Section as DatesSection } from './sections/dates'
 import { Section as FeedbackSection } from './sections/feedback'
+import { Section as FieldsSection } from './sections/fields'
+import { Section as ListsSection } from './sections/lists'
 import { Section as MediaSection } from './sections/media'
+import { Section as MotionSection } from './sections/motion'
+import { Section as NavigationSection } from './sections/navigation'
+import { Section as OverlaysSection } from './sections/overlays'
 import { Section as StructureSection } from './sections/structure'
 
 export const brand = defineTheme({
@@ -316,6 +324,14 @@ export const Gallery = defineComponent({
           h(StructureSection),
           h(MediaSection),
           h(FeedbackSection),
+          h(OverlaysSection),
+          h(ChoicesSection),
+          h(FieldsSection),
+          h(NavigationSection),
+          h(ListsSection),
+          h(DatesSection),
+          h(ChartsSection),
+          h(MotionSection),
           h(MThemeProvider, { theme: brand }, () =>
             h(MCard, { id: 'brand-card', gap: 'sm' }, () => [
               h(MText, { id: 'brand-title', variant: 'title', text: 'A project theme' }),

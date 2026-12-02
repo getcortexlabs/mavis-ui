@@ -126,6 +126,25 @@ describe('Windows backend against a model of the XAML objects', () => {
     await settle()
     expect(tapped.Handled).toBe(true)
     expect(pointer()).toBe('context 5,7')
+
+    const target = find('scope').native
+    expect(target.AllowDrop).toBe(true)
+    const over = { AcceptedOperation: 0 }
+    target.DragEnter()
+    target.DragOver(null, over)
+    expect(over.AcceptedOperation).toBe(1)
+    await settle()
+    expect(pointer()).toBe('drop over')
+    // What Explorer drops is a view of storage items, read by position.
+    const items = [{ Path: 'C:\\Users\\ada\\notes.txt' }, { Path: 'C:\\Users\\ada\\photo.png' }]
+    target.Drop(null, {
+      DataView: {
+        GetStorageItemsAsync: () =>
+          Promise.resolve({ Size: items.length, GetAt: (index: number) => items[index] }),
+      },
+    })
+    await settle()
+    expect(pointer()).toBe('dropped notes.txt photo.png')
     host.stop()
   })
 

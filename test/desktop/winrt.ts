@@ -68,6 +68,11 @@ const uiElement = [
   'PointerEntered',
   'PointerExited',
   'RightTapped',
+  'AllowDrop',
+  'DragEnter',
+  'DragLeave',
+  'DragOver',
+  'Drop',
   'ManipulationMode',
   'ManipulationStarted',
   'ManipulationDelta',
@@ -425,6 +430,11 @@ export const Windows = strict('Windows', {
       },
     },
     FileAccessMode: enumeration('FileAccessMode', 'Read', 'ReadWrite'),
+  }),
+  ApplicationModel: strict('Windows.ApplicationModel', {
+    DataTransfer: strict('DataTransfer', {
+      DataPackageOperation: strict('DataPackageOperation', { None: 0, Copy: 1, Move: 2, Link: 4 }),
+    }),
   }),
   Foundation: strict('Windows.Foundation', {
     Uri: class {

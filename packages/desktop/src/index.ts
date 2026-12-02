@@ -20,8 +20,16 @@ import { MInput } from './components/MInput.js'
 import { MReveal } from './components/MReveal.js'
 import { MScreen } from './components/MScreen.js'
 import { MAlert, MEmptyState } from './components/feedback.js'
+import * as charts from './families/charts.js'
+import * as choices from './families/choices.js'
+import * as dates from './families/dates.js'
 import * as feedback from './families/feedback.js'
+import * as fields from './families/fields.js'
+import * as lists from './families/lists.js'
 import * as media from './families/media.js'
+import * as motion from './families/motion.js'
+import * as navigation from './families/navigation.js'
+import * as overlays from './families/overlays.js'
 import * as structure from './families/structure.js'
 
 export {
@@ -45,6 +53,14 @@ export {
 export * from './families/structure.js'
 export * from './families/media.js'
 export * from './families/feedback.js'
+export * from './families/overlays.js'
+export * from './families/choices.js'
+export * from './families/fields.js'
+export * from './families/navigation.js'
+export * from './families/lists.js'
+export * from './families/dates.js'
+export * from './families/charts.js'
+export * from './families/motion.js'
 export { useMavisTheme, useMavisNavigation, useMavisPlatform } from '@getcortexlabs/mavis-core/vue'
 export type {
   Appearance,
@@ -102,6 +118,14 @@ const components = {
   ...(structure as Record<string, Component>),
   ...(media as Record<string, Component>),
   ...(feedback as Record<string, Component>),
+  ...(overlays as Record<string, Component>),
+  ...(choices as Record<string, Component>),
+  ...(fields as Record<string, Component>),
+  ...(navigation as Record<string, Component>),
+  ...(lists as Record<string, Component>),
+  ...(dates as Record<string, Component>),
+  ...(charts as Record<string, Component>),
+  ...(motion as Record<string, Component>),
 }
 
 export type MavisDesktopOptions = Omit<ThemeContextOptions, 'source'> & {
