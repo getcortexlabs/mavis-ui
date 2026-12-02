@@ -31,3 +31,7 @@ Events: `update:open(boolean)`, `update:query(string)`, `select(ChoiceValue, Com
 Opening lets the results arrive in a short cascade below the search field. As the query narrows or widens the list, results that join it arrive in turn, the ones that no longer match fade out and the rest slide into place. A highlight marks the result that acts next: the one with keyboard focus, or, while you type, the first available result that Enter would run. It glides between rows as that changes. When nothing matches, a search icon pops in above the message and gives a small shake each time the query still finds nothing. The `status` message, the focus order and every accessible name change at once; a row that receives focus while it arrives settles immediately. Reduced motion skips the arrivals and settles the highlight. In forced colors the highlight becomes an outline.
 
 <<< @/../examples/catalog/shared/demos/CommandPaletteDemo.vue
+
+## Desktop
+
+MCommandPalette opens inside the window with the keyboard in its search field, where the arrow keys move the highlighted command and Enter runs it; `shortcut` opens it with Command-K on the Mac and Control-K on Windows. `returnFocus` has no effect: the keyboard always returns to the control that had it. See [Desktop components](../guide/desktop-components#mcommandpalette).

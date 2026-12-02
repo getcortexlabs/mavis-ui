@@ -48,3 +48,7 @@ A custom target gives its anchored content the card’s available width. The hea
 The native probe opens the tour, advances one step and dismisses it in both themes.
 
 <<< @/../examples/catalog/shared/demos/TourDemo.vue
+
+## Desktop
+
+MTour shows each step in a panel beside its MTourTarget, scrolling the target into view, and gives the keyboard back to where it was when the tour ends, the same on the Mac and on Windows. See [Desktop components](../guide/desktop-components#mtour).

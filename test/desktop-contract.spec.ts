@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { componentProps } from '../packages/core/src/vue/props'
+import { componentProps as registry } from '../packages/core/src/vue/component-props'
 import { MSpan, MThemeProvider } from '../packages/core/src/vue/index'
 import {
   checkRefused,
@@ -19,6 +20,12 @@ const published: Record<string, Record<string, unknown>> = {
   ...componentProps,
   MSpan: MSpan.props,
   MThemeProvider: MThemeProvider.props,
+  MPopover: registry.MPopover,
+  MMenu: registry.MMenu,
+  MCommandPalette: registry.MCommandPalette,
+  MTour: registry.MTour,
+  MTourTarget: registry.MTourTarget,
+  MSpeedDial: registry.MSpeedDial,
 }
 const listener = (name: string) => /^on[A-Z]/.test(name)
 
@@ -51,11 +58,16 @@ describe('desktop contract', () => {
           expect(known, `${name}.${prop} is ${note} and listed`).toContain(prop)
       for (const prop of Object.keys(component.inert ?? {}))
         expect(component.refused?.[prop], `${name}.${prop} is inert or refused`).toBeUndefined()
-      expect(component.props.filter((prop) => commonAttributes.includes(prop as never))).toEqual(
-        component.props.filter((prop) =>
-          ['id', 'accessibilityLabel', 'accessibilityHidden'].includes(prop),
+      // A common attribute is listed only where the published contract has a property of that
+      // name: the role of MPopover chooses its keyboard, and is not the role of a view.
+      expect(
+        component.props.filter(
+          (prop) =>
+            commonAttributes.includes(prop as never) &&
+            !['id', 'accessibilityLabel', 'accessibilityHidden'].includes(prop) &&
+            !(prop in contract!),
         ),
-      )
+      ).toEqual([])
     },
   )
 

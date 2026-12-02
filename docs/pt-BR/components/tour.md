@@ -48,3 +48,7 @@ Um alvo personalizado usa a largura disponível no cartão para seu conteúdo. O
 O teste nativo abre o tour, avança uma etapa e o encerra nos dois temas.
 
 <<< @/../examples/catalog/shared/demos/TourDemo.vue
+
+## Desktop
+
+O MTour mostra cada etapa num painel ao lado do MTourTarget, rolando o alvo até ele aparecer, e devolve o teclado para onde estava quando o tour termina, igual no Mac e no Windows. Veja [Componentes de desktop](../guide/desktop-components#mtour).

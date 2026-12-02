@@ -32,3 +32,7 @@ O painel nasce do acionador com a mola do tema: o ponto de origem fica onde o ac
 <<< @/../examples/catalog/shared/demos/PopoverDemo.vue
 
 O slot opcional `anchor` troca o acionador interno por conteúdo da aplicação. Controle `open` na aplicação. O conteúdo permanece montado; no Web, o foco retorna ao primeiro descendente focável quando apropriado. No nativo, âncoras personalizadas acompanham a rolagem dos ancestrais, permitindo que `MTourTarget` revele uma seção sem fechar o guia.
+
+## Desktop
+
+O MPopover abre dentro da janela ao lado do gatilho ou da âncora, igual no Mac e no Windows, sem sair da janela; Escape e um clique fora o fecham, e o teclado volta para o gatilho. Veja [Componentes de desktop](../guide/desktop-components#mpopover).
