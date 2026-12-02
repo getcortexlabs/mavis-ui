@@ -31,3 +31,7 @@ Ações rápidas controladas usando o ciclo de vida de Popover. Cada ação tem 
 As ações se abrem a partir do acionador: a mais próxima chega primeiro e cada uma das seguintes percorre um pouco mais com uma mola. A primeira ação, que recebe o foco quando o painel abre, apenas aparece em fade, para que o controle focado nunca se mova.
 
 <<< @/../examples/catalog/shared/demos/SpeedDialDemo.vue
+
+## Desktop
+
+O MSpeedDial é um botão principal que abre, dentro da janela, um menu com as suas ações, igual no Mac e no Windows e com o teclado de um menu. `direction` coloca o menu abaixo ou acima do botão. Veja [Componentes de desktop](../guide/desktop-components#mspeeddial).

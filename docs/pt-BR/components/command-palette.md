@@ -31,3 +31,7 @@ Eventos: `update:open(boolean)`, `update:query(string)`, `select(ChoiceValue, Co
 Ao abrir, os resultados chegam numa cascata curta abaixo da busca. Quando a consulta estreita ou amplia a lista, os resultados novos entram em sequência, os que deixaram de combinar somem e os demais deslizam para o lugar. Um destaque marca o resultado da próxima ação: o que tem o foco do teclado ou, enquanto você digita, o primeiro resultado disponível, que o Enter executaria. Ele desliza entre as linhas conforme isso muda. Quando nada combina, um ícone de busca aparece acima da mensagem e dá uma pequena sacudida a cada consulta que continua sem resultado. A mensagem de `status`, a ordem de foco e todos os nomes acessíveis mudam na hora; uma linha que recebe o foco enquanto chega assenta imediatamente. Com movimento reduzido, as entradas são omitidas e o destaque assenta direto. Em cores forçadas, o destaque vira um contorno.
 
 <<< @/../examples/catalog/shared/demos/CommandPaletteDemo.vue
+
+## Desktop
+
+O MCommandPalette abre dentro da janela com o teclado no campo de busca, onde as setas movem o comando destacado e Enter o executa; `shortcut` abre a paleta com Command-K no Mac e Control-K no Windows. `returnFocus` não tem efeito: o teclado sempre volta ao controle que o tinha. Veja [Componentes de desktop](../guide/desktop-components#mcommandpalette).

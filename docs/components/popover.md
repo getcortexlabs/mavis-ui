@@ -32,3 +32,7 @@ The panel grows out of its trigger with the theme's spring: its pivot sits where
 <<< @/../examples/catalog/shared/demos/PopoverDemo.vue
 
 The optional `anchor` slot replaces the built-in trigger with application-owned content. Control `open` from your application. It keeps that content mounted; Web restores focus to its first focusable descendant when appropriate. Native follows ancestor scrolling for custom anchors, which lets `MTourTarget` reveal a section without dismissing its guide.
+
+## Desktop
+
+MPopover opens inside the window beside its trigger or anchor, the same on the Mac and on Windows, and stays within the window; Escape and a click outside close it, and the keyboard returns to the trigger. See [Desktop components](../guide/desktop-components#mpopover).

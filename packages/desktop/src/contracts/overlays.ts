@@ -1,4 +1,135 @@
 import type { DesktopComponent } from '../contract.js'
 
+const returnFocus =
+  'Web only in the published contract. On desktop the keyboard returns to the control that opened the panel.'
+const popover = [
+  'id',
+  'open',
+  'label',
+  'triggerLabel',
+  'icon',
+  'variant',
+  'disabled',
+  'placement',
+  'width',
+  'padding',
+  'role',
+] as const
+
 /** The desktop contract of the overlays family. Data only: it imports no code. */
-export const overlaysContracts: Readonly<Record<string, DesktopComponent>> = Object.freeze({})
+export const overlaysContracts: Readonly<Record<string, DesktopComponent>> = Object.freeze({
+  MSheet: {
+    props: [
+      'id',
+      'accessibilityLabel',
+      'open',
+      'title',
+      'dismissible',
+      'fullscreen',
+      'closeLabel',
+      'padding',
+      'gap',
+      'align',
+      'gesture',
+      'returnFocus',
+      'onUpdate:open',
+      'onClose',
+      'onOpened',
+    ],
+    inert: {
+      gesture: 'A desktop sheet has no drag gesture to hand to the slot.',
+      returnFocus,
+    },
+    slots: ['default'],
+  },
+  MDialog: {
+    props: [
+      'id',
+      'open',
+      'title',
+      'description',
+      'confirmLabel',
+      'cancelLabel',
+      'loadingLabel',
+      'tone',
+      'loading',
+      'dismissible',
+      'interactive',
+      'onUpdate:open',
+      'onConfirm',
+      'onClose',
+    ],
+    inert: {
+      interactive:
+        'Dragging the title down is a touch gesture; Escape and Cancel close the dialog.',
+    },
+  },
+  MPopover: {
+    props: [...popover, 'onUpdate:open', 'onClose', 'onOpened'],
+    slots: ['default', 'anchor'],
+  },
+  MMenu: {
+    props: [...popover, 'items', 'onUpdate:open', 'onSelect', 'onClose'],
+    inert: {
+      role: 'A menu always has the keyboard of a menu, as on the other renderers.',
+      padding: 'The rows of a menu bring their own padding, as on the other renderers.',
+    },
+  },
+  MCommandPalette: {
+    props: [
+      'id',
+      'label',
+      'open',
+      'items',
+      'query',
+      'disabled',
+      'loading',
+      'shortcut',
+      'searchLabel',
+      'placeholder',
+      'emptyLabel',
+      'loadingLabel',
+      'closeLabel',
+      'returnFocus',
+      'onUpdate:open',
+      'onUpdate:query',
+      'onSelect',
+    ],
+    inert: { returnFocus },
+    differs: { shortcut: 'Command-K on the Mac and Control-K on Windows.' },
+  },
+  MTour: {
+    props: [
+      'id',
+      'label',
+      'steps',
+      'modelValue',
+      'animated',
+      'spotlight',
+      'nextLabel',
+      'backLabel',
+      'skipLabel',
+      'finishLabel',
+      'onUpdate:modelValue',
+      'onFinish',
+      'onMissing',
+    ],
+    slots: ['default'],
+  },
+  MTourTarget: { props: ['name'], slots: ['default'] },
+  MSpeedDial: {
+    props: [
+      'id',
+      'label',
+      'open',
+      'disabled',
+      'actions',
+      'icon',
+      'closeLabel',
+      'direction',
+      'onUpdate:open',
+      'onSelect',
+      'onClose',
+    ],
+  },
+})

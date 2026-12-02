@@ -135,4 +135,55 @@ describe('anchored layer', () => {
     const scrim = view.host.overlay.children.find((child) => child.kind === 'press')!
     expect(scrim.props.backgroundColor).toBe('#00000066')
   })
+
+  it('opens beside a point of the window instead of its anchor', async () => {
+    const point = ref({ x: 200, y: 150 })
+    const view = scene({
+      gap: 0,
+      get point() {
+        return point.value
+      },
+    })
+    await view.mount(view.Root)
+    await view.settle()
+    expect(box(view.find('layer'))).toEqual([200, 150, 160, 48])
+    point.value = { x: 380, y: 290 }
+    await view.settle()
+    await view.settle()
+    // Kept inside the window: above the point, and moved in from the right edge.
+    expect(box(view.find('layer')).slice(0, 2)).toEqual([400 - 8 - 160, 290 - 48])
+  })
+
+  it('gives up height from its scrolling view when it is taller than the window', async () => {
+    const view = harness({ width: 400, height: 300 })
+    const rows = ref(4)
+    await view.mount(() =>
+      h(Anchored, { open: true, identifier: 'layer' }, () =>
+        h('view', { direction: 'column', width: 200, shrink: 1, paddingY: 10 }, [
+          h('view', { identifier: 'title', height: 20 }),
+          h(
+            'scroll',
+            { identifier: 'list', scroll: 'y', direction: 'column', shrink: 1 },
+            Array.from({ length: rows.value }, (_, index) =>
+              h('press', { key: index, height: 40 }),
+            ),
+          ),
+        ]),
+      ),
+    )
+    await view.settle()
+    expect(box(view.find('layer'))).toEqual([100, 50, 200, 200])
+    rows.value = 20
+    await view.settle()
+    await view.settle()
+    const layer = view.find('layer')
+    expect(box(layer)).toEqual([100, 8, 200, 284])
+    const list = view.find('list')
+    expect(list.frame!.height).toBe(284 - 40)
+    expect(list.contentSize!.height).toBe(800)
+    rows.value = 2
+    await view.settle()
+    await view.settle()
+    expect(box(view.find('layer'))).toEqual([100, 90, 200, 120])
+  })
 })

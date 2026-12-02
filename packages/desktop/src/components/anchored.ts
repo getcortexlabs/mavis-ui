@@ -13,6 +13,15 @@ import type { NativeNode } from '../node.js'
 
 export type AnchoredDismissal = 'escape' | 'outside'
 
+function scrollIn(node: NativeNode): NativeNode | undefined {
+  for (const child of node.children) {
+    if (!child.native || child.props.hidden) continue
+    if (child.kind === 'scroll') return child
+    const found = scrollIn(child)
+    if (found) return found
+  }
+}
+
 /**
  * A layer above the screen: what dialogs, popovers, menus and lists of choices share. It is
  * placed beside a node, or in the middle of the window without one, keeps the keyboard while it
@@ -25,6 +34,8 @@ export const Anchored = defineComponent({
     open: Boolean,
     /** The node the layer is placed beside. */
     anchor: [Object, Function] as PropType<NativeNode | (() => NativeNode | null | undefined)>,
+    /** A point of the window to place the layer beside instead: where a secondary click was. */
+    point: Object as PropType<{ x: number; y: number }>,
     placement: { type: String as PropType<PopoverPlacement>, default: 'bottom-start' },
     gap: { type: Number, default: 8 },
     margin: { type: Number, default: 8 },
@@ -54,15 +65,37 @@ export const Anchored = defineComponent({
     const layer = shallowRef<NativeNode>()
     const origin = shallowRef<{ x: number; y: number }>()
     const floor = shallowRef(0)
+    const cap = shallowRef<number>()
     const stops: (() => void)[] = []
     const anchorOf = () => (typeof props.anchor === 'function' ? props.anchor() : props.anchor)
 
+    /** A layer taller than the window gives up the difference from its first scrolling view. */
+    function fit(node: NativeNode, height: number) {
+      const scroll = scrollIn(node)
+      let next: number | undefined
+      if (scroll?.frame && node.frame) {
+        const limit = Math.max(0, height - props.margin * 2)
+        const natural =
+          node.frame.height -
+          scroll.frame.height +
+          (scroll.contentSize?.height ?? scroll.frame.height)
+        if (natural > limit + 0.5) next = limit
+      }
+      if (cap.value !== next) cap.value = next
+    }
+
     function place() {
       const node = layer.value
-      const anchor = anchorOf()
-      if (!node?.frame || !anchor?.frame) return
+      if (!node?.frame) return
       const viewport = host.backend.viewport()
-      const beside = host.frameInWindow(anchor)
+      fit(node, viewport.height)
+      const anchor = anchorOf()
+      const beside = props.point
+        ? { ...props.point, width: 0, height: 0 }
+        : anchor?.frame
+          ? host.frameInWindow(anchor)
+          : undefined
+      if (!beside) return
       const next = placePopover(
         beside,
         node.frame,
@@ -79,6 +112,7 @@ export const Anchored = defineComponent({
     function close() {
       for (const stop of stops.splice(0)) stop()
       origin.value = undefined
+      cap.value = undefined
     }
 
     watch(
@@ -103,6 +137,12 @@ export const Anchored = defineComponent({
       },
       { flush: 'post' },
     )
+    watch(
+      () => props.point,
+      () => {
+        if (props.open) host.layout()
+      },
+    )
     onBeforeUnmount(close)
     expose({
       get node() {
@@ -112,7 +152,7 @@ export const Anchored = defineComponent({
 
     return () => {
       if (!props.open) return null
-      const anchored = Boolean(anchorOf())
+      const anchored = Boolean(props.point || anchorOf())
       const viewport = host.backend.viewport()
       const available = {
         width: Math.max(0, viewport.width - props.margin * 2),
@@ -143,6 +183,7 @@ export const Anchored = defineComponent({
             offsetY: anchored ? (origin.value?.y ?? 0) : undefined,
             minWidth: props.matchWidth && floor.value ? floor.value : undefined,
             maxWidth: available.width,
+            height: cap.value,
             // Not shown where it is not yet: its place is known after its first layout.
             opacity: anchored && !origin.value ? 0 : undefined,
           },

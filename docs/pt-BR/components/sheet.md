@@ -1,6 +1,6 @@
 ---
 title: Sheet
-description: "Sheet no Mavis UI. Apresente conteúdo e ações em uma camada acima da tela, com gestos nativos no NativeScript e um diálogo modal na Web."
+description: 'Sheet no Mavis UI. Apresente conteúdo e ações em uma camada acima da tela, com gestos nativos no NativeScript e um diálogo modal na Web.'
 ---
 
 # Sheet
@@ -23,22 +23,22 @@ Os valores e as funções do trecho pertencem ao seu componente. O exemplo compl
 
 ## API
 
-| Propriedade | Tipo | Padrão | Uso |
-| --- | --- | --- | --- |
-| `open` | boolean | `false` | Apresenta ou recolhe a sheet. Use `v-model:open`. |
-| `title` | string | — | Cabeçalho e nome acessível. Sem ele, `accessibilityLabel` é obrigatório. |
-| `accessibilityLabel` | string | — | Obrigatório quando o título está ausente ou em branco; não adiciona cabeçalho visível. |
-| `dismissible` | boolean | `true` | Permite fechar pelo fundo, Escape, gesto de voltar, arrasto para baixo e botão de fechar. |
-| `fullscreen` | boolean | `false` | Ocupa a altura útil em vez da altura do conteúdo. |
-| `closeLabel` | string | `Close` | Nome acessível do botão de fechar. |
-| `padding` | token \| number | `lg` | Espaço interno do painel. |
-| `gap`, `align` | propriedades de Column | `none`, `stretch` | Aplicam-se à coluna de conteúdo. |
-| `gesture` | `MotionGesture` | — | Experimental. Vaga de `createMotionGesture()` que recebe o arraste da folha, para [relações entre gestos](/pt-BR/guide/platform-motion#relacoes-entre-gestos). |
+| Propriedade          | Tipo                   | Padrão            | Uso                                                                                                                                                            |
+| -------------------- | ---------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`               | boolean                | `false`           | Apresenta ou recolhe a sheet. Use `v-model:open`.                                                                                                              |
+| `title`              | string                 | —                 | Cabeçalho e nome acessível. Sem ele, `accessibilityLabel` é obrigatório.                                                                                       |
+| `accessibilityLabel` | string                 | —                 | Obrigatório quando o título está ausente ou em branco; não adiciona cabeçalho visível.                                                                         |
+| `dismissible`        | boolean                | `true`            | Permite fechar pelo fundo, Escape, gesto de voltar, arrasto para baixo e botão de fechar.                                                                      |
+| `fullscreen`         | boolean                | `false`           | Ocupa a altura útil em vez da altura do conteúdo.                                                                                                              |
+| `closeLabel`         | string                 | `Close`           | Nome acessível do botão de fechar.                                                                                                                             |
+| `padding`            | token \| number        | `lg`              | Espaço interno do painel.                                                                                                                                      |
+| `gap`, `align`       | propriedades de Column | `none`, `stretch` | Aplicam-se à coluna de conteúdo.                                                                                                                               |
+| `gesture`            | `MotionGesture`        | —                 | Experimental. Vaga de `createMotionGesture()` que recebe o arraste da folha, para [relações entre gestos](/pt-BR/guide/platform-motion#relacoes-entre-gestos). |
 
-| Evento | Payload | Quando |
-| --- | --- | --- |
-| `update:open` | boolean | A sheet pede para abrir ou fechar. |
-| `close` | `button` \| `backdrop` \| `escape` \| `back` \| `swipe` \| `program` | Cada pedido de fechamento, com o motivo. `program` significa que o app definiu `open` como false. |
+| Evento        | Payload                                                              | Quando                                                                                            |
+| ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `update:open` | boolean                                                              | A sheet pede para abrir ou fechar.                                                                |
+| `close`       | `button` \| `backdrop` \| `escape` \| `back` \| `swipe` \| `program` | Cada pedido de fechamento, com o motivo. `program` significa que o app definiu `open` como false. |
 
 A sheet é controlada: uma dispensa emite `update:open` com `false` e `close` com o motivo, e o painel sai quando `open` muda. O conteúdo é montado ao abrir e removido depois que a sheet termina de recolher. Uma sheet sem `title` ou `accessibilityLabel` lança RangeError. `dismissible` e `fullscreen` são lidos quando a sheet abre.
 
@@ -88,6 +88,10 @@ O aplicativo pode permitir a dispensa e definir `open=false` na mesma atualizaç
 
 Chromium no macOS, com teclado. Confirmar as instruções libera a dispensa e fecha a folha na mesma atualização. Enter abre a folha novamente a partir do botão que recuperou o foco. Ao acionar **Fechar e reabrir**, um segundo layout assume o painel durante a saída. A revisão é retomada, continua aberta e Esc devolve o foco a **Revisar instruções**.
 
+## Desktop
+
+No Mac e no Windows, o MSheet abre dentro da janela, centralizado sobre um fundo escurecido, segura o teclado enquanto está aberto e o devolve ao controle que o abriu; Escape, o fundo e o botão de fechar o fecham com os motivos do contrato. Não há detents: ele ocupa a altura do conteúdo até a janela e rola além disso, `fullscreen` ocupa a janela, e `gesture` e `returnFocus` não têm efeito. Veja [Componentes de desktop](../guide/desktop-components#msheet).
+
 ## Limites
 
 - Pontos de encaixe além da altura do conteúdo e da altura total ainda não são expostos.
@@ -114,7 +118,6 @@ Este arquivo também é executado no catálogo NativeScript e na prévia Web.
 [Veja as gravações compartilhadas do Kinetic, incluindo Sheet](../showcase/kinetic).
 
 O Mavis alpha.5 com Jolt RC.7 permite overlays dentro de cards animados. Veja os [limites de composição e o fallback estático](../guide/motion-regions#sheets-dentro-de-conteudo-animado).
-
 
 As integrações experimentais de imagem, ícone, Sheet e Dialog estão descritas em [Imagens e física](../guide/platform-motion). Exigem Jolt RC.11 e estão incluídas no Mavis alpha.8.
 
