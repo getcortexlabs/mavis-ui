@@ -3,9 +3,17 @@ import {
   hostProps,
   type Backend,
   type DesktopMotion,
+  type KeyEvent,
   type NativeHost,
   type NativeNode,
 } from './node.js'
+
+export interface FocusScopeOptions {
+  /** Escape was pressed while the scope was the innermost one. */
+  onEscape?: () => void
+  /** The control that takes the keyboard when the scope opens; the first one by default. */
+  initial?: NativeNode | (() => NativeNode | undefined)
+}
 
 export interface DesktopHost extends NativeHost {
   readonly root: NativeNode
@@ -22,6 +30,18 @@ export interface DesktopHost extends NativeHost {
   onLayout(listener: () => void): () => void
   /** Where a node is in the window, with the scrolling of its ancestors taken into account. */
   frameInWindow(node: NativeNode): { x: number; y: number; width: number; height: number }
+  /**
+   * Keys pressed in the window, before the control that has the keyboard and before a focus
+   * scope. The latest listener is asked first; one that returns true keeps the key.
+   */
+  onKey(listener: (event: KeyEvent) => boolean | void): () => void
+  /** The controls of a subtree that take the keyboard, in reading order. */
+  tabStops(node: NativeNode): NativeNode[]
+  /**
+   * Keeps the keyboard inside a subtree: Tab cycles through its controls and Escape is reported.
+   * The returned function ends the scope and gives the keyboard back to the control that had it.
+   */
+  focusScope(node: NativeNode, options?: FocusScopeOptions): () => void
   motion(node: NativeNode): DesktopMotion
   reducedMotion(): boolean
   setReducedMotion(value: boolean | null): void
@@ -156,11 +176,48 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
     for (const motion of motions.values()) motion.dispose()
     motions.clear()
     layoutListeners.clear()
+    keyListeners.length = scopes.length = 0
     for (const node of nodes) if (node !== root) backend.release(node)
     nodes.clear()
     backend.stop()
   }
 
+  const keyListeners: ((event: KeyEvent) => boolean | void)[] = []
+  const scopes: { node: NativeNode; options: FocusScopeOptions; restore: NativeNode | null }[] = []
+  const attached = (node: NativeNode | null) => {
+    for (let current = node; current; current = current.parent) if (current === root) return true
+    return false
+  }
+  function tabStops(node: NativeNode, stops: NativeNode[] = []) {
+    const props = node.props
+    if (!node.native || props.hidden || props.passthrough || props.accessibilityHidden) return stops
+    const control = node.kind === 'input' || node.kind === 'press'
+    if (control && !props.disabled && props.focusable !== false) stops.push(node)
+    for (const child of node.children) tabStops(child, stops)
+    return stops
+  }
+  backend.onKey((event) => {
+    if (closed) return false
+    for (let index = keyListeners.length - 1; index >= 0; index--)
+      if (keyListeners[index]!(event)) return true
+    const scope = scopes.at(-1)
+    if (!scope) return false
+    if (event.key === 'Escape' && scope.options.onEscape) {
+      scope.options.onEscape()
+      return true
+    }
+    if (event.key !== 'Tab' || event.mod || event.alt) return false
+    const stops = tabStops(scope.node)
+    if (!stops.length) return true
+    const current = stops.indexOf(backend.focused()!)
+    const next = event.shift
+      ? current <= 0
+        ? stops.length - 1
+        : current - 1
+      : (current + 1) % stops.length
+    backend.focus(stops[next]!)
+    return true
+  })
   backend.onResize(layout)
   let overlay: NativeNode | undefined
   const api: DesktopHost = {
@@ -207,6 +264,34 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
         }
       }
       return { x, y, width: frame.width, height: frame.height }
+    },
+    onKey(listener) {
+      keyListeners.push(listener)
+      return () => {
+        const index = keyListeners.indexOf(listener)
+        if (index >= 0) keyListeners.splice(index, 1)
+      }
+    },
+    tabStops: (node) => tabStops(node),
+    focusScope(node, options = {}) {
+      const scope = { node, options, restore: backend.focused() }
+      scopes.push(scope)
+      // The controls of the scope exist once it has been laid out.
+      api.afterLayout(() => {
+        if (!scopes.includes(scope)) return
+        const initial = typeof options.initial === 'function' ? options.initial() : options.initial
+        const first = initial ?? tabStops(node)[0]
+        if (first) backend.focus(first)
+      })
+      return () => {
+        const index = scopes.indexOf(scope)
+        if (index < 0) return
+        const innermost = index === scopes.length - 1
+        scopes.splice(index, 1)
+        if (closed || !innermost) return
+        if (scope.restore?.native && attached(scope.restore)) backend.focus(scope.restore)
+        else backend.focus(null)
+      }
     },
     motion(node) {
       let motion = motions.get(node)

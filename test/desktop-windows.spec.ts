@@ -79,6 +79,74 @@ describe('Windows backend against a model of the XAML objects', () => {
     ])
   })
 
+  it('shows keys to the host first, keeps Tab in a scope and reports a secondary click', async () => {
+    const { host, find, key } = await gallery()
+    const first = find('scope-first')
+    const field = find('scope-field')
+    const last = find('scope-last')
+    host.backend.focus(find('stepper'))
+    expect(host.backend.focused()).toBe(find('stepper'))
+    expect(key('PreviewKeyDown', 9).Handled).toBe(false)
+
+    let escaped = 0
+    const release = host.focusScope(find('scope'), { onEscape: () => escaped++ })
+    await settle()
+    expect(host.backend.focused()).toBe(first)
+    expect(focusedElement()).toBe(first.native)
+    expect(key('PreviewKeyDown', 9).Handled).toBe(true)
+    expect(host.backend.focused()).toBe(field)
+    expect(focusedElement()).toBe(field.state.editor)
+    key('PreviewKeyDown', 9)
+    expect(host.backend.focused()).toBe(last)
+    key('PreviewKeyDown', 9)
+    expect(host.backend.focused()).toBe(first)
+    key('PreviewKeyDown', 16)
+    key('PreviewKeyDown', 9)
+    key('PreviewKeyUp', 16)
+    expect(host.backend.focused()).toBe(last)
+    expect(key('PreviewKeyDown', 27).Handled).toBe(true)
+    expect(escaped).toBe(1)
+    release()
+    expect(host.backend.focused()).toBe(find('stepper'))
+    // A control that loses the keyboard to something outside the tree is no longer the focused one.
+    find('stepper').native.LostFocus()
+    expect(host.backend.focused()).toBeNull()
+
+    const pointer = () => find('pointer').native.Text
+    const down = { Key: 40, Handled: false }
+    const up = { Key: 38, Handled: false }
+    field.state.editor.PreviewKeyDown(null, down)
+    field.state.editor.PreviewKeyDown(null, up)
+    expect([down.Handled, up.Handled]).toEqual([true, false])
+    await settle()
+    expect(pointer()).toBe('field ArrowUp')
+    const tapped = { GetPosition: () => ({ X: 5.2, Y: 7 }), Handled: false }
+    find('scope').native.RightTapped(null, tapped)
+    await settle()
+    expect(tapped.Handled).toBe(true)
+    expect(pointer()).toBe('context 5,7')
+    host.stop()
+  })
+
+  it('reaches a command by its shortcut and names the window', async () => {
+    const { host, key } = await gallery()
+    const ran: string[] = []
+    const remove = host.backend.menu('View', [
+      { label: 'Reload', shortcut: 'mod+r', action: () => ran.push('reload') },
+      { label: 'Zoom', shortcut: 'mod+0', disabled: true, action: () => ran.push('zoom') },
+      { label: 'About', action: () => ran.push('about') },
+    ])
+    key('PreviewKeyDown', 17)
+    expect(key('PreviewKeyDown', 82).Handled).toBe(true)
+    expect(key('PreviewKeyDown', 48).Handled).toBe(false)
+    remove()
+    expect(key('PreviewKeyDown', 82).Handled).toBe(false)
+    expect(ran).toEqual(['reload'])
+    host.backend.title('Places')
+    expect(XamlWindow.current.title).toBe('Places')
+    host.stop()
+  })
+
   it('names the icon font from the folder of the executable, copying it there when it is elsewhere', () => {
     const copied: string[][] = []
     const system = (execPath: string, fail = false) => ({

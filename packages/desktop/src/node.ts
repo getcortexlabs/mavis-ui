@@ -63,6 +63,15 @@ export interface KeyEvent {
 
 export type Cursor = 'default' | 'pointer' | 'grab' | 'resize-x' | 'resize-y'
 
+/** A command of the application: an item of the menu bar on the Mac, a shortcut on Windows. */
+export interface MenuCommand {
+  label: string
+  /** `mod+shift+k`: mod is Command on the Mac and Control on Windows. */
+  shortcut?: string
+  disabled?: boolean
+  action(): void
+}
+
 const layout = [
   'hidden',
   'absolute',
@@ -108,7 +117,7 @@ const paint = [
   'hollow',
 ]
 /** Pointer behaviour a view or a pressable can declare. */
-const pointer = ['tooltip', 'cursor', 'onHover', 'onDrag']
+const pointer = ['tooltip', 'cursor', 'onHover', 'onDrag', 'onContext']
 const view = [...layout, ...semantics, ...paint, ...pointer]
 const font = ['fontSize', 'fontWeight', 'fontFamily', 'lineHeight', 'color']
 
@@ -121,6 +130,7 @@ export const hostProps: Readonly<Record<string, readonly string[]>> = Object.fre
     'disabled',
     'busy',
     'shortcut',
+    'focusable',
     'focusColor',
     'onPress',
     'onPressChange',
@@ -166,6 +176,7 @@ export const hostProps: Readonly<Record<string, readonly string[]>> = Object.fre
     'onEscape',
     'onFocus',
     'onBlur',
+    'onKey',
   ],
   spinner: [...layout, ...semantics, 'opacity', 'size', 'color', 'value'],
 })
@@ -191,6 +202,13 @@ export interface Backend {
   reducedMotion(): boolean
   motion(node: NativeNode): DesktopMotion
   focus(node: NativeNode | null): void
+  /** The control that has the keyboard, when it is one of the tree. */
+  focused(): NativeNode | null
+  /** Every key pressed in the window, before the control that has the keyboard. */
+  onKey(listener: (event: KeyEvent) => boolean | void): void
+  title(text: string): void
+  /** Adds commands under a name; the returned function takes them away. */
+  menu(name: string, commands: readonly MenuCommand[]): () => void
   /** The offset of a scrolling node, and a way to move it. */
   scrollOffset(node: NativeNode): { x: number; y: number }
   scrollTo(node: NativeNode, x: number, y: number, animated?: boolean): void

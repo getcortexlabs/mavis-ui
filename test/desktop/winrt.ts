@@ -67,6 +67,7 @@ const uiElement = [
   'LostFocus',
   'PointerEntered',
   'PointerExited',
+  'RightTapped',
   'ManipulationMode',
   'ManipulationStarted',
   'ManipulationDelta',
@@ -186,8 +187,15 @@ function element(type: string) {
             Height: (self.MaxLines ? Math.min(self.MaxLines, lines) : lines) * line,
           }
         },
+        // A control takes the keyboard when it is enabled and a tab stop.
         Focus() {
+          if (!['Button', 'TextBox', 'PasswordBox', 'ScrollViewer'].includes(type)) return false
+          if (self.IsEnabled === false || self.IsTabStop === false) return false
+          if (focused === proxy) return true
+          const previous = focused
           focused = proxy
+          previous?.LostFocus?.()
+          proxy.GotFocus?.()
           return true
         },
       }
@@ -440,6 +448,8 @@ export class XamlWindow {
     this.content.ActualHeight = size.height
     this.content.SizeChanged?.()
   }
+  readonly hwnd = 4242
+  title = ''
   on(event: string, handler: () => void) {
     ;(this.handlers[event] ??= []).push(handler)
   }
@@ -470,7 +480,13 @@ export const focusedElement = () => focused
 export default {
   Windows,
   XamlWindow,
-  native: { pumpMessages() {} },
+  native: {
+    pumpMessages() {},
+    setWindowTitle(hwnd: number, title: string) {
+      if (hwnd !== XamlWindow.current.hwnd) throw new Error('Not a window')
+      XamlWindow.current.title = title
+    },
+  },
   toPromise: <T>(operation: Promise<T>) => operation,
   awaitWithPump: <T>(operation: Promise<T>) => operation,
 }

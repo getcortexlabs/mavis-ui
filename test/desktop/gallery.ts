@@ -271,6 +271,40 @@ export const Gallery = defineComponent({
               },
             }),
             h('spinner', { identifier: 'meter', size: 24, value: 0.25 }),
+            // What an overlay keeps the keyboard in: controls, one that is skipped, an editor.
+            h(
+              'view',
+              {
+                identifier: 'scope',
+                direction: 'row',
+                gap: 8,
+                align: 'center',
+                onContext: (at: { x: number; y: number }) => {
+                  pointer.value = `context ${Math.round(at.x)},${Math.round(at.y)}`
+                },
+              },
+              [
+                h('press', { identifier: 'scope-first', width: 60, height: 28, label: 'First' }),
+                h('press', {
+                  identifier: 'scope-skipped',
+                  width: 60,
+                  height: 28,
+                  label: 'Skipped',
+                  focusable: false,
+                }),
+                h('input', {
+                  identifier: 'scope-field',
+                  width: 120,
+                  value: '',
+                  label: 'Filter',
+                  onKey: (event: { key: string }) => {
+                    pointer.value = `field ${event.key}`
+                    return event.key === 'ArrowDown'
+                  },
+                }),
+                h('press', { identifier: 'scope-last', width: 60, height: 28, label: 'Last' }),
+              ],
+            ),
             h(MText, { id: 'pointer', text: pointer.value }),
           ]),
           h(StructureSection),

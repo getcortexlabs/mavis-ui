@@ -5,7 +5,9 @@ import {
   createDesktopHost,
   createMavis,
   type Backend,
+  type KeyEvent,
   type MavisDesktopOptions,
+  type MenuCommand,
   type NativeNode,
 } from '../packages/desktop/src/index'
 
@@ -18,7 +20,10 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
     scrolls: [] as { node: NativeNode; x: number; y: number; animated: boolean }[],
     appearance: [] as { dark: boolean; background: string }[],
     focused: null as NativeNode | null,
+    title: '',
+    menus: [] as { name: string; commands: readonly MenuCommand[] }[],
   }
+  let keys: (event: KeyEvent) => boolean | void = () => false
   let resize = () => {}
   let close = () => {}
   let system: 'light' | 'dark' = 'light'
@@ -90,6 +95,20 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
     focus(node) {
       log.focused = node
     },
+    focused: () => log.focused,
+    onKey(listener) {
+      keys = listener
+    },
+    title(text) {
+      log.title = text
+    },
+    menu(name, commands) {
+      const entry = { name, commands }
+      log.menus.push(entry)
+      return () => {
+        log.menus.splice(log.menus.indexOf(entry), 1)
+      }
+    },
     scrollOffset: (node) => node.native.offset ?? { x: 0, y: 0 },
     scrollTo(node, x, y, animated = false) {
       node.native.offset = { x, y }
@@ -123,6 +142,9 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
     log,
     settle,
     all,
+    /** A key pressed in the window; true when something kept it. */
+    key: (key: string, modifiers: Partial<Omit<KeyEvent, 'key'>> = {}) =>
+      Boolean(keys({ key, shift: false, mod: false, alt: false, ...modifiers })),
     async mount(root: Component, options: Omit<MavisDesktopOptions, 'host'> = {}) {
       const app = createDesktopApp(host, root)
       app.config.warnHandler = (message) => {

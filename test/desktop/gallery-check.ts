@@ -251,6 +251,104 @@ export async function run(options: { output: string; window: boolean }) {
   await waitFor('shift ArrowRight')
   pass('A focused control reports the keys it is given')
 
+  const keyEvent = (code: number, characters: string, flags = 0) =>
+    api.NSEvent.keyEventWithTypeLocationModifierFlagsTimestampWindowNumberContextCharactersCharactersIgnoringModifiersIsARepeatKeyCode(
+      api.NSEventType.KeyDown,
+      { x: 0, y: 0 },
+      flags,
+      0,
+      host.window.windowNumber,
+      null,
+      characters,
+      characters,
+      false,
+      code,
+    )
+  const type = (code: number, characters: string, flags = 0) =>
+    host.window.sendEvent(keyEvent(code, characters, flags))
+  const scope = find('scope')
+  host.backend.focus(stepper)
+  assert.equal(host.backend.focused(), stepper)
+  let escaped = 0
+  const release = host.focusScope(scope, { onEscape: () => escaped++ })
+  await settle()
+  assert.equal(host.backend.focused(), find('scope-first'), 'A scope starts on its first control')
+  assert.equal(find('scope-skipped').native.refusesFirstResponder, true)
+  type(48, '\t')
+  assert.equal(host.backend.focused(), find('scope-field'), 'Tab skips what is not focusable')
+  type(48, '\t')
+  assert.equal(host.backend.focused(), find('scope-last'))
+  type(48, '\t')
+  assert.equal(host.backend.focused(), find('scope-first'), 'Tab comes back to the first control')
+  type(48, String.fromCharCode(25), api.NSEventModifierFlags.Shift)
+  assert.equal(host.backend.focused(), find('scope-last'))
+  type(53, String.fromCharCode(27))
+  assert.equal(escaped, 1)
+  release()
+  assert.equal(host.backend.focused(), stepper, 'The keyboard returns to where it was')
+  type(53, String.fromCharCode(27))
+  assert.equal(escaped, 1)
+  pass('A scope keeps Tab among its controls, reports Escape and gives the keyboard back')
+
+  const field = find('scope-field')
+  assert.equal(
+    field.state.delegate.controlTextViewDoCommandBySelector(null, null, 'moveDown:'),
+    true,
+  )
+  await waitFor('field ArrowDown')
+  assert.equal(
+    field.state.delegate.controlTextViewDoCommandBySelector(null, null, 'moveUp:'),
+    false,
+  )
+  await waitFor('field ArrowUp')
+  const corner = host.frameInWindow(scope)
+  const tall = Number(host.window.contentView.frame.size.height)
+  scope.native.rightMouseDown(
+    api.NSEvent.mouseEventWithTypeLocationModifierFlagsTimestampWindowNumberContextEventNumberClickCountPressure(
+      api.NSEventType.RightMouseDown,
+      { x: corner.x + 5, y: tall - (corner.y + 7) },
+      0,
+      0,
+      host.window.windowNumber,
+      null,
+      0,
+      1,
+      1,
+    ),
+  )
+  await waitFor('context 5,7')
+  pass('An editor reports the keys it does not type, and a view a secondary click')
+
+  const bar = host.menuBar
+  const menus = Number(bar.numberOfItems)
+  let reloaded = 0
+  const remove = host.backend.menu('View', [
+    { label: 'Reload', shortcut: 'mod+shift+r', action: () => reloaded++ },
+    { label: 'Zoom', disabled: true, action: () => reloaded++ },
+  ])
+  assert.equal(Number(bar.numberOfItems), menus + 1)
+  const added = bar.itemAtIndex(menus).submenu
+  assert.equal(String(added.title), 'View')
+  const reload = added.itemAtIndex(0)
+  assert.equal(String(reload.title), 'Reload')
+  assert.equal(String(reload.keyEquivalent), 'r')
+  const flags = api.NSEventModifierFlags
+  assert.equal(
+    Number(reload.keyEquivalentModifierMask) & (flags.Command | flags.Shift),
+    flags.Command | flags.Shift,
+  )
+  assert.equal(added.itemAtIndex(1).enabled, false)
+  added.performActionForItemAtIndex(0)
+  added.performActionForItemAtIndex(1)
+  assert.equal(reloaded, 1)
+  remove()
+  assert.equal(Number(bar.numberOfItems), menus)
+  const named = String(host.window.title)
+  host.backend.title('Mavis gallery: Places')
+  assert.equal(String(host.window.title), 'Mavis gallery: Places')
+  host.backend.title(named)
+  pass('Commands join the menu bar with their shortcuts, and the window takes a title')
+
   const strip = find('strip')
   host.backend.scrollTo(strip, 0, 60)
   assert.deepEqual(host.backend.scrollOffset(strip), { x: 0, y: 60 })

@@ -2,7 +2,7 @@ import runtime from '@nativescript/windows-napi'
 import { windowsMotion } from '@rafaelaugusto/jolt/windows'
 import { createDesktopHost, type DesktopHost } from './host.js'
 import { localImage, measureImage } from './image.js'
-import type { Backend, DragEvent, KeyEvent, NativeNode } from './node.js'
+import type { Backend, DragEvent, KeyEvent, MenuCommand, NativeNode } from './node.js'
 
 const weights: Record<string, string> = {
   '100': 'Thin',
@@ -166,6 +166,8 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   const settings = new Windows.UI.ViewManagement.UISettings()
   let closed = false
   let timer: ReturnType<typeof setInterval> | undefined
+  let focusedNode: NativeNode | null = null
+  let keyFilter: ((event: KeyEvent) => boolean | void) | undefined
   const stale = new Set<NativeNode>()
   // XAML children are addressed by position, so each parent keeps the order it gave them.
   const owners = new WeakMap<NativeNode, NativeNode>()
@@ -370,8 +372,19 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
         node.props.onSubmit?.(read())
       if (event.Key === Windows.System.VirtualKey.Escape) node.props.onEscape?.()
     }
-    editor.GotFocus = () => node.props.onFocus?.()
-    editor.LostFocus = () => node.props.onBlur?.()
+    // The editor moves the caret and the selection with these keys unless the component takes them.
+    editor.PreviewKeyDown = (_sender: unknown, event: any) => {
+      const key = pressedKey(event)
+      if (key.key && node.props.onKey?.(key)) event.Handled = true
+    }
+    editor.GotFocus = () => {
+      focusedNode = node
+      node.props.onFocus?.()
+    }
+    editor.LostFocus = () => {
+      if (focusedNode === node) focusedNode = null
+      node.props.onBlur?.()
+    }
     if (previous) {
       state.updating = true
       try {
@@ -393,7 +406,7 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   function release(editor: any, secure: boolean) {
     if (secure) editor.PasswordChanged = null
     else editor.TextChanged = null
-    editor.KeyDown = editor.GotFocus = editor.LostFocus = null
+    editor.KeyDown = editor.PreviewKeyDown = editor.GotFocus = editor.LostFocus = null
   }
 
   function refreshInput(node: NativeNode) {
@@ -466,15 +479,19 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       if (node.kind !== 'press') return true
       view.KeyDown = value
         ? (_sender: unknown, event: any) => {
-            const key: KeyEvent = {
-              key: keyName(Number(event.Key)),
-              shift: held.shift,
-              mod: held.control,
-              alt: held.alt,
-            }
+            const key = pressedKey(event)
             if (key.key && node.props.onKey?.(key)) event.Handled = true
           }
         : null
+    } else if (key === 'onContext') {
+      view.RightTapped = value
+        ? (_sender: unknown, event: any) => {
+            const at = event.GetPosition(view)
+            node.props.onContext?.({ x: Number(at.X), y: Number(at.Y) })
+            event.Handled = true
+          }
+        : null
+      if (value) reachable(node)
     } else if (key === 'onScroll') {
       if (node.kind !== 'scroll') return true
       view.ViewChanged = value ? () => node.props.onScroll?.(backend.scrollOffset(node)) : null
@@ -554,7 +571,14 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   // Shortcuts are matched here against key events from the root: the runtime does not project
   // the vector behind `KeyboardAccelerators`.
   const shortcuts = new Map<NativeNode, Shortcut>()
+  const commands = new Set<{ shortcut: Shortcut; command: MenuCommand }>()
   const held = { control: false, shift: false, alt: false }
+  const pressedKey = (event: any): KeyEvent => ({
+    key: keyName(Number(event.Key)),
+    shift: held.shift,
+    mod: held.control,
+    alt: held.alt,
+  })
   const keyDown = (_sender: unknown, event: any) => {
     if (closed) return
     const code = Number(event.Key)
@@ -563,17 +587,26 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       held[modifier] = true
       return
     }
+    const key = pressedKey(event)
+    if (key.key && keyFilter?.(key)) {
+      event.Handled = true
+      return
+    }
+    const matches = (shortcut: Shortcut) =>
+      shortcut.code === code &&
+      shortcut.control === held.control &&
+      shortcut.shift === held.shift &&
+      shortcut.alt === held.alt
     for (const [node, shortcut] of shortcuts) {
-      if (
-        shortcut.code !== code ||
-        shortcut.control !== held.control ||
-        shortcut.shift !== held.shift ||
-        shortcut.alt !== held.alt ||
-        node.props.disabled
-      )
-        continue
+      if (!matches(shortcut) || node.props.disabled) continue
       event.Handled = true
       node.props.onPress?.()
+      return
+    }
+    for (const { shortcut, command } of commands) {
+      if (!matches(shortcut) || command.disabled) continue
+      event.Handled = true
+      command.action()
       return
     }
   }
@@ -636,6 +669,12 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
         view.Content = surface(state)
         view.Click = () => {
           if (!closed && !node.props.disabled) node.props.onPress?.()
+        }
+        view.GotFocus = () => {
+          focusedNode = node
+        }
+        view.LostFocus = () => {
+          if (focusedNode === node) focusedNode = null
         }
         node.native = view
       } else if (kind === 'scroll') {
@@ -731,6 +770,7 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       } else if (!paint(node, key, value) && !pointing(node, key, value)) {
         if (kind === 'press') {
           if (key === 'disabled') node.native.IsEnabled = !value
+          else if (key === 'focusable') node.native.IsTabStop = value !== false
           else if (key === 'shortcut') {
             const shortcut = parseShortcut(value)
             if (shortcut) shortcuts.set(node, shortcut)
@@ -795,9 +835,16 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       const state = node.state
       stale.delete(node)
       shortcuts.delete(node)
+      if (focusedNode === node) focusedNode = null
       if (!state) return
       if (state.editor) release(state.editor, state.secure)
-      if (node.kind === 'press') node.native.Click = node.native.KeyDown = null
+      if (node.kind === 'press')
+        node.native.Click =
+          node.native.KeyDown =
+          node.native.GotFocus =
+          node.native.LostFocus =
+            null
+      if (node.props.onContext) node.native.RightTapped = null
       if (node.kind === 'spinner') node.native.IsActive = false
       if (node.kind === 'scroll') node.native.ViewChanged = null
       if (node.kind === 'image') state.image.ImageOpened = state.image.ImageFailed = null
@@ -836,14 +883,41 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
     reducedMotion: () => !settings.AnimationsEnabled,
     motion: (node) => windowsMotion(node.native, Windows),
     focus(node) {
-      if (node) (node.state?.editor ?? node.native).Focus(Xaml.FocusState.Programmatic)
-      else {
+      if (node) {
+        // XAML reports the focus it gave after this turn; the next key may arrive before that.
+        if ((node.state?.editor ?? node.native).Focus(Xaml.FocusState.Programmatic))
+          focusedNode = node
+      } else {
+        focusedNode = null
         // XAML has no blur: taking the focused editor out of the tab order moves focus on.
         const focused = Xaml.Input.FocusManager.GetFocusedElement?.()
         if (focused && 'IsTabStop' in focused) {
           focused.IsTabStop = false
           focused.IsTabStop = true
         }
+      }
+    },
+    focused: () => (closed ? null : focusedNode),
+    onKey(listener) {
+      keyFilter = listener
+    },
+    title(text) {
+      // The runtime documents this for the windows it draws itself; a XAML host may refuse it.
+      try {
+        native.setWindowTitle(window.hwnd, text)
+      } catch {
+        return
+      }
+    },
+    // Windows has no menu bar in this host: a command is reached by its shortcut.
+    menu(_name, list) {
+      const added = list.flatMap((command) => {
+        const shortcut = parseShortcut(command.shortcut)
+        return shortcut ? [{ shortcut, command }] : []
+      })
+      for (const entry of added) commands.add(entry)
+      return () => {
+        for (const entry of added) commands.delete(entry)
       }
     },
     scrollOffset: (node) => ({
@@ -878,7 +952,9 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       clearInterval(timer)
       canvas.SizeChanged = null
       canvas.PreviewKeyDown = canvas.PreviewKeyUp = null
+      keyFilter = undefined
       shortcuts.clear()
+      commands.clear()
       settings.ColorValuesChanged = null
     },
     afterLayout() {

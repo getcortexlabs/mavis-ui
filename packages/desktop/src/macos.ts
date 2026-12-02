@@ -125,6 +125,22 @@ function keyOf(event: any): KeyEvent {
     alt: Boolean(held & flags.Option),
   }
 }
+/** The keys an editor reports as commands rather than as key events. */
+const commandKeys: Record<string, string> = {
+  'moveUp:': 'ArrowUp',
+  'moveDown:': 'ArrowDown',
+  'moveLeft:': 'ArrowLeft',
+  'moveRight:': 'ArrowRight',
+  'insertNewline:': 'Enter',
+  'cancelOperation:': 'Escape',
+  'insertTab:': 'Tab',
+  'insertBacktab:': 'Tab',
+  'deleteBackward:': 'Backspace',
+  'scrollPageUp:': 'PageUp',
+  'scrollPageDown:': 'PageDown',
+  'scrollToBeginningOfDocument:': 'Home',
+  'scrollToEndOfDocument:': 'End',
+}
 const cursors: Record<string, string> = {
   pointer: 'pointingHandCursor',
   grab: 'openHandCursor',
@@ -161,6 +177,7 @@ function define() {
     declare hover?: ((inside: boolean) => void) | null
     declare tracking?: any
     declare pointer?: any
+    declare context?: ((at: { x: number; y: number }) => void) | null
     // The bridge overrides the Objective-C property name, not its isFlipped selector.
     get flipped() {
       return true
@@ -184,6 +201,11 @@ function define() {
     resetCursorRects() {
       if (this.pointer) this.addCursorRectCursor(this.bounds, this.pointer)
     }
+    rightMouseDown(event: any) {
+      if (!this.context) return super.rightMouseDown(event)
+      const at = this.convertPointFromView(event.locationInWindow, null)
+      this.context({ x: Number(at.x), y: Number(at.y) })
+    }
   }
   /** A borderless button that owns the clicks of everything inside it except other controls. */
   class MavisPress extends api.NSButton {
@@ -197,8 +219,20 @@ function define() {
     declare pointer?: any
     declare keyPress?: ((event: KeyEvent) => boolean | void) | null
     declare dragging?: boolean
+    declare context?: ((at: { x: number; y: number }) => void) | null
+    declare focusChange?: (() => void) | null
     get flipped() {
       return true
+    }
+    becomeFirstResponder() {
+      const accepted = super.becomeFirstResponder()
+      if (accepted) this.focusChange?.()
+      return accepted
+    }
+    rightMouseDown(event: any) {
+      if (!this.context) return super.rightMouseDown(event)
+      const at = this.convertPointFromView(event.locationInWindow, null)
+      this.context({ x: Number(at.x), y: Number(at.y) })
     }
     updateTrackingAreas() {
       super.updateTrackingAreas()
@@ -294,6 +328,23 @@ function define() {
       return this.command?.(String(selector), editor) ?? false
     }
   }
+  /** A window that shows its keys to the host before the control that has the keyboard. */
+  class MavisWindow extends api.NSWindow {
+    static {
+      api.NativeClass(this)
+    }
+    declare keyFilter?: ((event: KeyEvent) => boolean | void) | null
+    sendEvent(event: any) {
+      // 10 is a key going down. Text being composed by an input method keeps its keys.
+      if (this.keyFilter && Number(event.type) === 10) {
+        const responder = this.firstResponder
+        const composing =
+          responder?.respondsToSelector?.('hasMarkedText') && responder.hasMarkedText()
+        if (!composing && this.keyFilter(keyOf(event))) return
+      }
+      super.sendEvent(event)
+    }
+  }
   class MavisWindowDelegate extends api.NSObject {
     static ObjCProtocols = [api.NSWindowDelegate]
     static {
@@ -315,6 +366,7 @@ function define() {
     MavisField,
     MavisSecureField,
     MavisInputDelegate,
+    MavisWindow,
     MavisWindowDelegate,
   }
 }
@@ -339,6 +391,8 @@ export interface MacMenuItem {
 
 export type MacHost = DesktopHost & {
   window: any
+  /** The menu bar of the application: an `NSMenu`. */
+  menuBar: any
   /** Adds a menu to the menu bar, after the application and Edit menus. */
   addMenu(name: string, items: readonly MacMenuItem[]): void
 }
@@ -352,6 +406,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     MavisField,
     MavisSecureField,
     MavisInputDelegate,
+    MavisWindow,
     MavisWindowDelegate,
   } = (classes ??= define())
   const {
@@ -369,7 +424,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
       ? api.NSApplicationActivationPolicy.Prohibited
       : api.NSApplicationActivationPolicy.Regular,
   )
-  const window = api.NSWindow.alloc().initWithContentRectStyleMaskBackingDefer(
+  const window = MavisWindow.alloc().initWithContentRectStyleMaskBackingDefer(
     rect(0, 0, width, height),
     api.NSWindowStyleMask.Titled |
       api.NSWindowStyleMask.Closable |
@@ -395,6 +450,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
   const metrics = api.NSLayoutManager.new()
   let closed = false
   let pump: ReturnType<typeof setTimeout> | undefined
+  let focusedNode: NativeNode | null = null
   let resized = () => {}
   let closing = () => {}
 
@@ -501,6 +557,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     editor.delegate = state.delegate
     editor.focusChange = (focused: boolean) => {
       if (!focused) return
+      focusedNode = node
       const field = editor.currentEditor()
       const correct = node.props.autocorrect
       if (field && correct !== undefined) {
@@ -663,6 +720,8 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     } else if (key === 'onKey') {
       if (node.kind === 'press')
         view.keyPress = value ? (event: KeyEvent) => node.props.onKey?.(event) : null
+    } else if (key === 'onContext') {
+      view.context = value ? (at: { x: number; y: number }) => node.props.onContext?.(at) : null
     } else return false
     return true
   }
@@ -726,6 +785,17 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         }
         delegate.end = () => node.props.onBlur?.()
         delegate.command = (selector: string, field: any) => {
+          const key = commandKeys[selector]
+          if (
+            key &&
+            node.props.onKey?.({
+              key,
+              shift: selector === 'insertBacktab:',
+              mod: false,
+              alt: false,
+            })
+          )
+            return true
           if (selector === 'insertNewline:') {
             if (node.props.multiline) field.insertNewlineIgnoringFieldEditor(null)
             else node.props.onSubmit?.(String(node.state.editor.stringValue))
@@ -752,6 +822,9 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         view.target = action
         view.action = 'activate'
         view.pressChange = (pressed: boolean) => node.props.onPressChange?.(pressed)
+        view.focusChange = () => {
+          focusedNode = node
+        }
         node.native = view
         node.state = { action, content: view }
       } else if (kind === 'scroll') {
@@ -865,6 +938,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
             node.native.keyEquivalent = equivalent
             node.native.keyEquivalentModifierMask = mask
           } else if (key === 'busy') node.native.accessibilityHelp = value ? 'Busy' : ''
+          else if (key === 'focusable') node.native.refusesFirstResponder = value === false
         } else if (kind === 'scroll' && key === 'scroll') {
           node.native.hasVerticalScroller = value === 'y'
           node.native.hasHorizontalScroller = value === 'x'
@@ -907,7 +981,9 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     release(node) {
       const state = node.state
       stale.delete(node)
+      if (focusedNode === node) focusedNode = null
       if (!state) return
+      if (node.native.context) node.native.context = null
       if (state.editor) {
         state.editor.delegate = null
         state.editor.focusChange = null
@@ -918,6 +994,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         node.native.target = null
         node.native.pressChange = undefined
         node.native.keyPress = null
+        node.native.focusChange = null
       }
       if (state.pan) {
         node.native.removeGestureRecognizer(state.pan.recognizer)
@@ -977,6 +1054,43 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     motion: (node) => appKitMotion(node.native),
     focus(node) {
       window.makeFirstResponder(node ? (node.state?.editor ?? node.native) : null)
+    },
+    focused() {
+      const node = focusedNode
+      if (closed || !node?.native) return null
+      // An editor that has the keyboard edits through the field editor of the window.
+      if (node.kind === 'input') return node.state.editor.currentEditor() ? node : null
+      return window.firstResponder === node.native ? node : null
+    },
+    onKey(listener) {
+      window.keyFilter = listener
+    },
+    title(text) {
+      if (!closed) window.title = text
+    },
+    menu(name, commands) {
+      const submenu = api.NSMenu.alloc().initWithTitle(name)
+      submenu.autoenablesItems = false
+      const targets: any[] = []
+      for (const command of commands) {
+        const { key, mask } = shortcut(command.shortcut)
+        const item = submenu.addItemWithTitleActionKeyEquivalent(command.label, 'activate:', key)
+        if (key) item.keyEquivalentModifierMask = mask
+        const target = MavisAction.new()
+        target.callback = () => command.action()
+        item.target = target
+        item.action = 'activate'
+        item.enabled = !command.disabled
+        targets.push(target)
+      }
+      const entry = api.NSMenuItem.new()
+      entry.submenu = submenu
+      menuBar.addItem(entry)
+      retained.push(...targets)
+      return () => {
+        if (Number(menuBar.indexOfItem(entry)) >= 0) menuBar.removeItem(entry)
+        for (const target of targets) target.callback = null
+      }
     },
     scrollOffset(node) {
       const origin = node.native.contentView.bounds.origin
@@ -1041,6 +1155,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
       closed = true
       clearTimeout(pump)
       window.delegate = null
+      window.keyFilter = null
       delegate.resize = delegate.close = null
       for (const target of retained) target.callback = null
       if (!offscreen) app.mainMenu = null
@@ -1061,7 +1176,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
   delegate.close = () => closing()
   window.delegate = delegate
 
-  const menu = api.NSMenu.new()
+  const menuBar = api.NSMenu.new()
   function systemMenu(
     name: string,
     items: readonly (readonly [string, string, string, (() => void)?])[],
@@ -1079,7 +1194,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     }
     const item = api.NSMenuItem.new()
     item.submenu = submenu
-    menu.addItem(item)
+    menuBar.addItem(item)
   }
   const addMenu = (name: string, items: readonly MacMenuItem[]) =>
     systemMenu(
@@ -1095,8 +1210,8 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     ['Paste', 'paste:', 'v'],
     ['Select All', 'selectAll:', 'a'],
   ])
-  if (!offscreen) app.mainMenu = menu
+  if (!offscreen) app.mainMenu = menuBar
 
   const host = createDesktopHost(backend, onClose)
-  return Object.assign(host, { window, addMenu })
+  return Object.assign(host, { window, addMenu, menuBar })
 }

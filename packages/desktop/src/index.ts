@@ -55,10 +55,18 @@ export type {
 } from '@getcortexlabs/mavis-core/vue'
 export * from '@getcortexlabs/mavis-core'
 export { desktopRenderer } from './renderer.js'
-export { createDesktopHost, type DesktopHost } from './host.js'
+export { createDesktopHost, type DesktopHost, type FocusScopeOptions } from './host.js'
 export { desktopHostKey, useDesktopHost } from './context.js'
 export { layoutTree, type LayoutNode, type LayoutProps, type Frame } from './layout.js'
-export type { Backend, Cursor, DragEvent, KeyEvent, NativeHost, NativeNode } from './node.js'
+export type {
+  Backend,
+  Cursor,
+  DragEvent,
+  KeyEvent,
+  MenuCommand,
+  NativeHost,
+  NativeNode,
+} from './node.js'
 export {
   acceptedProps,
   commonAttributes,

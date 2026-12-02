@@ -172,6 +172,27 @@ export async function run(options: { output: string; runtime: any; capture: stri
     assert.deepEqual(host.backend.scrollOffset(strip), { x: 0, y: 60 })
     await waitFor('scrolled 60')
   })
+  await check('A scope takes the keyboard and gives it back', async () => {
+    assert.equal(find('scope-skipped').native.IsTabStop, false)
+    host.backend.focus(find('stepper'))
+    await settle()
+    assert.equal(host.backend.focused(), find('stepper'))
+    const release = host.focusScope(find('scope'))
+    await settle()
+    assert.equal(host.backend.focused(), find('scope-first'))
+    assert.deepEqual(
+      host.tabStops(find('scope')).map((node) => node.props.identifier),
+      ['scope-first', 'scope-field', 'scope-last'],
+    )
+    release()
+    await settle()
+    assert.equal(host.backend.focused(), find('stepper'))
+  })
+  await check('The window takes a title and commands', () => {
+    host.backend.title('Mavis gallery')
+    const remove = host.backend.menu('View', [{ label: 'Reload', shortcut: 'mod+r', action() {} }])
+    remove()
+  })
   await check('A scoped project theme reaches the elements', () => {
     assert.equal(Number(find('brand-title').native.FontSize), 30)
     assert.equal(Number(find('brand-action').native.CornerRadius.TopLeft), 6)
