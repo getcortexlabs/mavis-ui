@@ -537,6 +537,26 @@ describe('desktop adoption in an existing project', () => {
     },
   )
 
+  it('reads a keyed slot by the slot it belongs to', async () => {
+    const root = await existing()
+    await writeFile(
+      join(root, 'src/shared/Directory.vue'),
+      [
+        '<template>',
+        '  <MDataTable :rows="[]" :columns="[]" row-key="id">',
+        '    <template #cell:name="{ value }"><MText>{{ value }}</MText></template>',
+        '    <template #nope><MText>No</MText></template>',
+        '  </MDataTable>',
+        '</template>',
+      ].join('\n'),
+    )
+    const error = await refusal(planDesktop({ target: 'macos' }, root))
+    const slots = error.details.findings
+      .filter((item: { kind: string }) => item.kind === 'slot')
+      .map((item: { name: string }) => item.name)
+    expect(slots).toEqual(['MDataTable#nope'])
+  })
+
   it('groups findings by file and kind and returns each one as data', async () => {
     const root = await existing()
     await writeFile(

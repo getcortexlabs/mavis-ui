@@ -215,7 +215,8 @@ describe('desktop motion family', () => {
     await view.settle()
     expect(pieces()).toHaveLength(12)
     app.unmount()
-    expect(view.host.nodes.size).toBe(2)
+    // The empty overlay leaves with the app: only the window's root is left.
+    expect(view.host.nodes.size).toBe(1)
   })
 
   it('emits particles while active and clears them when it stops', async () => {

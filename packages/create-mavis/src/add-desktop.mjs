@@ -171,7 +171,9 @@ function inspect(file, source, target) {
               ? child.props.find((prop) => prop.type === 7 && prop.name === 'slot')
               : undefined
           const name = slot?.arg?.isStatic ? slot.arg.content : slot && !slot.arg ? 'default' : null
-          if (name && !(component.slots ?? []).includes(name))
+          // `cell:<key>` names one column's cell: the component declares the `cell` slot.
+          const declared = component.slots ?? []
+          if (name && !declared.includes(name) && !declared.includes(name.split(':')[0]))
             report(
               child.loc.start.line,
               'slot',
