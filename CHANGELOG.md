@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.20 — 2026-12-03
+
+All nine Mavis packages move to this version together. Only the creator changes; the components and renderers are the same as in 0.1.0-rc.19, and Jolt stays at **0.1.0-rc.20**.
 
 - `create-mavis --ota` sets up signed over-the-air updates for a project's NativeScript app with `@getcortexlabs/ota-nativescript` and Orbit. `init` adds the SDK and `ota-ns`, the build hook (with a `postinstall` that writes it again where npm 11 and pnpm skip dependency scripts), a manifest key outside the project, the keys in Orbit, a public-only `ota.config.json`, and a startup module that confirms the launch with `markReady()` before checking for updates in the background. `baseline` records the store binary's native fingerprint. `publish` prepares the release bundle, refuses native drift with the section that changed, packs, verifies, uploads to Orbit and assigns `--channel` at `--rollout`; `--dry-run` stops before the upload. `--local` and `serve` test the loop against `ota-ns serve`. The Orbit token is read from `ORBIT_TOKEN` and never written ([#493](https://github.com/getcortexlabs/mavis-ui/issues/493)). [Over-the-air updates](docs/guide/ota-updates.md).
 
