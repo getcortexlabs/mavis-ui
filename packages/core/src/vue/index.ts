@@ -80,6 +80,7 @@ export {
   useProgressCompletion,
   createArrival,
   useEmptyStateMotion,
+  type MotionLoopCycle,
 } from './feedback-motion.js'
 export { useItemState, useChipMark, useAvatarPhoto } from './item-motion.js'
 export { inputDecorationKey, type InputDecoration } from './input-decoration.js'

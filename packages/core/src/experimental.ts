@@ -97,15 +97,26 @@ export type MotionFrames = MotionChannelFrames & {
   /** Faces the path's forward tangent, and then also owns rotate. */
   orient?: boolean
 }
+export type MotionEase = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
+/** Plays again after the first play. Springs and tweens only: gravity lands once. */
+export interface MotionRepeat {
+  /** Extra plays after the first, 0–1000, or `Infinity` to loop until stopped. */
+  repeat?: number
+  /** `reverse` plays every other repeat backwards. Default `loop`. */
+  repeatType?: 'loop' | 'reverse'
+  /** Milliseconds held at the end before each repeat. The first play does not wait. */
+  repeatDelay?: number
+}
 export type MotionOptions = (
-  | {
+  | ({
       type?: 'spring' | 'tween'
       duration?: number
       bounce?: number
-      ease?: 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
+      /** One easing, or one per segment between keyframes. */
+      ease?: MotionEase | readonly MotionEase[]
       acceleration?: never
       restitution?: never
-    }
+    } & MotionRepeat)
   | {
       type: 'gravity'
       acceleration?: number
@@ -113,6 +124,9 @@ export type MotionOptions = (
       duration?: never
       bounce?: never
       ease?: never
+      repeat?: never
+      repeatType?: never
+      repeatDelay?: never
     }
 ) & {
   velocity?: number
@@ -123,6 +137,46 @@ export type MotionOptions = (
     | 'heavy'
     | false
     | { style: 'light' | 'medium' | 'heavy'; times?: readonly number[] }
+}
+/** A transition that plays once: layout, shared layout, viewport entries, states and navigation. */
+export type MotionOnce = MotionOptions & {
+  repeat?: never
+  repeatType?: never
+  repeatDelay?: never
+}
+
+/**
+ * Validates the portable repeat options before a renderer takes the playback. Jolt plays them:
+ * Mavis never restarts a playback to make a loop.
+ */
+export function checkMotionRepeat(options: MotionOptions | undefined, endless = true) {
+  if (!options) return
+  const { repeat, repeatType, repeatDelay } = options as MotionRepeat
+  if (repeat === undefined && repeatType === undefined && repeatDelay === undefined) return
+  if (options.type === 'gravity')
+    throw new TypeError(
+      'Gravity lands once: remove repeat, repeatType and repeatDelay, or use a spring or tween.',
+    )
+  if (
+    repeat !== undefined &&
+    !(repeat === Infinity
+      ? endless
+      : typeof repeat === 'number' && Number.isInteger(repeat) && repeat >= 0 && repeat <= 1000)
+  )
+    throw new RangeError(
+      endless
+        ? 'repeat is 0–1000 extra plays, or Infinity to loop until stopped.'
+        : 'repeat is 0–1000 extra plays here; this playback cannot loop endlessly.',
+    )
+  if (repeatType !== undefined && repeatType !== 'loop' && repeatType !== 'reverse')
+    throw new TypeError("repeatType is 'loop' or 'reverse'.")
+  if (
+    repeatDelay !== undefined &&
+    (typeof repeatDelay !== 'number' || !Number.isFinite(repeatDelay) || repeatDelay < 0)
+  )
+    throw new RangeError('repeatDelay is a finite number of milliseconds, zero or more.')
+  if (repeat === Infinity && options.type !== 'spring' && options.duration === 0)
+    throw new RangeError('An endless repeat needs a tween that takes time: duration above zero.')
 }
 
 export interface MotionPlayback {
@@ -855,6 +909,7 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
       return Boolean(bindings.get(surface)?.valid)
     },
     animate(values, options) {
+      checkMotionRepeat(options)
       if (options?.type === 'gravity') {
         const keys = Object.keys(values)
         if (!keys.length || keys.some((key) => key !== 'x' && key !== 'y'))
@@ -1033,7 +1088,11 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
         get suspended() {
           return raw.suspended
         },
-        animate: (values, options) => run(() => raw.animate(values, options)),
+        animate: (values, options) => {
+          // Jolt's Web gradients play finite tracks; bind the angle to a repeating value instead.
+          checkMotionRepeat(options, false)
+          return run(() => raw.animate(values, options))
+        },
         set: (values) => raw.set(values),
         stop: () => raw.stop(),
         suspend: () => raw.suspend(),
@@ -1332,6 +1391,7 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
       }
     },
     animateValue(value, frames, options) {
+      checkMotionRepeat(options)
       gravityFrames(Array.isArray(frames) ? frames : [frames], options)
       const binding = current()
       const parent = source(value, binding, true)

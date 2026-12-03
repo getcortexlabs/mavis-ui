@@ -21,6 +21,30 @@ export function progressTravel() {
   }
 }
 
+/**
+ * The busy segment of an indeterminate bar, for a track `width` wide: one endless loop to the far
+ * wall and back, squashed at each wall and stretched between them. The segment scales from its
+ * leading edge. `rest` keeps it still in the middle of the track, as under reduced motion.
+ */
+export function progressLoop(width: number) {
+  const { duration, squash, stretch } = progressMotion
+  const travel = progressTravel()
+  const middle = width * travel.middle
+  return {
+    frames: {
+      x: [0, middle, width * travel.end, middle, 0],
+      scaleX: [squash, stretch, squash, stretch, squash],
+    },
+    options: {
+      type: 'tween' as const,
+      duration,
+      ease: ['easeIn', 'easeOut', 'easeIn', 'easeOut'] as const,
+      repeat: Infinity,
+    },
+    rest: { x: width * travel.rest, scaleX: 1 },
+  }
+}
+
 /** A known value settles like a liquid: quick, slightly elastic, clipped by its track. */
 export function progressFollow(theme: Readonly<MavisTheme>) {
   return {

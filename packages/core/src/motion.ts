@@ -125,6 +125,50 @@ export function momentMotion(theme: Readonly<MavisTheme>, kind: MomentMotion) {
   }
 }
 
+/** One cycle of the loading placeholder's pulse, in milliseconds. */
+export const skeletonCycle = 1600
+
+/**
+ * Decorative loops shared by every renderer. Each is one playback that Jolt repeats until it is
+ * stopped; `rest` is the pose while it does not run. The renderer decides when it runs (reduced
+ * motion stops it) and when it pauses (a hidden document, a background app, a hidden window).
+ */
+export function skeletonPulse(delay = 0) {
+  return {
+    frames: { opacity: [1, 0.45, 1] },
+    options: {
+      type: 'tween' as const,
+      duration: skeletonCycle,
+      ease: 'easeInOut' as const,
+      repeat: Infinity,
+      ...(delay > 0 ? { delay } : {}),
+    },
+    rest: { opacity: 1 },
+  }
+}
+
+/** The delay that puts a `wave` placeholder on one clock, so the wave runs down and across. */
+export function skeletonWave(position: { x: number; y: number }, now = Date.now()) {
+  const distance = position.y * 0.9 + position.x * 0.35
+  const phase = (((now - distance) % skeletonCycle) + skeletonCycle) % skeletonCycle
+  return (skeletonCycle - phase) % skeletonCycle
+}
+
+/** The ring of a pulsing badge grows out of the pill and fades, then waits for the next one. */
+export function badgePulse() {
+  return {
+    frames: { scaleX: [1, 1.35], scaleY: [1, 1.7], opacity: [0.55, 0] },
+    options: {
+      type: 'tween' as const,
+      duration: 1260,
+      ease: 'easeOut' as const,
+      repeat: Infinity,
+      repeatDelay: 540,
+    },
+    rest: { scaleX: 1, scaleY: 1, opacity: 0 },
+  }
+}
+
 /** Delay for the nth sibling of one arrival. Bounded: a long list never waits for its tail. */
 export function momentStagger(theme: Readonly<MavisTheme>, index: number, limit = 6) {
   if (!Number.isFinite(index) || index < 0) return 0

@@ -5,7 +5,7 @@ import {
   useMomentPresence,
   useMotionLoop,
 } from '@getcortexlabs/mavis-core/vue'
-import { badgeColors } from '@getcortexlabs/mavis-core'
+import { badgeColors, badgePulse } from '@getcortexlabs/mavis-core'
 import { useMotionEnvironment } from '../use-motion-environment.js'
 import { MBox } from './layout.js'
 import { MText } from './MText.js'
@@ -19,12 +19,9 @@ export const MBadge = defineComponent({
     const presence = useMomentPresence(() => props.visible, { appear: () => props.appear })
     const environment = useMotionEnvironment()
     const ring = useMotionLoop(
-      () => props.pulse && props.visible && !environment.state.reduced && !environment.state.paused,
-      () => ({
-        frames: { scale: [1, 1.35], opacity: [0.55, 0] },
-        options: { type: 'tween', duration: 1800, ease: 'easeOut' },
-        rest: { scale: 1, opacity: 0 },
-      }),
+      () => props.pulse && props.visible && !environment.state.reduced,
+      badgePulse,
+      () => environment.state.paused,
     )
     watch(
       () => props.text,

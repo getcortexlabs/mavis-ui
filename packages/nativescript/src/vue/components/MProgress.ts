@@ -1,9 +1,10 @@
-import { defineComponent, h, mergeProps, onBeforeUnmount, watch } from 'nativescript-vue'
+import { defineComponent, h, mergeProps, onBeforeUnmount, ref } from 'nativescript-vue'
 import { Application, type EventData, type View } from '@nativescript/core'
 import { reducedMotion } from '@rafaelaugusto/jolt'
 import {
   progressProps,
   useMavisTheme,
+  useMotionLoop,
   useProgressCompletion,
   useProgressFill,
 } from '@getcortexlabs/mavis-core/vue'
@@ -11,10 +12,11 @@ import {
   progressSizes,
   progressMotion,
   progressState,
+  progressLoop,
   checkProgressLabels,
 } from '@getcortexlabs/mavis-core'
-import { attachProgressMotion } from '../../native/progress'
 import { useNativeViewAttrs } from '../accessibility.js'
+import { useMotionEnvironment } from '../use-motion-environment.js'
 import { MBox } from './layout.js'
 
 export const MProgress = defineComponent({
@@ -36,21 +38,23 @@ export const MProgress = defineComponent({
       },
     )
     const nativeAttrs = useNativeViewAttrs(props)
+    const environment = useMotionEnvironment()
+    const width = ref(0)
+    // The busy segment is the loop every renderer shares, in track DIPs.
+    const travel = useMotionLoop(
+      () => props.indeterminate && !environment.state.reduced && width.value > 0,
+      () => progressLoop(width.value),
+      () => environment.state.paused,
+    )
     let track: View | undefined
-    let fill: View | undefined
-    let motion: ReturnType<typeof attachProgressMotion> | undefined
-    function connect() {
-      if (track && fill && !motion) motion = attachProgressMotion(track, fill, props.indeterminate)
+    function measure() {
+      const measured = track?.getActualSize().width ?? 0
+      width.value = Number.isFinite(measured) ? measured : 0
     }
     function release() {
-      motion?.dispose()
-      motion = undefined
+      track?.off('layoutChanged', measure)
+      track = undefined
     }
-    watch(
-      () => props.indeterminate,
-      (value) => motion?.update(value),
-      { flush: 'post' },
-    )
     onBeforeUnmount(release)
     return () => {
       checkProgressLabels(props.label, props.indeterminateLabel)
@@ -76,14 +80,16 @@ export const MProgress = defineComponent({
             accessibilityLabel: props.label,
             accessibilityValue: props.indeterminate ? props.indeterminateLabel : reading.text,
             clipToBounds: true,
-            onLoaded: (event: EventData) => {
-              track = event.object as View
-              connect()
-            },
-            onUnloaded: () => {
-              release()
-              track = undefined
-            },
+            onLoaded: [
+              environment.handlers.onLoaded,
+              (event: EventData) => {
+                release()
+                track = event.object as View
+                track.on('layoutChanged', measure)
+                measure()
+              },
+            ],
+            onUnloaded: [environment.handlers.onUnloaded, release],
           },
         ),
         {
@@ -92,7 +98,7 @@ export const MProgress = defineComponent({
               key: props.indeterminate ? 'travel' : 'value',
               width: props.indeterminate ? `${fraction * 100}%` : '100%',
               originX: 0,
-              motionSurface: props.indeterminate ? undefined : fillState,
+              motionSurface: props.indeterminate ? travel : fillState,
               height: progressSizes[props.size],
               radius: 'full',
               horizontalAlignment: 'left',
@@ -100,14 +106,6 @@ export const MProgress = defineComponent({
               accessible: false,
               accessibilityHidden: true,
               isUserInteractionEnabled: false,
-              onLoaded: (event: EventData) => {
-                fill = event.object as View
-                connect()
-              },
-              onUnloaded: () => {
-                release()
-                fill = undefined
-              },
             }),
         },
       )

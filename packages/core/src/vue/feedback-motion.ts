@@ -10,6 +10,7 @@ import {
 import {
   createMotionSurface,
   whenMotionAvailable,
+  type MotionControlledPlayback,
   type MotionDecoration,
   type MotionFrames,
   type MotionOptions,
@@ -91,46 +92,56 @@ export function useMomentPresence(
   }
 }
 
+/** A decorative loop: one cycle, repeated by Jolt, and the pose it keeps while it does not run. */
+export interface MotionLoopCycle {
+  frames: MotionFrames
+  options: MotionOptions
+  rest: MotionPoseValues
+}
+
 /**
- * Repeats one finite playback while `running` holds. A playback that ends at once (reduced
- * motion, a detached target) ends the loop instead of spinning.
+ * Plays `cycle` as one endless playback while `running` holds, and holds it where it is while
+ * `paused` does. `repeat` defaults to `Infinity`; a change to what `cycle` reads starts the loop
+ * again from its first frame. While it does not run, the surface keeps the cycle's `rest` pose.
  */
 export function useMotionLoop(
   running: () => boolean,
-  cycle: () => { frames: MotionFrames; options: MotionOptions; rest: MotionPoseValues },
+  cycle: () => MotionLoopCycle,
+  paused: () => boolean = () => false,
 ) {
   const surface = markRaw(createMotionSurface())
   onScopeDispose(
     surface.use((owner) => {
-      let playback: MotionPlayback | undefined
-      let generation = 0
-      function stop() {
-        generation++
-        playback?.stop()
-        playback = undefined
-      }
-      function turn() {
-        if (!running()) return
-        const token = generation
-        const started = Date.now()
-        const { frames, options } = cycle()
-        playback = owner.animate(frames, options)
-        void playback.finished.then((done) => {
-          if (done && token === generation && Date.now() - started > 16) turn()
-        })
-      }
-      const off = watch(
-        running,
-        (value) => {
-          stop()
-          if (value) turn()
-          else owner.set(cycle().rest)
+      let playback: MotionControlledPlayback | undefined
+      // Restart only when the cycle itself changes, not on every reading that leaves it as it was.
+      const stopLoop = watch(
+        () => {
+          const loop = cycle()
+          return running() ? `run:${JSON.stringify(loop)}` : `rest:${JSON.stringify(loop.rest)}`
+        },
+        (key) => {
+          playback?.stop()
+          playback = undefined
+          const { frames, options, rest } = cycle()
+          if (key.startsWith('rest:')) {
+            owner.set(rest)
+            return
+          }
+          playback = owner.animate(frames, { repeat: Infinity, ...options } as MotionOptions)
+          if (paused()) playback.pause()
         },
         { immediate: true },
       )
+      const stopPause = watch(paused, (hold) => {
+        if (!playback) return
+        if (hold) playback.pause()
+        else playback.resume()
+      })
       return () => {
-        off()
-        stop()
+        stopLoop()
+        stopPause()
+        playback?.stop()
+        playback = undefined
       }
     }),
   )
@@ -252,12 +263,14 @@ export function createArrival(ui: { Box: Component; Column: Component }) {
 
 /**
  * The staged arrival, idle float and pointer depth of an empty state. `running` is the
- * renderer's reading of visibility and reduced motion; `appear` is false while hydrating.
+ * renderer's reading of reduced motion, `paused` of a hidden document or a background app;
+ * `appear` is false while hydrating.
  */
 export function useEmptyStateMotion(options: {
   title: () => string
   animated: () => boolean
   running: () => boolean
+  paused?: () => boolean
   appear: boolean
 }) {
   const region = useComponentLayout(() => 0, false)
@@ -279,6 +292,7 @@ export function useEmptyStateMotion(options: {
       options: { type: 'tween', duration: 3600, ease: 'easeInOut' },
       rest: { y: 0 },
     }),
+    options.paused,
   )
   const depth = (travel: number) => {
     const surface = markRaw(createMotionSurface())

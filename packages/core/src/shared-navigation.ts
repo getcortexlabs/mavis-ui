@@ -5,7 +5,7 @@ import {
   type SharedNavigationEntry,
 } from './shared-navigation-entry.js'
 export * from './shared-navigation-entry.js'
-import type { MotionOptions } from './experimental.js'
+import type { MotionOnce } from './experimental.js'
 
 export type SharedNavigationStatus = 'completed' | 'cancelled' | 'unavailable' | 'failed'
 export type SharedNavigationState = 'idle' | 'preparing' | 'running' | 'disposed'
@@ -20,7 +20,7 @@ export interface SharedNavigationResult {
   error?: unknown
 }
 
-export type SharedNavigationTransition = Exclude<MotionOptions, { type: 'gravity' }>
+export type SharedNavigationTransition = Exclude<MotionOnce, { type: 'gravity' }>
 
 export interface SharedNavigationRequest {
   /** Matches one `sharedTag` on the current screen and one on the destination. */
@@ -91,6 +91,8 @@ function checkTransition(transition: unknown) {
     throw new TypeError('A shared navigation transition must be an object.')
   if ((transition as { type?: string }).type === 'gravity')
     throw new TypeError('Shared navigation uses spring or tween transitions.')
+  if (['repeat', 'repeatType', 'repeatDelay'].some((key) => key in transition))
+    throw new TypeError('A shared navigation flight plays once: remove repeat options.')
 }
 
 export function checkSharedNavigationOptions(options: SharedNavigationOptions) {

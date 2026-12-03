@@ -95,6 +95,16 @@ const regions = computed(() => [
                 playLabel="Play motion"
                 pauseLabel="Pause motion"
               />
+              <m-row :id="`${entry.id}-loops`" gap="md" align="center">
+                <m-badge :id="`${entry.id}-badge`" text="3" pulse />
+                <m-skeleton :id="`${entry.id}-skeleton`" :width="120" />
+                <m-progress
+                  :id="`${entry.id}-progress`"
+                  indeterminate
+                  label="Syncing"
+                  :width="160"
+                />
+              </m-row>
             </m-column>
           </m-box>
         </Kept>

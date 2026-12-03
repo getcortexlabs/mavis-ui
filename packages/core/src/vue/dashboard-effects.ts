@@ -11,9 +11,12 @@ import {
 import { dashboardNumber, effectColors } from '../dashboard.js'
 import {
   createMotionSurface,
+  type MotionBinding,
+  type MotionControlledPlayback,
   type MotionDecoration,
   type MotionGradient,
-  type MotionPlayback,
+  type MotionSurface,
+  type MotionValue,
 } from '../experimental.js'
 import { componentMotion } from '../motion.js'
 import { confettiProps, gradientBackgroundProps, particleFieldProps } from './dashboard-props.js'
@@ -34,55 +37,61 @@ export function createDashboardEffects(ui: DashboardUI, platform: 'web' | 'nativ
         surface = markRaw(createMotionSurface()),
         environment = ref<DashboardEnvironment>({ reduced: true, paused: true })
       let gradient: MotionGradient | undefined,
-        playback: MotionPlayback | undefined,
-        generation = 0
-      const running = computed(
-        () =>
-          props.active && props.animated && !environment.value.reduced && !environment.value.paused,
-      )
-      function stop() {
-        generation++
+        owner: MotionSurface | undefined,
+        angle: MotionValue | undefined,
+        turn: MotionBinding | undefined,
+        playback: MotionControlledPlayback | undefined
+      const running = computed(() => props.active && props.animated && !environment.value.reduced)
+      const paused = computed(() => environment.value.paused)
+      function stopTurning() {
         playback?.stop()
-        playback = undefined
-        gradient?.stop()
+        turn?.dispose()
+        angle?.dispose()
+        playback = turn = angle = undefined
       }
-      function loop(angle: number) {
-        if (!running.value || !gradient) return
-        const token = generation,
-          started = Date.now()
-        playback = gradient.animate(
-          { angle: angle + 180 },
-          { type: 'tween', duration: props.duration, ease: 'linear' },
-        )
-        void playback.finished.then((done) => {
-          if (done && token === generation && Date.now() - started > 16) loop(angle + 180)
+      /** The angle turns a full circle per two `duration`s, as one endless playback of a value. */
+      function turnFrom(start: number) {
+        if (!owner || !gradient) return
+        angle = owner.motionValue(start)
+        turn = gradient.bind({ angle })
+        playback = owner.animateValue(angle, [start, start + 360], {
+          type: 'tween',
+          duration: props.duration * 2,
+          ease: 'linear',
+          repeat: Infinity,
         })
+        if (paused.value) playback.pause()
       }
       function update() {
-        stop()
         if (!gradient) return
-        const values = {
-          colors: effectColors(props.colors),
-          angle: dashboardNumber(props.angle, -36000, 36000, 'angle'),
-        }
-        if (props.animated && !environment.value.reduced && !environment.value.paused)
-          gradient.animate(values, componentMotion(theme.value, 'data'))
-        else gradient.set(values)
-        if (running.value) loop(props.angle)
+        // A gradient that keeps turning carries on from the angle it reached.
+        const reached = angle?.get()
+        stopTurning()
+        gradient.stop()
+        const colors = effectColors(props.colors)
+        const base = dashboardNumber(props.angle, -36000, 36000, 'angle')
+        const motion = componentMotion(theme.value, 'data')
+        if (running.value) {
+          gradient.animate({ colors }, motion)
+          turnFrom(reached ?? base)
+        } else if (props.animated && !environment.value.reduced && !paused.value)
+          gradient.animate({ colors, angle: base }, motion)
+        else gradient.set({ colors, angle: base })
       }
       onScopeDispose(
-        surface.use((owner) => {
-          if (!owner.supports('gradient')) return
-          gradient = owner.gradient({
+        surface.use((child) => {
+          if (!child.supports('gradient')) return
+          owner = child
+          gradient = child.gradient({
             type: 'linear',
             colors: effectColors(props.colors),
             angle: props.angle,
           })
           update()
           return () => {
-            stop()
+            stopTurning()
             gradient?.dispose()
-            gradient = undefined
+            gradient = owner = undefined
           }
         }),
       )
@@ -93,11 +102,15 @@ export function createDashboardEffects(ui: DashboardUI, platform: 'web' | 'nativ
           props.duration,
           props.animated,
           running.value,
-          environment.value,
+          environment.value.reduced,
         ],
         update,
         { deep: true },
       )
+      watch(paused, (hold) => {
+        if (hold) playback?.pause()
+        else playback?.resume()
+      })
       return () => {
         dashboardNumber(props.height, 40, 1600, 'height')
         dashboardNumber(props.duration, 1000, 120000, 'duration')

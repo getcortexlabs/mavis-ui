@@ -28,19 +28,31 @@ export interface NativeHost {
 
 export interface DesktopPlayback {
   finished: Promise<boolean>
+  readonly paused: boolean
+  /** Holds every property at its presented value until `play()`. */
+  pause(): void
+  play(): void
   cancel(): void
 }
 
 export type DesktopMotionProperty = 'opacity' | 'x' | 'y' | 'scaleX' | 'scaleY' | 'rotate'
 
+export type DesktopEase = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
+
 /** A tween, or a spring that starts from the presented value and velocity. */
 export interface DesktopTransition {
   type?: 'tween' | 'spring'
   duration?: number
-  ease?: 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
+  /** One easing, or one per segment between keyframes. */
+  ease?: DesktopEase | readonly DesktopEase[]
   bounce?: number
   velocity?: number
   delay?: number
+  /** How many more times to play it: an integer up to 1000 on the desktop drivers. */
+  repeat?: number
+  repeatType?: 'loop' | 'reverse'
+  /** Milliseconds to hold the end before each repeat. */
+  repeatDelay?: number
   reducedMotion?: boolean
 }
 

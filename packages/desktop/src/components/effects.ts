@@ -3,6 +3,7 @@ import {
   computed,
   defineComponent,
   h,
+  markRaw,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -24,8 +25,13 @@ import {
   particleFieldProps,
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
+import {
+  createMotionSurface,
+  type MotionControlledPlayback,
+} from '@getcortexlabs/mavis-core/experimental'
 import { useDesktopHost, useNode } from '../context.js'
-import type { DesktopPlayback, Gradient } from '../node.js'
+import { useMotionSurface } from '../motion.js'
+import type { Gradient } from '../node.js'
 import { MCard, MButton } from './actions.js'
 import { MColumn, MRow } from './layout.js'
 import { MText } from './text.js'
@@ -45,7 +51,6 @@ export const MMarquee = defineComponent({
     const viewport = useNode()
     const track = useNode()
     const requested = ref(props.autoplay)
-    const failed = ref(false)
     const hovered = ref(false)
     const width = ref(0)
     watch(
@@ -55,84 +60,65 @@ export const MMarquee = defineComponent({
       },
     )
     const distance = computed(() => props.items.length * (props.itemWidth + props.gap))
-    const moving = computed(
-      () => requested.value && !reduced.value && !failed.value && props.items.length > 0,
-    )
+    const moving = computed(() => requested.value && !reduced.value && props.items.length > 0)
     const running = computed(() => moving.value && !props.paused && !hovered.value && visible.value)
     const copies = computed(() =>
       moving.value ? Math.max(2, Math.ceil(width.value / Math.max(1, distance.value)) + 1) : 1,
     )
-    let playback: DesktopPlayback | undefined
-    let progress = 0
-    let started = 0
-    let generation = 0
-    const cycle = () => (distance.value / props.speed) * 1000
-    /** Stops where the strip is, keeping how far through the loop it was. */
-    function halt() {
-      generation++
-      if (!playback) return
-      progress = Math.min(1, progress + (Date.now() - started) / cycle())
-      playback.cancel()
-      playback = undefined
-    }
-    function run() {
-      const node = track.value
-      if (!node || !running.value || playback) return
-      const token = ++generation
-      const motion = host.motion(node)
-      const [from, to] = props.direction === 'left' ? [0, -distance.value] : [-distance.value, 0]
-      const go = () => {
-        if (token !== generation) return
-        started = Date.now()
-        const current = motion.animate('x', to, {
-          duration: cycle() * (1 - progress),
-          ease: 'linear',
-        })
-        playback = current
-        void current.finished.then((done) => {
-          if (token !== generation || !done) return
-          playback = undefined
-          // A driver that finishes at once would spin this loop; the strip stays still instead.
-          if (Date.now() - started < 16) {
-            failed.value = true
-            return
-          }
-          progress = 0
-          run()
-        })
-      }
-      // A strip held near the end of its loop starts the next one instead.
-      if (progress > 0 && progress < 0.98) return go()
-      progress = 0
-      motion.animate('x', from, { reducedMotion: true })
-      go()
-    }
+    const strip = markRaw(createMotionSurface())
+    useMotionSurface(() => strip, track)
+    let playback: MotionControlledPlayback | undefined
+    /**
+     * One endless playback of the strip's travel. Hovering, pausing and a hidden window hold it
+     * where it is; it starts over only when what it travels changes.
+     */
     function restart() {
-      halt()
-      progress = 0
-      if (track.value) host.motion(track.value).animate('x', 0, { reducedMotion: true })
-      run()
+      playback?.stop()
+      playback = undefined
+      if (!strip.available) return
+      if (!moving.value) {
+        strip.set({ x: 0 })
+        return
+      }
+      const [from, to] = props.direction === 'left' ? [0, -distance.value] : [-distance.value, 0]
+      const current = strip.animate(
+        { x: [from, to] },
+        {
+          type: 'tween',
+          duration: (distance.value / props.speed) * 1000,
+          ease: 'linear',
+          repeat: Infinity,
+        },
+      )
+      playback = current
+      if (!running.value) current.pause()
     }
+    onBeforeUnmount(
+      strip.use(() => {
+        restart()
+        return () => {
+          playback?.stop()
+          playback = undefined
+        }
+      }),
+    )
     watch([distance, () => props.speed, () => props.direction, moving, copies], restart, {
       flush: 'post',
     })
-    watch(running, (value) => (value ? run() : halt()), { flush: 'post' })
+    watch(running, (value) => (value ? playback?.resume() : playback?.pause()))
     let stopLayout: (() => void) | undefined
     onMounted(() => {
       stopLayout = host.onLayout(() => {
         const next = viewport.value?.frame?.width ?? 0
         if (next !== width.value) width.value = next
       })
-      run()
     })
     onBeforeUnmount(() => {
       stopLayout?.()
-      halt()
     })
     function toggle() {
       const next = !requested.value || props.paused
       requested.value = next
-      failed.value = false
       emit('update:paused', !next)
     }
     return () => {
