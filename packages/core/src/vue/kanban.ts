@@ -4,6 +4,7 @@ import {
   h,
   mergeProps,
   nextTick,
+  onScopeDispose,
   provide,
   ref,
   watch,
@@ -16,12 +17,20 @@ import {
   validateKanban,
   type DashboardRect,
   type KanbanCard,
+  type KanbanColumn,
   type KanbanMove,
 } from '../dashboard.js'
 import { kanbanProps } from './dashboard-props.js'
 import { useMavisTheme } from './theme.js'
-import { useComponentMoment } from './component-motion.js'
+import {
+  createComponentRegion,
+  layoutKeys,
+  leavingKeys,
+  playRemovalLayout,
+  useComponentMoment,
+} from './component-motion.js'
 import { useSettled } from './collection-motion.js'
+import { handoffMotionFocus, type MotionPlayback, type MotionRegion } from '../experimental.js'
 import { pill } from './pill.js'
 import { createWorkspaceCell } from './workspace-motion.js'
 import type { DashboardUI } from './dashboard-charts.js'
@@ -79,8 +88,11 @@ export interface KanbanTarget<T = unknown> {
 export interface KanbanRegistry<T = unknown> {
   zones: Map<string, T>
   scrollPorts: Map<string, KanbanScrollPort>
+  /** A card's resting box: where it sits once the layout motion around it settles. */
   cards: Map<string, () => DashboardRect | undefined>
   focus: Map<string, () => void>
+  /** Lets a column's cards paint outside it while they glide; returns the restore. */
+  unclip: Map<string, () => () => void>
   /** Changes when a column mounts, unmounts or swaps its element or view. */
   revision: Ref<number>
   /** Mounted columns as drop targets for the card, in column order. */
@@ -280,6 +292,7 @@ export function createKanban(
         scrollPorts: new Map(),
         cards: new Map(),
         focus: new Map(),
+        unclip: new Map(),
         revision,
         keyboard,
         targets: (id) =>
@@ -402,6 +415,84 @@ export function createKanban(
         },
         { deep: true, flush: 'sync' },
       )
+      // One region per column. Every column is read before any of them renders, so a card that
+      // leaves one column and lands in another moves both sets of neighbours from where they were.
+      const regions = new Map<string, MotionRegion>()
+      const regionOf = (id: string) => {
+        let region = regions.get(id)
+        if (!region) regions.set(id, (region = createComponentRegion()))
+        return region
+      }
+      const laneKeys = (column: KanbanColumn) => {
+        const list = visible.value.filter((card) => card.column === column.id)
+        const count = props.modelValue.filter((card) => card.column === column.id).length
+        const gap = destination.value?.column === column.id ? destination.value.before : undefined
+        return [
+          ':header',
+          ...(column.limit !== undefined && count >= column.limit ? [':full'] : []),
+          ...list.flatMap((card) => [...(gap === card.id ? [':gap'] : []), 'card:' + card.id]),
+          ...(gap === null ? [':gap'] : []),
+          ...(list.length ? [] : [':empty']),
+        ]
+      }
+      const playing = new Map<string, MotionPlayback>()
+      const lifted = new Map<string, { count: number; restore: () => void }>()
+      function unclipWhile(column: string, playback: MotionPlayback) {
+        const open = registry.unclip.get(column)
+        if (!open) return
+        let entry = lifted.get(column)
+        if (!entry) {
+          const restore = open()
+          let restored = false
+          entry = {
+            count: 0,
+            restore: () => {
+              if (!restored) restore()
+              restored = true
+            },
+          }
+          lifted.set(column, entry)
+        }
+        const held = entry
+        held.count++
+        const done = () => {
+          if (--held.count) return
+          held.restore()
+          if (lifted.get(column) === held) lifted.delete(column)
+        }
+        void playback.finished.then(done, done)
+      }
+      watch(
+        layoutKeys(() => props.columns.map((column) => [column.id, laneKeys(column)])),
+        (next, previous) => {
+          const lanes = next as [string, string[]][],
+            before = new Map(previous as [string, string[]][])
+          for (const id of regions.keys())
+            if (!lanes.some(([column]) => column === id)) regions.delete(id)
+          const shown = new Set(lanes.flatMap(([, keys]) => keys))
+          for (const [id, keys] of lanes) {
+            const prior = before.get(id),
+              region = regions.get(id)
+            if (!prior || prior === keys || !region) continue
+            const leaving = leavingKeys(keys, prior)
+            handoffMotionFocus(region, leaving, prior.length)
+            if (!props.animated || !region.available) continue
+            // A card that moved to another column lands there; only one that left the board fades.
+            const exit = leaving.some(
+              (index) => prior[index]!.startsWith('card:') && !shown.has(prior[index]!),
+            )
+            const playback = playRemovalLayout(region, theme.value, { exit })
+            playing.set(id, playback)
+            unclipWhile(id, playback)
+          }
+        },
+        { deep: true, flush: 'pre' },
+      )
+      onScopeDispose(() => {
+        for (const playback of playing.values()) playback.stop()
+        for (const { restore } of lifted.values()) restore()
+        lifted.clear()
+      })
       return () => {
         validateKanban(props.columns, props.modelValue)
         // Cards that join the board after mount arrive; a move lands where it was dropped.
@@ -478,6 +569,7 @@ export function createKanban(
                           radius: 'lg',
                           backgroundColor: theme.value.colors.elevated,
                           minHeight: 180,
+                          motionRegion: regionOf(column.id),
                         },
                         () => [
                           h(ui.Row, { gap: 'sm', align: 'center' }, () => [

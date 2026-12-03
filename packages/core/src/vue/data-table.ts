@@ -18,7 +18,7 @@ import {
 } from '../discovery.js'
 import { dataTableProps } from './discovery-props.js'
 import { useMavisTheme } from './theme.js'
-import { useComponentMoment } from './component-motion.js'
+import { useComponentMoment, useRemovalLayout } from './component-motion.js'
 import { createSortIcon } from './collection-motion.js'
 import { pill } from './pill.js'
 
@@ -62,6 +62,11 @@ export function createDataTable(
         () => selectable.value.filter((key) => selectedIds.value.has(choiceKey(key))).length,
       )
       const tally = useComponentMoment(() => count.value, 'bump')
+      // The progress bar and the empty or loading message fade in and out instead of swapping.
+      const states = useRemovalLayout(
+        () => [props.loading, props.items.length ? null : props.loading ? 'loading' : 'empty'],
+        { enter: true },
+      )
       function select(page: readonly ChoiceValue[], checked: boolean) {
         if (!props.disabled && !props.loading)
           emit('update:selected', selectPage(props.selected, page, checked))
@@ -190,7 +195,12 @@ export function createDataTable(
             ]),
             h(
               ui.Column,
-              { radius: 'lg', backgroundColor: theme.value.colors.surface, gap: 'none' },
+              {
+                radius: 'lg',
+                backgroundColor: theme.value.colors.surface,
+                gap: 'none',
+                motionRegion: states,
+              },
               () => [
                 props.loading
                   ? h(ui.Progress, { indeterminate: true, label: props.loadingLabel, size: 'sm' })
@@ -199,6 +209,7 @@ export function createDataTable(
                 !rows.length
                   ? (slots.empty?.() ??
                     h(ui.Text, {
+                      key: props.loading ? 'loading' : 'empty',
                       text: props.loading ? props.loadingLabel : props.emptyLabel,
                       tone: 'muted',
                       style: { padding: 24 },

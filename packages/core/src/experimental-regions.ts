@@ -278,6 +278,20 @@ export interface MotionRegionAdapter {
     attach(surface: MotionSurfaceAdapter, identity: string): () => void
   }
   diagnostics?(options: MotionDiagnosticsOptions): Omit<MotionDiagnostics, 'disposed'>
+  /**
+   * @internal Before a render removes the direct children at `leaving` (indices among `count`),
+   * move focus held inside one of them to the nearest child that stays.
+   */
+  handoffFocus?(leaving: readonly number[], count: number): void
+}
+/** @internal See `MotionRegionAdapter.handoffFocus`. A region that is not mounted ignores it. */
+export function handoffMotionFocus(
+  region: MotionRegion,
+  leaving: readonly number[],
+  count: number,
+) {
+  const state = regions.get(region)?.state
+  if (state?.valid && leaving.length) state.adapter.handoffFocus?.(leaving, count)
 }
 type Resource = { dispose(): void }
 type RegionState = {

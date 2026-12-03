@@ -98,4 +98,6 @@ export const dashboardShapeProps = {
   entrance: Object as PropType<MotionOptions>,
   quiet: Boolean,
   pull: { type: Array as unknown as PropType<readonly [number, number]>, default: () => [0, 0] },
+  /** The shape is drawing itself closed and emits `closed` once it has. */
+  closing: Boolean,
 }

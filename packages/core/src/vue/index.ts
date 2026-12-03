@@ -6,9 +6,10 @@ export {
   useComponentSelection,
   useComponentContent,
   useComponentMoment,
+  useRemovalLayout,
   isComponentMotionRegion,
 } from './component-motion.js'
-export type { ComponentMomentOptions } from './component-motion.js'
+export type { ComponentMomentOptions, RemovalLayoutOptions } from './component-motion.js'
 export {
   MPlatform,
   useMavisPlatform,

@@ -20,6 +20,7 @@ import {
 } from '../chart-motion.js'
 import { createMotionSurface, type MotionPlayback, type MotionShape } from '../experimental.js'
 import { componentMotion, momentMotion } from '../motion.js'
+import { useRemovalLayout } from './component-motion.js'
 import { dashboardShapeProps, donutChartProps, sparklineProps } from './dashboard-props.js'
 import { useChartEntrance } from './chart-motion.js'
 import { useRollingMotion } from './date-calendar.js'
@@ -52,7 +53,8 @@ export function createDashboardShape(
     name: 'MDashboardShape',
     inheritAttrs: false,
     props: dashboardShapeProps,
-    setup(props, { attrs }) {
+    emits: ['closed'],
+    setup(props, { attrs, emit }) {
       const { theme } = useMavisTheme(),
         surface = markRaw(createMotionSurface()),
         ready = ref(false),
@@ -113,17 +115,27 @@ export function createDashboardShape(
           } else shape.set(drawn())
         },
       )
+      let closing = 0
       watch(
-        () => [props.d, props.start, props.end, props.animated] as const,
+        () => [props.d, props.start, props.end, props.animated, props.closing] as const,
         (next, previous) => {
-          if (!shape) return
+          const turn = ++closing
+          const closed = (done: boolean) => {
+            if (done && turn === closing && props.closing) emit('closed')
+          }
+          if (!shape) return closed(true)
           // Different null gaps/point counts cannot be interpolated as one path.
           const compatible = previous && topology(previous[0]) === topology(next[0])
-          if (props.animated && props.revealed && compatible)
-            shape.animate(drawn(), componentMotion(theme.value, 'data'))
-          else {
+          if (props.animated && props.revealed && compatible) {
+            const playback = shape.animate(drawn(), componentMotion(theme.value, 'data'))
+            void playback.finished.then(
+              () => closed(true),
+              () => closed(true),
+            )
+          } else {
             shape.stop()
             shape.set(drawn())
+            closed(true)
           }
         },
       )
@@ -178,6 +190,52 @@ export function createDonutChart(ui: DashboardUI, platform: 'web' | 'native') {
         geometry = computed(() => donutGeometry(props.segments))
       const format = (n: number) => props.formatValue?.(n) ?? String(Math.round(n * 100) / 100)
       const entrance = useChartEntrance(() => props.animated)
+      let reduced = false
+      const sight = (next: { visible: boolean; reduced: boolean }) => {
+        reduced = next.reduced
+        entrance.sight(next)
+      }
+      // A segment that leaves (removed, or down to zero) keeps drawing while its arc closes at
+      // the point where its neighbours now meet; only then is it dropped.
+      type Drawn = ReturnType<typeof donutGeometry>['segments'][number]
+      const closing = ref(new Map<string, { segment: Drawn; color: string; at: number }>())
+      let painted: { segment: Drawn; color: string }[] = []
+      const legend = useRemovalLayout(() => geometry.value.segments.map((segment) => segment.id), {
+        enabled: () => props.animated,
+        focus: true,
+      })
+      watch(
+        () => geometry.value.segments.filter((segment) => segment.ratio > 0),
+        (now) => {
+          const next = new Map(closing.value)
+          for (const id of next.keys())
+            if (now.some((segment) => segment.id === id)) next.delete(id)
+          if (props.animated && !reduced && entrance.revealed.value)
+            painted.forEach(({ segment, color }, index) => {
+              if (now.some((s) => s.id === segment.id) || next.has(segment.id)) return
+              const before = painted
+                .slice(0, index)
+                .reverse()
+                .map(({ segment: s }) => now.find((n) => n.id === s.id))
+                .find(Boolean)
+              const after = painted
+                .slice(index + 1)
+                .map(({ segment: s }) => now.find((n) => n.id === s.id))
+                .find(Boolean)
+              const at = before?.end ?? after?.start ?? segment.start
+              next.set(segment.id, { segment, color, at })
+            })
+          else next.clear()
+          closing.value = next
+        },
+        { flush: 'pre' },
+      )
+      function closed(id: string) {
+        if (!closing.value.has(id)) return
+        const next = new Map(closing.value)
+        next.delete(id)
+        closing.value = next
+      }
       // Pointer and focus exploration is presentation only; selection stays with the app.
       const hovered = ref<string | null>(null)
       const selected = computed(() =>
@@ -240,6 +298,9 @@ export function createDonutChart(ui: DashboardUI, platform: 'web' | 'native') {
           '#527F9C',
         ]
         const drawn = geometry.value.segments.filter((s) => s.ratio > 0)
+        const colorOf = (s: Drawn) =>
+          s.color ?? palette[props.segments.findIndex((v) => v.id === s.id) % palette.length]!
+        painted = drawn.map((segment) => ({ segment, color: colorOf(segment) }))
         return h(
           ui.Column,
           mergeProps(attrs, {
@@ -251,7 +312,7 @@ export function createDonutChart(ui: DashboardUI, platform: 'web' | 'native') {
           }),
           () => [
             h(ui.Text, { text: props.label, variant: 'heading' }),
-            h(ui.Sight, { onSight: entrance.sight }, () =>
+            h(ui.Sight, { onSight: sight }, () =>
               h(
                 ui.Box,
                 {
@@ -300,6 +361,22 @@ export function createDonutChart(ui: DashboardUI, platform: 'web' | 'native') {
                     strokeWidth: props.strokeWidth,
                     animated: false,
                   }),
+                  ...[...closing.value].map(([id, { segment, color, at }]) =>
+                    h(ui.Shape, {
+                      key: id,
+                      d: donutPath,
+                      viewBox: [0, 0, 100, 100],
+                      color,
+                      strokeWidth: props.strokeWidth,
+                      start: at,
+                      end: at,
+                      animated: true,
+                      revealed: true,
+                      entrance: donutSweep(segment, [segment], theme.value),
+                      closing: true,
+                      onClosed: () => closed(id),
+                    }),
+                  ),
                   ...drawn.map((s) => {
                     const index = props.segments.findIndex((v) => v.id === s.id),
                       // Rounded ends meet at a hairline instead of overlapping their neighbors.
@@ -311,7 +388,7 @@ export function createDonutChart(ui: DashboardUI, platform: 'web' | 'native') {
                       key: s.id,
                       d: donutPath,
                       viewBox: [0, 0, 100, 100],
-                      color: s.color ?? palette[index % palette.length],
+                      color: colorOf(s),
                       strokeWidth: props.strokeWidth + (chosen?.id === s.id ? 2 : 0),
                       start: s.start + gap,
                       end: s.end - gap,
@@ -365,35 +442,37 @@ export function createDonutChart(ui: DashboardUI, platform: 'web' | 'native') {
             geometry.value.total === 0
               ? h(ui.Text, { text: props.emptyLabel, tone: 'muted' })
               : null,
-            ...geometry.value.segments.map((s, index) =>
-              h(
-                ui.Button,
-                {
-                  key: s.id,
-                  text: `${s.label} · ${format(s.value)} · ${Math.round(s.ratio * 100)}%`,
-                  variant: chosen?.id === s.id ? 'secondary' : 'ghost',
-                  disabled: props.disabled,
-                  ...(platform === 'web'
-                    ? {
-                        'aria-pressed': chosen?.id === s.id,
-                        onPointerenter: () => preview(props.disabled ? null : s.id),
-                        onPointerleave: () => preview(null),
-                        onFocus: () => preview(props.disabled ? null : s.id),
-                        onBlur: () => preview(null),
-                      }
-                    : { accessibilityState: { selected: chosen?.id === s.id } }),
-                  onClick: () => toggle(s.id),
-                },
-                {
-                  leading: () =>
-                    h(ui.Box, {
-                      width: 10,
-                      height: 10,
-                      radius: 'full',
-                      backgroundColor: s.color ?? palette[index % palette.length],
-                      accessibilityHidden: true,
-                    }),
-                },
+            h(ui.Column, { gap: 'md', motionRegion: legend }, () =>
+              geometry.value.segments.map((s, index) =>
+                h(
+                  ui.Button,
+                  {
+                    key: s.id,
+                    text: `${s.label} · ${format(s.value)} · ${Math.round(s.ratio * 100)}%`,
+                    variant: chosen?.id === s.id ? 'secondary' : 'ghost',
+                    disabled: props.disabled,
+                    ...(platform === 'web'
+                      ? {
+                          'aria-pressed': chosen?.id === s.id,
+                          onPointerenter: () => preview(props.disabled ? null : s.id),
+                          onPointerleave: () => preview(null),
+                          onFocus: () => preview(props.disabled ? null : s.id),
+                          onBlur: () => preview(null),
+                        }
+                      : { accessibilityState: { selected: chosen?.id === s.id } }),
+                    onClick: () => toggle(s.id),
+                  },
+                  {
+                    leading: () =>
+                      h(ui.Box, {
+                        width: 10,
+                        height: 10,
+                        radius: 'full',
+                        backgroundColor: s.color ?? palette[index % palette.length],
+                        accessibilityHidden: true,
+                      }),
+                  },
+                ),
               ),
             ),
           ],

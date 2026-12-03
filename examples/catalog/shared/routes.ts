@@ -2,6 +2,7 @@ export const catalogRoutes = [
   { path: '/checks/seekable-scene', component: () => import('./pages/SeekableSceneCheck.vue') },
   { path: '/checks/kanban-transfer', component: () => import('./pages/KanbanTransferCheck.vue') },
   { path: '/checks/kanban-lifecycle', component: () => import('./pages/KanbanLifecycleCheck.vue') },
+  { path: '/checks/removals', component: () => import('./pages/RemovalCheck.vue') },
   { path: '/checks/touch', component: () => import('./pages/TouchCheck.vue') },
   { path: '/checks/header-clip', component: () => import('./pages/HeaderClipCheck.vue') },
   { path: '/checks/combined-values', component: () => import('./pages/CombinedValuesCheck.vue') },

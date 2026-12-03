@@ -7,8 +7,11 @@ export {
   componentMotion,
   momentMotion,
   momentStagger,
+  removalMotion,
+  removalSnapshotPixels,
+  dragMotion,
 } from './motion.js'
-export type { ComponentMotion, MomentMotion } from './motion.js'
+export type { ComponentMotion, MomentMotion, RemovalMotion } from './motion.js'
 export type {
   FontFamily,
   FontPlatform,

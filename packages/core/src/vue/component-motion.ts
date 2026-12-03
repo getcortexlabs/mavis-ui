@@ -10,6 +10,7 @@ import {
 import {
   createMotionRegion,
   createMotionSurface,
+  handoffMotionFocus,
   type MotionValues,
   type MotionLayoutOptions,
   type MotionPlayback,
@@ -20,9 +21,12 @@ import {
   componentMotion,
   momentMotion,
   momentStagger,
+  removalMotion,
   type ComponentMotion,
   type MomentMotion,
+  type RemovalMotion,
 } from '../motion.js'
+import type { MavisTheme } from '../theme/types.js'
 import { useMavisTheme } from './theme.js'
 
 const componentRegions = new WeakSet<MotionRegion>()
@@ -103,6 +107,87 @@ export function useComponentLayoutWith(
           ...(options.exit !== undefined ? { exit: options.exit } : {}),
         })
       }
+    },
+    { deep: true, flush: 'pre' },
+  )
+  onScopeDispose(() => active?.stop())
+  return region
+}
+
+export interface RemovalLayoutOptions {
+  /** New children fade in with the layout. */
+  enter?: boolean
+  kind?: RemovalMotion
+  enabled?: () => boolean
+  /**
+   * Decides each pass from the key lists: true gives removed children the exit, false lets them
+   * leave at once while the rest still glide, null skips the pass.
+   */
+  exit?: (next: readonly unknown[], previous: readonly unknown[]) => boolean | null
+  /**
+   * The keys mirror the container's element children one to one, so focus held in a child that
+   * leaves can move to the nearest child that stays before the render removes it.
+   */
+  focus?: boolean
+  /** The child's identity inside a key that also carries its position. */
+  identity?: (key: unknown) => unknown
+}
+
+/** Keys of `previous` that are not in `next`, as indices into `previous`. */
+export function leavingKeys(
+  next: readonly unknown[],
+  previous: readonly unknown[],
+  identity: (key: unknown) => unknown = (key) => key,
+) {
+  const stays = new Set(next.map(identity))
+  return previous.flatMap((key, index) => (stays.has(identity(key)) ? [] : [index]))
+}
+
+const still = { type: 'tween', duration: 0 } as const
+/** @internal One layout pass with the theme's removal recipe. */
+export function playRemovalLayout(
+  region: MotionRegion,
+  theme: Readonly<MavisTheme>,
+  options: { enter?: boolean; kind?: RemovalMotion; exit: boolean },
+) {
+  const { exit, maxSnapshotPixels } = removalMotion(theme, options.kind)
+  const transition = componentMotion(theme, 'layout')
+  return region.animateLayout(() => {}, {
+    // A still list moves its targets to their new places at once; only the copies fade. Jolt
+    // takes per-property transitions, which the portable type does not spell out.
+    transition:
+      options.kind === 'still'
+        ? ({ ...transition, x: still, y: still } as typeof transition)
+        : transition,
+    size: false,
+    enter: options.enter ?? false,
+    exit: options.exit ? exit : false,
+    maxSnapshotPixels,
+  })
+}
+
+/**
+ * A layout region for a keyed collection whose removed children leave with the shared removal
+ * recipe: Jolt keeps a static, inert copy where each one was while the others close in.
+ */
+export function useRemovalLayout(
+  source: () => readonly unknown[],
+  options: RemovalLayoutOptions = {},
+) {
+  const { theme } = useMavisTheme()
+  const region = createComponentRegion()
+  let active: MotionPlayback | undefined
+  watch(
+    layoutKeys(source),
+    (next, previous) => {
+      const keys = next as readonly unknown[],
+        prior = (previous ?? []) as readonly unknown[]
+      if (options.focus)
+        handoffMotionFocus(region, leavingKeys(keys, prior, options.identity), prior.length)
+      if (!(options.enabled?.() ?? true) || !region.available) return
+      const exit = options.exit ? options.exit(keys, prior) : true
+      if (exit === null) return
+      active = playRemovalLayout(region, theme.value, { ...options, exit })
     },
     { deep: true, flush: 'pre' },
   )
