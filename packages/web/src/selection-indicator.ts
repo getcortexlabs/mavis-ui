@@ -19,9 +19,13 @@ const base = 100
 /**
  * A marker that travels elastically when its destination changes and follows the same
  * destination instantly through resize, reorder and direction changes. The marker keeps a
- * fixed base geometry: its observers never read a box that Jolt is animating.
+ * fixed base geometry: its observers never read a box that Jolt is animating. With `rows`, the
+ * destinations may sit on more than one row and the marker also follows their top.
  */
-export function useElasticIndicator(read: () => HTMLElement | undefined) {
+export function useElasticIndicator(
+  read: () => HTMLElement | undefined,
+  options: { rows?: boolean } = {},
+) {
   const marker = ref<HTMLElement>()
   const { theme } = useMavisTheme()
   const state = shallowRef<{ target?: HTMLElement; bounds?: SelectionBounds }>({})
@@ -32,12 +36,19 @@ export function useElasticIndicator(read: () => HTMLElement | undefined) {
   function measure() {
     if (!observer) return
     const target = read()
-    const bounds =
-      target && target.offsetWidth ? { x: target.offsetLeft, width: target.offsetWidth } : undefined
+    const bounds: SelectionBounds | undefined =
+      target && target.offsetWidth
+        ? {
+            x: target.offsetLeft,
+            width: target.offsetWidth,
+            ...(options.rows ? { y: target.offsetTop } : {}),
+          }
+        : undefined
     const previous = state.value
     if (
       previous.target !== target ||
       previous.bounds?.x !== bounds?.x ||
+      previous.bounds?.y !== bounds?.y ||
       previous.bounds?.width !== bounds?.width
     )
       state.value = { target, bounds }
@@ -88,6 +99,7 @@ export function useElasticIndicator(read: () => HTMLElement | undefined) {
     let shown: { target?: HTMLElement; bounds?: SelectionBounds } = {}
     const rest = (bounds: SelectionBounds | undefined) => ({
       x: bounds?.x ?? 0,
+      ...(options.rows ? { y: bounds?.y ?? 0 } : {}),
       scaleX: Math.max(0.0001, (bounds?.width ?? 0) / base),
       opacity: bounds ? 1 : 0,
     })

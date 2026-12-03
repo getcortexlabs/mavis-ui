@@ -4,7 +4,13 @@ import {
   toggleAccordion,
   validateAccordion,
 } from '../packages/core/src/accordion.js'
-import { segmentedFocusTarget, validateSegments } from '../packages/core/src/segmented.js'
+import {
+  segmentWords,
+  segmentedColumns,
+  segmentedFocusTarget,
+  segmentedTracks,
+  validateSegments,
+} from '../packages/core/src/segmented.js'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import { MAccordion, MSegmentedControl, MText, createMavis } from '../packages/web/src/index.js'
@@ -77,6 +83,23 @@ describe('Compact single selection', () => {
         'ArrowRight',
       ),
     ).toBeUndefined()
+  })
+})
+describe('Segments on rows', () => {
+  it('takes the fewest even rows in which the widest word fits each segment', () => {
+    expect(segmentedColumns(4, 400, 80)).toBe(4)
+    expect(segmentedColumns(4, 300, 80)).toBe(2)
+    expect(segmentedColumns(4, 200, 120)).toBe(1)
+    expect(segmentedColumns(5, 300, 80)).toBe(3)
+    expect(segmentedColumns(7, 330, 80)).toBe(4)
+    expect(segmentedColumns(4, 0, 80)).toBe(4)
+    expect(segmentedColumns(1, 10, 80)).toBe(1)
+  })
+  it('gives a shorter last row segments that share its whole width', () => {
+    expect(segmentedTracks(4, 2)).toEqual({ tracks: 2, spans: [1, 1, 1, 1] })
+    expect(segmentedTracks(5, 3)).toEqual({ tracks: 6, spans: [2, 2, 2, 3, 3] })
+    expect(segmentedTracks(7, 3)).toEqual({ tracks: 3, spans: [1, 1, 1, 1, 1, 1, 3] })
+    expect(segmentWords('  Em andamento · 0 ')).toEqual(['Em', 'andamento', '·', '0'])
   })
 })
 it('renders independent server-side IDs and only expanded bodies without browser globals', async () => {

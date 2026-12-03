@@ -316,6 +316,8 @@ export const segmentedProps = {
   modelValue: radioGroupProps.modelValue,
   label: { type: String, required: true as const },
   disabled: Boolean,
+  /** Flows the segments onto even rows when one row cannot show every word of every label. */
+  wrap: Boolean,
 }
 export const segmentedEmits = radioGroupEmits
 

@@ -126,6 +126,14 @@ it('settles on suspend/reduced motion and removes listeners and pending work on 
   expect([...state.events.values()].every((listeners) => listeners.size === 0)).toBe(true)
   expect(vi.getTimerCount()).toBe(0)
 })
+it('carries the marker to a segment on another row and snaps rows on resize', () => {
+  const { indicator, change } = setup()
+  change({ key: 'b', x: 0, y: 52, width: 100, height: 48 } as never)
+  const keyframes = state.animate.mock.lastCall![1] as { y: (number | null)[] }
+  expect(keyframes.y).toEqual([null, 52, 52, 52])
+  change({ key: 'b', x: 0, y: 60, width: 100, height: 48 } as never, false)
+  expect(state.set).toHaveBeenLastCalledWith(indicator, { x: 0, y: 60, scaleX: 1 })
+})
 it('does not animate zero-sized or non-finite measurements', () => {
   const { indicator, change } = setup()
   change({ key: 'b', x: NaN, width: 100, height: 48 })

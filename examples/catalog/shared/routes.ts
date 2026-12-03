@@ -84,6 +84,7 @@ export const catalogRoutes = [
   { path: '/checks/consumer', component: () => import('./pages/ConsumerCheck.vue') },
   { path: '/checks/chip', component: () => import('./pages/ChipCheck.vue') },
   { path: '/checks/disclosure', component: () => import('./pages/DisclosureCheck.vue') },
+  { path: '/checks/segmented-rows', component: () => import('./pages/SegmentedRowsCheck.vue') },
   { path: '/showcase/help', component: () => import('./pages/Help.vue') },
   { path: '/checks/motion', component: () => import('./pages/MotionCheck.vue') },
   { path: '/checks/depth', component: () => import('./pages/DepthCheck.vue') },

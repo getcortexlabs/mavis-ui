@@ -4,13 +4,16 @@ import type { MavisTheme } from './theme/types.js'
 export interface SelectionBounds {
   x: number
   width: number
+  /** The top of a destination in a control whose choices sit on more than one row. */
+  y?: number
 }
 
 /**
  * Elastic travel for a marker with a fixed base width. The leading edge reaches the destination
  * first; the trailing edge follows and, where the theme allows bounce, settles from slightly
  * inside it. Each track starts from the marker's current presentation, so an interrupted trip
- * continues from where it is.
+ * continues from where it is. A destination with a `y` on another row is reached with the
+ * leading edge: the marker moves onto that row while it stretches toward the new choice.
  */
 export function elasticSelection(
   theme: Readonly<MavisTheme>,
@@ -28,6 +31,7 @@ export function elasticSelection(
     keyframes: {
       x: [null, start, forward ? to.x + inset : to.x, to.x],
       scaleX: [null, reach / base, (to.width - inset) / base, to.width / base],
+      ...(to.y === undefined ? {} : { y: [null, to.y, to.y, to.y] }),
     },
     transition: {
       type: 'tween' as const,
