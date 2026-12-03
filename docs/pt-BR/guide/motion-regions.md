@@ -78,9 +78,9 @@ O cartão do Afterglow acompanha o ponteiro dentro da região e se inclina enqua
 
 ## Entradas por visibilidade
 
-Chame `region.viewportEnter(surfaces, options)` quando todas as superfícies e a origem opcional de scroll do `MScreen` estiverem disponíveis. O grupo tem 1–64 identidades distintas, em ordem. As opções são `frames`, `transition`, `stagger` em milissegundos, `root`, `margin` em pixels CSS/DIPs, `threshold`, `once` e `disabled`. Margem positiva amplia a área observada. `stagger` atrasa as superfícies que entram juntas, na ordem em que chegam, então uma superfície que entra sozinha aparece na hora; na Web ela ainda segue a posição de cada superfície no grupo até a [rafaelaugustos/jolt#576](https://github.com/rafaelaugustos/jolt/issues/576). Para trocar o grupo, descarte o controlador e crie outro.
+Chame `region.viewportEnter(surfaces, options)` quando todas as superfícies e a origem opcional de scroll do `MScreen` estiverem disponíveis. O grupo tem 1–64 identidades distintas, em ordem. As opções são `frames`, `transition`, `stagger` em milissegundos, `root`, `margin` em pixels CSS/DIPs, `threshold`, `once` e `disabled`. Margem positiva amplia a área observada. `stagger` atrasa as superfícies que entram juntas, na ordem em que chegam, então uma superfície que entra sozinha aparece na hora, na Web e no NativeScript. Para trocar o grupo, descarte o controlador e crie outro.
 
-A Web usa a integração IntersectionObserver do Jolt. O NativeScript observa eventos de scroll/layout e pede ao Jolt a execução da mesma receita. O conteúdo nunca começa oculto no SSR ou enquanto aguarda observação. Sem observador, continua legível e estático. Sair da área cancela uma entrada pendente; `once: false` permite nova entrada. O descarte finaliza apenas os canais que ainda pertencem ao controlador. A receita é opcional e não altera `MReveal`, seu `show`, foco ou comportamento inert.
+A Web usa a integração IntersectionObserver do Jolt. O NativeScript observa eventos de scroll/layout e pede ao Jolt a execução da mesma receita. Sem `root` nem origem de scroll, a Web mede as entradas contra a viewport do navegador e o NativeScript contra a view mais alta da página, que ocupa a mesma tela. O conteúdo nunca começa oculto no SSR ou enquanto aguarda observação. Sem observador, continua legível e estático. Sair da área cancela uma entrada pendente; `once: false` permite nova entrada. O descarte finaliza apenas os canais que ainda pertencem ao controlador. A receita é opcional e não altera `MReveal`, seu `show`, foco ou comportamento inert.
 
 ## Identidades compartilhadas
 
@@ -111,11 +111,14 @@ O candidato correspondente do Jolt reconhece o limite da top layer modal. Assim,
 Declare uma região de movimento ao redor das superfícies e atribua uma referência estável a cada uma. A cena aceita quadros numéricos de transformação e opacidade, valores graváveis criados nas superfícies e grupos com deslocamentos em milissegundos. Um valor também pode controlar uma cor. Pause a cena e defina `progress` entre 0 e 1 para inspecionar o início ou o fim, voltar e retomar. Uma gravação posterior assume seu próprio canal. Desmontar um participante ou a região encerra a cena. O Jolt controla o relógio na Web e no NativeScript. Com a redução de movimento ativada, as transformações espaciais ficam na posição final. Percorrer a cena ainda atualiza a opacidade e o valor numérico que controla a decoração.
 
 ```ts
-const scene = region.seekableTimeline([
-  { target: cover, keyframes: { x: [-36, 36] }, transition: { duration: 1600 } },
-  { value: tint, keyframes: [0, 1], transition: { duration: 1600 } },
-  { at: 400, steps: [{ target: stamp, keyframes: { opacity: [0.4, 1] } }] },
-], { paused: true })
+const scene = region.seekableTimeline(
+  [
+    { target: cover, keyframes: { x: [-36, 36] }, transition: { duration: 1600 } },
+    { value: tint, keyframes: [0, 1], transition: { duration: 1600 } },
+    { at: 400, steps: [{ target: stamp, keyframes: { opacity: [0.4, 1] } }] },
+  ],
+  { paused: true },
+)
 
 scene.progress = 1
 scene.progress = 0

@@ -10,7 +10,7 @@ import { useDesktopHost, useNode } from '../context.js'
 import type { NativeNode } from '../node.js'
 import { typography } from '../style.js'
 import { MIcon } from './text.js'
-import { ownAttrs, poseDelay, useReducedMotion } from './motion-support.js'
+import { ownAttrs, useReducedMotion } from './motion-support.js'
 
 const segmenter =
   typeof Intl !== 'undefined' && 'Segmenter' in Intl
@@ -105,7 +105,7 @@ export const MAnimatedText = defineComponent({
                 )
             })
         }
-        timers.push(setTimeout(enter, poseDelay + props.delay + index * props.stagger))
+        timers.push(setTimeout(enter, props.delay + index * props.stagger))
       })
     }
     onMounted(() => {
@@ -174,7 +174,6 @@ export const MNumberFlow = defineComponent({
     const shrink = useLayoutShrink()
     const node = useNode()
     const trend = ref<'up' | 'down'>()
-    let timer: ReturnType<typeof setTimeout> | undefined
     const format = computed(
       () =>
         props.formatValue ??
@@ -195,7 +194,6 @@ export const MNumberFlow = defineComponent({
     })
     const spoken = () => (props.label ? `${props.label}: ${text.value}` : text.value)
     function settle(target: NativeNode) {
-      clearTimeout(timer)
       const motion = host.motion(target)
       motion.animate('opacity', 1, { reducedMotion: true })
       motion.animate('y', 0, { reducedMotion: true })
@@ -210,24 +208,20 @@ export const MNumberFlow = defineComponent({
         if (!target || !props.animated || host.reducedMotion()) return
         const up = props.direction === 'auto' ? value > previous : props.direction === 'up'
         const offset = Math.round(theme.value.typography[props.variant].fontSize * 0.6)
-        clearTimeout(timer)
         const motion = host.motion(target)
         motion.animate('opacity', 0, { reducedMotion: true })
         motion.animate('y', up ? offset : -offset, { reducedMotion: true })
-        timer = setTimeout(() => {
-          if (!host.nodes.has(target)) return
-          const reducedMotion = host.reducedMotion()
-          const ease = theme.value.motion.ease
-          const tween = { type: 'tween', duration: props.duration, ease, reducedMotion } as const
-          motion.animate({ opacity: 1 }, tween)
-          // A bounce lands the number on a spring, as the shared roll does.
-          motion.animate(
-            { y: 0 },
-            props.bounce === undefined
-              ? tween
-              : { type: 'spring', duration: props.duration, bounce: props.bounce, reducedMotion },
-          )
-        }, poseDelay)
+        const reducedMotion = host.reducedMotion()
+        const ease = theme.value.motion.ease
+        const tween = { type: 'tween', duration: props.duration, ease, reducedMotion } as const
+        motion.animate({ opacity: 1 }, tween)
+        // A bounce lands the number on a spring, as the shared roll does.
+        motion.animate(
+          { y: 0 },
+          props.bounce === undefined
+            ? tween
+            : { type: 'spring', duration: props.duration, bounce: props.bounce, reducedMotion },
+        )
       },
       { flush: 'post' },
     )
@@ -237,7 +231,6 @@ export const MNumberFlow = defineComponent({
         if (!animated && node.value) settle(node.value)
       },
     )
-    onBeforeUnmount(() => clearTimeout(timer))
     return () => {
       const number = h('text', {
         ref: node,

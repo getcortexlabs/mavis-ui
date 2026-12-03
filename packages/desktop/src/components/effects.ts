@@ -29,7 +29,7 @@ import type { DesktopPlayback, Gradient } from '../node.js'
 import { MCard, MButton } from './actions.js'
 import { MColumn, MRow } from './layout.js'
 import { MText } from './text.js'
-import { ownAttrs, poseDelay, useReducedMotion, useWindowVisible } from './motion-support.js'
+import { ownAttrs, useReducedMotion, useWindowVisible } from './motion-support.js'
 
 /** Items scroll past in a loop that stops on hover, on request and under reduced motion. */
 export const MMarquee = defineComponent({
@@ -63,7 +63,6 @@ export const MMarquee = defineComponent({
       moving.value ? Math.max(2, Math.ceil(width.value / Math.max(1, distance.value)) + 1) : 1,
     )
     let playback: DesktopPlayback | undefined
-    let timer: ReturnType<typeof setTimeout> | undefined
     let progress = 0
     let started = 0
     let generation = 0
@@ -71,7 +70,6 @@ export const MMarquee = defineComponent({
     /** Stops where the strip is, keeping how far through the loop it was. */
     function halt() {
       generation++
-      clearTimeout(timer)
       if (!playback) return
       progress = Math.min(1, progress + (Date.now() - started) / cycle())
       playback.cancel()
@@ -107,7 +105,7 @@ export const MMarquee = defineComponent({
       if (progress > 0 && progress < 0.98) return go()
       progress = 0
       motion.animate('x', from, { reducedMotion: true })
-      timer = setTimeout(go, poseDelay)
+      go()
     }
     function restart() {
       halt()

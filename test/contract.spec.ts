@@ -113,8 +113,9 @@ interface FakeSheet {
     snap: unknown[]
     dismissible?: boolean
     accessibility?: { label?: string; dismiss?: string }
-    onChange?: (point: unknown) => void
-    onDismiss?: () => void
+    predictiveBack?: unknown
+    onChange?: (point: unknown, cause: string) => void
+    onDismiss?: (cause: string) => void
   }
   isOpen: boolean
   disposed: boolean
@@ -134,13 +135,13 @@ vi.mock('@rafaelaugusto/jolt/bottom-sheet', () => ({
       disposed: false,
       open() {
         sheet.isOpen = true
-        options.onChange?.(options.snap[0])
+        options.onChange?.(options.snap[0], 'program')
       },
       dismiss() {
         if (!sheet.isOpen) return
         sheet.isOpen = false
-        options.onChange?.(null)
-        options.onDismiss?.()
+        options.onChange?.(null, 'program')
+        options.onDismiss?.('program')
       },
       dispose() {
         sheet.disposed = true
@@ -2580,18 +2581,9 @@ for (const [name, ui, tags] of [
       await settle()
       if (isNative) {
         const sheet = sheets.created.at(-1)!
-        const backdrop = (node: TestNode): TestNode | undefined => {
-          if (node.props.backgroundColor === '#000000') return node
-          for (const child of node.children) {
-            const found = backdrop(child)
-            if (found) return found
-          }
-          return undefined
-        }
-        fire(backdrop(root)!, 'onTap')
         sheet.isOpen = false
-        sheet.options.onChange?.(null)
-        sheet.options.onDismiss?.()
+        sheet.options.onChange?.(null, 'backdrop')
+        sheet.options.onDismiss?.('backdrop')
       } else {
         const dialog = find(root, 'dialog')
         fire(dialog, 'onPointerdown', { target: dialog, currentTarget: dialog })
@@ -2606,9 +2598,10 @@ for (const [name, ui, tags] of [
       await settle()
       if (isNative) {
         const sheet = sheets.created.at(-1)!
+        expect(sheet.options.predictiveBack).toBeUndefined()
         sheet.isOpen = false
-        sheet.options.onChange?.(null)
-        sheet.options.onDismiss?.()
+        sheet.options.onChange?.(null, 'drag')
+        sheet.options.onDismiss?.('drag')
         expect(close).toHaveBeenLastCalledWith('swipe')
       } else {
         const preventDefault = vi.fn()
@@ -2618,6 +2611,23 @@ for (const [name, ui, tags] of [
       }
       expect(open.value).toBe(false)
       await settle()
+
+      if (isNative) {
+        for (const [cause, reason] of [
+          ['back', 'back'],
+          ['accessibility', 'swipe'],
+        ] as const) {
+          open.value = true
+          await settle()
+          const sheet = sheets.created.at(-1)!
+          sheet.isOpen = false
+          sheet.options.onChange?.(null, cause)
+          sheet.options.onDismiss?.(cause)
+          expect(close).toHaveBeenLastCalledWith(reason)
+          expect(open.value).toBe(false)
+          await settle()
+        }
+      }
 
       open.value = true
       await settle()
@@ -2638,7 +2648,7 @@ for (const [name, ui, tags] of [
         expect(preventDefault).toHaveBeenCalled()
       }
       expect(open.value).toBe(true)
-      expect(close).toHaveBeenCalledTimes(4)
+      expect(close).toHaveBeenCalledTimes(isNative ? 6 : 4)
     })
 
     it('requires an accessible name for a sheet', () => {

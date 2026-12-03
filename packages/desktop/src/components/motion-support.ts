@@ -2,13 +2,6 @@ import { onBeforeUnmount, ref } from 'vue'
 import type { DesktopHost } from '../host.js'
 import { hostAttrs } from '../style.js'
 
-/**
- * How long a pose written now takes to reach what the Mac draws. The AppKit driver starts a
- * movement from the presentation layer, which only takes a pose once the run loop commits it, so
- * an entrance started in the same turn would run from the old value.
- */
-export const poseDelay = 32
-
 /** Whether motion is reduced, following the host and the application override of it. */
 export function useReducedMotion(host: DesktopHost) {
   const reduced = ref(host.reducedMotion())

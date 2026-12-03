@@ -298,6 +298,7 @@ export const upcomingGuides = [
   'create',
   'adopt-platforms',
   'motion',
+  'motion-regions',
 ]
 export const guideUpdates = {
   'native-desktop': 'updated',
@@ -307,6 +308,7 @@ export const guideUpdates = {
   'adopt-platforms': 'updated',
   typography: 'updated',
   motion: 'updated',
+  'motion-regions': 'updated',
 }
 const statusText = (status, pt) =>
   status === 'new'
