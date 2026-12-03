@@ -22,6 +22,7 @@ import {
   type ListDetailKey,
   type NativeNode,
   type RefreshAction,
+  type VirtualListHandle,
 } from '../../../packages/desktop/src/index'
 import type { ListDetailListScope } from '../../../packages/core/src/vue/list-detail'
 import type { AppKitContext, XamlContext } from './context'
@@ -35,6 +36,12 @@ const tiles = [
 ]
 const rows = Array.from({ length: 400 }, (_, index) => ({ id: index, name: `Row ${index}` }))
 const entries = Array.from({ length: 16 }, (_, index) => `Entry ${index + 1}`)
+/** Notes of one to several lines: measured rows take the height of their text. */
+const memo = (id: number) => ({
+  id,
+  text: `Note ${id}: ` + 'more words '.repeat((Math.abs(id) % 5) * 9),
+})
+const notes = Array.from({ length: 10_000 }, (_, index) => memo(index))
 const typed = 'Kept across layouts'
 const letters = ['A', 'B', 'C', 'D', 'E', 'F']
 let letterMounts = 0
@@ -81,6 +88,9 @@ export const Section = defineComponent({
     const opened = ref<ListDetailKey | null>(null)
     const compact = ref(false)
     const feed = ref(entries.slice(0, 6))
+    const measured = ref(notes)
+    const measuredList = ref<VirtualListHandle>()
+    let added = 0
     let fetched = 0
     const refresh: RefreshAction = async (context) => {
       await new Promise((resolve) => setTimeout(resolve, 400))
@@ -219,6 +229,38 @@ export const Section = defineComponent({
               h(MRow, { paddingX: 'md', height: 32, align: 'center' }, () =>
                 h(MText, { text: item.name }),
               ),
+          },
+        ),
+        h(MRow, { gap: 'sm' }, () => [
+          h(MButton, {
+            id: 'structure-notes-prepend',
+            text: 'Add above',
+            variant: 'secondary',
+            onClick: () => {
+              measured.value = [memo(-++added), ...measured.value]
+            },
+          }),
+          h(MButton, {
+            id: 'structure-notes-find',
+            text: 'Note 5000',
+            variant: 'secondary',
+            onClick: () => measuredList.value?.scrollToKey(5000, { align: 'end' }),
+          }),
+        ]),
+        h(
+          MVirtualList,
+          {
+            ref: measuredList,
+            id: 'structure-notes',
+            label: 'Notes',
+            items: measured.value,
+            rowHeight: 'auto',
+            estimatedRowHeight: 48,
+            height: 200,
+          },
+          {
+            default: ({ item }: { item: ReturnType<typeof memo> }) =>
+              h(MColumn, { paddingX: 'md', paddingY: 'sm' }, () => h(MText, { text: item.text })),
           },
         ),
         h(
@@ -417,6 +459,42 @@ export async function appkit(context: AppKitContext) {
   await settle()
   pass('A virtual list keeps only the rows in view and follows its native scroll')
 
+  const notesList = find('structure-notes')
+  const noteRows = () => notesList.children[0]!.children.filter((node) => node.native && node.frame)
+  const stacked = () => [...noteRows()].sort((a, b) => frame(a).y - frame(b).y)
+  const reading = () => {
+    const top = host.backend.scrollOffset(notesList).y
+    const row = stacked().find((node) => frame(node).y + frame(node).height > top)!
+    return { text: textIn(row).split(':')[0], at: frame(row).y - top }
+  }
+  assert.ok(noteRows().length <= 10, `${noteRows().length} rows exist for 200 points`)
+  const sizes = stacked().map((node) => frame(node).height)
+  assert.ok(new Set(sizes).size > 1, 'Rows take the height of their text')
+  stacked().forEach((node, index, all) => {
+    if (index) assert.equal(frame(node).y, frame(all[index - 1]!).y + frame(all[index - 1]!).height)
+  })
+  host.backend.scrollTo(notesList, 0, 30_000)
+  await settle()
+  await delay(200)
+  await settle()
+  const read = reading()
+  find('structure-notes-prepend').native.performClick(null)
+  await settle()
+  assert.deepEqual(reading(), read, 'A note added above keeps the one being read in place')
+  assert.ok(noteRows().length <= 10)
+  find('structure-notes-find').native.performClick(null)
+  await settle()
+  const target = stacked().find((node) => textIn(node).startsWith('Note 5000:'))
+  assert.ok(target, 'Note 5000 is realized')
+  assert.equal(
+    frame(target).y + frame(target).height - host.backend.scrollOffset(notesList).y,
+    200,
+    'Note 5000 ends at the bottom of the list',
+  )
+  host.backend.scrollTo(notesList, 0, 0)
+  await settle()
+  pass('A measured virtual list stacks rows by their height and keeps the row being read')
+
   const header = find('structure-header')
   const [content, top] = shown(header)
   assert.ok(content!.native.isKindOfClass(api.NSScrollView.class()))
@@ -537,6 +615,36 @@ export async function xaml(context: XamlContext) {
     await settle()
     assert.ok(names().includes('Row 100') && !names().includes('Row 0'), names().join(', '))
     assert.ok(names().length <= 12)
+    host.backend.scrollTo(list, 0, 0)
+    await settle()
+  })
+  await check('A measured virtual list keeps the row being read', async () => {
+    const list = find('structure-notes')
+    const placed = () =>
+      list.children[0]!.children.filter((node) => node.native && node.applied).sort(
+        (a, b) => a.applied!.y - b.applied!.y,
+      )
+    const reading = () => {
+      const top = host.backend.scrollOffset(list).y
+      const row = placed().find((node) => node.applied!.y + node.applied!.height > top)!
+      return { text: textIn(row).split(':')[0], at: row.applied!.y - top }
+    }
+    assert.ok(placed().length <= 10)
+    assert.ok(new Set(placed().map((node) => node.applied!.height)).size > 1)
+    host.backend.scrollTo(list, 0, 30_000)
+    await settle()
+    await delay(200)
+    await settle()
+    const before = reading()
+    await click(find('structure-notes-prepend'))
+    assert.deepEqual(reading(), before)
+    await click(find('structure-notes-find'))
+    const target = placed().find((node) => textIn(node).startsWith('Note 5000:'))
+    assert.ok(target, 'Note 5000 is realized')
+    assert.equal(
+      target.applied!.y + target.applied!.height - host.backend.scrollOffset(list).y,
+      200,
+    )
     host.backend.scrollTo(list, 0, 0)
     await settle()
   })

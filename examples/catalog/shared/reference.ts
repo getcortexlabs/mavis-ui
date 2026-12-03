@@ -890,9 +890,15 @@ export const references: Record<string, ComponentReference> = {
       },
       {
         name: 'rowHeight',
-        type: 'number',
+        type: "number / 'auto'",
         defaultValue: 'required',
-        description: 'Altura fixa positiva em px/DIP.',
+        description: 'Altura fixa positiva em px/DIP, ou auto para medir cada linha.',
+      },
+      {
+        name: 'estimatedRowHeight',
+        type: 'number',
+        defaultValue: '—',
+        description: 'Altura suposta de uma linha ainda não medida. Exigida com auto.',
       },
       {
         name: 'height',
@@ -927,7 +933,7 @@ export const references: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'Coleção vertical com altura fixa de linha. Web renderiza a viewport mais overscan; NativeScript usa ListView com reciclagem. O slot padrão tipado recebe { item, index, itemKey }; empty substitui o estado vazio. O método público scrollToIndex(index) rejeita índices inválidos. Use substituição imutável do array ou itens reativos. Chaves ausentes/duplicadas falham cedo; números e strings mantêm identidades distintas. Mudanças dos dados preservam a primeira chave visível e o deslocamento dentro da linha em Web e NativeScript, com índice sobrevivente mais próximo quando a chave é removida. Jolt RC.15 listChanges anima inserções, remoções e deslocamentos das linhas visíveis, com cópias visuais limitadas na saída. Rolagem comum não inicia entrada. animated=false atualiza imediatamente sem perder a âncora; movimento reduzido também finaliza imediatamente. A reciclagem cancela o movimento antes de trocar a chave e a desmontagem libera o controlador. Não aplique animateLayout ou outro controlador nas mesmas linhas. O Mac mantém a lista atual e diagnostica animated explícito; não gera esse movimento por chave.\n\nMantenha drafts, seleção e carregamento no item ou em store pela chave. Estado local da célula não sobrevive à desmontagem; no nativo o filho com chave é recriado ao reciclar para outro item. Na Web a linha focada continua montada ao rolar e, se removida, o foco retorna à lista. Não há promessa de preservar foco de editores nativos arbitrários fora da viewport. Escolha rowHeight que comporte texto e fonte de acessibilidade; altura variável, paginação, arrastar para reordenar e restauração automática entre rotas ficam fora deste primeiro contrato. Dê à lista uma viewport limitada e evite colocá-la dentro de outro scroller vertical. SSR renderiza a mesma janela inicial limitada e hidrata sua posição.',
+      'Coleção vertical com linhas de altura fixa ou medida. Web renderiza a viewport mais overscan; NativeScript usa ListView com reciclagem. O slot padrão tipado recebe { item, index, itemKey }; empty substitui o estado vazio. O método público scrollToIndex(index) rejeita índices inválidos; scrollToKey(key, { align }) leva uma linha ao início, ao centro ou ao fim e devolve false para uma chave ausente. Use substituição imutável do array ou itens reativos. Chaves ausentes/duplicadas falham cedo; números e strings mantêm identidades distintas. Mudanças dos dados preservam a primeira chave visível e o deslocamento dentro da linha em Web e NativeScript, com índice sobrevivente mais próximo quando a chave é removida. Jolt RC.15 listChanges anima inserções, remoções e deslocamentos das linhas visíveis, com cópias visuais limitadas na saída. Rolagem comum não inicia entrada. animated=false atualiza imediatamente sem perder a âncora; movimento reduzido também finaliza imediatamente. A reciclagem cancela o movimento antes de trocar a chave e a desmontagem libera o controlador. Não aplique animateLayout ou outro controlador nas mesmas linhas. O Mac mantém a lista atual e diagnostica animated explícito; não gera esse movimento por chave.\n\nMantenha drafts, seleção e carregamento no item ou em store pela chave. Estado local da célula não sobrevive à desmontagem; no nativo o filho com chave é recriado ao reciclar para outro item. Na Web a linha focada continua montada ao rolar e, se removida, o foco retorna à lista. Não há promessa de preservar foco de editores nativos arbitrários fora da viewport. Com rowHeight="auto" e um estimatedRowHeight, as linhas ficam com a altura do conteúdo; a primeira linha visível mantém a chave e o deslocamento com mudanças acima dela, novas alturas, nova largura e texto maior, e a lista não escreve a posição de rolagem enquanto o usuário rola. As alturas ficam guardadas pela chave e são esquecidas quando a chave sai ou o item muda. No iOS e no Android, uma lista medida não aceita motionScroll. Paginação, arrastar para reordenar e restauração automática entre rotas ficam fora deste contrato. Dê à lista uma viewport limitada e evite colocá-la dentro de outro scroller vertical. SSR renderiza a mesma janela inicial limitada e hidrata sua posição.',
   },
 
   'number-input': {

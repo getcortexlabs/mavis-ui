@@ -34,6 +34,10 @@ Rows, columns, boxes and grids follow the rules of the [Web and mobile renderers
 
 The window can be resized freely. Layout runs again for the new width and the native views keep their identity, so a focused editor keeps its text and selection.
 
+### MVirtualList
+
+Only the rows in view, plus `overscan`, exist as native views, keyed by item. With a fixed `rowHeight` each row is clipped to it. With `rowHeight="auto"` and an `estimatedRowHeight`, a row takes the height the layout gives its content at the list's width, and that height is kept by key. Inserting, removing or reordering rows above the one you are reading, a row above it growing, or a new window width keeps that row and its offset in place; while you scroll, new heights move the rows and the scroll position is corrected when you stop. `scrollToKey(key, { align })` reaches a row that was never on screen and lands it at the `start`, `center` or `end` once its neighbours are measured. `animated` and `motionScroll` are accepted and have no effect yet.
+
 ## Attributes only on desktop
 
 | Attribute    | On      | What it does                                                                               | Why only here                                                                                                                                            |

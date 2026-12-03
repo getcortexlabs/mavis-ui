@@ -824,9 +824,15 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
       {
         name: 'rowHeight',
-        type: 'number',
+        type: "number / 'auto'",
         defaultValue: 'required',
-        description: 'Fixed positive row height in CSS px / DIP.',
+        description: 'Fixed positive row height in CSS px / DIP, or auto to measure each row.',
+      },
+      {
+        name: 'estimatedRowHeight',
+        type: 'number',
+        defaultValue: '—',
+        description: 'Height assumed for a row not measured yet. Required with auto.',
       },
       {
         name: 'height',
@@ -860,7 +866,7 @@ export const englishReferences: Record<string, ComponentReference> = {
       },
     ],
     behavior:
-      'A vertical, fixed-row-height collection. Web renders only the viewport plus overscan; NativeScript uses its recycled ListView. The typed default slot receives { item, index, itemKey }; empty replaces the empty fallback. scrollToIndex(index) scrolls through a public handle and rejects an invalid index. Use immutable array replacement or reactive items. Duplicate/missing keys fail early, and numeric/string keys stay distinct. Data changes preserve the first visible key and its intra-row offset on Web and NativeScript, with the nearest surviving index when the key is removed. Jolt RC.15 listChanges animates visible inserts, removals and moves, using bounded presentation copies for exits. Ordinary scrolling does not trigger entry motion. animated=false commits immediately while retaining the anchor; reduced motion also settles immediately. Recycling cancels motion before changing the key and unmount releases the controller. Do not apply animateLayout or another controller to the same rows. Mac retains its existing list and diagnoses explicit animated; it does not generate this keyed motion.\n\nKeep drafts, selection and loading state in the item or an external store keyed by identity. Cell-local state is not retained after unmount; native cells reset their keyed child when reused. Web keeps a focused row mounted while scrolling and returns focus to the list if that item is removed. Arbitrary native editor focus across offscreen recycling is not promised. Choose rowHeight to fit the actual text/accessibility font size; variable-height rows, paging, drag reorder and automatic scroll restoration across route unmounts are outside this first contract. Give the list its own bounded viewport; avoid placing it inside another vertical scroller. SSR renders the same bounded initial window and hydrates its initial scroll position.',
+      'A vertical collection with fixed or measured row heights. Web renders only the viewport plus overscan; NativeScript uses its recycled ListView. The typed default slot receives { item, index, itemKey }; empty replaces the empty fallback. scrollToIndex(index) scrolls through a public handle and rejects an invalid index; scrollToKey(key, { align }) brings a row to the start, center or end and returns false for a missing key. Use immutable array replacement or reactive items. Duplicate/missing keys fail early, and numeric/string keys stay distinct. Data changes preserve the first visible key and its intra-row offset on Web and NativeScript, with the nearest surviving index when the key is removed. Jolt RC.15 listChanges animates visible inserts, removals and moves, using bounded presentation copies for exits. Ordinary scrolling does not trigger entry motion. animated=false commits immediately while retaining the anchor; reduced motion also settles immediately. Recycling cancels motion before changing the key and unmount releases the controller. Do not apply animateLayout or another controller to the same rows. Mac retains its existing list and diagnoses explicit animated; it does not generate this keyed motion.\n\nKeep drafts, selection and loading state in the item or an external store keyed by identity. Cell-local state is not retained after unmount; native cells reset their keyed child when reused. Web keeps a focused row mounted while scrolling and returns focus to the list if that item is removed. Arbitrary native editor focus across offscreen recycling is not promised. With rowHeight="auto" and an estimatedRowHeight, rows take the height of their content; the first visible row keeps its key and offset through changes above it, new heights, a new width and larger text, and the list does not write the scroll position while the user scrolls. Heights are cached by key and forgotten when the key leaves or its item changes. On iOS and Android a measured list does not accept motionScroll. Paging, drag reorder and automatic scroll restoration across route unmounts are outside this contract. Give the list its own bounded viewport; avoid placing it inside another vertical scroller. SSR renders the same bounded initial window and hydrates its initial scroll position.',
   },
 
   'number-input': {
