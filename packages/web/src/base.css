@@ -213,6 +213,11 @@
   outline: none;
 }
 
+/* A heading or pane focused when a list-detail turns to it keeps the page's own look. */
+.m-list-detail [data-mavis-moved-focus]:focus {
+  outline: none;
+}
+
 .m-screen[tabindex='0']:focus-visible {
   outline: 2px solid var(--m-focus, currentColor);
   outline-offset: -4px;

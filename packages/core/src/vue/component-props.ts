@@ -39,6 +39,7 @@ import {
   imageCompareProps,
   imageViewerProps,
 } from './interactive-props.js'
+import { listDetailProps } from './list-detail.js'
 import {
   commandPaletteProps,
   navigationRailProps,
@@ -111,6 +112,7 @@ export const componentProps = {
   MSwipeActions: swipeActionsProps,
   MNumberFlow: numberFlowProps,
   MResizablePanels: resizablePanelsProps,
+  MListDetail: listDetailProps,
   MImageCompare: imageCompareProps,
   MImageViewer: imageViewerProps,
 

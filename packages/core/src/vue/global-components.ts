@@ -228,6 +228,23 @@ declare module '@vue/runtime-core' {
     > & {
       new (): { $slots: { primary?: () => unknown; secondary?: () => unknown } }
     }
+    MListDetail: DefineComponent<
+      ComponentProps['MListDetail'] & {
+        'onUpdate:selected'?: (
+          key: import('../list-detail.js').ListDetailKey | null,
+          reason: import('../list-detail.js').ListDetailReason,
+        ) => void
+        onLayout?: (layout: import('../list-detail.js').ListDetailLayout) => void
+      }
+    > & {
+      new (): {
+        $slots: {
+          list?: (scope: import('./list-detail.js').ListDetailListScope) => unknown
+          detail?: (scope: import('./list-detail.js').ListDetailDetailScope) => unknown
+          empty?: (scope: import('./list-detail.js').ListDetailEmptyScope) => unknown
+        }
+      }
+    }
     MImageCompare: DefineComponent<ComponentProps['MImageCompare'] & Model>
     MImageViewer: DefineComponent<
       ComponentProps['MImageViewer'] & {

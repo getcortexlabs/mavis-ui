@@ -35,6 +35,7 @@ export const componentNames = [
   'MSwipeActions',
   'MNumberFlow',
   'MResizablePanels',
+  'MListDetail',
   'MImageCompare',
   'MImageViewer',
 
@@ -301,6 +302,7 @@ export const targetCapabilities = {
         'MPlatform',
         'MMasonry',
         'MResizablePanels',
+  'MListDetail',
         'MVirtualList',
         'MCollapsibleHeader',
         'MRefreshControl',

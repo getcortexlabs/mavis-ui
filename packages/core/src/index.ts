@@ -140,6 +140,7 @@ export * from './chart.js'
 export * from './chart-motion.js'
 
 export * from './interactive.js'
+export * from './list-detail.js'
 export * from './gesture-motion.js'
 
 export * from './number-flow-format.js'
