@@ -302,7 +302,7 @@ export const targetCapabilities = {
         'MPlatform',
         'MMasonry',
         'MResizablePanels',
-  'MListDetail',
+        'MListDetail',
         'MVirtualList',
         'MCollapsibleHeader',
         'MRefreshControl',
