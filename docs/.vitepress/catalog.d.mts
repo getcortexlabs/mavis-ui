@@ -1,3 +1,4 @@
+export const releaseVersion: string
 export const componentCategories: {
   name: [string, string]
   items: [string, string, string, string][]

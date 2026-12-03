@@ -30,7 +30,7 @@ Columns stack on narrow containers and sit side by side from 760px/DIP. Drag the
 
 Chromium, real mouse input: a card reordered by its handle, moved to another column, refused by a column at capacity, released just below a short column, and a drag cancelled with Escape.
 
-The source checkout requires Jolt **0.1.0-rc.18.4** for this responsive Web drag. Resizing the browser window cancels a drag already in progress. You can grab the card as soon as the resize happens, while the columns are still moving.
+The source checkout requires Jolt **0.1.0-rc.20** for this responsive Web drag. Resizing the browser window cancels a drag already in progress. You can grab the card as soon as the resize happens, while the columns are still moving.
 
 <video controls playsinline preload="none" aria-label="Vue Web · Chromium · 680–1440 CSS px" src="https://media.rafaelaugusto.dev/jolt/layout-drag-mavis-web.mp4" style="width:100%;border-radius:16px"></video>
 

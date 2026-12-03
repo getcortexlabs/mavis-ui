@@ -8,7 +8,7 @@ description: 'Criar um projeto Mavis para Web, iOS, Android, Mac e Windows com u
 A CLI cria projetos Vue para Web (Vite/Nuxt), iOS/Android e desktop nativo com NativeScript: AppKit no Mac e XAML no Windows. React, Angular, Svelte, Solid e JS/TS têm starters diretos para iOS/Android. Consulte o [guia desktop](./native-desktop) para os requisitos e [Componentes de desktop](./desktop-components) para o que uma tela pode usar nesses hosts.
 
 ::: info CLI RC.15
-Mac/Windows com NativeScript e os starters mobile diretos estão disponíveis na RC.15. Desktop oferece doze componentes na RC.18 e dezesseis, pelo `@getcortexlabs/mavis-desktop`, a partir da próxima versão; os starters React, Angular, Svelte, Solid e JS/TS oferecem seis componentes de fundação. `--capabilities --json` informa os presets e sua cobertura.
+Mac/Windows com NativeScript e os starters mobile diretos estão disponíveis na RC.15. A partir da RC.19 os hosts de desktop usam o `@getcortexlabs/mavis-desktop`, com 99 componentes (os hosts da RC.18 levavam uma cópia própria de doze); os starters React, Angular, Svelte, Solid e JS/TS oferecem seis componentes de fundação. `--capabilities --json` informa os presets e sua cobertura.
 :::
 
 Inicie o assistente interativo com um dos comandos:

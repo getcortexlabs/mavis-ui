@@ -39,7 +39,7 @@ Na Web, a área da foto agora vem depois dos controles na ordem do teclado, e o 
 
 Crie a entrada com `gesture: 'photo'`, uma `key` estável e a `region` do detalhe. Em `realize(context)`, use a referência **atual** da lista após a montagem da rota da coleção. A lista localiza o item nos dados atuais, exibe a linha e verifica a identidade e os limites estáveis da superfície marcada. `fallbackFocusId` identifica um controle focável na coleção para o caso de remoção do item ou de expiração do prazo da miniatura. No NativeScript, coordene o cartão e o controle alternativo com o destino de retorno de `useNavigationFocus` do roteador para que o anúncio de página chegue ao mesmo controle. Com exploração por toque ativa no Android, o catálogo mantém a coleção acessível durante o retorno. Ele usa a chave atual e dispensa a captura visual que ocultaria a página do TalkBack. O botão Voltar dá acesso ao mesmo retorno por teclado e tecnologia assistiva. Colocar o app nativo em segundo plano encerra a entrada visual. Ao retomar, Voltar consulta a guarda novamente e restaura a coleção pela chave atual.
 
-O exemplo está no repositório e usa os pacotes publicados do Jolt RC.18.4. A versão de referência publicada do Mavis é a RC.17.
+O exemplo está no repositório e usa a Mavis RC.19 com o Jolt RC.19.
 
 <video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/postcard-return-web-pt.mp4"></video>
 

@@ -8,7 +8,7 @@ description: 'Create a Mavis project for Web, iOS, Android, Mac and Windows with
 The creator scaffolds Vue projects for Web (Vite/Nuxt), iOS/Android and NativeScript desktop: AppKit on Mac and XAML on Windows. React, Angular, Svelte, Solid and JS/TS have direct iOS/Android starters. See the [desktop guide](./native-desktop) for requirements and [Desktop components](./desktop-components) for what a screen can use there.
 
 ::: info CLI RC.15
-NativeScript Mac/Windows and direct mobile framework starters are available in RC.15. Desktop supports twelve components in RC.18 and sixteen, through `@getcortexlabs/mavis-desktop`, from the next release; direct React, Angular, Svelte, Solid and JS/TS starters support six foundation components. `--capabilities --json` reports each preset and its coverage.
+NativeScript Mac/Windows and direct mobile framework starters are available in RC.15. From RC.19 the desktop hosts use `@getcortexlabs/mavis-desktop`, with 99 components (RC.18 hosts carried their own copy of twelve); direct React, Angular, Svelte, Solid and JS/TS starters support six foundation components. `--capabilities --json` reports each preset and its coverage.
 :::
 
 Start the interactive wizard with either command:

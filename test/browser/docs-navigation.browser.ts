@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { componentUpdates, guideUpdates } from '../../docs/.vitepress/catalog.mjs'
+import {
+  componentUpdates,
+  guideStatus,
+  guideUpdates,
+  releaseVersion,
+} from '../../docs/.vitepress/catalog.mjs'
 const docsOrigin = process.env.MAVIS_DOCS_ORIGIN ?? 'http://127.0.0.1:4173'
 
 for (const pt of [false, true]) {
@@ -23,7 +28,7 @@ for (const pt of [false, true]) {
     })
     await expect(data).not.toHaveClass(/collapsed/)
     await expect(data.locator('.catalog-count')).toHaveText('9')
-    // Guides and components changed by the next release carry a tag in the menu.
+    // Guides and components changed by the release carry a tag in the menu.
     const guides = sidebar.locator('.VPSidebarItem.level-0').filter({
       has: page.locator('.catalog-category', { hasText: pt ? 'Comece aqui' : 'Start here' }),
     })
@@ -34,10 +39,7 @@ for (const pt of [false, true]) {
         .locator('.VPSidebarItem.level-1')
         .filter({ hasText: pt ? 'Componentes de desktop' : 'Desktop components' })
         .locator('.catalog-status'),
-    ).toHaveAttribute(
-      'title',
-      pt ? 'Novo · Próxima versão · em desenvolvimento' : 'New · Next release · in development',
-    )
+    ).toHaveAttribute('title', guideStatus('desktop-components', pt)!.description)
     await expect(
       sidebar
         .locator('.VPSidebarItem.level-1')
@@ -47,7 +49,7 @@ for (const pt of [false, true]) {
     await expect(sidebar.locator('.catalog-status')).toHaveCount(
       Object.keys(guideUpdates).length + Object.keys(componentUpdates).length,
     )
-    await expect(sidebar.locator('.catalog-legend')).toContainText('Mavis 0.1.0-rc.18')
+    await expect(sidebar.locator('.catalog-legend')).toContainText(`Mavis ${releaseVersion}`)
     await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(
       'data-table' in componentUpdates ? 1 : 0,
     )
@@ -68,9 +70,7 @@ for (const pt of [false, true]) {
     await page.goto(`${docsOrigin}${prefix}/components/masonry`)
     await expect(page.locator('.doc-masthead .catalog-status.updated')).toHaveAttribute(
       'title',
-      pt
-        ? 'Atualizado · Próxima versão · em desenvolvimento'
-        : 'Updated · Next release · in development',
+      pt ? `Atualizado · Mavis ${releaseVersion}` : `Updated · Mavis ${releaseVersion}`,
     )
     await page.goto(`${docsOrigin}${prefix}/components/popover`)
     await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(
