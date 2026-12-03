@@ -216,6 +216,30 @@ function track(view: any) {
   view.addTrackingArea(view.tracking)
 }
 
+/** How far the pointer may move during a press that still counts as a click. */
+const slop = 4
+/** A point of a mouse event in the coordinates of a flipped view. */
+function pointIn(view: any, event: any) {
+  const at = view.convertPointFromView(event.locationInWindow, null)
+  return { x: Number(at.x), y: Number(at.y) }
+}
+const near = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.hypot(a.x - b.x, a.y - b.y) <= slop
+/** Whether a view around this one is dragged by the pointer. */
+function insideDrag(view: any) {
+  for (let parent = view.superview; parent; parent = parent.superview) {
+    const recognizers = parent.gestureRecognizers
+    for (let index = 0; index < Number(recognizers?.count ?? 0); index++) {
+      const recognizer = recognizers.objectAtIndex(index)
+      if (recognizer.enabled && recognizer.isKindOfClass(api.NSPanGestureRecognizer.class()))
+        return true
+    }
+  }
+  return false
+}
+/** The press that tracks the pointer itself, inside a view a drag may take the pointer from. */
+let held: any
+
 let classes: ReturnType<typeof define> | undefined
 
 function define() {
@@ -231,6 +255,9 @@ function define() {
     declare context?: ((at: { x: number; y: number }) => void) | null
     declare drop?: ((paths: string[]) => void) | null
     declare dropHover?: ((inside: boolean) => void) | null
+    declare tap?: ((at: { x: number; y: number }) => void) | null
+    declare pressedAt?: { x: number; y: number }
+    declare panned?: boolean
     draggingEntered() {
       return dropping.draggingEntered.call(this)
     }
@@ -246,6 +273,19 @@ function define() {
     // The bridge overrides the Objective-C property name, not its isFlipped selector.
     get flipped() {
       return true
+    }
+    // A view that reports taps keeps the press: its ancestors do not see it.
+    mouseDown(event: any) {
+      if (!this.tap) return super.mouseDown(event)
+      this.pressedAt = pointIn(this, event)
+      this.panned = false
+    }
+    mouseUp(event: any) {
+      const from = this.pressedAt
+      if (!this.tap || !from) return super.mouseUp(event)
+      this.pressedAt = undefined
+      const at = pointIn(this, event)
+      if (!this.panned && near(from, at)) this.tap(at)
     }
     hitTest(point: unknown) {
       if (this.passthrough) return null
@@ -288,6 +328,11 @@ function define() {
     declare focusChange?: ((focused: boolean) => void) | null
     declare drop?: ((paths: string[]) => void) | null
     declare dropHover?: ((inside: boolean) => void) | null
+    declare tap?: ((at: { x: number; y: number }) => void) | null
+    declare pressedAt?: { x: number; y: number }
+    declare panned?: boolean
+    /** A click this press tracks itself, until a drag of a view around it takes the pointer. */
+    declare holding?: { x: number; y: number; live: boolean }
     draggingEntered() {
       return dropping.draggingEntered.call(this)
     }
@@ -351,6 +396,16 @@ function define() {
       // the tracking loop of NSButton would swallow the drag.
       if (this.dragging) {
         this.window?.makeFirstResponder(this)
+        this.pressedAt = pointIn(this, event)
+        this.panned = false
+        return
+      }
+      // Inside a view that is dragged, the press follows the pointer itself, so the drag of
+      // that view still reaches its recognizer once the pointer moves.
+      if (this.enabled && insideDrag(this)) {
+        this.holding = { ...pointIn(this, event), live: true }
+        held = this
+        this.pressChange?.(true)
         return
       }
       this.pressChange?.(true)
@@ -359,6 +414,38 @@ function define() {
       } finally {
         this.pressChange?.(false)
       }
+    }
+    /** Gives up a click this press tracks: the pointer moved, or a drag around it began. */
+    letGo() {
+      if (!this.holding?.live) return
+      this.holding.live = false
+      if (held === this) held = undefined
+      this.pressChange?.(false)
+    }
+    mouseDragged(event: unknown) {
+      const holding = this.holding
+      if (holding) {
+        if (holding.live && !near(holding, pointIn(this, event))) this.letGo()
+        return
+      }
+      if (!this.pressedAt) super.mouseDragged(event)
+    }
+    mouseUp(event: unknown) {
+      const at = pointIn(this, event)
+      const holding = this.holding
+      if (holding) {
+        const { live } = holding
+        this.letGo()
+        this.holding = undefined
+        const size = this.bounds.size
+        const inside = at.x >= 0 && at.y >= 0 && at.x <= size.width && at.y <= size.height
+        if (live && inside && near(holding, at)) this.performClick(null)
+        return
+      }
+      const from = this.pressedAt
+      if (!from) return super.mouseUp(event)
+      this.pressedAt = undefined
+      if (!this.panned && near(from, at)) this.tap?.(at)
     }
     drawFocusRingMask() {
       const radius = this.ring ?? 0
@@ -905,6 +992,10 @@ export function createHost(options: MacHostOptions = {}): MacHost {
           }
           const phase = phases[Number(sender.state)]
           if (!phase) return
+          if (phase === 'start') {
+            view.panned = true
+            held?.letGo()
+          }
           const at = sender.locationInView(view)
           const moved = sender.translationInView(view)
           node.props.onDrag?.({ phase, x: at.x, y: at.y, dx: moved.x, dy: moved.y })
@@ -923,6 +1014,8 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         state.pan = undefined
       }
       if (node.kind === 'press') view.dragging = Boolean(value)
+    } else if (key === 'onTap') {
+      view.tap = value ? (at: { x: number; y: number }) => node.props.onTap?.(at) : null
     } else if (key === 'onKey') {
       if (node.kind === 'press')
         view.keyPress = value ? (event: KeyEvent) => node.props.onKey?.(event) : null
@@ -1253,6 +1346,8 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         node.native.removeGestureRecognizer(state.pan.recognizer)
         state.pan.target.callback = null
       }
+      node.native.tap = null
+      if (held === node.native) held = undefined
       if (state.observer) api.NSNotificationCenter.defaultCenter.removeObserver(state.observer)
       if (node.native.hover) {
         node.native.hover = null

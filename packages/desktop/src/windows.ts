@@ -193,6 +193,14 @@ export type WindowsHost = DesktopHost & {
 }
 
 /** The XAML Islands host: native elements, text and controls behind the shared components. */
+/** How far the pointer may move during a press that still counts as a tap. */
+const slop = 4
+/** Where a pointer event happened, in the coordinates of an element. */
+function pointOf(event: any, element: unknown) {
+  const at = event?.GetCurrentPoint?.(element)?.Position
+  return at ? { x: Number(at.X), y: Number(at.Y) } : undefined
+}
+
 export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   const { Windows, XamlWindow, native, toPromise } = runtime
   const Xaml = Windows.UI.Xaml
@@ -626,9 +634,36 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
         })
       }
       view.ManipulationMode = value ? modes.TranslateX | modes.TranslateY : modes.System
-      view.ManipulationStarted = value ? report('start') : null
+      const start = report('start')
+      view.ManipulationStarted = value
+        ? (sender: unknown, event: any) => {
+            // A press that became a drag is not a tap when it ends.
+            if (node.state) node.state.moved = true
+            start(sender, event)
+          }
+        : null
       view.ManipulationDelta = value ? report('move') : null
       view.ManipulationCompleted = value ? report('end') : null
+      if (value) reachable(node)
+    } else if (key === 'onTap') {
+      // A pressable reports its tap with its click; a panel listens for the pointer itself.
+      if (node.kind === 'press') return true
+      view.PointerPressed = value
+        ? (_sender: unknown, event: any) => {
+            node.state.pressedAt = pointOf(event, view)
+            node.state.moved = false
+          }
+        : null
+      view.PointerReleased = value
+        ? (_sender: unknown, event: any) => {
+            const from = node.state?.pressedAt
+            if (!from) return
+            node.state.pressedAt = undefined
+            const at = pointOf(event, view)
+            if (at && !node.state.moved && Math.hypot(at.x - from.x, at.y - from.y) <= slop)
+              node.props.onTap?.(at)
+          }
+        : null
       if (value) reachable(node)
     } else if (key === 'onKey') {
       if (node.kind !== 'press') return true
@@ -858,17 +893,30 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
         // first: a transparent fill makes all of it take the pointer. The button holds the
         // pointer until release, and loses it when the press ends or is cancelled.
         state.grid.Background = clear()
-        state.grid.PointerPressed = () => {
-          if (!closed && !node.props.disabled) node.props.onPressChange?.(true)
+        state.grid.PointerPressed = (_sender: unknown, event: any) => {
+          if (closed || node.props.disabled) return
+          // Where the press began, for a click that ends as a tap.
+          state.pressedAt = pointOf(event, view)
+          state.moved = false
+          node.props.onPressChange?.(true)
         }
         const lift = () => {
-          if (!closed) node.props.onPressChange?.(false)
+          if (closed) return
+          node.props.onPressChange?.(false)
+          // The click of a released press comes in the same input; one from the keyboard later.
+          setTimeout(() => {
+            if (node.state) node.state.pressedAt = undefined
+          })
         }
         state.grid.PointerReleased = lift
         view.PointerCaptureLost = lift
         view.PointerCanceled = lift
         view.Click = () => {
-          if (!closed && !node.props.disabled) node.props.onPress?.()
+          if (closed || node.props.disabled) return
+          const at = state.pressedAt
+          state.pressedAt = undefined
+          if (at && !state.moved) node.props.onTap?.(at)
+          node.props.onPress?.()
         }
         view.GotFocus = () => {
           focusedNode = node
@@ -1062,6 +1110,8 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       if (node.kind === 'scroll') node.native.ViewChanged = null
       if (node.kind === 'image') state.image.ImageOpened = state.image.ImageFailed = null
       if (node.props.onHover) node.native.PointerEntered = node.native.PointerExited = null
+      if (node.props.onTap && node.kind !== 'press')
+        node.native.PointerPressed = node.native.PointerReleased = null
       if (node.props.onDrag)
         node.native.ManipulationStarted =
           node.native.ManipulationDelta =
