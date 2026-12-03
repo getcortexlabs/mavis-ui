@@ -38,10 +38,6 @@ export interface DesktopPlayback {
   pause(): void
   play(): void
   cancel(): void
-  /** Holds every property of the call at its presented value until `play`. */
-  pause?(): void
-  play?(): void
-  readonly paused?: boolean
 }
 
 /** Where the drivers present a node: its translation and scale, which layout frames leave out. */

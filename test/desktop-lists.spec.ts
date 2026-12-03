@@ -229,7 +229,7 @@ describe('desktop lists', () => {
       let answer: (result: unknown) => void = () => {}
       let mode: 'now' | 'later' | 'fail' = 'now'
       const commitCell = (change: {
-        itemKey: string
+        itemKey: string | number
         column: { key: string }
         value: unknown
         signal: AbortSignal
@@ -270,7 +270,7 @@ describe('desktop lists', () => {
               },
             },
           ],
-          commitCell,
+          commitCell: commitCell as never,
         }),
       )
       const cell = (label: string) => {
