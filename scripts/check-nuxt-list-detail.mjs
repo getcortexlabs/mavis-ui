@@ -32,7 +32,9 @@ export async function checkNuxtListDetail(origin, mode) {
       await page.setViewportSize({ width: 500, height: 800 })
       await expect(page.locator('#list-detail-state')).toHaveText('B|stack|1')
       await expect(reply).toHaveValue('Written before the change')
-      await page.getByRole('button', { name: 'Back', exact: true }).click()
+      // Safari does not focus a button it clicks, so Back is pressed from the keyboard.
+      await page.getByRole('button', { name: 'Back', exact: true }).focus()
+      await page.keyboard.press('Enter')
       await expect(page.locator('#list-detail-state')).toHaveText('none|stack|1')
       await expect
         .poll(() =>
