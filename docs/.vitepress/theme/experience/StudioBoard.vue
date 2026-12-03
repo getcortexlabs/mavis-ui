@@ -34,7 +34,10 @@ motion.use((current, element) => {
     { type: 'spring', duration: 900, bounce: 0.18, stagger: 75 },
   )
   const pointer = current.pointerFollow(element, { range: { x: [-7, 7], y: [-5, 5] } })
-  current.bind(element.querySelector('.board-orbit'), { x: pointer.x, y: pointer.y })
+  const orbit = element.querySelector('.board-orbit')
+  current.bind(orbit, { x: pointer.x, y: pointer.y })
+  // The orbit shrinks at the narrow breakpoints, so Jolt must expect its size to change.
+  current.observeGeometry(orbit)
   scope = current
   return () => {
     scope = undefined

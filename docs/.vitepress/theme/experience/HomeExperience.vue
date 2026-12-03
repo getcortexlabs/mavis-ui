@@ -45,7 +45,10 @@ motion.use((scope, element) => {
   )
   const character = element.querySelector('.hero-character')
   const pointer = scope.pointerFollow(character, { range: { x: [-6, 6], y: [-4, 4] } })
-  scope.bind(character.querySelector('.character-portrait'), { x: pointer.x, y: pointer.y })
+  const portrait = character.querySelector('.character-portrait')
+  scope.bind(portrait, { x: pointer.x, y: pointer.y })
+  // The portrait shrinks at the narrow breakpoints, so Jolt must expect its size to change.
+  scope.observeGeometry(portrait)
   scope.animate(
     [...character.querySelectorAll('.character-glints span')],
     { opacity: [0, 1], scale: [0.7, 1] },
