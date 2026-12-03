@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defineComponent, h, markRaw, onBeforeUnmount, reactive, ref } from 'vue'
+import { defineComponent, h, markRaw, onBeforeUnmount, onErrorCaptured, reactive, ref } from 'vue'
 import {
   createMotionRegion,
   createMotionSurface,
@@ -20,6 +20,7 @@ import {
 } from '../packages/desktop/src/index'
 import { desktopRegion } from '../packages/desktop/src/motion-region'
 import { harness } from './desktop-harness'
+import { afterglowMotion } from '../examples/catalog/shared/afterglow-motion'
 
 type Call = {
   node: NativeNode
@@ -573,5 +574,128 @@ describe('desktop region orchestration and fallbacks', () => {
       { key: 'a', beforeKey: 'c', fromIndex: 0, toIndex: 1 },
       { key: 'c', beforeKey: 'b', fromIndex: 2, toIndex: 1 },
     ])
+  })
+})
+
+describe('desktop continuous values', () => {
+  /** The Afterglow card: pointer input, a bound scale and a shared destination, in one region. */
+  async function afterglow() {
+    const view = harness({ width: 400, height: 600 })
+    const calls = driver(view)
+    const region = markRaw(createMotionRegion())
+    const card = markRaw(createMotionSurface())
+    const edition = markRaw(createMotionSurface())
+    const errors: unknown[] = []
+    const availability: boolean[] = []
+    const control: { recipe?: ReturnType<typeof afterglowMotion> } = {}
+    const visible = ref(true)
+    const Scene = defineComponent(() => {
+      onErrorCaptured((error) => {
+        errors.push(error)
+        return false
+      })
+      const recipe = afterglowMotion(region, card, edition, (available) =>
+        availability.push(available),
+      )
+      control.recipe = recipe
+      onBeforeUnmount(() => recipe.dispose())
+      return () =>
+        h(MScreen, { id: 'screen' }, () =>
+          visible.value
+            ? h(MBox, { id: 'region', motionRegion: region }, () => [
+                h(MBox, { id: 'card', height: 120, motionSurface: card }),
+                h(MBox, { id: 'edition', height: 40, motionSurface: edition }),
+              ])
+            : null,
+        )
+    })
+    const app = await view.mount(Scene)
+    return { view, calls, app, errors, availability, visible, recipe: control.recipe!, card }
+  }
+
+  it('runs the Afterglow recipe with the pointer at rest', async () => {
+    const { view, calls, errors, availability, recipe } = await afterglow()
+    await Promise.resolve()
+    expect(errors).toEqual([])
+    expect(recipe.pointer()).toEqual({
+      available: false,
+      execution: 'static',
+      active: false,
+      presence: 0,
+      x: 0,
+      y: 0,
+    })
+    expect(availability).toEqual([false])
+    const card = view.find('card')
+    const placed = calls.filter((call) => call.node === card && call.transition.reducedMotion)
+    // The bound values place the card once: scale from the value, and the pointer's rest.
+    expect(placed.map((call) => call.values)).toEqual([{ scale: 1.025 }, { x: 0, y: 0, rotate: 0 }])
+    let changed = false
+    recipe.transition(() => {
+      changed = true
+    })
+    expect(changed).toBe(true)
+    expect(played(calls).at(-1)?.values).toEqual({ opacity: [1, 0.82, 1] })
+    recipe.stopPointer()
+    expect(recipe.pointer()).toBeNull()
+    expect(errors).toEqual([])
+  })
+
+  it('releases the recipe with the region and on dispose', async () => {
+    const { view, errors, visible, recipe, app } = await afterglow()
+    visible.value = false
+    await view.settle()
+    expect(recipe.pointer()).toBeNull()
+    visible.value = true
+    await view.settle()
+    expect(recipe.pointer()).toMatchObject({ available: false, presence: 0 })
+    app.unmount()
+    expect(errors).toEqual([])
+  })
+
+  it('places a bound view whenever a value, mapping or follower changes', async () => {
+    const view = harness({ width: 400, height: 600 })
+    const calls = driver(view)
+    const surface = markRaw(createMotionSurface())
+    const control: {
+      set?: (value: number) => void
+      read?: () => unknown
+      animate?: () => { finished: Promise<boolean> }
+    } = {}
+    await view.mount(
+      defineComponent(() => {
+        surface.onAvailable(() => {
+          const progress = surface.motionValue(0)
+          const follower = surface.springValue(progress, { stiffness: 200 })
+          const color = progress.to([0, 1], ['#000000', '#ffffff'])
+          const binding = surface.bind({
+            x: progress.to([0, 1], [0, 100]),
+            opacity: follower.add(0.5).clamp(0, 1),
+            backgroundColor: color,
+          })
+          control.set = (value) => progress.set(value)
+          control.animate = () => surface.animateValue(progress, [1, 0.2], { duration: 300 })
+          control.read = () => ({
+            follower: follower.get(),
+            velocity: follower.getVelocity(),
+            color: color.get(),
+          })
+          return () => binding.dispose()
+        })
+        return () => h(MBox, { id: 'box', height: 40, motionSurface: surface })
+      }),
+    )
+    const box = view.find('box')
+    const placed = () =>
+      calls
+        .filter((call) => call.node === box && call.transition.reducedMotion)
+        .map((call) => call.values)
+    expect(placed()).toEqual([{ x: 0, opacity: 0.5 }])
+    control.set!(0.5)
+    expect(Object.assign({}, ...placed().slice(1))).toEqual({ x: 50, opacity: 1 })
+    expect(control.read!()).toEqual({ follower: 0.5, velocity: 0, color: '#808080' })
+    // A value movement lands where it would end, and the binding follows it.
+    expect(await control.animate!().finished).toBe(true)
+    expect(Object.assign({}, ...placed().slice(3))).toEqual({ x: 20, opacity: 0.7 })
   })
 })

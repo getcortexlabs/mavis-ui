@@ -13,6 +13,7 @@ import type { RevealHost } from '@getcortexlabs/mavis-core/vue'
 import type { DesktopHost } from './host.js'
 import type { DesktopMotionValues, DesktopPlayback, DesktopTransition, NativeNode } from './node.js'
 import { useDesktopHost } from './context.js'
+import { restingValues } from './motion-values.js'
 
 const channels = new Set(['opacity', 'x', 'y', 'scale', 'scaleX', 'scaleY', 'rotate'])
 const surfaceNodes = new WeakMap<MotionSurfaceAdapter, NativeNode>()
@@ -60,7 +61,7 @@ export function desktopTransition(
 /**
  * The finite part of a motion surface: opacity, translation, scale and rotation, through Jolt's
  * desktop drivers, under one handle. Channels the drivers do not have (3D rotation, shadow, paths)
- * stay at rest.
+ * stay at rest, and continuous values and pointer input hold their resting values.
  */
 export function surfaceAdapter(host: DesktopHost, node: NativeNode): MotionSurfaceAdapter {
   function run(
@@ -86,6 +87,7 @@ export function surfaceAdapter(host: DesktopHost, node: NativeNode): MotionSurfa
   const adapter: MotionSurfaceAdapter = {
     animate: (values, options = {}) => run(values, options, false),
     set: (values) => run(values, {}, true),
+    ...restingValues(host, node),
   }
   surfaceNodes.set(adapter, node)
   return adapter
