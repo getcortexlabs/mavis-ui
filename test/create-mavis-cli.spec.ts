@@ -508,6 +508,11 @@ describe('desktop adoption command', () => {
   it('writes the starter only when asked and prints the commands to run', async () => {
     const cwd = await project({ example: 'welcome', packageManager: 'pnpm' })
     const starter = 'src/shared/desktop/Welcome.vue'
+    // The welcome screen fits the desktop; a Web-only entry is what makes the host stop.
+    await writeFile(
+      join(cwd, 'src/shared/Welcome.vue'),
+      '<template><div class="note">Web only</div></template>\n',
+    )
     const refused = invoke(cwd, ['--add-macos'])
     expect(refused.status).toBe(1)
     expect(refused.stdout).toContain(`rerun with --entry ${starter} --starter`)
