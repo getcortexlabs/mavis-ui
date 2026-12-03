@@ -66,13 +66,13 @@ Every editor also takes `value(item)` (where the editor starts; by default the f
 
 ### Keyboard and touch
 
-| Key or gesture        | Where                  | What it does                                                               |
-| --------------------- | ---------------------- | -------------------------------------------------------------------------- |
-| Enter, Space, F2, tap | an editable cell       | opens its editor                                                           |
-| Enter (return key)    | a text or number field | saves; the keyboard goes back to the cell                                  |
-| Mod+Enter             | a multiline field      | saves; Enter adds a line                                                   |
-| Tab, Shift+Tab        | an editor (Web)        | saves, then moves to the next or previous editable cell without opening it |
-| Escape                | an editor              | cancels; while a save is in flight it aborts `signal` instead              |
+| Key or gesture        | Where                    | What it does                                                               |
+| --------------------- | ------------------------ | -------------------------------------------------------------------------- |
+| Enter, Space, F2, tap | an editable cell         | opens its editor                                                           |
+| Enter (return key)    | a text or number field   | saves; the keyboard goes back to the cell                                  |
+| Mod+Enter             | a multiline field        | saves; Enter adds a line                                                   |
+| Tab, Shift+Tab        | an editor (Web, desktop) | saves, then moves to the next or previous editable cell without opening it |
+| Escape                | an editor                | cancels; while a save is in flight it aborts `signal` instead              |
 
 Keys that an input method is composing with belong to the input method: Enter and Tab during composition neither save nor move. Selection and the arrow keys inside a field are untouched. The Save and Cancel buttons beside the field are always there, for the pointer and for touch screens.
 
@@ -96,3 +96,5 @@ The first delivery edits one cell of a bounded page. Bulk selection, clipboard r
 ## Desktop
 
 On the Mac and on Windows the header stays above the rows, which scroll when the table gets less height than it needs; a sortable column is a native button, and dragging the edge of a column resizes it for the session. In a selectable table the row check boxes take Up, Down, Home and End to move between rows, and Space or Enter to select. Every row is mounted (there is no windowing), and a width set by dragging is not reported to the application. See [Desktop components](../guide/desktop-components#mdatatable).
+
+An editable cell is a native button with the edit hint as its tooltip; Return, Space, F2 or a click opens a native field in its place (an `NSTextField` on the Mac, a `TextBox` on Windows; a choice opens the desktop select). Return saves a one-line field, Command-Return (Control-Enter on Windows) saves a multiline one, Tab and Shift-Tab save and move to the next or previous editable cell, and Escape cancels. The window reports Tab, Escape and the modified Return to the table before the field, so the field never sees them; keys an input method is composing with stay with it on the Mac. The rest of the contract (one cell at a time, the results, retry, cancel during a save, rows that move or leave) is the same as on Web and mobile.

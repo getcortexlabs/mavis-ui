@@ -71,7 +71,7 @@ Todo editor também aceita `value(item)` (de onde a edição parte; por padrão,
 | Enter, Espaço, F2, toque | uma célula editável         | abre o editor                                                        |
 | Enter (tecla de retorno) | um campo de texto ou número | salva; o teclado volta para a célula                                 |
 | Mod+Enter                | um campo de várias linhas   | salva; Enter quebra a linha                                          |
-| Tab, Shift+Tab           | um editor (Web)             | salva e vai para a célula editável seguinte ou anterior, sem abri-la |
+| Tab, Shift+Tab           | um editor (Web, desktop)    | salva e vai para a célula editável seguinte ou anterior, sem abri-la |
 | Esc                      | um editor                   | cancela; com um salvamento em andamento, aborta o `signal`           |
 
 As teclas que um método de entrada está compondo pertencem a ele: Enter e Tab durante a composição não salvam nem mudam de célula. A seleção do texto e as setas dentro do campo continuam como são. Os botões Salvar e Cancelar ficam ao lado do campo, para o ponteiro e para telas de toque.
@@ -96,3 +96,5 @@ Esta primeira entrega edita uma célula de uma página limitada. Seleção em ma
 ## Desktop
 
 No Mac e no Windows, o cabeçalho fica acima das linhas, que rolam quando a tabela recebe menos altura do que precisa; uma coluna ordenável é um botão nativo, e arrastar a borda de uma coluna muda a largura dela durante a sessão. Numa tabela selecionável, as caixas de seleção das linhas aceitam as setas, Home e End para ir de uma linha a outra, e Espaço ou Enter para selecionar. Todas as linhas ficam montadas (não há janela virtual), e a largura definida no arraste não é informada ao app. Veja [Componentes de desktop](../guide/desktop-components#mdatatable).
+
+Uma célula editável é um botão nativo, com a dica de edição como tooltip; Return, Espaço, F2 ou um clique abrem um campo nativo no lugar (um `NSTextField` no Mac, um `TextBox` no Windows; uma escolha abre o select de desktop). Return salva um campo de uma linha, Command-Return (Control-Enter no Windows) salva um de várias linhas, Tab e Shift-Tab salvam e vão para a célula editável seguinte ou anterior, e Esc cancela. A janela entrega Tab, Esc e o Return com modificador à tabela antes do campo, então o campo nunca os recebe; no Mac, as teclas que um método de entrada está compondo continuam com ele. O resto do contrato (uma célula por vez, os resultados, nova tentativa, cancelar durante o salvamento, linhas que mudam de lugar ou saem) é o mesmo da Web e do celular.
