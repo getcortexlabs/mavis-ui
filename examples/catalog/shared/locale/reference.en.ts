@@ -386,9 +386,23 @@ export const englishReferences: Record<string, ComponentReference> = {
         defaultValue: '—',
         description: 'Words for how many rows are selected, shown beside the title.',
       },
+      {
+        name: 'columns[].editor / commitCell',
+        type: 'DataCellEditor / (change) => DataCellResult',
+        defaultValue: '— / —',
+        description:
+          'A text, number or choice editor per column; the application stores the value and answers saved, rejected or failed.',
+      },
+      {
+        name: 'saveLabel / cancelLabel / retryLabel / editLabel',
+        type: 'string',
+        defaultValue: 'Save / Cancel / Retry / Edit',
+        description:
+          'Words for the edit actions; savingLabel, savedLabel, failedLabel and changedLabel tell the outcome.',
+      },
     ],
     behavior:
-      'The table receives the current page. Sorting, filtering, requests and pagination belong to the application; place MPagination in footer. Slots cell and cell:key receive item, itemKey, column, value and index; actions and empty are also available. Web uses an HTML table with headers and aria-sort. Native columns scroll horizontally and cells retain their column labels. Numeric and string identities remain distinct. This is not an editable grid or virtualized list: paginate large datasets. A new sort moves each row to its place; the arrow flips with a spring and pops in on the column that became the key. On Web a selected row fades its background in, and the selectionLabel count bumps on every change.',
+      'The table receives the current page. Sorting, filtering, requests and pagination belong to the application; place MPagination in footer. Slots cell and cell:key receive item, itemKey, column, value and index; actions and empty are also available. Web uses an HTML table with headers and aria-sort. Native columns scroll horizontally and cells retain their column labels. Numeric and string identities remain distinct. A column with an editor opens one cell at a time with Enter, F2 or a tap; Enter saves, Escape cancels and Tab saves and moves to the next editable cell. The draft stays with its row key through sorting and outside updates, and the application decides the result of every save. This is not a spreadsheet or a virtualized list: paginate large datasets. A new sort moves each row to its place; the arrow flips with a spring and pops in on the column that became the key. On Web a selected row fades its background in, and the selectionLabel count bumps on every change.',
   },
   carousel: {
     usage:

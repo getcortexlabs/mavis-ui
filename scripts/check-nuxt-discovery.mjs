@@ -9,6 +9,9 @@ export async function checkNuxtDiscovery(origin, mode) {
   assert(html.includes('November 2026'))
   assert(html.includes('aria-valuenow="20"'))
   assert(html.includes('role="treeitem"'))
+  // Editable cells are server-rendered as buttons; the editor only exists once someone opens it.
+  assert(html.includes('m-data-table-cell-trigger'))
+  assert(!html.includes('-editor"'))
   const results = []
   for (const [engine, launcher] of Object.entries({ chromium, webkit })) {
     const browser = await launcher.launch()
@@ -51,11 +54,18 @@ export async function checkNuxtDiscovery(origin, mode) {
       await expect(page.locator('#discovery-state')).toHaveText(
         'two|ascending|one|2026-11-12|4|child',
       )
+      await page.getByRole('button', { name: 'Two', exact: true }).click()
+      const field = page.getByRole('textbox', { name: 'Name', exact: true })
+      await expect(field).toBeFocused()
+      await field.fill('Second')
+      await field.press('Enter')
+      await expect(page.locator('#discovery-edit')).toHaveText('two=Second')
+      await expect(page.getByRole('button', { name: 'Second', exact: true })).toBeFocused()
       assert.deepEqual(errors, [])
       results.push({
         mode,
         engine,
-        test: 'six controls, early range edit and hydration',
+        test: 'six controls, early range edit, cell edit and hydration',
         passed: true,
       })
     } finally {

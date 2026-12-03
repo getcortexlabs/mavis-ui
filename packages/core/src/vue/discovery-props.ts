@@ -5,6 +5,7 @@ import type { CivilDate, DateRange } from '../date.js'
 import type { DataColumn, DataSort, RangeValue, TreeNode } from '../discovery.js'
 import { datePickerProps } from './date-props.js'
 import { gestureProp, sliderProps } from './props.js'
+import { dataTableEditProps } from './data-table-edit.js'
 
 const label = { type: String, required: true as const }
 const keys = { type: Array as PropType<readonly ChoiceValue[]>, default: () => [] }
@@ -66,6 +67,7 @@ export const dataTableProps = {
   loadingLabel: { type: String, default: 'Loading results' },
   /** Words for how many rows are selected, shown beside the title of a selectable table. */
   selectionLabel: Function as PropType<(count: number) => string>,
+  ...dataTableEditProps,
 }
 export const treeViewProps = {
   id: String,

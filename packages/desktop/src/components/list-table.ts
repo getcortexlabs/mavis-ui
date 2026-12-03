@@ -1,5 +1,6 @@
 import { computed, defineComponent, h, ref, type VNodeChild } from 'vue'
 import {
+  cellEditor,
   choiceKey,
   collectionKeys,
   nextDataSort,
@@ -13,12 +14,14 @@ import {
 import {
   dataTableProps,
   useMavisTheme,
+  validateEditableColumns,
   type DataTableComponent,
 } from '@getcortexlabs/mavis-core/vue'
 import { useDesktopHost, useNode } from '../context.js'
 import type { DragEvent, KeyEvent, NativeNode } from '../node.js'
 import { hostAttrs } from '../style.js'
 import { checkMark } from './list-menu.js'
+import { desktopEditStatus, desktopEditableCell, useDesktopCellEditing } from './list-table-edit.js'
 import { MIcon, MText } from './text.js'
 
 const selectionWidth = 44
@@ -49,6 +52,11 @@ export const MDataTable = defineComponent({
       () => enabled.value.filter((key) => selectedIds.value.has(choiceKey(key))).length,
     )
     const busy = () => props.disabled || props.loading
+    const editing = useDesktopCellEditing(
+      props,
+      () => keys.value,
+      () => body.value,
+    )
     function select(page: readonly ChoiceValue[], checked: boolean) {
       if (!busy()) emit('update:selected', selectPage(props.selected, page, checked))
     }
@@ -103,6 +111,7 @@ export const MDataTable = defineComponent({
     }
     return () => {
       validateColumns(props.columns)
+      validateEditableColumns(props.columns, props.commitCell)
       if (
         props.sort &&
         !props.columns.some((column) => column.key === props.sort!.key && column.sortable)
@@ -250,6 +259,8 @@ export const MDataTable = defineComponent({
           const value =
             raw == null || typeof raw === 'string' || typeof raw === 'number' ? raw : String(raw)
           const scope = { item, itemKey: key, column, value, index }
+          const custom = slots[`cell:${column.key}`] ?? slots.cell
+          const edits = !custom && !!props.commitCell && !!cellEditor(column, item)
           return h(
             'view',
             {
@@ -262,15 +273,24 @@ export const MDataTable = defineComponent({
               // The cell lines up with its header, whose handle takes the last 8 points.
               paddingRight: 12,
             },
-            slots[`cell:${column.key}`]?.(scope) ??
-              slots.cell?.(scope) ?? [
-                h('view', { direction: 'column', width: 0, grow: 1 }, [
-                  h(MText, {
-                    text: String(value ?? '—'),
-                    align: column.align === 'end' ? 'right' : 'left',
+            edits
+              ? [
+                  desktopEditableCell(editing, props, theme.value, {
+                    item,
+                    itemKey: key,
+                    column,
+                    value: value ?? null,
+                    rowLabel: props.rowLabel?.(item),
                   }),
+                ]
+              : (custom?.(scope) ?? [
+                  h('view', { direction: 'column', width: 0, grow: 1 }, [
+                    h(MText, {
+                      text: String(value ?? '—'),
+                      align: column.align === 'end' ? 'right' : 'left',
+                    }),
+                  ]),
                 ]),
-              ],
           )
         })
         return h(
@@ -406,6 +426,7 @@ export const MDataTable = defineComponent({
                   ])),
             ],
           ),
+          editing.editing.enabled() ? desktopEditStatus(editing) : null,
           ...(slots.footer?.() ?? []),
         ],
       )

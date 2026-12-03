@@ -63,6 +63,15 @@ const { theme } = useMavisTheme()
           >
         </m-row>
       </m-card>
+      <m-card gap="md">
+        <m-text variant="overline" tone="primary">LEDGER / ORDERS</m-text>
+        <m-text variant="title">{{
+          locale === 'pt' ? 'Corrija o pedido onde ele está.' : 'Fix an order where you see it.'
+        }}</m-text>
+        <m-button id="showcase-orders" @click="navigation.push('/showcase/orders')">{{
+          locale === 'pt' ? 'Editar pedidos ↗' : 'Edit orders ↗'
+        }}</m-button>
+      </m-card>
       <m-card gap="md" :backgroundColor="theme.colors.primarySoft">
         <m-text variant="overline" tone="primary">FORMA / EDITION 01</m-text>
         <m-text variant="title">{{ t('Dê forma ao seu espaço.') }}</m-text>

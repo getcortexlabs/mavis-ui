@@ -19,10 +19,19 @@ const date = ref<CivilDate | DateRange | null>(null)
 const rating = ref(3.5)
 const tree = ref<ChoiceValue | null>(null)
 const expanded = ref<ChoiceValue[]>([])
-const items = [
+const items = ref([
   { id: 'one', name: 'One' },
   { id: 'two', name: 'Two' },
-]
+])
+const columns = [{ key: 'name', label: 'Name', sortable: true, editor: { type: 'text' as const } }]
+const edited = ref('')
+function commitCell(change: { itemKey: ChoiceValue; value: string | number | null }) {
+  items.value = items.value.map((item) =>
+    item.id === change.itemKey ? { ...item, name: String(change.value) } : item,
+  )
+  edited.value = `${change.itemKey}=${change.value}`
+  return { status: 'saved' as const }
+}
 </script>
 <template>
   <MColumn gap="lg" padding="lg">
@@ -31,12 +40,14 @@ const items = [
     <MText id="discovery-range" :text="range.join(',')" />
     <MDataTable
       :items="items"
-      :columns="[{ key: 'name', label: 'Name', sortable: true }]"
+      :columns="columns"
       label="People"
       v-model:sort="sort"
       v-model:selected="selected"
       selectable
+      :commitCell="commitCell"
     />
+    <MText id="discovery-edit" :text="edited" />
     <MCarousel v-model="slide" :items="items" label="Stories"
       ><template #default="{ item }"
         ><MCard><MText :text="item.name" /></MCard></template

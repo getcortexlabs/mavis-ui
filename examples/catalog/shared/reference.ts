@@ -450,9 +450,23 @@ export const references: Record<string, ComponentReference> = {
         defaultValue: '—',
         description: 'Texto com a quantidade de linhas selecionadas, ao lado do título.',
       },
+      {
+        name: 'columns[].editor / commitCell',
+        type: 'DataCellEditor / (change) => DataCellResult',
+        defaultValue: '— / —',
+        description:
+          'Editor de texto, número ou escolha por coluna; o app salva e responde saved, rejected ou failed.',
+      },
+      {
+        name: 'saveLabel / cancelLabel / retryLabel / editLabel',
+        type: 'string',
+        defaultValue: 'Save / Cancel / Retry / Edit',
+        description:
+          'Rótulos das ações de edição; savingLabel, savedLabel, failedLabel e changedLabel narram o resultado.',
+      },
     ],
     behavior:
-      'A tabela recebe os dados da página atual. Ordenação, filtros, requisições e paginação pertencem ao app; use MPagination no slot footer. Os slots cell e cell:chave recebem item, itemKey, column, value e index; actions e empty também estão disponíveis. Web usa tabela HTML com cabeçalhos e aria-sort; no nativo, as colunas têm rolagem horizontal e cada célula mantém o título da coluna. Chaves numéricas e strings são distintas. Não é uma grade editável nem uma lista virtualizada: pagine conjuntos grandes. Uma nova ordenação leva cada linha ao seu lugar; a seta gira com uma mola e surge com um salto na coluna que virou a chave. Na Web, o fundo da linha selecionada aparece aos poucos, e a contagem de selectionLabel dá um leve pulo a cada mudança.',
+      'A tabela recebe os dados da página atual. Ordenação, filtros, requisições e paginação pertencem ao app; use MPagination no slot footer. Os slots cell e cell:chave recebem item, itemKey, column, value e index; actions e empty também estão disponíveis. Web usa tabela HTML com cabeçalhos e aria-sort; no nativo, as colunas têm rolagem horizontal e cada célula mantém o título da coluna. Chaves numéricas e strings são distintas. Uma coluna com editor abre uma célula por vez com Enter, F2 ou toque; Enter salva, Esc cancela e Tab salva e vai para a próxima célula editável. O rascunho fica com a chave da linha durante ordenação e atualizações externas, e o app decide o resultado de cada salvamento. Não é uma planilha nem uma lista virtualizada: pagine conjuntos grandes. Uma nova ordenação leva cada linha ao seu lugar; a seta gira com uma mola e surge com um salto na coluna que virou a chave. Na Web, o fundo da linha selecionada aparece aos poucos, e a contagem de selectionLabel dá um leve pulo a cada mudança.',
   },
   carousel: {
     usage:

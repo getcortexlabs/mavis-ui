@@ -9,6 +9,7 @@ declare const __SCREEN_COMPONENTS_CHECK__: boolean
 declare const __INTERACTIVE_CHECK__: boolean
 declare const __WAYFINDING_CHECK__: boolean
 declare const __DISCOVERY_CHECK__: boolean
+declare const __ORDERS_CHECK__: boolean
 declare const __COLLECTION_CHECK__: boolean
 declare const __CONFIGURATOR_CHECK__: boolean
 declare const __GRID_CHECK__: boolean
@@ -48,6 +49,7 @@ else if (__LIST_DETAIL_CHECK__) initial = '/checks/list-detail'
 else if (__DASHBOARD_CHECK__) initial = '/checks/dashboard'
 else if (__WAYFINDING_CHECK__) initial = '/checks/wayfinding'
 else if (__DISCOVERY_CHECK__) initial = '/checks/discovery'
+else if (__ORDERS_CHECK__) initial = '/showcase/orders'
 else if (__GRID_CHECK__) initial = '/checks/grid/native'
 else if (__POINTER_CHECK__) initial = '/showcase/afterglow'
 else if (__DEPTH_CHECK__) initial = '/checks/depth'

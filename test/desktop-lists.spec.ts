@@ -218,6 +218,156 @@ describe('desktop lists', () => {
     expect(view.texts().filter((text) => text === 'Loading results')).toHaveLength(2)
   })
 
+  it('edits a cell with native fields: keys start, save, refuse, retry, cancel and move', async () => {
+    for (const target of ['macos', 'windows'] as const) {
+      const view = harness({ width: 900, height: 600 }, target)
+      const rows = ref([
+        { id: 'a', name: 'Ada', age: 36, role: 'admin' },
+        { id: 'b', name: 'Grace', age: 85, role: 'staff' },
+      ])
+      const saves: unknown[] = []
+      let answer: (result: unknown) => void = () => {}
+      let mode: 'now' | 'later' | 'fail' = 'now'
+      const commitCell = (change: {
+        itemKey: string
+        column: { key: string }
+        value: unknown
+        signal: AbortSignal
+      }) => {
+        saves.push([change.itemKey, change.column.key, change.value])
+        if (mode === 'fail') return { status: 'failed' as const, message: 'Offline' }
+        if (typeof change.value === 'number' && change.value > 150)
+          return { status: 'rejected' as const, message: 'Too old' }
+        const store = () => {
+          rows.value = rows.value.map((row) =>
+            row.id === change.itemKey ? { ...row, [change.column.key]: change.value } : row,
+          )
+          return { status: 'saved' as const }
+        }
+        if (mode === 'now') return store()
+        return new Promise((resolve) => {
+          answer = (result) => resolve(result ?? store())
+        })
+      }
+      const app = await view.mount(() =>
+        h(MDataTable, {
+          id: 'staff',
+          label: 'Staff',
+          items: rows.value,
+          rowLabel: (item: unknown) => (item as Person).name,
+          columns: [
+            { key: 'name', label: 'Name', editor: { type: 'text' } },
+            { key: 'age', label: 'Age', editor: { type: 'number' } },
+            {
+              key: 'role',
+              label: 'Role',
+              editor: {
+                type: 'choice',
+                options: [
+                  { value: 'admin', label: 'Admin' },
+                  { value: 'staff', label: 'Staff' },
+                ],
+              },
+            },
+          ],
+          commitCell,
+        }),
+      )
+      const cell = (label: string) => {
+        const node = view
+          .all()
+          .find((entry) => entry.kind === 'press' && entry.props.label === label)
+        if (!node) throw new Error(`No cell button is labelled ${label}`)
+        return node
+      }
+      const field = (label: string) =>
+        view.all().find((node) => node.kind === 'input' && node.props.label === label)
+      const ada = cell('Ada')
+      expect(ada.props.tooltip).toBe('Edit')
+      expect(key(ada, 'F2')).toBe(true)
+      await view.settle()
+      const name = field('Name, Ada')!
+      expect(name.kind).toBe('input')
+      expect(view.log.focused).toBe(name)
+      name.props.onInput('Ada L')
+      await view.settle()
+      // Tab reaches the window first: the edit lands, then the next editable cell has the keyboard.
+      expect(view.key('Tab')).toBe(true)
+      await view.settle()
+      expect(saves).toEqual([['a', 'name', 'Ada L']])
+      expect(view.log.focused).toBe(cell('36'))
+      expect(view.texts()).toContain('Saved')
+
+      expect(key(cell('36'), 'Enter')).toBe(true)
+      await view.settle()
+      field('Age, Ada L')!.props.onInput('200')
+      field('Age, Ada L')!.props.onSubmit('200')
+      await view.settle()
+      expect(field('Age, Ada L')!.props).toMatchObject({
+        value: '200',
+        invalid: true,
+        help: 'Too old',
+      })
+      expect(view.log.focused).toBe(field('Age, Ada L'))
+      expect(view.key('Escape')).toBe(true)
+      await view.settle()
+      expect(field('Age, Ada L')).toBeUndefined()
+      expect(view.log.focused).toBe(cell('36'))
+
+      mode = 'fail'
+      cell('Grace').props.onPress()
+      await view.settle()
+      field('Name, Grace')!.props.onInput('Grace H')
+      field('Name, Grace')!.props.onSubmit('Grace H')
+      await view.settle()
+      expect(view.texts()).toContain('Offline')
+      mode = 'later'
+      view
+        .all()
+        .find((node) => node.props.label === 'Retry')!
+        .props.onPress()
+      await view.settle()
+      expect(field('Name, Grace')!.props.readonly).toBe(true)
+      expect(view.texts()).toContain('Saving')
+      field('Name, Grace')!.props.onSubmit('Grace H')
+      expect(view.key('Tab')).toBe(true)
+      answer(undefined)
+      await view.settle()
+      await view.settle()
+      expect(saves.filter((entry) => (entry as string[])[2] === 'Grace H')).toHaveLength(2)
+      expect(rows.value[1]!.name).toBe('Grace H')
+
+      mode = 'now'
+      cell('admin').props.onPress()
+      await view.settle()
+      const role = view
+        .all()
+        .find((node) => node.kind === 'press' && node.props.label === 'Role, Ada L: Admin')!
+      expect(view.log.focused).toBe(role)
+      role.props.onPress()
+      await view.settle()
+      view
+        .all()
+        .find((node) => node.props.role === 'radio' && node.props.label === 'Staff')!
+        .props.onPress()
+      await view.settle()
+      expect(saves.at(-1)).toEqual(['a', 'role', 'staff'])
+      expect(view.log.focused).toBe(cell('staff'))
+
+      // A pending save on a table that leaves is aborted, and its answer is ignored.
+      mode = 'later'
+      cell('Ada L').props.onPress()
+      await view.settle()
+      field('Name, Ada L')!.props.onInput('Gone')
+      field('Name, Ada L')!.props.onSubmit('Gone')
+      await view.settle()
+      app.unmount()
+      answer({ status: 'saved' })
+      await view.settle()
+      expect(rows.value[0]!.name).toBe('Ada L')
+    }
+  })
+
   it('opens, loads, enters, leaves and selects tree nodes from the keyboard', async () => {
     const view = harness()
     const expanded = ref<(string | number)[]>([])
