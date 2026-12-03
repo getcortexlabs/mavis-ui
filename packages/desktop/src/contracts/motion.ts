@@ -22,8 +22,6 @@ export const motionContracts: Readonly<Record<string, DesktopComponent>> = Objec
       'gradient',
     ],
     inert: {
-      settle:
-        'The desktop drivers scale from the top-left corner (jolt#570), so the line does not lift after it lands.',
       gradient: 'The hosts have no fill clipped to glyphs; the text keeps its tone.',
     },
     handle: ['replay'],
@@ -45,7 +43,6 @@ export const motionContracts: Readonly<Record<string, DesktopComponent>> = Objec
       'bounce',
       'trend',
     ],
-    inert: { bounce: 'The desktop drivers run eased tweens, not springs.' },
     differs: {
       announce: 'Windows makes no announcement yet (#478); the name of the number still changes.',
     },

@@ -33,4 +33,4 @@ With `gradient`, the entrance owns the letters while it runs; the gradient takes
 
 ## Desktop
 
-On the Mac and on Windows each word, or each letter with `by="letter"`, is a native label that rises and fades into place through the Jolt desktop drivers, and the line is read as one name. Reduced motion, `animated=false` or text longer than 256 characters shows one still label. `settle` and `gradient` are accepted and have no effect: the drivers scale from the top-left corner and the hosts have no fill clipped to glyphs. See [Desktop components](../guide/desktop-components#manimatedtext).
+On the Mac and on Windows each word, or each letter with `by="letter"`, is a native label that rises and fades into place through the Jolt desktop drivers, and the line is read as one name. Reduced motion, `animated=false` or text longer than 256 characters shows one still label. `settle` lifts the line around its centre once the last word lands. `gradient` is accepted and has no effect: the hosts have no fill clipped to glyphs. See [Desktop components](../guide/desktop-components#manimatedtext).

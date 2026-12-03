@@ -161,7 +161,7 @@ A font family written per platform may name the desktop too: `{ web, ios, androi
 
 MReveal and a declared [motion surface](./motion) on MBox, MText, MIcon, MButton or MCard run through the Jolt desktop drivers: Core Animation on the Mac and XAML storyboards on Windows. A surface animates opacity, translation, scale and rotation in the plane. With reduced motion turned on in the system, a change settles at once.
 
-The drivers scale and rotate around the top-left corner of the element, not its centre ([jolt#570](https://github.com/rafaelaugustos/jolt/issues/570)). Buttons and interactive cards therefore dim while pressed instead of scaling.
+Since Jolt 0.1.0-rc.19 the drivers scale and rotate around the centre of the element, play springs that start from the presented value and velocity, and move several properties under one handle. Buttons and interactive cards scale down while pressed and spring back with the theme's press tokens; a control whose `motionSurface` belongs to the application dims instead, so the press does not fight the application's motion. Progress and toast fills grow from their leading edge.
 
 Region motion (`motionRegion`), scroll-linked motion, shared navigation flights and retained reorder have no desktop driver yet. The properties are accepted so the screen stays one file; [#472](https://github.com/getcortexlabs/mavis-ui/issues/472) tracks them.
 

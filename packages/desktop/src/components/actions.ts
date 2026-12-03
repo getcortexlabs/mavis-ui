@@ -22,7 +22,7 @@ import {
   useNavigationOptions,
 } from '@getcortexlabs/mavis-core/vue'
 import { boxProps, familyOf, hostAttrs, shadowValue, typography } from '../style.js'
-import { useMotionSurface } from '../motion.js'
+import { useMotionSurface, usePressScale } from '../motion.js'
 import { useDesktopHost, useNode } from '../context.js'
 import { checkRefused } from '../contract.js'
 import { navigate } from '../navigation.js'
@@ -42,6 +42,11 @@ export const MButton = defineComponent({
     const node = useNode()
     const pressed = ref(false)
     useMotionSurface(() => props.motionSurface, node)
+    const press = usePressScale(
+      node,
+      () => theme.value,
+      () => Boolean(props.motionSurface),
+    )
     async function activate() {
       if (props.disabled || props.loading) return
       emit('click')
@@ -93,7 +98,7 @@ export const MButton = defineComponent({
             props.variant === 'ghost'
               ? undefined
               : shadowValue(theme.value.elevation[tokens.elevation]),
-          opacity: props.disabled ? 0.45 : pressed.value ? 0.82 : 1,
+          opacity: props.disabled ? 0.45 : pressed.value && props.motionSurface ? 0.82 : 1,
           focusColor: colors.primary,
           grow: nonNegative(props.grow, 'grow'),
           shrink: nonNegative(props.shrink ?? shrink.value, 'shrink'),
@@ -106,6 +111,7 @@ export const MButton = defineComponent({
           onPress: activate,
           onPressChange: (value: boolean) => {
             pressed.value = value
+            press(value)
           },
         },
         [
@@ -201,6 +207,11 @@ export const MCard = defineComponent({
     const node = useNode()
     const pressed = ref(false)
     useMotionSurface(() => props.motionSurface, node)
+    const press = usePressScale(
+      node,
+      () => theme.value,
+      () => Boolean(props.motionSurface),
+    )
     provide(layoutDirection, 'column')
     async function activate() {
       if (!acts() || props.disabled) return
@@ -234,7 +245,7 @@ export const MCard = defineComponent({
           direction: 'column',
           align: 'stretch',
           gap: resolveSpace(theme.value, props.gap ?? 'none'),
-          opacity: acts() && props.disabled ? 0.45 : pressed.value ? 0.9 : 1,
+          opacity: acts() && props.disabled ? 0.45 : pressed.value && props.motionSurface ? 0.9 : 1,
           ...own,
           ...(acts()
             ? {
@@ -244,6 +255,7 @@ export const MCard = defineComponent({
                 onPress: activate,
                 onPressChange: (value: boolean) => {
                   pressed.value = value
+                  press(value)
                 },
               }
             : // A labelled card with no action is read as one element, as on the other renderers.

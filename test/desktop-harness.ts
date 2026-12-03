@@ -15,6 +15,7 @@ import {
 export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'windows' = 'macos') {
   const log = {
     animations: [] as { node: NativeNode; property: string; to: number }[],
+    origins: [] as { node: NativeNode; origin: unknown }[],
     announcements: [] as string[],
     opened: [] as string[],
     scrolls: [] as { node: NativeNode; x: number; y: number; animated: boolean }[],
@@ -88,9 +89,16 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
     },
     reducedMotion: () => false,
     motion: (node) => ({
-      animate(property, to) {
-        log.animations.push({ node, property, to })
+      animate(target: string | Record<string, number | readonly (number | null)[]>, to?: unknown) {
+        const values = typeof target === 'string' ? { [target]: to as number } : target
+        for (const [key, value] of Object.entries(values))
+          for (const frame of Array.isArray(value) ? value : [value])
+            for (const property of key === 'scale' ? ['scaleX', 'scaleY'] : [key])
+              if (typeof frame === 'number') log.animations.push({ node, property, to: frame })
         return { finished: Promise.resolve(true), cancel() {} }
+      },
+      configure({ origin }: { origin?: unknown }) {
+        log.origins.push({ node, origin })
       },
       dispose() {},
     }),

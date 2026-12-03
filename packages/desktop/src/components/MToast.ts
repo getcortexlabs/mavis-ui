@@ -27,7 +27,7 @@ import {
 } from '@getcortexlabs/mavis-core/vue'
 import type { ToastSnapshot, ToastTone } from '@getcortexlabs/mavis-core'
 import { useDesktopHost, useNode } from '../context.js'
-import { useMotionSurface } from '../motion.js'
+import { leadingEdge, useMotionSurface } from '../motion.js'
 import type { DesktopPlayback, DragEvent, NativeNode } from '../node.js'
 import { shadowValue, typography } from '../style.js'
 import { MButton } from './actions.js'
@@ -52,13 +52,12 @@ const Countdown = defineComponent({
   setup(props) {
     const reduced = useReducedMotion()
     const node = useNode()
-    // The fill scales from its leading edge, where the desktop drivers anchor a scale (jolt#570).
     const fill = useToastCountdown(
       () => props.clock,
       () => props.duration,
       () => reduced.value,
     )
-    useMotionSurface(() => fill, node)
+    useMotionSurface(() => fill, node, leadingEdge)
     return () =>
       h('view', { layout: 'layers', height: 3, accessibilityHidden: true }, [
         h('view', { ref: node, radius: 999, backgroundColor: props.color }),

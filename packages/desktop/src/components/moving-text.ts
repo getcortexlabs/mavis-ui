@@ -83,10 +83,27 @@ export const MAnimatedText = defineComponent({
       pieces.forEach((piece, index) => {
         const enter = () => {
           if (token !== generation || !host.nodes.has(piece)) return
-          const motion = host.motion(piece)
-          const options = { duration: props.duration, ease, reducedMotion: host.reducedMotion() }
-          motion.animate('opacity', 1, options)
-          motion.animate('y', 0, options)
+          const entrance = host.motion(piece).animate(
+            { opacity: 1, y: 0 },
+            {
+              type: 'tween',
+              duration: props.duration,
+              ease,
+              reducedMotion: host.reducedMotion(),
+            },
+          )
+          if (props.settle && index === pieces.length - 1)
+            void entrance.finished.then((completed) => {
+              if (!completed || token !== generation || !host.nodes.has(target)) return
+              // Once the last word lands the line gives a soft lift, as on the other renderers.
+              const { pressScale, releaseDuration } = theme.value.motion
+              host
+                .motion(target)
+                .animate(
+                  { scale: [1, 1 + (1 - pressScale) * 1.4, 1] },
+                  { type: 'tween', duration: releaseDuration * 0.9, ease: 'easeOut' },
+                )
+            })
         }
         timers.push(setTimeout(enter, poseDelay + props.delay + index * props.stagger))
       })
@@ -199,13 +216,17 @@ export const MNumberFlow = defineComponent({
         motion.animate('y', up ? offset : -offset, { reducedMotion: true })
         timer = setTimeout(() => {
           if (!host.nodes.has(target)) return
-          const options = {
-            duration: props.duration,
-            ease: theme.value.motion.ease,
-            reducedMotion: host.reducedMotion(),
-          }
-          motion.animate('opacity', 1, options)
-          motion.animate('y', 0, options)
+          const reducedMotion = host.reducedMotion()
+          const ease = theme.value.motion.ease
+          const tween = { type: 'tween', duration: props.duration, ease, reducedMotion } as const
+          motion.animate({ opacity: 1 }, tween)
+          // A bounce lands the number on a spring, as the shared roll does.
+          motion.animate(
+            { y: 0 },
+            props.bounce === undefined
+              ? tween
+              : { type: 'spring', duration: props.duration, bounce: props.bounce, reducedMotion },
+          )
         }, poseDelay)
       },
       { flush: 'post' },

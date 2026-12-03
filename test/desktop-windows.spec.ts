@@ -23,6 +23,7 @@ import winrt, { XamlWindow, files, focusedElement, opened, reset, system } from 
 vi.mock('@rafaelaugusto/jolt/windows', () => ({
   windowsMotion: () => ({
     animate: () => ({ finished: Promise.resolve(true), cancel() {} }),
+    configure() {},
     dispose() {},
   }),
 }))

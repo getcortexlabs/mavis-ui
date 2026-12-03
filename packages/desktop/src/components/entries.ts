@@ -98,16 +98,16 @@ const KeyedInput = defineComponent({
 })
 
 /**
- * A star that keeps still: the drivers turn and scale from a corner (jolt#570). An icon without a
- * name is already hidden from assistive technology, which is all the shared star asks of it.
+ * A star as the shared rating draws it. An icon without a name is already hidden from assistive
+ * technology, which is all the shared star asks of it.
  */
-function still(component: Component) {
+function unnamed(component: Component) {
   return defineComponent({
-    name: 'MavisStill',
+    name: 'MavisUnnamed',
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
       return () => {
-        const { motionSurface: _surface, accessibilityHidden: _hidden, ...rest } = attrs
+        const { accessibilityHidden: _hidden, ...rest } = attrs
         return h(component, rest, slots)
       }
     },
@@ -138,8 +138,8 @@ export const { MRating } = createDiscoveryControls(
     Row: MRow,
     Box: MBox,
     Text: MText,
-    Button: still(MButton),
-    Icon: still(MIcon),
+    Button: unnamed(MButton),
+    Icon: unnamed(MIcon),
     Slider: MSlider,
     Calendar: elsewhere,
   },

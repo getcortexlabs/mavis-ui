@@ -28,4 +28,4 @@ Estrelas acionáveis escolhem valores inteiros e recebem o feedback Jolt do MBut
 
 ## Desktop
 
-No desktop, cada estrela é um botão desenhado com as cores do tema, alcançado pelo Tab e escolhido com um clique ou a barra de espaço; meios passos acrescentam um slider, como nas outras plataformas. As estrelas não giram ao acender; veja [Componentes de desktop](../guide/desktop-components#mrating).
+No desktop, cada estrela é um botão desenhado com as cores do tema, alcançado pelo Tab e escolhido com um clique ou a barra de espaço; meios passos acrescentam um slider, como nas outras plataformas. As estrelas giram e sobem uma depois da outra ao acender, como nas outras plataformas; veja [Componentes de desktop](../guide/desktop-components#mrating).

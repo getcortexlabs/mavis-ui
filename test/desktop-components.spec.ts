@@ -209,6 +209,32 @@ describe('desktop components', () => {
     expect(() => h(MButton, { icon: 'x' })).not.toThrow()
   })
 
+  it('scales a pressed button and card with the theme and leaves an owned surface to the app', async () => {
+    const view = harness()
+    await view.mount(() =>
+      h(MScreen, () => [
+        h(MButton, { id: 'go', text: 'Go' }),
+        h(MCard, { id: 'card', interactive: true }, () => h(MText, { text: 'Card' })),
+        h(MButton, { id: 'owned', text: 'Owned', motionSurface: createMotionSurface() }),
+      ]),
+    )
+    const scales = (id: string) =>
+      view.log.animations
+        .filter((entry) => entry.node === view.find(id) && entry.property === 'scaleX')
+        .map((entry) => entry.to)
+    for (const id of ['go', 'card']) {
+      view.find(id).props.onPressChange(true)
+      view.find(id).props.onPressChange(false)
+      await view.settle()
+      expect(scales(id)).toEqual([0.97, 1])
+      expect(view.find(id).props.opacity).toBe(1)
+    }
+    view.find('owned').props.onPressChange(true)
+    await view.settle()
+    expect(scales('owned')).toEqual([])
+    expect(view.find('owned').props.opacity).toBe(0.82)
+  })
+
   it('refuses an icon-only button without a name and a property it does not have', async () => {
     await expect(
       harness().mount(() => h(MScreen, () => h(MButton, { icon: 'x' }))),
@@ -674,9 +700,9 @@ describe('desktop components', () => {
         .map((entry) => [entry.property, entry.to]),
     ).toEqual([
       ['opacity', 0],
+      ['opacity', 1],
       ['scaleX', 1.1],
       ['scaleY', 1.1],
-      ['opacity', 1],
     ])
   })
 

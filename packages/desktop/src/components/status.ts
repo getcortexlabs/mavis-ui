@@ -26,12 +26,12 @@ import {
   useProgressFill,
 } from '@getcortexlabs/mavis-core/vue'
 import { useDesktopHost, useNode } from '../context.js'
-import { useMotionSurface } from '../motion.js'
+import { leadingEdge, useMotionSurface } from '../motion.js'
 import { boxProps, familyOf, hostAttrs, typography } from '../style.js'
 import { MButton } from './actions.js'
 import { MColumn } from './layout.js'
 import { MIcon } from './text.js'
-import { usePlanarSurface, useReducedMotion } from './status-motion.js'
+import { useReducedMotion } from './status-motion.js'
 
 export const MBadge = defineComponent({
   name: 'MBadge',
@@ -46,15 +46,15 @@ export const MBadge = defineComponent({
     const ring = useMotionLoop(
       () => props.pulse && props.visible && !reduced.value,
       () => ({
-        frames: { opacity: [0.55, 0] },
+        frames: { scale: [1, 1.35], opacity: [0.55, 0] },
         options: { type: 'tween', duration: 1800, ease: 'easeOut' },
-        rest: { opacity: 0 },
+        rest: { scale: 1, opacity: 0 },
       }),
     )
     const node = useNode()
     const halo = useNode()
-    usePlanarSurface(() => presence.surface, node)
-    usePlanarSurface(() => (props.pulse ? ring : undefined), halo)
+    useMotionSurface(() => presence.surface, node)
+    useMotionSurface(() => (props.pulse ? ring : undefined), halo)
     return () => {
       if (!presence.present.value) return null
       const colors = badgeColors(theme.value.colors, props.tone)
@@ -131,7 +131,7 @@ export const MChip = defineComponent({
       () => Boolean(props.icon),
     )
     const markNode = useNode()
-    usePlanarSurface(() => (props.selectable ? mark.surface : undefined), markNode)
+    useMotionSurface(() => (props.selectable ? mark.surface : undefined), markNode)
     return () => {
       checkChipLabels(props.label, props.removable, props.removeLabel)
       const { colors: palette, control } = theme.value
@@ -249,7 +249,6 @@ export const MProgress = defineComponent({
       if (next !== width.value) width.value = next
     })
     onBeforeUnmount(stop)
-    // The fill scales from its leading edge, where the desktop drivers anchor a scale (jolt#570).
     const fill = useProgressFill(() => reading.value.ratio)
     const travel = useMotionLoop(
       () => props.indeterminate && !reduced.value && width.value > 0,
@@ -262,7 +261,7 @@ export const MProgress = defineComponent({
         }
       },
     )
-    useMotionSurface(() => (props.indeterminate ? undefined : fill), fillNode)
+    useMotionSurface(() => (props.indeterminate ? undefined : fill), fillNode, leadingEdge)
     useMotionSurface(() => (props.indeterminate ? travel : undefined), segment)
     return () => {
       checkProgressLabels(props.label, props.indeterminateLabel)
@@ -310,7 +309,7 @@ export const MProgress = defineComponent({
   },
 })
 
-/** Takes the arrival of a skeleton's content through opacity and translation only. */
+/** Takes the arrival of a skeleton's content. */
 const ArrivalBox = defineComponent({
   inheritAttrs: false,
   props: {
@@ -320,7 +319,7 @@ const ArrivalBox = defineComponent({
   },
   setup(props, { slots }) {
     const node = useNode()
-    usePlanarSurface(() => props.motionSurface, node)
+    useMotionSurface(() => props.motionSurface, node)
     return () =>
       h(
         'view',

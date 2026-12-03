@@ -28,4 +28,4 @@ Actionable stars choose whole values and use MButton’s Jolt feedback. Stars th
 
 ## Desktop
 
-On the desktop each star is a button drawn with the colours of the theme, reached with Tab and chosen with a click or Space; half steps add a slider, as on the other targets. The stars do not tilt as they light up; see [Desktop components](../guide/desktop-components#mrating).
+On the desktop each star is a button drawn with the colours of the theme, reached with Tab and chosen with a click or Space; half steps add a slider, as on the other targets. The stars tilt and rise in turn as they light up, as on the other targets; see [Desktop components](../guide/desktop-components#mrating).

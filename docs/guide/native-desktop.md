@@ -43,7 +43,7 @@ The desktop components come from `@getcortexlabs/mavis-desktop`, with the proper
 - Rows size their children from content, columns stretch them, and grids take `columns`, `minColumnWidth` or both, with the same rules as the other renderers.
 - The app follows the system's light or dark appearance by default, through the same themes the other hosts use.
 - AppKit provides native application and editing menus; `addDesktopCommands(host, menu, commands)` in `src/main.ts`, or `useDesktopCommands` in a component, adds your own commands; on the Mac they join the menu bar and on Windows they answer to their shortcuts. `shortcut` on a button works on both systems, with `mod` as Command or Control.
-- Motion runs through the public Jolt drivers, using Core Animation on macOS and XAML storyboards on Windows, and settles at once when the system reduces motion.
+- Motion runs through the public Jolt drivers, using Core Animation on macOS and XAML storyboards on Windows, and settles at once when the system reduces motion. MReveal fades and settles in and fades out with the theme's tokens, buttons and interactive cards scale while pressed and spring back, and scale and rotation pivot on the centre of the element.
 - An attribute a component does not have, or an HTML element, stops the screen with an error that names it. `class` and `data-*` are ignored.
 
 The generated host is small: `src/main.ts` creates the window, installs Mavis and your providers, and mounts the shared entry. The components, the layout engine and the native code stay in the package, so they update with it.

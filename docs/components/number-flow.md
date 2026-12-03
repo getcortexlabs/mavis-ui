@@ -39,4 +39,4 @@ Web uses `Intl.NumberFormat`; iOS and Android use system number formatters. `for
 
 ## Desktop
 
-On the Mac and on Windows the number is one native label formatted with `Intl.NumberFormat`; a new value rolls in from below or above as a whole, not digit by digit, and `trend` shows the same arrow. `bounce` has no effect because the desktop drivers run eased tweens, and `announce` speaks only on the Mac for now. See [Desktop components](../guide/desktop-components#mnumberflow).
+On the Mac and on Windows the number is one native label formatted with `Intl.NumberFormat`; a new value rolls in from below or above as a whole, not digit by digit, and `trend` shows the same arrow. `bounce` lands the number on a spring, and `announce` speaks only on the Mac for now. See [Desktop components](../guide/desktop-components#mnumberflow).

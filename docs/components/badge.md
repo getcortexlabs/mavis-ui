@@ -51,7 +51,7 @@ A changed `text` gives the badge a small bump while the new value is shown at on
 
 ## Desktop
 
-On the Mac and on Windows the badge keeps its tones, sizes and label. Its entrance and its pulse fade without growing, because the desktop drivers scale from a corner. See [Desktop components](../guide/desktop-components#mbadge).
+On the Mac and on Windows the badge keeps its tones, sizes and label. Its entrance and its pulse grow and fade around its centre, as on the other renderers. See [Desktop components](../guide/desktop-components#mbadge).
 
 ## Full example
 

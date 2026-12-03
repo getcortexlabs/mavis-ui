@@ -69,10 +69,9 @@ describe('desktop feedback components', () => {
     expect(halo.props).toMatchObject({ borderWidth: 2, passthrough: true })
     const moved = (node: NativeNode) =>
       view.log.animations.filter((entry) => entry.node === node).map((entry) => entry.property)
-    // The ring and the entrance fade; nothing scales from the corner the drivers scale from.
-    expect(moved(halo)).toContain('opacity')
+    // The ring grows and fades around its centre, as on the other renderers.
+    expect(moved(halo)).toEqual(expect.arrayContaining(['opacity', 'scaleX', 'scaleY']))
     expect(moved(pulsing)).toContain('opacity')
-    expect([...moved(halo), ...moved(pulsing)].some((name) => name.startsWith('scale'))).toBe(false)
 
     visible.value = false
     await view.settle()
@@ -188,6 +187,8 @@ describe('desktop feedback components', () => {
     const scales = (node: NativeNode) =>
       view.log.animations.filter((entry) => entry.node === node && entry.property === 'scaleX')
     expect(scales(fill).at(-1)!.to).toBeCloseTo(0.4)
+    // The fill grows from its leading edge, not from the centre the drivers pivot on by default.
+    expect(view.log.origins).toContainEqual({ node: fill, origin: { x: 0, y: 0.5 } })
 
     value.value = 250
     await view.settle()

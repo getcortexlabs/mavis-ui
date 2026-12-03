@@ -39,4 +39,4 @@ Na Web, usa `Intl.NumberFormat`; iOS e Android usam os formatadores do sistema. 
 
 ## Desktop
 
-No Mac e no Windows, o número é um rótulo nativo formatado com `Intl.NumberFormat`; o valor novo entra por baixo ou por cima de uma vez, sem rolar dígito por dígito, e `trend` mostra a mesma seta. `bounce` não tem efeito porque os drivers do desktop fazem transições com easing, sem mola, e por enquanto `announce` só fala no Mac. Veja [Componentes de desktop](../guide/desktop-components#mnumberflow).
+No Mac e no Windows, o número é um rótulo nativo formatado com `Intl.NumberFormat`; o valor novo entra por baixo ou por cima de uma vez, sem rolar dígito por dígito, e `trend` mostra a mesma seta. `bounce` assenta o número com mola, e por enquanto `announce` só fala no Mac. Veja [Componentes de desktop](../guide/desktop-components#mnumberflow).

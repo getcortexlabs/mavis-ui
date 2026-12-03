@@ -31,16 +31,27 @@ export interface DesktopPlayback {
 
 export type DesktopMotionProperty = 'opacity' | 'x' | 'y' | 'scaleX' | 'scaleY' | 'rotate'
 
+/** A tween, or a spring that starts from the presented value and velocity. */
+export interface DesktopTransition {
+  type?: 'tween' | 'spring'
+  duration?: number
+  ease?: 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
+  bounce?: number
+  velocity?: number
+  delay?: number
+  reducedMotion?: boolean
+}
+
+/** Targets, or keyframes where `null` stands for the presented value. */
+export type DesktopMotionValues = Partial<
+  Record<DesktopMotionProperty | 'scale', number | readonly (number | null)[]>
+>
+
 export interface DesktopMotion {
-  animate(
-    property: DesktopMotionProperty,
-    to: number,
-    options?: {
-      duration?: number
-      ease?: 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
-      reducedMotion?: boolean
-    },
-  ): DesktopPlayback
+  animate(property: DesktopMotionProperty, to: number, options?: DesktopTransition): DesktopPlayback
+  animate(values: DesktopMotionValues, transition?: DesktopTransition): DesktopPlayback
+  /** The point scale and rotation pivot on, in fractions of the size. The default is the centre. */
+  configure(options: { origin?: 'center' | { x: number; y: number } }): void
   dispose(): void
 }
 

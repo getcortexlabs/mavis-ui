@@ -294,6 +294,7 @@ export const upcomingGuides = [
   'macos-appkit',
   'create',
   'adopt-platforms',
+  'motion',
 ]
 export const guideUpdates = {
   'native-desktop': 'updated',
@@ -302,6 +303,7 @@ export const guideUpdates = {
   create: 'updated',
   'adopt-platforms': 'updated',
   typography: 'updated',
+  motion: 'updated',
 }
 const statusText = (status, pt) =>
   status === 'new'

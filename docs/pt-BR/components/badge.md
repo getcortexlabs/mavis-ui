@@ -51,7 +51,7 @@ Quando `text` muda, o badge dá um pequeno salto e o valor novo aparece na hora.
 
 ## Desktop
 
-No Mac e no Windows o badge mantém tons, tamanhos e rótulo. A entrada e o pulso aparecem por opacidade, sem crescer, porque os drivers do desktop escalam a partir de um canto. Veja [Componentes de desktop](../guide/desktop-components#mbadge).
+No Mac e no Windows o badge mantém tons, tamanhos e rótulo. A entrada e o pulso crescem e aparecem em torno do centro, como nos outros renderizadores. Veja [Componentes de desktop](../guide/desktop-components#mbadge).
 
 ## Exemplo completo
 

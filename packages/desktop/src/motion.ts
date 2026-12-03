@@ -8,82 +8,61 @@ import {
   type MotionSurface,
   type MotionSurfaceAdapter,
 } from '@getcortexlabs/mavis-core/experimental'
-import type { MavisTheme } from '@getcortexlabs/mavis-core'
+import { pressMotion, type MavisTheme } from '@getcortexlabs/mavis-core'
 import type { RevealHost } from '@getcortexlabs/mavis-core/vue'
 import type { DesktopHost } from './host.js'
-import type { DesktopMotionProperty, DesktopPlayback, NativeNode } from './node.js'
+import type { DesktopMotionValues, DesktopPlayback, DesktopTransition, NativeNode } from './node.js'
 import { useDesktopHost } from './context.js'
 
-const channels: Record<string, readonly DesktopMotionProperty[]> = {
-  opacity: ['opacity'],
-  x: ['x'],
-  y: ['y'],
-  scale: ['scaleX', 'scaleY'],
-  scaleX: ['scaleX'],
-  scaleY: ['scaleY'],
-  rotate: ['rotate'],
+const channels = new Set(['opacity', 'x', 'y', 'scale', 'scaleX', 'scaleY', 'rotate'])
+
+/** The transition of a shared motion option on the desktop drivers: a spring, or a tween. */
+export function desktopTransition(
+  options: MotionOptions,
+  reducedMotion: boolean,
+): DesktopTransition {
+  const { delay, velocity } = options
+  const transition: DesktopTransition =
+    options.type === 'spring'
+      ? { type: 'spring', duration: options.duration, bounce: options.bounce, velocity }
+      : {
+          type: 'tween',
+          duration: options.duration ?? 240,
+          ease: options.type === 'gravity' ? undefined : options.ease,
+        }
+  if (!reducedMotion) transition.delay = delay
+  transition.reducedMotion = reducedMotion
+  // The drivers read every key they are given, an unset one included.
+  return Object.fromEntries(
+    Object.entries(transition).filter(([, value]) => value !== undefined),
+  ) as DesktopTransition
 }
 
 /**
  * The finite part of a motion surface: opacity, translation, scale and rotation, through Jolt's
- * desktop drivers. Channels the drivers do not have (3D rotation, shadow, paths) stay at rest.
+ * desktop drivers, under one handle. Channels the drivers do not have (3D rotation, shadow, paths)
+ * stay at rest.
  */
 export function surfaceAdapter(host: DesktopHost, node: NativeNode): MotionSurfaceAdapter {
   function run(
     values: MotionFrames | MotionPoseValues,
     options: MotionOptions,
     immediate: boolean,
-  ) {
-    const active = new Set<DesktopPlayback>()
-    let stopped = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const motion = host.motion(node)
-    const tracks = Object.entries(values).flatMap(([key, value]) => {
-      const properties = channels[key]
-      if (!properties) return []
+  ): MotionPlayback {
+    const grouped: DesktopMotionValues = {}
+    for (const [key, value] of Object.entries(values)) {
+      if (!channels.has(key)) continue
       const frames = (Array.isArray(value) ? value : [value]).filter(
         (frame): frame is number => typeof frame === 'number',
       )
-      return frames.length ? properties.map((property) => ({ property, frames })) : []
-    })
-    const duration = immediate ? 0 : (options.duration ?? 240)
-    const play = async () => {
-      const results = await Promise.all(
-        tracks.map(async ({ property, frames }) => {
-          const steps = frames.length > 1 ? frames.slice(1) : frames
-          if (frames.length > 1 && !immediate)
-            await motion.animate(property, frames[0]!, { reducedMotion: true }).finished
-          for (const to of steps) {
-            if (stopped) return false
-            const playback = motion.animate(property, to, {
-              duration: duration / steps.length,
-              ease: options.ease,
-              reducedMotion: immediate || host.reducedMotion(),
-            })
-            active.add(playback)
-            const done = await playback.finished
-            active.delete(playback)
-            if (!done) return false
-          }
-          return true
-        }),
-      )
-      return !stopped && results.every(Boolean)
+      if (frames.length)
+        grouped[key as keyof DesktopMotionValues] = frames.length > 1 ? frames : frames[0]
     }
-    const finished =
-      !immediate && options.delay
-        ? new Promise<boolean>((resolve) => {
-            timer = setTimeout(() => resolve(play()), options.delay)
-          })
-        : play()
-    return {
-      finished,
-      stop() {
-        stopped = true
-        clearTimeout(timer)
-        for (const playback of active) playback.cancel()
-      },
-    } satisfies MotionPlayback
+    if (!Object.keys(grouped).length) return { finished: Promise.resolve(true), stop() {} }
+    const playback: DesktopPlayback = host
+      .motion(node)
+      .animate(grouped, desktopTransition(options, immediate || host.reducedMotion()))
+    return { finished: playback.finished, stop: () => playback.cancel() }
   }
   return {
     animate: (values, options = {}) => run(values, options, false),
@@ -91,10 +70,17 @@ export function surfaceAdapter(host: DesktopHost, node: NativeNode): MotionSurfa
   }
 }
 
-/** Binds a declared surface to the host node of a component for as long as both exist. */
+/** The middle of the leading edge: a fill grows from where it starts. */
+export const leadingEdge = { x: 0, y: 0.5 }
+
+/**
+ * Binds a declared surface to the host node of a component for as long as both exist. Scale and
+ * rotation pivot on the centre, or on `origin`, in fractions of the size.
+ */
 export function useMotionSurface(
   surface: () => MotionSurface | undefined,
   node: ShallowRef<NativeNode | undefined>,
+  origin?: { x: number; y: number },
 ) {
   const host = useDesktopHost()
   let release: (() => void) | undefined
@@ -102,8 +88,10 @@ export function useMotionSurface(
     [surface, node],
     ([reference, target]) => {
       release?.()
-      release =
-        reference && target ? bindMotionSurface(reference, surfaceAdapter(host, target)) : undefined
+      release = undefined
+      if (!reference || !target) return
+      if (origin) host.motion(target).configure({ origin })
+      release = bindMotionSurface(reference, surfaceAdapter(host, target))
     },
     { immediate: true, flush: 'post' },
   )
@@ -113,47 +101,50 @@ export function useMotionSurface(
   })
 }
 
+/**
+ * Scales a pressed control down and springs it back, with the press recipe of the theme. A control
+ * whose surface belongs to the application is left to it.
+ */
+export function usePressScale(
+  node: ShallowRef<NativeNode | undefined>,
+  theme: () => MavisTheme,
+  owned: () => boolean,
+) {
+  const host = useDesktopHost()
+  return (down: boolean) => {
+    const target = node.value
+    if (!target || owned()) return
+    const [values, transition] = pressMotion(theme().motion)[down ? 'pressed' : 'released']
+    host.motion(target).animate(values, { ...transition, reducedMotion: host.reducedMotion() })
+  }
+}
+
 /** Content fades and settles into place; the space it takes opens and closes with the layout. */
 export function revealHost(
   host: DesktopHost,
   node: NativeNode,
   theme: () => MavisTheme,
 ): RevealHost {
-  let active: DesktopPlayback[] = []
+  let active: DesktopPlayback | undefined
   return {
     animate(open, fromClosed) {
-      for (const playback of active) playback.cancel()
+      active?.cancel()
       const motion = host.motion(node)
       const tokens = theme().motion
       const reducedMotion = host.reducedMotion()
-      if (open && fromClosed) {
-        motion.animate('opacity', 0, { reducedMotion: true })
-        motion.animate('y', reducedMotion ? 0 : tokens.enterOffset, { reducedMotion: true })
-      }
-      const start = () => {
-        active = open
-          ? [
-              motion.animate('opacity', 1, {
-                duration: tokens.enterDuration,
-                ease: tokens.ease,
-                reducedMotion,
-              }),
-              motion.animate('y', 0, {
-                duration: tokens.enterDuration,
-                ease: tokens.ease,
-                reducedMotion,
-              }),
-            ]
-          : [
-              motion.animate('opacity', 0, {
-                duration: tokens.exitDuration,
-                ease: tokens.ease,
-                reducedMotion,
-              }),
-            ]
-        return Promise.all(active.map((playback) => playback.finished)).then((results) =>
-          results.every(Boolean),
+      if (open && fromClosed)
+        motion.animate(
+          { opacity: 0, y: reducedMotion ? 0 : tokens.enterOffset },
+          { reducedMotion: true },
         )
+      const start = () => {
+        const playback = (active = motion.animate(open ? { opacity: 1, y: 0 } : { opacity: 0 }, {
+          type: 'tween',
+          duration: open ? tokens.enterDuration : tokens.exitDuration,
+          ease: tokens.ease,
+          reducedMotion,
+        }))
+        return playback.finished
       }
       // An entrance starts once the content has a frame, so the first painted frame is the pose.
       const finished =
@@ -163,7 +154,7 @@ export function revealHost(
       return {
         finished,
         stop() {
-          for (const playback of active) playback.cancel()
+          active?.cancel()
         },
       }
     },
@@ -171,8 +162,8 @@ export function revealHost(
     captureFocus() {},
     restoreFocus() {},
     release() {
-      for (const playback of active) playback.cancel()
-      active = []
+      active?.cancel()
+      active = undefined
     },
   }
 }

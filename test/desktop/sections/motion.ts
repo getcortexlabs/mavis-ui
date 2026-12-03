@@ -158,6 +158,16 @@ export async function appkit(context: AppKitContext) {
   assert.equal(Number(visitors.native.layer.valueForKeyPath('transform.translation.y')), 0)
   pass('A number rolls into its new value and takes the name of it')
 
+  const more = find('motion-more').native
+  const scale = () => Number(more.layer.valueForKeyPath('transform.scale.x'))
+  more.pressChange(true)
+  await delay(400)
+  assert.ok(Math.abs(scale() - 0.97) < 0.005, `A pressed button scales down: ${scale()}`)
+  more.pressChange(false)
+  await delay(800)
+  assert.ok(Math.abs(scale() - 1) < 0.005, `and springs back: ${scale()}`)
+  pass('A pressed button scales down with the theme and springs back on release')
+
   const key = 'jolt.transform.translation.x'
   const strip = find('motion-marquee-track').native.layer
   for (let attempt = 0; moving && attempt < 40 && !strip.animationForKey(key); attempt++)

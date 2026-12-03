@@ -421,8 +421,9 @@ describe('desktop choices', () => {
     expect(stars.value).toBe(0)
     expect(presses(view.find('halves')).some((node) => node.props.label === 'Halves')).toBe(true)
     expect(presses(view.find('fixed'))).toEqual([])
-    // A star keeps still: the drivers would turn it around its corner.
-    expect(view.log.animations.filter((entry) => buttons.includes(entry.node))).toEqual([])
+    // The shared star motion reaches the drivers, which turn and scale around the centre.
+    const drawn = view.all(group)
+    expect(view.log.animations.some((entry) => drawn.includes(entry.node))).toBe(true)
   })
 
   it('types a code one digit per editor, goes back with Backspace and takes a pasted code', async () => {

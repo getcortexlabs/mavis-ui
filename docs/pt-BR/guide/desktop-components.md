@@ -161,7 +161,7 @@ Uma família de fonte escrita por plataforma também pode citar o desktop: `{ we
 
 O MReveal e uma [superfície de movimento](./motion) declarada em MBox, MText, MIcon, MButton ou MCard rodam pelos drivers de desktop do Jolt: Core Animation no Mac e storyboards XAML no Windows. Uma superfície anima opacidade, translação, escala e rotação no plano. Com a redução de movimento ligada no sistema, a mudança assenta de uma vez.
 
-Os drivers escalam e giram em torno do canto superior esquerdo do elemento, não do centro ([jolt#570](https://github.com/rafaelaugustos/jolt/issues/570)). Por isso botões e cards interativos esmaecem enquanto pressionados, em vez de reduzir de tamanho.
+Desde o Jolt 0.1.0-rc.19 os drivers escalam e giram em torno do centro do elemento, tocam molas que partem do valor apresentado e da velocidade, e movem várias propriedades num só controle. Botões e cards interativos diminuem enquanto pressionados e voltam com mola, pelos tokens de pressão do tema; um controle cuja `motionSurface` pertence ao app esmaece no lugar disso, para a pressão não brigar com o movimento do app. As barras de progresso e do toast crescem a partir da borda inicial.
 
 Movimento de região (`motionRegion`), movimento ligado à rolagem, voos de navegação compartilhada e reordenação retida ainda não têm driver de desktop. As propriedades são aceitas para a tela continuar sendo um arquivo só; a [#472](https://github.com/getcortexlabs/mavis-ui/issues/472) acompanha esse trabalho.
 

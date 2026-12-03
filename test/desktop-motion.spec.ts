@@ -26,22 +26,55 @@ function endless(view: ReturnType<typeof harness>) {
     cancelled: boolean
   }[] = []
   view.host.backend.motion = (node) => ({
-    animate(property, to, options = {}) {
-      const call = { node, property, to, instant: Boolean(options.reducedMotion), cancelled: false }
-      calls.push(call)
+    animate(
+      target: string | Record<string, number | readonly (number | null)[]>,
+      ...rest: unknown[]
+    ) {
+      const grouped = typeof target !== 'string'
+      const options = (grouped ? rest[0] : rest[1]) as { reducedMotion?: boolean } | undefined
+      const values = grouped ? target : { [target]: rest[0] as number }
+      const instant = Boolean(options?.reducedMotion)
+      const made = Object.entries(values).flatMap(([key, value]) =>
+        (key === 'scale' ? ['scaleX', 'scaleY'] : [key]).map((property) => ({
+          node,
+          property,
+          to: (Array.isArray(value) ? value.at(-1) : value) as number,
+          instant,
+          cancelled: false,
+        })),
+      )
+      calls.push(...made)
       return {
-        finished: call.instant ? Promise.resolve(true) : new Promise<boolean>(() => {}),
+        finished: instant ? Promise.resolve(true) : new Promise<boolean>(() => {}),
         cancel() {
-          call.cancelled = true
+          for (const call of made) call.cancelled = true
         },
       }
     },
+    configure() {},
     dispose() {},
   })
   return calls
 }
 
 describe('desktop motion family', () => {
+  it('lifts a line softly around its centre once its last word lands', async () => {
+    const view = harness()
+    await view.mount(() =>
+      h(MScreen, () =>
+        h(MAnimatedText, { id: 'line', text: 'It lands', stagger: 5, settle: true }),
+      ),
+    )
+    const line = view.find('line')
+    const lift = () =>
+      view.log.animations
+        .filter((entry) => entry.node === line && entry.property === 'scaleX')
+        .map((entry) => entry.to)
+    expect(lift()).toEqual([])
+    await wait(80)
+    expect(lift()).toEqual([1, expect.closeTo(1.042, 3), 1])
+  })
+
   it('poses every word of an animated text and lets them land in turn', async () => {
     const view = harness()
     const text = ref('Every word lands')

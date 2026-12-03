@@ -33,4 +33,4 @@ Com `gradient`, a entrada controla as letras enquanto roda; o gradiente assume q
 
 ## Desktop
 
-No Mac e no Windows, cada palavra (ou cada letra, com `by="letter"`) é um rótulo nativo que sobe e aparece no lugar pelos drivers de movimento do Jolt, e a linha é lida como um nome só. Com movimento reduzido, `animated=false` ou texto com mais de 256 caracteres, aparece um rótulo parado. `settle` e `gradient` são aceitos e não têm efeito: os drivers escalam a partir do canto superior esquerdo e os hosts não preenchem letras com gradiente. Veja [Componentes de desktop](../guide/desktop-components#manimatedtext).
+No Mac e no Windows, cada palavra (ou cada letra, com `by="letter"`) é um rótulo nativo que sobe e aparece no lugar pelos drivers de movimento do Jolt, e a linha é lida como um nome só. Com movimento reduzido, `animated=false` ou texto com mais de 256 caracteres, aparece um rótulo parado. `settle` levanta a linha em torno do centro quando a última palavra chega. `gradient` é aceito e não tem efeito: os hosts não preenchem letras com gradiente. Veja [Componentes de desktop](../guide/desktop-components#manimatedtext).
