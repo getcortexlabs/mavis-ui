@@ -12,7 +12,7 @@ declare const UIAccessibilityDarkerSystemColorsStatusDidChangeNotification: stri
 // A bar inside a vertical flex layout receives AT_MOST for its auto height.
 class ChromeMaterialView extends GlassView {
   override onMeasure(widthSpec: number, heightSpec: number) {
-    const { layout } = Utils
+    const layout = Utils.layout
     const autoHeight =
       this.effectiveHeight < 0 && layout.getMeasureSpecMode(heightSpec) === layout.AT_MOST
     super.onMeasure(
