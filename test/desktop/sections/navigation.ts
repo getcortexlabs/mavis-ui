@@ -249,7 +249,7 @@ export async function appkit(context: AppKitContext) {
   keyDown(members, 115, 0xf729)
   await settle()
   assert.equal(host.backend.focused(), overview, 'Home moves to the first tab')
-  assert.ok(find('nav-panel-overview'))
+  const kept = panelOf(find('nav-panel-overview'))
   assert.equal(Number(overview.native.accessibilityValue), 1, 'The selected tab reports it')
   activity.native.performClick(null)
   await settle()
@@ -258,9 +258,12 @@ export async function appkit(context: AppKitContext) {
     [overview, activity].map((tab) => Number(tab.native.accessibilityValue)),
     [0, 1],
   )
-  assert.equal(panelOf(find('nav-panel-overview')).native.hidden, true)
-  assert.equal(panelOf(find('nav-panel-activity')).native.hidden, false)
-  pass('Tabs are one tab stop that the arrow keys move, and a visited panel stays, hidden')
+  // KeepAlive takes the visited panel out of the window and keeps its views (#481).
+  assert.equal(host.find('nav-panel-overview'), undefined)
+  assert.ok(host.nodes.has(kept))
+  assert.ok(!kept.native.superview)
+  assert.ok(panelOf(find('nav-panel-activity')).native.window)
+  pass('Tabs are one tab stop that the arrow keys move, and a visited panel is kept out of view')
 
   const rail = find('nav-rail')
   assert.equal(frame(rail).width, 256)
@@ -364,10 +367,11 @@ export async function xaml(context: XamlContext) {
     assert.equal(host.backend.focused(), activity)
     assert.equal(activity.native.IsTabStop, true)
     assert.equal(overview.native.IsTabStop, false)
+    const kept = panelOf(find('nav-panel-overview'))
     await click(activity)
     assert.ok(find('nav-panel-activity'))
-    assert.equal(panelOf(find('nav-panel-overview')).native.Visibility, Xaml.Visibility.Collapsed)
-    assert.equal(panelOf(find('nav-panel-activity')).native.Visibility, Xaml.Visibility.Visible)
+    assert.equal(host.find('nav-panel-overview'), undefined)
+    assert.ok(host.nodes.has(kept))
   })
   await check('A navigation rail follows a link and collapses', async () => {
     const rail = find('nav-rail')

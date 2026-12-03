@@ -22,7 +22,7 @@ export interface DesktopHost extends NativeHost {
   readonly nodes: Set<NativeNode>
   readonly backend: Backend
   readonly closed: boolean
-  /** The node whose `identifier` is the id or testId a component was given. */
+  /** The node in the window whose `identifier` is the id or testId a component was given. */
   find(identifier: string): NativeNode | undefined
   /** Runs once after the next layout, when frames are final. */
   afterLayout(callback: () => void): void
@@ -137,6 +137,11 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
         break
       }
     backend.insert(parent, node, before)
+  }
+
+  function park(node: NativeNode) {
+    if (node.native && !closed) backend.remove(node)
+    node.applied = undefined
   }
 
   function detach(node: NativeNode) {
@@ -258,9 +263,11 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
     create,
     update,
     attach,
+    park,
     detach,
     layout,
-    find: (identifier) => [...nodes].find((node) => node.props.identifier === identifier),
+    find: (identifier) =>
+      [...nodes].find((node) => node.props.identifier === identifier && attached(node)),
     afterLayout(callback) {
       pending.push(callback)
       layout()

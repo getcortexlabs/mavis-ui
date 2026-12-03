@@ -20,9 +20,28 @@ import { Gallery } from './desktop/gallery'
 import { run } from './desktop/gallery-check-windows'
 import winrt, { XamlWindow, files, focusedElement, opened, reset, system } from './desktop/winrt'
 
+// The driver settles at once, leaving the values a window would present at the end.
 vi.mock('@rafaelaugusto/jolt/windows', () => ({
-  windowsMotion: () => ({
-    animate: () => ({ finished: Promise.resolve(true), cancel() {} }),
+  windowsMotion: (element: any) => ({
+    animate: (values: Record<string, number | readonly number[]>) => {
+      const transform = (element.RenderTransform ??= {})
+      for (const [key, frames] of Object.entries(values)) {
+        const value = Array.isArray(frames) ? frames.at(-1) : frames
+        if (key === 'opacity') element.Opacity = value
+        else if (key === 'scale') transform.ScaleX = transform.ScaleY = value
+        else
+          transform[
+            {
+              x: 'TranslateX',
+              y: 'TranslateY',
+              scaleX: 'ScaleX',
+              scaleY: 'ScaleY',
+              rotate: 'Rotation',
+            }[key]!
+          ] = value
+      }
+      return { finished: Promise.resolve(true), cancel() {} }
+    },
     configure() {},
     dispose() {},
   }),

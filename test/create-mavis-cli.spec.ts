@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { mkdtemp, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  readdir,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 // @ts-expect-error The creator ships native ESM without declarations.
@@ -503,6 +512,29 @@ describe('desktop adoption command', () => {
         'MButton.reorderHandle is not available on desktop. Retained reorder has no desktop driver yet (#470).',
     })
     await expect(readdir(join(cwd, 'apps'))).rejects.toHaveProperty('code', 'ENOENT')
+
+    // Every refusal answers on standard output, including the configuration and path checks.
+    const newer = await project()
+    const config = JSON.parse(await readFile(join(newer, 'mavis.config.json'), 'utf8'))
+    await writeFile(
+      join(newer, 'mavis.config.json'),
+      JSON.stringify({ ...config, schemaVersion: 99 }),
+    )
+    const schema = invoke(newer, ['--add-macos'])
+    expect(schema.status).toBe(1)
+    expect(schema.stdout).toContain('This project was created by a newer creator')
+    expect(schema.stderr).toBe('')
+    const linked = await project()
+    await rm(join(linked, 'src/shared/Directory.vue'))
+    await symlink(join(linked, 'src/shared/Details.vue'), join(linked, 'src/shared/Directory.vue'))
+    const link = invoke(linked, ['--add-windows'])
+    expect(link.status).toBe(1)
+    expect(link.stdout).toContain('Refusing the symlink src/shared/Directory.vue')
+    expect(link.stderr).toBe('')
+    expect(JSON.parse(invoke(linked, ['--add-windows', '--json']).stdout).error).toMatchObject({
+      code: 'path',
+      path: 'src/shared/Directory.vue',
+    })
     expect(invoke(cwd, ['places', '--starter', '--yes']).stderr).toContain(
       '--entry, --shared-root and --starter require --add-macos or --add-windows.',
     )

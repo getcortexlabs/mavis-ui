@@ -18,8 +18,11 @@ function describe(value: unknown) {
 export function quietAssert(): typeof strict {
   const same = (actual: unknown, expected: unknown, message?: string | Error) => {
     if (Object.is(actual, expected)) return
+    // Node refuses an explicit undefined message, so only a given one is passed on.
     if (!isObject(actual) && !isObject(expected))
-      return strict.equal(actual, expected, message as string)
+      return message === undefined
+        ? strict.equal(actual, expected)
+        : strict.equal(actual, expected, message as string)
     if (message instanceof Error) throw message
     throw new strict.AssertionError({
       message: `${message ? `${message}: ` : ''}${describe(actual)} is not ${describe(expected)}`,

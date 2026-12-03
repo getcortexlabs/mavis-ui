@@ -43,17 +43,17 @@ const tabs: TabOption[] = [
 
 ## Props
 
-| Prop | Tipo | Padrão | Comportamento |
-| --- | --- | --- | --- |
-| `modelValue` | `string \| number \| null` | `null` | Valor controlado. Use `v-model` e escolha o valor inicial no app. |
-| `tabs` | `readonly TabOption[]` | obrigatório | Lista ordenada de abas. |
-| `label` | `string` | obrigatório | Nome não vazio do conjunto, usado por tecnologia assistiva. |
-| `disabled` | `boolean` | `false` | Impede ativação pelo usuário; o pai ainda pode alterar a seleção. |
-| `keepAlive` | `boolean` | `false` | Preserva painéis visitados até a remoção da aba. |
-| `id` | `string` | — | Identificador do contêiner. |
-| `width` | `number \| % \| auto` | `auto` | Largura do contêiner, não de cada aba. |
-| `grow / shrink` | `number` | `0 / contexto` | Participação no layout pai. |
-| `accessibilityHidden` | `boolean` | `false` | Oculta o conjunto para tecnologia assistiva. |
+| Prop                  | Tipo                       | Padrão         | Comportamento                                                     |
+| --------------------- | -------------------------- | -------------- | ----------------------------------------------------------------- |
+| `modelValue`          | `string \| number \| null` | `null`         | Valor controlado. Use `v-model` e escolha o valor inicial no app. |
+| `tabs`                | `readonly TabOption[]`     | obrigatório    | Lista ordenada de abas.                                           |
+| `label`               | `string`                   | obrigatório    | Nome não vazio do conjunto, usado por tecnologia assistiva.       |
+| `disabled`            | `boolean`                  | `false`        | Impede ativação pelo usuário; o pai ainda pode alterar a seleção. |
+| `keepAlive`           | `boolean`                  | `false`        | Preserva painéis visitados até a remoção da aba.                  |
+| `id`                  | `string`                   | —              | Identificador do contêiner.                                       |
+| `width`               | `number \| % \| auto`      | `auto`         | Largura do contêiner, não de cada aba.                            |
+| `grow / shrink`       | `number`                   | `0 / contexto` | Participação no layout pai.                                       |
+| `accessibilityHidden` | `boolean`                  | `false`        | Oculta o conjunto para tecnologia assistiva.                      |
 
 `TabOption`: `{ value: string | number; label: string; disabled?: boolean }`.
 
@@ -108,4 +108,4 @@ Veja os formulários independentes em [Morrow](../showcase/morrow) e o [ciclo de
 
 ## Desktop
 
-No desktop, a lista de abas é uma parada só de Tab: as setas para a esquerda e para a direita, Home e End movem o teclado entre as abas sem escolher nenhuma, e a ativação do sistema escolhe a aba. Com `keepAlive`, os painéis visitados ficam montados e escondidos em vez de passar pelo KeepAlive do Vue, então `onActivated` e `onDeactivated` não são chamados ali. Veja [Componentes de desktop](../guide/desktop-components#mtabs).
+No desktop, a lista de abas é uma parada só de Tab: as setas para a esquerda e para a direita, Home e End movem o teclado entre as abas sem escolher nenhuma, e a ativação do sistema escolhe a aba. Com `keepAlive`, os painéis visitados passam pelo KeepAlive do Vue como nos outros hosts: um painel sai da janela com as views e o estado guardados, e `onActivated` e `onDeactivated` são chamados. Uma tela compartilhada também pode usar `<KeepAlive>` diretamente no desktop. Veja [Componentes de desktop](../guide/desktop-components#mtabs).

@@ -237,6 +237,20 @@ export async function xaml(context: XamlContext) {
     await click(find('motion-more'))
     assert.equal(String(find('motion-visitors').native.Text), '1,345')
   })
+  await check(
+    'A pressed button scales down with the theme and springs back on release',
+    async () => {
+      // Read from the transform the driver animates, as the window presents it.
+      const more = find('motion-more')
+      const scale = () => Number(more.native.RenderTransform?.ScaleX ?? 1)
+      more.state.grid.PointerPressed(null, {})
+      await delay(400)
+      assert.ok(Math.abs(scale() - 0.97) < 0.005, `A pressed button scales down: ${scale()}`)
+      more.native.PointerCaptureLost(null, {})
+      await delay(800)
+      assert.ok(Math.abs(scale() - 1) < 0.005, `and springs back: ${scale()}`)
+    },
+  )
   await check('A marquee lays its cards out in a row with a play control', () => {
     assert.ok(find('motion-marquee-track').children.length >= 3)
     assert.equal(caption(find('motion-marquee-toggle')), 'Pause motion')

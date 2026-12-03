@@ -13,6 +13,7 @@ function harness() {
     },
     update() {},
     attach() {},
+    park() {},
     detach() {},
     layout() {},
   }

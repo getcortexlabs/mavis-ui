@@ -177,7 +177,7 @@ export async function appkit(context: AppKitContext) {
     assert.ok(state().includes(part), `"${state()}" has ${part}`)
   }
   const type = (code: number, characters: string, flags = 0) =>
-    host.window.sendEvent(
+    host.sendEvent(
       api.NSEvent.keyEventWithTypeLocationModifierFlagsTimestampWindowNumberContextCharactersCharactersIgnoringModifiersIsARepeatKeyCode(
         api.NSEventType.KeyDown,
         { x: 0, y: 0 },

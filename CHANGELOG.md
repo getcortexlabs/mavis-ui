@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Desktop: the Mac host no longer closes its window on the first event. It used a window subclass whose `sendEvent` called `super`; once macOS observes a window (as it does when the window holds a text control on screen), the NativeScript runtime sends that call back to the subclass until the stack overflows. The host now uses a plain `NSWindow` and hands keys to the host in its event loop, after the menu and button shortcuts and before the focused control, as before ([#496](https://github.com/getcortexlabs/mavis-ui/issues/496)). Checks that sent keys with `host.window.sendEvent` use `host.sendEvent`.
+- Desktop: an error thrown while the app mounts now ends the app with that error in production builds too, instead of leaving an empty window.
+- Desktop: `<KeepAlive>` works in shared screens on the Mac and Windows hosts. The renderer accepts the container Vue keeps deactivated subtrees in, and takes their views out of the window without releasing them. MTabs `keepAlive` now goes through Vue's KeepAlive, so panel components get `onActivated` and `onDeactivated` as on the Web and NativeScript ([#481](https://github.com/getcortexlabs/mavis-ui/issues/481)). `host.find` no longer returns a node that is out of the window.
+- Desktop: on Windows, buttons and interactive cards now scale while pressed and spring back, as on the Mac. The Windows backend never reported the press to the components. The Windows gallery reads the press scale and the resting reveal from the values the window presents ([#455](https://github.com/getcortexlabs/mavis-ui/issues/455)).
+- `create-mavis --add-macos` and `--add-windows` install `vue`, `vue-router` and Jolt in the new host at the versions the project already uses, and say so in the preview. An import the check cannot follow (it does not resolve, leaves the project, or points at JSON, CSS or an asset) is listed with its file and line, without stopping the host. A starter screen reuses a `services.ts` higher in the shared root that already exports what it needs. Refusals from the configuration and path checks now print on standard output like the others. The host gets a `tsconfig.json` mapping `#mavis`, `#desktop-host` and `#shared-ui/*`, with a `typecheck` script running `vue-tsc` ([#479](https://github.com/getcortexlabs/mavis-ui/issues/479)). [Native Mac and Windows](docs/guide/native-desktop.md#add-a-desktop-host).
+
 ## 0.1.0-rc.20 — 2026-12-03
 
 All nine Mavis packages move to this version together. Only the creator changes; the components and renderers are the same as in 0.1.0-rc.19, and Jolt stays at **0.1.0-rc.20**.

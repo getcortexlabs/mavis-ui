@@ -126,6 +126,19 @@ export async function checkDirectory({
     }
     await tick()
   }
+  // macOS 26 observes a window that holds a text control, and the runtime then sends a
+  // subclass's super call back to the subclass (#496). Observe the window on every system.
+  let observer
+  if (!hostOnly) {
+    class WindowObserver extends NSObject {
+      static {
+        NativeClass(this)
+      }
+      observeValueForKeyPathOfObjectChangeContext() {}
+    }
+    observer = WindowObserver.new()
+    host.window.addObserverForKeyPathOptionsContext(observer, 'title', 0, null)
+  }
   await tick()
   assert.equal(host.root.native.flipped, true, 'AppKit must observe top-down coordinates')
   assert.equal(directory.entries.value.length, 3)
@@ -142,6 +155,24 @@ export async function checkDirectory({
   assert.ok(byId('entry-garden'))
   assert.equal(byId('entry-library'), undefined)
   record('native editor updates the unchanged shared Vue search/store')
+  if (!hostOnly) {
+    assert.match(String(NSStringFromClass(object_getClass(host.window))), /^NSKVONotifying_/)
+    // The system may observe views too. The host's own classes call super, so none may be.
+    const observed = [...host.nodes]
+      .map((node) => node.native)
+      .filter(
+        (view) =>
+          view && NSStringFromClass(object_getClass(view)) !== NSStringFromClass(view.class()),
+      )
+      .map((view) => String(NSStringFromClass(view.class())))
+    report.observedViews = observed
+    assert.deepEqual(
+      observed.filter((name) => !name.startsWith('NS')),
+      [],
+      'A host view is observed by the system, so its super calls would come back to it',
+    )
+    record('keys reach a focused field and the host while the system observes the window')
+  }
   const field = editorOf('directory-search')
   const wide = byId('entry-garden').applied.width
   host.window.setContentSize({ width: 440, height: 520 })
@@ -259,6 +290,7 @@ export async function checkDirectory({
     assert.equal(host.visible(), true, 'A restored window can be seen again')
     record('minimizing the window hides it from the host and restoring it shows it')
   }
+  if (observer) host.window.removeObserverForKeyPath(observer, 'title')
   host.window.performClose(null)
   assert.equal(host.closed, true)
   assert.equal(host.nodes.size, 0)

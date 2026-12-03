@@ -195,11 +195,26 @@ export function createMavis(options: MavisDesktopOptions) {
   }
 }
 
-/** A Vue application whose elements are native views of the host. */
+/**
+ * A Vue application whose elements are native views of the host. An error thrown while it
+ * mounts is thrown by `mount`, in production as in development, so the app ends with that
+ * error instead of opening an empty window.
+ */
 export function createDesktopApp(
   host: DesktopHost,
   root: Component,
   props?: Record<string, unknown>,
 ) {
-  return desktopRenderer(host).createApp(root, props)
+  const app = desktopRenderer(host).createApp(root, props)
+  const mount = app.mount
+  app.mount = ((...args: Parameters<typeof mount>) => {
+    const throwing = app.config.throwUnhandledErrorInProduction
+    app.config.throwUnhandledErrorInProduction = true
+    try {
+      return mount(...args)
+    } finally {
+      app.config.throwUnhandledErrorInProduction = throwing
+    }
+  }) as typeof mount
+  return app
 }

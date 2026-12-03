@@ -213,7 +213,7 @@ export async function appkit(context: AppKitContext) {
   const assert: AppKitContext['assert'] = context.assert
   const wait = (done: () => boolean) => waitFor(delay, done)
   const key = (code: number, characters: string, flags = 0) =>
-    host.window.sendEvent(
+    host.sendEvent(
       api.NSEvent.keyEventWithTypeLocationModifierFlagsTimestampWindowNumberContextCharactersCharactersIgnoringModifiersIsARepeatKeyCode(
         api.NSEventType.KeyDown,
         { x: 0, y: 0 },

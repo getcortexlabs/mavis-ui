@@ -96,7 +96,15 @@ export async function desktopFiles(preset, copyTemplate, projectFiles) {
   return { preset, files: new Map([...files].sort(([a], [b]) => a.localeCompare(b))) }
 }
 
-export async function desktopHostFiles(preset, target, copyTemplate, sharedRoot = '../../shared') {
+/** `pins` replaces the creator's vue, vue-router and Jolt versions with a project's own. */
+export async function desktopHostFiles(
+  preset,
+  target,
+  copyTemplate,
+  sharedRoot = '../../shared',
+  pins = {},
+) {
+  const { vue = v.vue, router = v.router, jolt = v.jolt } = pins
   const files = new Map()
   const replacements = {
     NAME: preset.name,
@@ -128,6 +136,7 @@ export async function desktopHostFiles(preset, target, copyTemplate, sharedRoot 
       cpu: target === 'macos' ? ['arm64'] : ['x64', 'arm64'],
       scripts: {
         build: 'node build.mjs',
+        typecheck: 'vue-tsc -p tsconfig.json',
         dev: 'node build.mjs && node launch.mjs',
         start: 'node launch.mjs',
         package: 'node build.mjs && node package.mjs',
@@ -136,11 +145,17 @@ export async function desktopHostFiles(preset, target, copyTemplate, sharedRoot 
         [runtime]: target === 'macos' ? v.macosNodeApi : v.windowsNapi,
         '@getcortexlabs/mavis-core': v.mavis,
         '@getcortexlabs/mavis-desktop': v.mavis,
-        '@rafaelaugusto/jolt': v.jolt,
-        vue: v.vue,
-        'vue-router': v.router,
+        '@rafaelaugusto/jolt': jolt,
+        vue,
+        'vue-router': router,
       },
-      devDependencies: { esbuild: v.esbuild, '@vue/compiler-sfc': v.vue },
+      devDependencies: {
+        esbuild: v.esbuild,
+        '@vue/compiler-sfc': vue,
+        typescript: v.typescript,
+        'vue-tsc': v.vueTsc,
+        '@types/node': v.nodeTypes,
+      },
       ...(preset.packageManager === 'yarn'
         ? { dependenciesMeta: { esbuild: { built: true } } }
         : {}),
@@ -150,7 +165,7 @@ export async function desktopHostFiles(preset, target, copyTemplate, sharedRoot 
   if (preset.packageManager === 'pnpm')
     files.set(
       'pnpm-workspace.yaml',
-      `packages: []\nnodeLinker: hoisted\nallowBuilds:\n  esbuild: true\nminimumReleaseAgeExclude:\n  - '@getcortexlabs/mavis-core@${v.mavis}'\n  - '@getcortexlabs/mavis-desktop@${v.mavis}'\n  - '@rafaelaugusto/jolt@${v.jolt}'\n`,
+      `packages: []\nnodeLinker: hoisted\nallowBuilds:\n  esbuild: true\nminimumReleaseAgeExclude:\n  - '@getcortexlabs/mavis-core@${v.mavis}'\n  - '@getcortexlabs/mavis-desktop@${v.mavis}'\n  - '@rafaelaugusto/jolt@${jolt.replace(/^[~^]/, '')}'\n`,
     )
   if (preset.packageManager === 'yarn') {
     files.set('yarn.lock', '')

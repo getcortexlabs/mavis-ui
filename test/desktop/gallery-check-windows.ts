@@ -468,6 +468,18 @@ export async function run(options: { output: string; runtime: any; capture: stri
     theme.setAppearance('light')
     await settle()
   })
+  await check('A reveal rests where it entered and leaves with its alert', async () => {
+    // Read from the values the driver animated, as the window presents them.
+    host.setReducedMotion(false)
+    const reveal = find('reveal').native
+    // An element XAML has not been given an opacity presents 1.
+    assert.equal(Number(reveal.Opacity ?? 1), 1)
+    assert.equal(Number(reveal.RenderTransform?.TranslateY ?? 0), 0)
+    await click(labelled('Dismiss message'))
+    for (let attempt = 0; attempt < 40 && host.find('reveal'); attempt++) await delay(50)
+    assert.equal(host.find('reveal'), undefined)
+    assert.equal(host.find('alert'), undefined)
+  })
   await check('Unmounting releases every element', async () => {
     app.unmount()
     await settle()
