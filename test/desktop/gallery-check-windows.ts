@@ -41,10 +41,14 @@ export async function run(options: { output: string; runtime: any; capture: stri
     try {
       await body()
       checks.push(name)
-      console.log(`XAML: ${name}`)
+      console.log(
+        `XAML: ${name} (${Math.round(process.memoryUsage().rss / 1048576)} MB, ${host.nodes.size} nodes)`,
+      )
     } catch (error) {
       failures.push(`${name}: ${error instanceof Error ? error.message : String(error)}`)
-      console.error(`XAML failed: ${name}\n${error instanceof Error ? error.stack : error}`)
+      console.error(
+        `XAML failed: ${name} (${Math.round(process.memoryUsage().rss / 1048576)} MB, ${host.nodes.size} nodes)\n${error instanceof Error ? error.stack : error}`,
+      )
     }
   }
   const host = createHost({

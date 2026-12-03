@@ -124,6 +124,9 @@ const confetti = (host: { overlay: { children: { kind: string }[] } }) =>
 export async function appkit(context: AppKitContext) {
   const assert: AppKitContext['assert'] = context.assert
   const { find, textOf, settle, delay, pass, host } = context
+  // A hosted runner may reduce motion; these checks are about the motion, so the app asks for it.
+  host.setReducedMotion(false)
+  await settle()
   const headline = find('motion-headline')
   assert.equal(String(headline.native.accessibilityLabel), 'Every word lands in turn')
   const words = headline.children.filter((child) => child.kind === 'text')
@@ -201,6 +204,9 @@ export async function appkit(context: AppKitContext) {
 export async function xaml(context: XamlContext) {
   const assert: XamlContext['assert'] = context.assert
   const { find, caption, click, delay, host, check } = context
+  // A hosted runner may reduce motion; these checks are about the motion, so the app asks for it.
+  host.setReducedMotion(false)
+  await delay(300)
   await check('Animated text lands word by word and is read as one line', () => {
     const headline = find('motion-headline')
     const words = headline.children.filter((child) => child.kind === 'text')
