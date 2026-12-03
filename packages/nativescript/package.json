@@ -1,6 +1,6 @@
 {
   "name": "@getcortexlabs/mavis",
-  "version": "0.1.0-rc.18",
+  "version": "0.1.0-rc.19",
   "description": "Mavis UI foundations and direct NativeScript framework integrations.",
   "type": "module",
   "sideEffects": [
@@ -60,7 +60,7 @@
     }
   },
   "dependencies": {
-    "@getcortexlabs/mavis-core": "0.1.0-rc.18"
+    "@getcortexlabs/mavis-core": "0.1.0-rc.19"
   },
   "nativescript": {
     "platforms": {

@@ -9,7 +9,7 @@ outline: [2, 3]
 O `@getcortexlabs/mavis-desktop` desenha os componentes da Mavis com views nativas: AppKit no Mac e XAML no Windows. Uma tela compartilhada importa os componentes de `#mavis`, o mesmo alias dos hosts Web e mobile, então o arquivo não é reescrito para o desktop.
 
 ::: info Disponibilidade
-O pacote faz parte da próxima versão e ainda está em desenvolvimento. Os hosts gerados pelo `@getcortexlabs/create-mavis@0.1.0-rc.18` levam uma cópia própria de um conjunto anterior, menor, com doze componentes.
+O pacote é publicado a partir da Mavis 0.1.0-rc.19 e é experimental. Os hosts gerados pelo `@getcortexlabs/create-mavis@0.1.0-rc.18` ou anterior levam uma cópia própria de um conjunto anterior, menor, com doze componentes.
 :::
 
 O [guia de desktop](./native-desktop) trata de criar, executar e empacotar um host. Esta página trata do que uma tela pode usar quando roda nele.

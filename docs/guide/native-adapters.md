@@ -17,14 +17,14 @@ This work is included in RC.15. Native iOS/Android acceptance runs in the direct
 | Svelte Native | `@getcortexlabs/mavis-svelte-nativescript` | Svelte 4.2.20, @nativescript-community/svelte-native 1.0.32 |
 | Solid Native | `@getcortexlabs/mavis-solid-nativescript` | Solid 2.0.0, @nativescript-community/solid-js 2.0.1, DOMiNATIVE 0.1.3 |
 
-The consumer pins Node 22.23.3, TypeScript 6.0.3, NativeScript iOS 9.1.0, Android 9.1.1 and Jolt 0.1.0-rc.19. React Native is a separate renderer and is not provided by the React NativeScript package.
+The consumer pins Node 22.23.3, TypeScript 6.0.3, NativeScript iOS 9.1.0, Android 9.1.1 and Jolt 0.1.0-rc.20. React Native is a separate renderer and is not provided by the React NativeScript package.
 
 ## Create with the CLI
 
 RC.15 creates direct iOS/Android starters: Replace `react` with `angular`, `svelte`, `solid` or `plain` (JS/TS). npm, pnpm and Yarn are supported; Web/desktop combinations with these frameworks are rejected. Desktop hosts use Vue; see [Mac and Windows](./native-desktop).
 
 ```sh
-npx @getcortexlabs/create-mavis@0.1.0-rc.18 phone --targets native --framework react
+npx @getcortexlabs/create-mavis@0.1.0-rc.19 phone --targets native --framework react
 cd phone
 npm install
 npm run ios

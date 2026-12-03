@@ -44,7 +44,7 @@ Um Text diretamente dentro de Box começa no topo da camada. Para centralizar o 
 
 `padding`, `paddingX`, `paddingY`, `radius`, `grow`, `shrink`, `width`, `height` e `backgroundColor` também são aceitos. `paddingX` e `paddingY` sobrescrevem os lados correspondentes. Row, Column e Box começam sem padding; Card começa em `lg`. `grow` começa em 0; `shrink` segue o contexto do pai. Uma propriedade não informada deixa o estilo correspondente em paz, então um atributo simples como `paddingTop` ou `borderRadius`, ou CSS na Web, continua valendo a cada renderização; ao informar a propriedade, ela passa a controlar esse estilo.
 
-No código da próxima versão, `borderWidth` e `borderColor` também desenham a borda do Box na Web. A [paleta do ColorPicker](./color-picker) mostra a borda de cada amostra.
+Desde a RC.18, `borderWidth` e `borderColor` também desenham a borda do Box na Web. A [paleta do ColorPicker](./color-picker) mostra a borda de cada amostra.
 
 ## Exemplo completo
 

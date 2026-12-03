@@ -44,7 +44,7 @@ A Text placed directly in Box starts at the top of its layer. To center text ver
 
 `padding`, `paddingX`, `paddingY`, `radius`, `grow`, `shrink`, `width`, `height` and `backgroundColor` are also accepted. `paddingX` and `paddingY` override their respective sides. Row, Column and Box start without padding; Card starts at `lg`. `grow` defaults to 0; `shrink` follows the parent context. A prop that is not given leaves its style untouched, so a plain attribute such as `paddingTop` or `borderRadius`, or CSS on the Web, keeps applying across renders; once a prop is given it owns that style.
 
-In the source checkout for the next release, `borderWidth` and `borderColor` also draw the Box border on Web. The [ColorPicker palette](./color-picker) shows it on each swatch.
+Since RC.18, `borderWidth` and `borderColor` also draw the Box border on Web. The [ColorPicker palette](./color-picker) shows it on each swatch.
 
 ## Full example
 

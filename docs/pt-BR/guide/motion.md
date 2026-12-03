@@ -5,9 +5,9 @@ description: Movimento compartilhado com Jolt, ciclo de vida e uma animação ex
 
 # Movimento
 
-Button, Card/ListItem interativos e Reveal executam as mesmas definições com **Jolt** no NativeScript e na Web. As telas compartilhadas mantêm suas propriedades e eventos. Os templates da RC.18 fixam o Jolt RC.18.4, compatível com os dois renderizadores. As entradas Web do Jolt e a referência de superfície abaixo continuam experimentais.
+Button, Card/ListItem interativos e Reveal executam as mesmas definições com **Jolt** no NativeScript e na Web. As telas compartilhadas mantêm suas propriedades e eventos. Os templates da RC.19 fixam o Jolt RC.19 para todos os renderizadores. As entradas Web do Jolt e a referência de superfície abaixo continuam experimentais.
 
-Depois de atualizar para este checkout, reinstale as dependências e recompile os apps nativos. Se o app usa o plugin opcional `@rafaelaugusto/jolt-native`, alinhe-o ao RC.18. Na Web, uma mola pausada, oculta ou interrompida passa a informar velocidade zero, inclusive nos valores derivados por `velocity()`; ao retomar, preserva o impulso armazenado. A atualização da dependência não expõe as novas relações entre gestos nem as APIs de CollectionView do Jolt através do Mavis.
+Depois de atualizar para este checkout, reinstale as dependências e recompile os apps nativos. Se o app usa o plugin opcional `@rafaelaugusto/jolt-native`, alinhe-o ao RC.19. Na Web, uma mola pausada, oculta ou interrompida passa a informar velocidade zero, inclusive nos valores derivados por `velocity()`; ao retomar, preserva o impulso armazenado. A atualização da dependência não expõe as novas relações entre gestos nem as APIs de CollectionView do Jolt através do Mavis.
 
 O pacote Web agora exige Jolt como peer dependency. Um consumidor de navegador instala Vue e Jolt, sem NativeScript nem SDKs nativos. A Mavis importa apenas `@rafaelaugusto/jolt/web` e `/web/vue`. Apps nativos precisam de um novo build após atualizar o Jolt.
 
@@ -87,7 +87,7 @@ As superfícies declaradas de Button/Card observam a geometria pelo Jolt. Mudan�
 
 ## Valores contínuos e drag
 
-A alpha.4 introduziu `motionValue`, `springValue`, `bind` e `drag` em um eixo à mesma superfície, em **Button e Card**. Use **Jolt 0.1.0-rc.18.4** para os dois renderizadores. Reinstale dependências e recompile os apps nativos ao atualizar da alpha.3.
+A alpha.4 introduziu `motionValue`, `springValue`, `bind` e `drag` em um eixo à mesma superfície, em **Button e Card**. Use **Jolt 0.1.0-rc.20** para os dois renderizadores. Reinstale dependências e recompile os apps nativos ao atualizar da alpha.3.
 
 ```ts
 const surface = markRaw(createMotionSurface())
