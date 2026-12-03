@@ -12,6 +12,8 @@ import { MButton } from './MButton.js'
 import { MIcon } from './MIcon.js'
 import { MSlider } from './MSlider.js'
 import { MCheckbox } from './MCheckbox.js'
+import { MInput } from './MInput.js'
+import { MSelect } from './MSelect.js'
 import { MProgress } from './MProgress.js'
 import { MReveal } from './MReveal.js'
 import { DateCalendar } from './DateCalendar.js'
@@ -43,6 +45,22 @@ export const MDataTable = createDataTable(
     ...ui,
     Checkbox: (props: Record<string, unknown>) =>
       h(MCheckbox as Component, { ...props, labelHidden: true }),
+    Input: MInput,
+    Select: MSelect,
+    // One accessible button reads the value and says it can be edited; a tap opens the editor.
+    trigger: ({ label, hint, onActivate }, content) =>
+      h(
+        'StackLayout',
+        {
+          orientation: 'horizontal',
+          accessible: true,
+          accessibilityRole: 'button',
+          accessibilityLabel: label,
+          accessibilityHint: hint,
+          onTap: onActivate,
+        },
+        content,
+      ),
     table: (columns, header, rows, label) =>
       h('ScrollView', { orientation: 'horizontal', accessibilityLabel: label }, [
         h(MotionRows, {
@@ -73,7 +91,8 @@ export const MDataTable = createDataTable(
                 },
                 row.cells.map((content, index) =>
                   h('StackLayout', { col: index, padding: 8, verticalAlignment: 'middle' }, [
-                    columns[index]!.label
+                    // An editor carries its own label above the field.
+                    columns[index]!.label && row.editing !== columns[index]!.key
                       ? h(MText, {
                           text: columns[index]!.label,
                           variant: 'caption',

@@ -1562,6 +1562,41 @@ button.m-chip-label:disabled {
     transition: none;
   }
 }
+.m-data-table-cell-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.m-data-table-cell-trigger:hover {
+  background: var(--m-color-primarySoft, #e5edf5);
+}
+.m-data-table-cell-trigger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 0;
+}
+.m-data-table-cell-trigger > .m-icon:last-child {
+  flex: none;
+}
+/* The column header names an editor in its cell; the field keeps that name for assistive technology. */
+.m-data-table-editing > :first-child > label:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .m-data-table-scroll:focus-visible,
 .m-tree-view [role='treeitem']:focus-visible,
 .m-carousel [tabindex='0']:focus-visible {

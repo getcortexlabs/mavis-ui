@@ -156,6 +156,7 @@ export * from './discovery-controls.js'
 export * from './carousel.js'
 export * from './tree-view.js'
 export * from './data-table.js'
+export * from './data-table-edit.js'
 
 export type { CarouselComponent, DataTableComponent } from './discovery-components.js'
 

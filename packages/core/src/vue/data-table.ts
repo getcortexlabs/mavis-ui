@@ -4,6 +4,7 @@ import {
   defineComponent,
   h,
   mergeProps,
+  useId,
   type Component,
   type VNodeChild,
 } from '@vue/runtime-core'
@@ -21,6 +22,13 @@ import { useMavisTheme } from './theme.js'
 import { useComponentMoment } from './component-motion.js'
 import { createSortIcon } from './collection-motion.js'
 import { pill } from './pill.js'
+import {
+  renderEditableCell,
+  useDataCellEditing,
+  validateEditableColumns,
+  type CellEditFocus,
+  type CellEditUi,
+} from './data-table-edit.js'
 
 export function createDataTable(
   ui: {
@@ -35,11 +43,22 @@ export function createDataTable(
     table: (
       columns: readonly DataColumn[],
       header: VNodeChild[],
-      rows: { key: string; cells: VNodeChild[]; selected: boolean; tint?: string }[],
+      rows: {
+        key: string
+        cells: VNodeChild[]
+        selected: boolean
+        tint?: string
+        /** The key of the column whose cell holds an editor in this row. */
+        editing?: string
+      }[],
       label: string,
       busy: boolean,
+      id?: string,
     ) => VNodeChild
-  },
+  } & Omit<CellEditUi, 'Row' | 'Column' | 'Text' | 'Button' | 'Icon'> & {
+      /** Keyboard moves between the cells of one table, by the id the table gives them. */
+      cellFocus?: (base: () => string) => CellEditFocus
+    },
   platform: 'web' | 'native',
 ) {
   const SortIcon = createSortIcon(ui)
@@ -54,6 +73,9 @@ export function createDataTable(
     setup(props, { attrs, slots, emit }) {
       const { theme } = useMavisTheme()
       const keys = computed(() => collectionKeys(props.items, props.itemKey))
+      const generated = `m-data-table-${useId()}`
+      const base = () => props.id ?? generated
+      const editing = useDataCellEditing(props, () => keys.value, ui.cellFocus?.(base) ?? {})
       const selectable = computed(() =>
         keys.value.filter((_, index) => !props.rowDisabled?.(props.items[index]!)),
       )
@@ -66,8 +88,31 @@ export function createDataTable(
         if (!props.disabled && !props.loading)
           emit('update:selected', selectPage(props.selected, page, checked))
       }
+      /** The outcome of an edit is text first; motion only decorates it. */
+      function editStatus() {
+        if (!editing.enabled()) return null
+        return [
+          h(ui.Text, {
+            text: editing.announcement.value,
+            variant: 'caption',
+            tone: 'muted',
+            ...(platform === 'web'
+              ? { role: 'status', class: 'm-data-table-status' }
+              : { accessibilityLiveRegion: 'polite' }),
+          }),
+          platform === 'web'
+            ? h(ui.Text, {
+                id: `${base()}-edit-hint`,
+                text: props.editLabel,
+                class: 'm-sr-only',
+                as: 'span',
+              })
+            : null,
+        ]
+      }
       return () => {
         validateColumns(props.columns)
+        validateEditableColumns(props.columns, props.commitCell)
         if (
           props.sort &&
           !props.columns.some((column) => column.key === props.sort!.key && column.sortable)
@@ -123,6 +168,7 @@ export function createDataTable(
             }),
           )
         }
+        const open = editing.active.value
         const rows = props.items.map((item, index) => {
           const key = keys.value[index]!
           const cells = props.columns.map((column) => {
@@ -130,14 +176,25 @@ export function createDataTable(
             const value =
               raw == null || typeof raw === 'string' || typeof raw === 'number' ? raw : String(raw)
             const slot = { item, itemKey: key, column, value, index }
-            return (
+            const editable = editing.editable(item, column)
+            const display =
               slots[`cell:${column.key}`]?.(slot) ??
               slots.cell?.(slot) ??
               h(ui.Text, {
                 text: String(value ?? '—'),
                 align: column.align === 'end' ? 'right' : 'left',
+                ...(editable ? { as: 'span' } : {}),
               })
-            )
+            return editable
+              ? renderEditableCell(ui, platform, editing, props, base(), {
+                  item,
+                  itemKey: key,
+                  column,
+                  value,
+                  rowLabel: props.rowLabel?.(item),
+                  display,
+                })
+              : display
           })
           if (props.selectable)
             cells.unshift(
@@ -157,6 +214,7 @@ export function createDataTable(
             cells,
             selected,
             tint: selected ? theme.value.colors.primarySoft : undefined,
+            editing: open?.row === choiceKey(key) ? open.column : undefined,
           }
         })
         return h(
@@ -185,6 +243,7 @@ export function createDataTable(
                       class: 'm-data-table-tally',
                     })
                   : null,
+                editStatus(),
               ]),
               slots.actions?.(),
             ]),
@@ -195,7 +254,7 @@ export function createDataTable(
                 props.loading
                   ? h(ui.Progress, { indeterminate: true, label: props.loadingLabel, size: 'sm' })
                   : null,
-                ui.table(columns, headers, rows, props.label, props.loading),
+                ui.table(columns, headers, rows, props.label, props.loading, `${base()}-region`),
                 !rows.length
                   ? (slots.empty?.() ??
                     h(ui.Text, {
