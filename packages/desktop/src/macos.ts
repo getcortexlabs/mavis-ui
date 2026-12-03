@@ -281,7 +281,7 @@ function define() {
     declare keyPress?: ((event: KeyEvent) => boolean | void) | null
     declare dragging?: boolean
     declare context?: ((at: { x: number; y: number }) => void) | null
-    declare focusChange?: (() => void) | null
+    declare focusChange?: ((focused: boolean) => void) | null
     declare drop?: ((paths: string[]) => void) | null
     declare dropHover?: ((inside: boolean) => void) | null
     draggingEntered() {
@@ -301,7 +301,12 @@ function define() {
     }
     becomeFirstResponder() {
       const accepted = super.becomeFirstResponder()
-      if (accepted) this.focusChange?.()
+      if (accepted) this.focusChange?.(true)
+      return accepted
+    }
+    resignFirstResponder() {
+      const accepted = super.resignFirstResponder()
+      if (accepted) this.focusChange?.(false)
       return accepted
     }
     rightMouseDown(event: any) {
@@ -427,8 +432,12 @@ function define() {
     }
     declare resize?: (() => void) | null
     declare close?: (() => void) | null
+    declare occlusion?: (() => void) | null
     windowDidResize() {
       this.resize?.()
+    }
+    windowDidChangeOcclusionState() {
+      this.occlusion?.()
     }
     windowWillClose() {
       this.close?.()
@@ -532,6 +541,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
   let focusedNode: NativeNode | null = null
   let resized = () => {}
   let closing = () => {}
+  let occluded = () => {}
 
   function font(props: NativeNode['props']) {
     const size = Number(props.fontSize ?? 14)
@@ -1024,8 +1034,14 @@ export function createHost(options: MacHostOptions = {}): MacHost {
         view.target = action
         view.action = 'activate'
         view.pressChange = (pressed: boolean) => node.props.onPressChange?.(pressed)
-        view.focusChange = () => {
-          focusedNode = node
+        view.focusChange = (focused: boolean) => {
+          if (focused) {
+            focusedNode = node
+            node.props.onFocus?.()
+          } else {
+            if (focusedNode === node) focusedNode = null
+            node.props.onBlur?.()
+          }
         }
         node.native = view
         node.state = { action, content: view }
@@ -1266,6 +1282,11 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     },
     reducedMotion: () =>
       Boolean(api.NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion),
+    visible: () =>
+      offscreen || (Number(window.occlusionState) & api.NSWindowOcclusionState.Visible) !== 0,
+    onVisibility(listener) {
+      occluded = listener
+    },
     motion: (node) => appKitMotion(node.native),
     focus(node) {
       window.makeFirstResponder(node ? (node.state?.editor ?? node.native) : null)
@@ -1386,7 +1407,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
       clearTimeout(pump)
       window.delegate = null
       window.keyFilter = null
-      delegate.resize = delegate.close = null
+      delegate.resize = delegate.close = delegate.occlusion = null
       for (const target of retained) target.callback = null
       if (!offscreen) app.mainMenu = null
     },
@@ -1404,6 +1425,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
   const delegate = MavisWindowDelegate.new()
   delegate.resize = () => resized()
   delegate.close = () => closing()
+  delegate.occlusion = () => occluded()
   window.delegate = delegate
 
   const menuBar = api.NSMenu.new()

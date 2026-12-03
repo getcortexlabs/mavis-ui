@@ -89,6 +89,46 @@ describe('Windows backend against a model of the XAML objects', () => {
     ])
   })
 
+  it('reports the focus leaving a pressable and the window being minimized', async () => {
+    const host = createHost({ title: 'Focus', width: 400, height: 300, fonts: 'C:/app/fonts' })
+    const events: string[] = []
+    const app = createDesktopApp(
+      host,
+      defineComponent(
+        () => () =>
+          h('press', {
+            identifier: 'target',
+            onFocus: () => events.push('focus'),
+            onBlur: () => events.push('blur'),
+          }),
+      ),
+    )
+    app.mount(host.root)
+    host.show()
+    await settle()
+    const target = host.find('target')!
+    target.native.GotFocus()
+    expect(host.backend.focused()).toBe(target)
+    target.native.LostFocus()
+    expect(events).toEqual(['focus', 'blur'])
+    expect(host.backend.focused()).toBe(null)
+    let changes = 0
+    host.onVisibility(() => changes++)
+    expect(host.visible()).toBe(true)
+    XamlWindow.current.minimize()
+    await settle()
+    expect(host.visible()).toBe(false)
+    XamlWindow.current.restore()
+    await settle()
+    expect(host.visible()).toBe(true)
+    XamlWindow.current.hide()
+    await settle()
+    expect(host.visible()).toBe(false)
+    expect(changes).toBe(3)
+    host.close()
+    expect(host.visible()).toBe(false)
+  })
+
   it('gives the keyboard to an element XAML has not loaded yet once it loads', async () => {
     const { host, find } = await gallery()
     const target = find('scope-first')

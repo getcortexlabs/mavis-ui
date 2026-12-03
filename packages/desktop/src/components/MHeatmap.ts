@@ -143,6 +143,9 @@ export const MHeatmap = defineComponent({
                 label: explored ? `${props.label}. ${title(explored)}` : props.label,
                 onKey: key,
                 onPress: () => choose(hovered.value ?? cursor.value),
+                onBlur: () => {
+                  cursor.value = null
+                },
                 onHover: (inside: boolean) => {
                   if (!inside) hovered.value = null
                 },

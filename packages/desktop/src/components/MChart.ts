@@ -351,6 +351,9 @@ export const MChart = defineComponent({
                     label: `${props.label}. ${summary.value}`,
                     onKey: key,
                     onPress: () => choose(explored.value),
+                    onBlur: () => {
+                      cursor.value = null
+                    },
                     onHover: (inside: boolean) => {
                       if (!inside) hovered.value = null
                     },

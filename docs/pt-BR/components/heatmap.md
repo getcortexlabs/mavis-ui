@@ -36,4 +36,4 @@ Na primeira vez que o calendário aparece na tela, os dias acendem numa onda ao 
 
 ## Desktop
 
-No desktop, o calendário é um controle só: as setas andam um dia ou uma semana por vez e anunciam o dia, Return seleciona, e o ponteiro mostra o dia num tooltip. Dias que não podem ser escolhidos são pulados, a lista de dados mantém todos os dias acessíveis como botões, e o calendário aparece com um fade uma vez em vez de acender em onda; veja [Componentes de desktop](../guide/desktop-components#mheatmap).
+No desktop, o calendário é um controle só: as setas andam um dia ou uma semana por vez e anunciam o dia, Return seleciona, levar o foco para outro lugar limpa o dia que as setas alcançaram, e o ponteiro mostra o dia num tooltip. Dias que não podem ser escolhidos são pulados, a lista de dados mantém todos os dias acessíveis como botões, e o calendário aparece com um fade uma vez em vez de acender em onda; veja [Componentes de desktop](../guide/desktop-components#mheatmap).

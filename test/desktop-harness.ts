@@ -29,6 +29,8 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
   let keys: (event: KeyEvent) => boolean | void = () => false
   let resize = () => {}
   let close = () => {}
+  let shown = true
+  let visibility = () => {}
   let system: 'light' | 'dark' = 'light'
   const observers = new Set<(appearance: 'light' | 'dark') => void>()
   const backend: Backend = {
@@ -88,6 +90,10 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
       return () => observers.delete(listener)
     },
     reducedMotion: () => false,
+    visible: () => shown,
+    onVisibility(listener) {
+      visibility = listener
+    },
     motion: (node) => ({
       animate(target: string | Record<string, number | readonly (number | null)[]>, to?: unknown) {
         const values = typeof target === 'string' ? { [target]: to as number } : target
@@ -181,6 +187,12 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
     resize(width: number, height: number) {
       size = { width, height }
       resize()
+      return settle()
+    },
+    /** Hides or shows the window, as minimizing it or covering it does. */
+    visible(value: boolean) {
+      shown = value
+      visibility()
       return settle()
     },
     system(appearance: 'light' | 'dark') {

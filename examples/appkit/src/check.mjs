@@ -250,6 +250,15 @@ export async function checkDirectory({
   assert.equal(host.nodes.has(shown), false)
   if (interrupted) assert.equal(await interrupted.finished, false)
   record('navigation releases native views, delegates and reveal playback')
+  if (!hostOnly) {
+    host.window.miniaturize(null)
+    for (let attempt = 0; attempt < 80 && host.visible(); attempt++) await tick()
+    assert.equal(host.visible(), false, 'A minimized window cannot be seen')
+    host.window.deminiaturize(null)
+    for (let attempt = 0; attempt < 80 && !host.visible(); attempt++) await tick()
+    assert.equal(host.visible(), true, 'A restored window can be seen again')
+    record('minimizing the window hides it from the host and restoring it shows it')
+  }
   host.window.performClose(null)
   assert.equal(host.closed, true)
   assert.equal(host.nodes.size, 0)

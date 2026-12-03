@@ -171,11 +171,38 @@ export async function appkit(context: AppKitContext) {
   assert.ok(grid.native.isKindOfClass(api.NSButton.class()), 'The heatmap is one control')
   assert.ok(find('charts-heatmap-2026-03-02').native.layer.backgroundColor)
   pass('Donut, gauge, sparkline and heatmap draw from the theme')
+
+  for (const [control, tooltip, code, characters] of [
+    [plot, 'charts-chart-tooltip', 124, 0xf703],
+    [grid, 'charts-heatmap-tooltip', 125, 0xf701],
+  ] as const) {
+    host.backend.focus(control)
+    control.native.keyDown(
+      api.NSEvent.keyEventWithTypeLocationModifierFlagsTimestampWindowNumberContextCharactersCharactersIgnoringModifiersIsARepeatKeyCode(
+        api.NSEventType.KeyDown,
+        { x: 0, y: 0 },
+        0,
+        0,
+        host.window.windowNumber,
+        null,
+        String.fromCharCode(characters),
+        String.fromCharCode(characters),
+        false,
+        code,
+      ),
+    )
+    await settle()
+    assert.ok(host.find(tooltip), `The keys open the tooltip of ${tooltip}`)
+    host.backend.focus(null)
+    await settle()
+    assert.equal(host.find(tooltip), undefined, `Leaving ${tooltip} closes it`)
+  }
+  pass('Leaving a chart or heatmap drops its keyboard cursor and tooltip')
 }
 
 /** Checks on real XAML elements. They also run against the model, on any machine. */
 export async function xaml(context: XamlContext) {
-  const { Xaml, find, host, settle, click, check } = context
+  const { Xaml, find, host, settle, click, check, delay } = context
   const assert: XamlContext['assert'] = context.assert
   await check(
     'A chart draws its series, reads its points by key and pointer, and selects one',
@@ -200,5 +227,25 @@ export async function xaml(context: XamlContext) {
     assert.ok(Number(find('charts-gauge-reading').state.path.Data.Figures.Size) > 0)
     assert.equal(find('charts-sparkline-marker').applied!.width, 12)
     assert.ok(find('charts-heatmap-grid').native.Click)
+  })
+  await check('Leaving a chart or heatmap drops its keyboard cursor and tooltip', async () => {
+    const plot = find('charts-chart-plot')
+    const grid = find('charts-heatmap-grid')
+    const gone = async (id: string) => {
+      for (let attempt = 0; attempt < 20 && host.find(id); attempt++) await delay(50)
+      assert.equal(host.find(id), undefined, `Leaving closes ${id}`)
+    }
+    host.backend.focus(plot)
+    plot.native.KeyDown(null, { Key: 39, Handled: false })
+    await settle()
+    assert.ok(host.find('charts-chart-tooltip'))
+    host.backend.focus(grid)
+    await gone('charts-chart-tooltip')
+    grid.native.KeyDown(null, { Key: 40, Handled: false })
+    await settle()
+    assert.ok(host.find('charts-heatmap-tooltip'))
+    host.backend.focus(plot)
+    await gone('charts-heatmap-tooltip')
+    host.backend.focus(null)
   })
 }

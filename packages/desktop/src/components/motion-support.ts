@@ -21,6 +21,18 @@ export function useReducedMotion(host: DesktopHost) {
   return reduced
 }
 
+/** Whether the window can be seen, for motion that would run behind other windows. */
+export function useWindowVisible(host: DesktopHost) {
+  const visible = ref(host.visible())
+  const stop = host.onVisibility(() => {
+    visible.value = host.visible()
+  })
+  onBeforeUnmount(() => {
+    stop()
+  })
+  return visible
+}
+
 /** The host attributes of a component whose published props name only its id. */
 export function ownAttrs(name: string, id: string | undefined, attrs: Record<string, unknown>) {
   const { accessibilityLabel, accessibilityHidden, ...rest } = attrs

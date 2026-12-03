@@ -54,6 +54,7 @@ export const Section = defineComponent({
     const amount = ref<number | null>(2)
     const stars = ref(3)
     const code = ref('')
+    const codeLeft = ref(0)
     const form = useFormController([{ field: 'name', message: 'Enter a name' }])
     const bind = <T>(value: { value: T }) => ({
       modelValue: value.value,
@@ -121,7 +122,13 @@ export const Section = defineComponent({
           ...bind(amount),
         }),
         h(MRating, { id: 'choice-stars', label: 'Gallery rating', ...bind(stars) }),
-        h(MPinInput, { id: 'choice-code', label: 'Gallery code', length: 4, ...bind(code) }),
+        h(MPinInput, {
+          id: 'choice-code',
+          label: 'Gallery code',
+          length: 4,
+          ...bind(code),
+          onBlur: () => codeLeft.value++,
+        }),
         h(MFormErrors, { id: 'choice-errors', form, title: 'Gallery review' }),
         h(
           MFormGroup,
@@ -141,6 +148,7 @@ export const Section = defineComponent({
             `amount:${amount.value}`,
             `stars:${stars.value}`,
             `code:${code.value}`,
+            `left:${codeLeft.value}`,
           ].join(' '),
         }),
       ])
@@ -287,6 +295,11 @@ export async function appkit(context: AppKitContext) {
     cells.map((cell) => Boolean(cell.state.editor.enabled)),
     [true, false, false, false],
   )
+  host.backend.focus(cells[0]!)
+  await settle()
+  assert.equal(host.backend.focused(), cells[0])
+  host.backend.focus(null)
+  await waitFor('left:1')
   cells[0]!.state.editor.stringValue = '12 34'
   cells[0]!.state.delegate.controlTextDidChange(null)
   await waitFor('code:1234')
@@ -303,7 +316,8 @@ export async function appkit(context: AppKitContext) {
   await settle()
   assert.equal(host.backend.focused(), cells[2])
   host.backend.focus(null)
-  pass('A code takes one digit per editor and a pasted code fills them')
+  await waitFor('left:2')
+  pass('A code takes one digit per editor, a pasted code fills them and leaving it is a blur')
 
   assert.equal(String(find('choice-errors').native.accessibilityRole), 'AXGroup')
   labelled('Gallery name: Enter a name').native.performClick(null)

@@ -512,8 +512,25 @@ export class XamlWindow {
   emit(event: string) {
     for (const handler of this.handlers[event] ?? []) handler()
   }
+  minimized = false
+  get visible() {
+    return this.shown
+  }
   show() {
     this.shown = true
+    this.emit('activate')
+  }
+  hide() {
+    this.shown = false
+    this.emit('deactivate')
+  }
+  minimize() {
+    this.minimized = true
+    this.emit('deactivate')
+  }
+  restore() {
+    this.minimized = false
+    this.emit('activate')
   }
   close() {
     this.emit('closed')
@@ -541,6 +558,11 @@ export default {
     setWindowTitle(hwnd: number, title: string) {
       if (hwnd !== XamlWindow.current.hwnd) throw new Error('Not a window')
       XamlWindow.current.title = title
+    },
+    getWindowSize(hwnd: number) {
+      if (hwnd !== XamlWindow.current.hwnd) throw new Error('Not a window')
+      const window = XamlWindow.current
+      return window.minimized ? { width: 0, height: 0 } : window.size
     },
   },
   toPromise: <T>(operation: Promise<T>) => operation,

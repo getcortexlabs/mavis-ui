@@ -283,6 +283,81 @@ describe('desktop motion family', () => {
     expect(sparks()).toHaveLength(0)
   })
 
+  it('stops the marquee, particles and gradient while the window is hidden', async () => {
+    const view = harness()
+    const calls = endless(view)
+    await view.mount(() =>
+      h(MScreen, () => [
+        h(MMarquee, {
+          id: 'strip',
+          label: 'Reminders',
+          items: [
+            { id: 1, label: 'Water' },
+            { id: 2, label: 'Stretch' },
+          ],
+          autoplay: true,
+          itemWidth: 100,
+          gap: 10,
+        }),
+        h(MParticleField, { id: 'field', active: true, density: 20, lifetime: 400, height: 120 }),
+        h(MGradientBackground, {
+          id: 'glow',
+          colors: ['#112233', '#445566'],
+          angle: 90,
+          active: true,
+          duration: 1000,
+          height: 60,
+        }),
+      ]),
+    )
+    await wait(260)
+    const track = view.find('strip-track')
+    const moving = () => calls.filter((call) => call.node === track && !call.instant)
+    const field = view.find('field')
+    const sparks = () => field.children.filter((child) => child.kind === 'view')
+    const glow = view.find('glow')
+    expect(moving()).toHaveLength(1)
+    expect(sparks().length).toBeGreaterThan(0)
+    expect(glow.props.gradient.angle).toBeGreaterThan(90)
+    await view.visible(false)
+    const angle = glow.props.gradient.angle
+    expect(moving()[0]!.cancelled).toBe(true)
+    expect(sparks()).toHaveLength(0)
+    await wait(260)
+    expect(moving()).toHaveLength(1)
+    expect(sparks()).toHaveLength(0)
+    expect(glow.props.gradient.angle).toBe(angle)
+    await view.visible(true)
+    await wait(260)
+    expect(moving()).toHaveLength(2)
+    expect(sparks().length).toBeGreaterThan(0)
+    expect(glow.props.gradient.angle).toBeGreaterThan(angle)
+  })
+
+  it('does not play a particle burst again when the window shows', async () => {
+    const view = harness()
+    await view.mount(() =>
+      h(MScreen, () =>
+        h(MParticleField, {
+          id: 'field',
+          active: true,
+          density: 20,
+          lifetime: 200,
+          duration: 1000,
+          height: 120,
+        }),
+      ),
+    )
+    await wait(300)
+    const field = view.find('field')
+    const sparks = () => field.children.filter((child) => child.kind === 'view')
+    expect(sparks().length).toBeGreaterThan(0)
+    await view.visible(false)
+    await view.visible(true)
+    await wait(300)
+    expect(sparks()).toHaveLength(0)
+  })
+
   it('turns a gradient while active and holds it under reduced motion', async () => {
     const view = harness()
     const colors = ['#112233', '#445566', '#778899']
