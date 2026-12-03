@@ -41,7 +41,7 @@ Números usam DIP no nativo e px na Web. Dentro de Column, a barra ocupa a largu
 
 Não há slots ou eventos. Coloque rótulos visíveis, percentuais, ações de cancelar/tentar novamente e mensagens de sucesso/erro ao lado da barra. Chegar ao máximo não conclui a tarefa, muda o tom ou remove o componente. Valores conhecidos atualizam o preenchimento diretamente, sem interpolação nem timer próprio.
 
-O modo indeterminado move um segmento de 32% dentro da barra em ciclos de 1,6 segundo: Jolt no nativo e CSS na Web. Movimento reduzido mantém o segmento parado no centro, sem loop. No nativo, a animação para em segundo plano e libera animações, timers e listeners no unload/unmount; páginas retidas reiniciam no load. A Web pausa em abas ocultas e remove seu listener ao desmontar. Rolar para fora da tela não desmonta o componente.
+O Jolt move o segmento indeterminado em ciclos de 1,6 segundo na Web e no NativeScript. Com movimento reduzido, o segmento fica parado no centro. Ocultar a aba ou pôr o app em segundo plano pausa a animação. Remover o componente libera a animação.
 
 O elemento nativo expõe o papel de barra de progresso e um percentual ou descrição indeterminada. A Web usa `role=progressbar`, limites e valor atual; o modo indeterminado omite `aria-valuenow`. Forneça um nome conciso. Não há variante circular, serviço de tarefas ou estimativa de conclusão.
 

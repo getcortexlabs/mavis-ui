@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Desktop hosts use Jolt RC.21 for viewport entrances, translation between measured frames, scroll-linked surfaces, pointer input and endless loops. AppKit also drives numeric spring followers. MAppBar condenses at the scroll offset it shares with the screen. Kanban columns, collection exits and transfers follow keyed changes on desktop. [Desktop motion](docs/guide/desktop-components.md#regions)
+
+- [ListDetail](docs/components/list-detail.md) pairs a list with the selected record. A narrow container shows one pane at a time with a Back action. Changing width keeps the detail mounted, including an unsent draft.
+- [DataTable](docs/components/data-table.md) supports editing a cell by row key and column. A save can succeed, return a validation message or fail with a retry. External changes preserve a dirty draft and report the conflict.
+- [VirtualList](docs/components/virtual-list.md) accepts measured rows with `rowHeight="auto"`, an estimated height and `scrollToKey(key, { align })` for feeds with mixed content.
+- [SegmentedControl](docs/components/segmented-control.md) can wrap long choices across rows on Web, mobile and desktop. The marker follows selection across rows. On desktop a track click moves a slider to that step or the nearest range thumb, and a carousel drag can start over a nested button.
+- On Web and NativeScript, Kanban siblings glide as space opens in a lane. Keyed collections use a shared exit recipe, transferred options can travel between lists, and a removed donut segment closes its arc. [Kanban](docs/components/kanban.md)
+- Springs and tweens accept `repeat`, `repeatType` and `repeatDelay`. Skeleton pulses, badge rings and indeterminate progress share their cycles across renderers. [Motion recipes](docs/guide/motion.md)
+- Desktop layout regions expose keyed viewport entrances and animate changes in child frames on AppKit and XAML. [Desktop motion](docs/guide/desktop-components.md)
+
 - Desktop: the Mac host no longer closes its window on the first event. It used a window subclass whose `sendEvent` called `super`; once macOS observes a window (as it does when the window holds a text control on screen), the NativeScript runtime sends that call back to the subclass until the stack overflows. The host now uses a plain `NSWindow` and hands keys to the host in its event loop, after the menu and button shortcuts and before the focused control, as before ([#496](https://github.com/getcortexlabs/mavis-ui/issues/496)). Checks that sent keys with `host.window.sendEvent` use `host.sendEvent`.
 - Desktop: an error thrown while the app mounts now ends the app with that error in production builds too, instead of leaving an empty window.
 - Desktop: `<KeepAlive>` works in shared screens on the Mac and Windows hosts. The renderer accepts the container Vue keeps deactivated subtrees in, and takes their views out of the window without releasing them. MTabs `keepAlive` now goes through Vue's KeepAlive, so panel components get `onActivated` and `onDeactivated` as on the Web and NativeScript ([#481](https://github.com/getcortexlabs/mavis-ui/issues/481)). `host.find` no longer returns a node that is out of the window.

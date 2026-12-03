@@ -41,7 +41,7 @@ Numbers use DIP on native and px on Web. In Column, the track fills available wi
 
 There are no slots or events. Add visible labels, percentages, cancel/retry actions and success/error messages alongside the track. A full bar does not complete a task, change its tone or remove itself. Known values update the fill directly, without a tween or internal timer.
 
-Indeterminate mode moves a 32% segment within the track in a 1.6-second cycle: Jolt on native and CSS on Web. Reduced motion keeps this segment centered with no loop. Native motion stops in the background and releases animations, timers and listeners on unload/unmount; retained pages restart on load. Web pauses in hidden tabs and removes its visibility listener on unmount. Scrolling out of view does not unmount the component.
+Jolt moves the indeterminate segment over a 1.6-second cycle on Web and NativeScript. Reduced motion holds the segment in the centre. A hidden Web tab or a backgrounded app pauses playback. Removing the component releases it.
 
 The native element exposes a progress-bar role and a percentage or indeterminate description. Web uses `role=progressbar`, min/max and the current value; indeterminate mode omits `aria-valuenow`. Supply a concise label. There is no circular variant, task service or estimated completion time.
 

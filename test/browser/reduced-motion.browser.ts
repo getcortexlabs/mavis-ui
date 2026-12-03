@@ -200,3 +200,69 @@ test('marquees follow the region, and policies survive remounting and KeepAlive'
   await expect.poll(() => offset('open')).not.toBe(resumed)
   expect(await offset('calm')).toBe(0)
 })
+
+/** How far a value travels over most of a second, read every 50 ms. */
+const travel = (page: Page, selector: string, read: 'opacity' | 'x' | 'scale') =>
+  page.evaluate(
+    async ({ selector, read }) => {
+      const element = document.querySelector<HTMLElement>(selector)!
+      const values: number[] = []
+      for (let i = 0; i < 18; i++) {
+        const style = getComputedStyle(element)
+        const matrix = new DOMMatrixReadOnly(style.transform)
+        values.push(read === 'opacity' ? Number(style.opacity) : read === 'x' ? matrix.e : matrix.a)
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+      return Math.max(...values) - Math.min(...values)
+    },
+    { selector, read },
+  )
+const loops = (page: Page, id: 'calm' | 'open') =>
+  Promise.all([
+    travel(page, `#${id}-skeleton`, 'opacity'),
+    travel(page, `#${id}-badge .m-badge-ring`, 'scale'),
+    travel(page, `#${id}-progress .m-progress-fill`, 'x'),
+  ])
+
+test('the skeleton pulse, badge ring and busy progress follow the region', async ({ page }) => {
+  await open(page, 'no-preference')
+  const still = async (id: 'calm' | 'open') => {
+    await page.locator(`#${id}-loops`).scrollIntoViewIfNeeded()
+    await expect.poll(async () => Math.max(...(await loops(page, id)))).toBeLessThan(0.001)
+    await expect(page.locator(`#${id}-skeleton`)).toHaveCSS('opacity', '1')
+    await expect(page.locator(`#${id}-badge .m-badge-ring`)).toHaveCSS('opacity', '0')
+    // Reduced motion holds the busy segment in the middle of its track.
+    const sides = await page.locator(`#${id}-progress .m-progress-fill`).evaluate((fill) => {
+      const segment = fill.getBoundingClientRect(),
+        track = fill.parentElement!.getBoundingClientRect()
+      return [segment.left - track.left, track.right - segment.right]
+    })
+    expect(Math.abs(sides[0]! - sides[1]!)).toBeLessThanOrEqual(1)
+  }
+  const moving = async (id: 'calm' | 'open') => {
+    await page.locator(`#${id}-loops`).scrollIntoViewIfNeeded()
+    await expect
+      .poll(async () => {
+        const [pulse, ring, segment] = await loops(page, id)
+        return pulse! > 0.05 && ring! > 0.01 && segment! > 5
+      })
+      .toBe(true)
+  }
+  await moving('open')
+  await still('calm')
+  await policy(page, 'Always')
+  await still('open')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await policy(page, 'Never')
+  await moving('open')
+  await still('calm')
+  await policy(page, 'User')
+  await still('open')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  // A view kept alive starts its loops again when it comes back.
+  await page.getByRole('button', { name: 'Deactivate', exact: true }).click()
+  await expect(page.locator('#open')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Activate', exact: true }).click()
+  await moving('open')
+  await still('calm')
+})

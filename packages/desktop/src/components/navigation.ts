@@ -1,3 +1,4 @@
+import { observeScroll } from '../motion-scroll.js'
 import {
   computed,
   defineComponent,
@@ -118,6 +119,20 @@ export const MAppBar = defineComponent({
     const { theme } = useMavisTheme()
     const navigation = inject(navigationKey, undefined)
     useWindowTitle(() => props.title)
+    const host = useDesktopHost()
+    const offset = ref(0)
+    watch(
+      () => props.motionScroll,
+      (source, _, cleanup) => {
+        if (source)
+          cleanup(
+            observeScroll(host, source, (y) => {
+              offset.value = y
+            }),
+          )
+      },
+      { immediate: true },
+    )
     async function back() {
       try {
         const navigate = props.navigateBack ?? navigation?.back
@@ -133,8 +148,9 @@ export const MAppBar = defineComponent({
       if (!Number.isFinite(props.condenseDistance) || props.condenseDistance <= 0)
         throw new RangeError('condenseDistance must be a positive finite number.')
       const { colors } = theme.value
-      // A scroll source takes precedence, as elsewhere; with no desktop driver it stays expanded.
-      const condensed = !props.motionScroll && Boolean(props.condensed)
+      const condensed = props.motionScroll
+        ? offset.value >= props.condenseDistance
+        : Boolean(props.condensed)
       const space = (token: 'xs' | 'md') => resolveSpace(theme.value, token)
       return h(
         'view',

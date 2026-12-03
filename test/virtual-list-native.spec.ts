@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { resolveListTarget } from '@rafaelaugusto/jolt/shared-navigation'
 import type { VirtualListHandle } from '@getcortexlabs/mavis-core'
-import type { View } from '@nativescript/core'
+import type { ListView, View } from '@nativescript/core'
+import { measuredChanges } from '../packages/nativescript/src/native/measured-changes.js'
 import { renderer, node, find, fire } from './renderer.js'
 
 const evidence = vi.hoisted(() => ({ ios: false, events: [] as string[], controls: [] as any[] }))
@@ -98,6 +99,44 @@ class FakeList {
 }
 
 describe('native list data ownership', () => {
+  it('recaptures a reading anchor after an empty render and yields to a touch in progress', () => {
+    const restore = vi.fn()
+    const target = { nativeViewProtected: {} }
+    const listeners = new Map<string, (event: { action: string }) => void>()
+    const view = {
+      android: {
+        getPositionForView: () => 0,
+        getFirstVisiblePosition: () => 0,
+        getChildAt: () => ({ getTop: () => -7, getBottom: () => 33 }),
+        getPaddingTop: () => 0,
+        setSelectionFromTop: restore,
+      },
+      eachChildView: (visit: (child: typeof target) => void) => visit(target),
+      on: listeners.set.bind(listeners),
+      off: listeners.delete.bind(listeners),
+    }
+    const adapter = measuredChanges(view as unknown as ListView, () => {})
+    const detach = adapter.observeRecycling(() => {})
+    vi.stubGlobal('requestAnimationFrame', () => 1)
+    try {
+      adapter.anchor<string>([])(['a'])
+      const interrupted = adapter.anchor<string>(['a'])
+      const latest = adapter.anchor<string>(['b', 'a'])
+      interrupted(['b', 'a'])
+      latest(['c', 'b', 'a'])
+      expect(restore.mock.calls).toEqual([[2, -7]])
+      listeners.get('touch')!({ action: 'down' })
+      adapter.anchor<string>(['a'])(['b', 'a'])
+      expect(restore).toHaveBeenCalledTimes(1)
+      listeners.get('touch')!({ action: 'up' })
+      adapter.anchor<string>(['a'])(['b', 'a'])
+      expect(restore).toHaveBeenLastCalledWith(1, -7)
+    } finally {
+      detach()
+      vi.unstubAllGlobals()
+    }
+    expect(listeners.size).toBe(0)
+  })
   it('recycles before Vue changes a cell key and commits each change through Jolt once', async () => {
     evidence.events = []
     evidence.controls = []

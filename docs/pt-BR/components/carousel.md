@@ -37,6 +37,8 @@ Continua sem autoplay. Somente o slide ativo é montado, por isso os vizinhos n�
 
 <<< @/../examples/catalog/shared/demos/CarouselDemo.vue
 
+No desktop, o arraste horizontal pode começar sobre um botão do slide. Um clique aciona o botão normalmente. Quando o gesto vira arraste, soltar troca o slide e cancela o clique.
+
 ## Desktop
 
 No Mac e no Windows os slides mudam pelos botões, por um arraste lateral de pelo menos 40 pontos ou pelas setas, Home e End nos indicadores de página. `gesture` é aceito, mas não tem efeito lá. Veja [Componentes de desktop](../guide/desktop-components#mcarousel).

@@ -11,7 +11,11 @@ import {
   h,
   mergeProps,
   nextTick,
+  onActivated,
+  onBeforeUnmount,
+  onDeactivated,
   onMounted,
+  onUpdated,
   ref,
   shallowRef,
   watch,
@@ -20,12 +24,23 @@ import { virtualListProps } from '@getcortexlabs/mavis-core/vue'
 import {
   choiceKey,
   componentMotion,
+  fixedAlignment,
+  virtualAlignment,
   virtualAnchor,
   virtualKeys,
+  virtualRowHeight,
+  VirtualRows,
   virtualWindow,
+  type ChoiceValue,
+  type VirtualAlign,
   type VirtualListHandle,
 } from '@getcortexlabs/mavis-core'
 import { MText } from './MText.js'
+
+/** How long after the last scroll event the user counts as no longer scrolling. */
+const scrollRest = 150
+/** Alignment passes a far row gets while the rows around it are measured. */
+const alignPasses = 8
 
 const VirtualList = defineComponent({
   name: 'MVirtualList',
@@ -45,24 +60,258 @@ const VirtualList = defineComponent({
     let controller: ListChanges<unknown> | undefined
     let notifyRecycling: ((target: HTMLElement) => void) | undefined
     const rowElements = new Map<string, HTMLElement>()
-    const offset = ref(props.initialIndex * props.rowHeight)
+    // Measured rows keep their heights by key; fixed rows keep the arithmetic and costs they had.
+    const createModel = () => {
+      if (props.rowHeight !== 'auto') return
+      const rows = new VirtualRows(virtualRowHeight('auto', props.estimatedRowHeight))
+      rows.setKeys(keys.value.map(choiceKey), rendered.value)
+      return rows
+    }
+    let model = createModel()
+    const geometry = ref(0)
+    const fixedHeight = () => props.rowHeight as number
+    const offset = ref(model ? model.top(props.initialIndex) : props.initialIndex * fixedHeight())
     const focusedKey = ref<string>()
-    const window = computed(() =>
-      virtualWindow(
-        rendered.value.length,
-        props.rowHeight,
-        props.height,
-        offset.value,
-        props.overscan,
-      ),
-    )
+    const window = computed(() => {
+      if (!model)
+        return virtualWindow(
+          rendered.value.length,
+          fixedHeight(),
+          props.height,
+          offset.value,
+          props.overscan,
+        )
+      void geometry.value
+      return {
+        ...model.range(props.height, offset.value - model.shift, props.overscan),
+        scrollTop: offset.value,
+      }
+    })
     function syncOffset() {
       offset.value = window.value.scrollTop
       if (root.value) root.value.scrollTop = offset.value
     }
+
+    let written: number | undefined
+    let scrolling = false
+    let held = false
+    let active = false
+    let rest: ReturnType<typeof setTimeout> | undefined
+    let frame: number | undefined
+    let width: number | undefined
+    let observer: ResizeObserver | undefined
+    let pending: { key: string; align: VirtualAlign; passes: number } | undefined
+    const fresh = new Set<HTMLElement>()
+    const waiting = new Set<HTMLElement>()
+    const elementKeys = new WeakMap<Element, string>()
+    const logical = () => offset.value - (model?.shift ?? 0)
+
+    /** Renders for a scroll position, then moves the native scroll there. */
+    function show(top: number) {
+      offset.value = top
+      geometry.value++
+      instance.update()
+      const list = root.value
+      if (list && Math.abs(list.scrollTop - top) >= 0.5) {
+        written = top
+        list.scrollTop = top
+      }
+    }
+    /** Rows drawn off their logical place leave a gap or hide a row only at the ends. */
+    function gapShown() {
+      if (!model?.shift) return false
+      const { shift } = model
+      return (
+        (shift > 0 ? offset.value < shift : offset.value <= 0.5) ||
+        offset.value + props.height > model.totalHeight + shift + 0.5
+      )
+    }
+    function fold() {
+      if (!model?.shift) return
+      const target = model.clamp(offset.value - model.shift, props.height)
+      model.shift = 0
+      show(target)
+    }
+    /** Puts the content at a logical offset without fighting a user who is scrolling. */
+    function place(target: number) {
+      if (!model) return
+      if (scrolling || held) {
+        model.shift = offset.value - target
+        if (gapShown()) return fold()
+        geometry.value++
+        instance.update()
+      } else {
+        model.shift = 0
+        show(target)
+      }
+    }
+    function settle() {
+      rest = undefined
+      scrolling = false
+      if (!held) fold()
+    }
+    function scrolled() {
+      scrolling = true
+      if (rest !== undefined) clearTimeout(rest)
+      rest = setTimeout(settle, scrollRest)
+    }
+    const release = () => {
+      held = false
+      scrolled()
+    }
+    /**
+     * A row brought into view by key is realized at its estimate, then aligned again as the rows
+     * around it are measured, until the user scrolls.
+     */
+    function align(): boolean {
+      if (!model || !pending) return false
+      const index = model.indexOf(pending.key)
+      if (index < 0) {
+        pending = undefined
+        return false
+      }
+      const target = model.align(index, pending.align, props.height)
+      if (Math.abs(target - logical()) < 0.5) return true
+      if (--pending.passes < 0) {
+        pending = undefined
+        return false
+      }
+      place(target)
+      return true
+    }
+    function heightOf(element: HTMLElement) {
+      const value = Number.parseFloat(
+        element.ownerDocument.defaultView!.getComputedStyle(element).height,
+      )
+      return Number.isFinite(value) ? value : element.offsetHeight
+    }
+    /** Applies heights, then keeps the rows that were on screen where they were. */
+    function apply(heights: Iterable<readonly [string, number]>) {
+      if (!model || !active || !root.value?.isConnected) return false
+      const anchor = model.anchor(logical(), props.height)
+      let changed = false
+      for (const [key, height] of heights) changed = model.measure(key, height) || changed
+      if (!changed) return align()
+      geometry.value++
+      if (!align()) place(model.restore(anchor, keys.value.map(choiceKey), props.height))
+      return true
+    }
+    /** Rows mounted by a render are measured before the browser paints them. */
+    function measureFresh() {
+      if (!model || !active) return
+      for (let pass = 0; pass < alignPasses && fresh.size; pass++) {
+        const rows = [...fresh].filter((element) => element.isConnected)
+        fresh.clear()
+        for (const element of rows) waiting.add(element)
+        apply(
+          rows.flatMap((element) => {
+            const key = elementKeys.get(element)
+            return key === undefined ? [] : [[key, heightOf(element)] as const]
+          }),
+        )
+      }
+      observeLater()
+    }
+    // A row is observed only after its first measurement: new rows stay out of the observer's
+    // delivery loop, and their first notification repeats a height that is already known.
+    function observeLater() {
+      if (frame !== undefined || !waiting.size || !root.value) return
+      frame = root.value.ownerDocument.defaultView!.requestAnimationFrame(() => {
+        frame = undefined
+        for (const element of waiting)
+          if (element.isConnected && elementKeys.has(element)) observer?.observe(element)
+        waiting.clear()
+      })
+    }
+    function remeasureAll() {
+      if (!model) return
+      const anchor = model.anchor(logical(), props.height)
+      model.invalidate()
+      for (const [key, element] of rowElements)
+        if (element.isConnected) model.measure(key, heightOf(element))
+      geometry.value++
+      if (!align()) place(model.restore(anchor, keys.value.map(choiceKey), props.height))
+    }
+    function connect() {
+      const list = root.value
+      if (!model || observer || !list || typeof ResizeObserver === 'undefined') return
+      active = true
+      observer = new ResizeObserver((entries) => {
+        if (!model || !active || !list.isConnected) return
+        const heights: (readonly [string, number])[] = []
+        let resized = false
+        for (const entry of entries) {
+          if (entry.target === list) {
+            const next = entry.contentRect.width
+            if (width !== undefined && Math.abs(next - width) > 0.5) resized = true
+            width = next
+            continue
+          }
+          const key = elementKeys.get(entry.target)
+          if (key === undefined || !entry.target.isConnected) continue
+          heights.push([
+            key,
+            entry.borderBoxSize?.[0]?.blockSize ?? (entry.target as HTMLElement).offsetHeight,
+          ])
+        }
+        if (resized) remeasureAll()
+        else apply(heights)
+        measureFresh()
+      })
+      observer.observe(list)
+      for (const element of rowElements.values()) fresh.add(element)
+      measureFresh()
+    }
+    function disconnect() {
+      active = false
+      observer?.disconnect()
+      observer = undefined
+      if (frame !== undefined) root.value?.ownerDocument.defaultView?.cancelAnimationFrame(frame)
+      frame = undefined
+      if (rest !== undefined) clearTimeout(rest)
+      rest = undefined
+      scrolling = held = false
+      pending = undefined
+      width = undefined
+      fresh.clear()
+      waiting.clear()
+      if (model?.shift) {
+        offset.value = model.clamp(offset.value - model.shift, props.height)
+        model.shift = 0
+        geometry.value++
+      }
+    }
+    onMounted(() => {
+      if (!model) return syncOffset()
+      if (props.initialIndex > 0) {
+        const key = model.keyAt(Math.min(props.initialIndex, model.count - 1))
+        if (key !== undefined) pending = { key, align: 'start', passes: alignPasses }
+      }
+      if (root.value) root.value.scrollTop = offset.value
+      connect()
+    })
+    onUpdated(measureFresh)
+    // A detached element loses its scroll position: a list kept alive puts it back.
+    onActivated(() => {
+      if (!model) return syncOffset()
+      show(offset.value)
+      connect()
+    })
+    onDeactivated(disconnect)
+    onBeforeUnmount(disconnect)
+
     function commit(items: readonly unknown[]) {
       const next = virtualKeys(items, props.itemKey)
-      const anchored = virtualAnchor(keys.value, next, props.rowHeight, props.height, offset.value)
+      if (model) {
+        const previous = keys.value.map(choiceKey)
+        const anchor = model.anchor(logical(), props.height)
+        model.setKeys(next.map(choiceKey), items, (key) => rowElements.has(key))
+        rendered.value = [...items]
+        if (!align()) place(model.restore(anchor, previous, props.height))
+        measureFresh()
+        return
+      }
+      const anchored = virtualAnchor(keys.value, next, fixedHeight(), props.height, offset.value)
       // Reconcile the window and its anchor together. A shorter spacer can make
       // the browser clamp scrollTop and dispatch scroll before Jolt's deferred
       // layout pass; that event would cancel the pending anchor restoration.
@@ -83,9 +332,15 @@ const VirtualList = defineComponent({
           render: commit,
           rows: () => [...rowElements].map(([key, target]) => ({ key, target })),
           anchor: (previous) => {
+            if (model) {
+              const anchor = model.anchor(logical(), props.height)
+              return () => {
+                if (model && !align()) place(model.restore(anchor, previous, props.height))
+              }
+            }
             const before = offset.value
             return (next) => {
-              offset.value = virtualAnchor(previous, next, props.rowHeight, props.height, before)
+              offset.value = virtualAnchor(previous, next, fixedHeight(), props.height, before)
               instance.update()
               syncOffset()
             }
@@ -124,13 +379,52 @@ const VirtualList = defineComponent({
       (enabled) => (enabled ? controller?.play() : controller?.pause()),
     )
     watch(
-      () => [props.rowHeight, props.height],
-      () => {
+      () => [props.rowHeight, props.estimatedRowHeight, props.height] as const,
+      ([rowHeight, estimate], [previousHeight, previousEstimate]) => {
         controller?.stop()
-        void nextTick(syncOffset)
+        const rebuilt =
+          (rowHeight === 'auto') !== (previousHeight === 'auto') ||
+          (rowHeight === 'auto' && estimate !== previousEstimate)
+        if (!rebuilt) {
+          if (!model) return void nextTick(syncOffset)
+          return void nextTick(() => model && place(model.clamp(logical(), props.height)))
+        }
+        // Switching between fixed and measured rows keeps the first row in view.
+        const first = model
+          ? model.indexAt(logical())
+          : Math.floor(offset.value / (previousHeight as number))
+        disconnect()
+        model = createModel()
+        geometry.value++
+        offset.value = model ? model.top(first) : first * fixedHeight()
+        const key = model?.keyAt(first)
+        if (key !== undefined) pending = { key, align: 'start', passes: alignPasses }
+        void nextTick(() => {
+          syncOffset()
+          connect()
+        })
       },
     )
-    onMounted(syncOffset)
+    function scrollTo(index: number, alignment: VirtualAlign) {
+      controller?.stop()
+      if (!model) {
+        offset.value = fixedAlignment(
+          index,
+          keys.value.length,
+          fixedHeight(),
+          props.height,
+          alignment,
+        )
+        return syncOffset()
+      }
+      if (rest !== undefined) clearTimeout(rest)
+      rest = undefined
+      scrolling = false
+      pending = { key: model.keyAt(index)!, align: alignment, passes: alignPasses }
+      model.shift = 0
+      show(model.align(index, alignment, props.height))
+      measureFresh()
+    }
     expose({
       async realizeKey(context) {
         const list = root.value
@@ -143,11 +437,15 @@ const VirtualList = defineComponent({
         while (!context.signal.aborted && win.performance.now() < deadline) {
           const index = keys.value.indexOf(context.key)
           if (index < 0 || root.value !== list || !list.isConnected) return false
-          offset.value = Math.min(
-            index * props.rowHeight,
-            Math.max(0, keys.value.length * props.rowHeight - props.height),
-          )
-          syncOffset()
+          if (model) {
+            if (pending?.key !== key) scrollTo(index, 'start')
+          } else {
+            offset.value = Math.min(
+              index * fixedHeight(),
+              Math.max(0, keys.value.length * fixedHeight() - props.height),
+            )
+            syncOffset()
+          }
           await nextTick()
           await new Promise<void>((resolve) => {
             const finish = () => {
@@ -191,15 +489,21 @@ const VirtualList = defineComponent({
       scrollToIndex(index: number) {
         if (!Number.isInteger(index) || index < 0 || index >= props.items.length)
           throw new RangeError('List index is out of range.')
-        controller?.stop()
-        offset.value = index * props.rowHeight
-        syncOffset()
+        scrollTo(index, 'start')
+      },
+      scrollToKey(key: ChoiceValue, options) {
+        const alignment = virtualAlignment(options)
+        const index = keys.value.indexOf(key)
+        if (index < 0) return false
+        scrollTo(index, alignment)
+        return true
       },
     } satisfies VirtualListHandle)
     return () => {
       if (!props.label.trim()) throw new TypeError('Virtual lists require a label.')
       if (!Number.isInteger(props.initialIndex) || props.initialIndex < 0)
         throw new RangeError('initialIndex must be a nonnegative integer.')
+      virtualRowHeight(props.rowHeight, props.estimatedRowHeight)
       const state = window.value
       const indices = new Set(
         Array.from({ length: state.end - state.start }, (_, i) => state.start + i),
@@ -208,6 +512,8 @@ const VirtualList = defineComponent({
         const focused = keys.value.findIndex((key) => choiceKey(key) === focusedKey.value)
         if (focused >= 0) indices.add(focused)
       }
+      const measured = model
+      const shift = measured?.shift ?? 0
       return h(
         'div',
         mergeProps(attrs, {
@@ -226,9 +532,31 @@ const VirtualList = defineComponent({
           },
           onScroll: () => {
             const next = root.value?.scrollTop ?? 0
-            if (next !== offset.value) controller?.stop()
+            const own = written !== undefined && Math.abs(next - written) < 1
+            written = undefined
+            if (!own && next !== offset.value) {
+              controller?.stop()
+              if (measured) {
+                pending = undefined
+                scrolled()
+              }
+            }
             offset.value = next
+            if (measured && gapShown()) fold()
           },
+          ...(measured && {
+            onTouchstartPassive: () => {
+              held = true
+            },
+            onTouchendPassive: release,
+            onTouchcancelPassive: release,
+            // Dragging the scroll bar holds the content still like a finger does.
+            onPointerdown: (event: PointerEvent) => {
+              if (event.target !== root.value || event.pointerType === 'touch') return
+              held = true
+              root.value!.ownerDocument.addEventListener('pointerup', release, { once: true })
+            },
+          }),
           onFocusin: (event: FocusEvent) => {
             focusedKey.value = (event.target as HTMLElement).closest<HTMLElement>(
               '[data-m-list-key]',
@@ -245,7 +573,10 @@ const VirtualList = defineComponent({
                 'div',
                 {
                   role: 'list',
-                  style: { height: `${state.totalHeight}px`, position: 'relative' },
+                  style: {
+                    height: `${state.totalHeight + Math.max(0, shift)}px`,
+                    position: 'relative',
+                  },
                 },
                 [...indices]
                   .sort((a, b) => a - b)
@@ -257,8 +588,21 @@ const VirtualList = defineComponent({
                       {
                         key,
                         ref: (element: unknown) => {
-                          if (element instanceof HTMLElement) rowElements.set(key, element)
-                          else rowElements.delete(key)
+                          if (element instanceof HTMLElement) {
+                            if (rowElements.get(key) === element) return
+                            rowElements.set(key, element)
+                            if (!measured) return
+                            elementKeys.set(element, key)
+                            fresh.add(element)
+                            return
+                          }
+                          const previous = rowElements.get(key)
+                          rowElements.delete(key)
+                          if (!previous) return
+                          observer?.unobserve(previous)
+                          elementKeys.delete(previous)
+                          fresh.delete(previous)
+                          waiting.delete(previous)
                         },
                         onVnodeBeforeUnmount: (node: { el?: unknown }) => {
                           if (node.el instanceof HTMLElement) notifyRecycling?.(node.el)
@@ -267,15 +611,23 @@ const VirtualList = defineComponent({
                         'data-m-list-key': key,
                         'aria-posinset': index + 1,
                         'aria-setsize': rendered.value.length,
-                        style: {
-                          position: 'absolute',
-                          top: `${index * props.rowHeight}px`,
-                          left: 0,
-                          right: 0,
-                          height: `${props.rowHeight}px`,
-                          overflow: 'hidden',
-                          boxSizing: 'border-box',
-                        },
+                        style: measured
+                          ? {
+                              position: 'absolute',
+                              top: `${measured.top(index) + shift}px`,
+                              left: 0,
+                              right: 0,
+                              boxSizing: 'border-box',
+                            }
+                          : {
+                              position: 'absolute',
+                              top: `${index * fixedHeight()}px`,
+                              left: 0,
+                              right: 0,
+                              height: `${fixedHeight()}px`,
+                              overflow: 'hidden',
+                              boxSizing: 'border-box',
+                            },
                       },
                       slots.default?.({
                         item: rendered.value[index],

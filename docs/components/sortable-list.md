@@ -58,6 +58,10 @@ Chromium shows a held track moving to the second row and returning to the start 
 
 <<< @/../examples/catalog/shared/demos/SortableListDemo.vue
 
+On Web, iOS and Android, removing a keyed item animates its exit. If a removed row held focus, the list tries to hand focus to a surviving neighbour. Reordering an existing item keeps its identity.
+
 ## Desktop
 
 The handle of each item is dragged with the pointer or takes the arrow keys, and the move buttons do the same; `gridColumns` lays the items out in a grid. `direction: 'rtl'` does not mirror the list on desktop yet, and `gesture` has no effect. See [Desktop components](../guide/desktop-components#msortablelist).
+
+Rows slide to their new positions after a reorder and fade when removed.

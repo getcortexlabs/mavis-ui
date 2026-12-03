@@ -44,6 +44,6 @@ Attributes that exist only here:
 
 ## Requirements
 
-Node 22.23.3 or newer, Vue 3.5 and Jolt 0.1.0-rc.20. The Mac host needs macOS 13.3 on Apple Silicon and `@nativescript/macos-node-api`; the Windows host needs Windows 10 build 18362 and `@nativescript/windows-napi`. The icon font is `fonts/lucide.ttf` (ISC, see `fonts/LICENSE`); copy it to `fonts/` beside your bundle, or pass `fonts` to `createHost`.
+Node 22.23.3 or newer, Vue 3.5 and Jolt 0.1.0-rc.21. The Mac host needs macOS 13.3 on Apple Silicon and `@nativescript/macos-node-api`; the Windows host needs Windows 10 build 18362 and `@nativescript/windows-napi`. The icon font is `fonts/lucide.ttf` (ISC, see `fonts/LICENSE`); copy it to `fonts/` beside your bundle, or pass `fonts` to `createHost`.
 
 Keep this package, `@getcortexlabs/mavis-core` and the other Mavis packages on the same version. See the [desktop guide](https://mavis-ui.getcortexlabs.com/guide/native-desktop) for the generated project, packaging and limits.

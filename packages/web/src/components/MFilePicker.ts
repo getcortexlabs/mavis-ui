@@ -4,7 +4,7 @@ import {
   fileStatusTone,
   fileSummary,
   useButtonAction,
-  useComponentLayout,
+  useRemovalLayout,
   useFilePickerState,
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
@@ -377,9 +377,15 @@ const FilePicker = defineComponent({
     const root = ref<HTMLElement>()
     const celebration = ref(0)
     const { state, complete, release } = useFilePickerState(props)
-    const layout = useComponentLayout(
-      () => [state.value.items.map((item) => item.id), Boolean(state.value.error)],
-      false,
+    // Rows glide when the list changes; a removed file fades out where it was.
+    const layout = useRemovalLayout(
+      () => [
+        ':label',
+        ':zone',
+        ...(state.value.error ? [':error'] : []),
+        ...state.value.items.map((item) => item.id),
+      ],
+      { focus: true },
     )
     const picker = createWebFilePicker()
     let mounted = false

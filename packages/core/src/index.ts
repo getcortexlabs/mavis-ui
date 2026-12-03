@@ -7,8 +7,15 @@ export {
   componentMotion,
   momentMotion,
   momentStagger,
+  skeletonCycle,
+  skeletonPulse,
+  skeletonWave,
+  badgePulse,
+  removalMotion,
+  removalSnapshotPixels,
+  dragMotion,
 } from './motion.js'
-export type { ComponentMotion, MomentMotion } from './motion.js'
+export type { ComponentMotion, MomentMotion, RemovalMotion } from './motion.js'
 export type {
   FontFamily,
   FontPlatform,
@@ -80,6 +87,7 @@ export {
   progressMotion,
   progressState,
   progressTravel,
+  progressLoop,
   progressFollow,
   checkProgressLabels,
 } from './progress.js'
@@ -89,7 +97,15 @@ export type { AlertTone } from './alert.js'
 
 export { validateAccordion, toggleAccordion, accordionFocusTarget } from './accordion.js'
 export type { AccordionItem, AccordionPanelProps } from './accordion.js'
-export { validateSegments, segmentedFocusTarget, segmentedMotion } from './segmented.js'
+export {
+  validateSegments,
+  segmentedFocusTarget,
+  segmentedMotion,
+  segmentedColumns,
+  segmentedTracks,
+  segmentGap,
+  segmentWords,
+} from './segmented.js'
 export type { SegmentedOption } from './segmented.js'
 
 export { checkChipLabels, chipColors, type ChipTone } from './chip.js'
@@ -129,17 +145,20 @@ export * from './time.js'
 export * from './popover.js'
 export * from './overlay-motion.js'
 export * from './collections.js'
+export * from './virtual-rows.js'
 
 export { defineNavigationTransition } from './navigation-transition.js'
 export type { NavigationTransition } from './navigation-transition.js'
 
 export * from './discovery.js'
+export * from './data-edit.js'
 
 export * from './wayfinding.js'
 export * from './chart.js'
 export * from './chart-motion.js'
 
 export * from './interactive.js'
+export * from './list-detail.js'
 export * from './gesture-motion.js'
 
 export * from './number-flow-format.js'

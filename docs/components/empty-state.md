@@ -60,3 +60,5 @@ The empty state arrives in stages: the artwork pops, then the title, description
 <<< @/../examples/catalog/shared/demos/EmptyStateDemo.vue
 
 </details>
+
+On Web and NativeScript the artwork's idle movement takes 3.6 seconds per cycle. Setting `:animated="false"` returns the illustration to its resting position.

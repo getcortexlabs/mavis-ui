@@ -24,7 +24,14 @@ for (const interruption of ['pause', 'visibility'] as const) {
     const states = await page.evaluate(async (interruption) => {
       const click = (id: string) => document.getElementById(id)!.click()
       const read = async () => {
-        click('combined-read')
+        // Both getters sample the spring's clock. Read them at the same instant.
+        const at = performance.now()
+        Object.defineProperty(performance, 'now', { configurable: true, value: () => at })
+        try {
+          click('combined-read')
+        } finally {
+          Reflect.deleteProperty(performance, 'now')
+        }
         await Promise.resolve()
         return JSON.parse(document.getElementById('combined-state')!.textContent!)
       }

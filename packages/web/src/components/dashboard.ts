@@ -24,8 +24,10 @@ import {
   kanbanRegistryKey,
   kanbanZoneProps,
   kanbanDragProps,
+  useMavisTheme,
   type KanbanRegistry,
 } from '@getcortexlabs/mavis-core/vue'
+import { dragMotion } from '@getcortexlabs/mavis-core'
 import { listTransferOptions, listTransferScroll, type WebRuntime } from '@rafaelaugusto/jolt/web'
 import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import { MBox, MColumn, MRow } from './layout.js'
@@ -190,7 +192,8 @@ const Drag = defineComponent({
     const registry = inject(kanbanRegistryKey)! as KanbanRegistry<HTMLElement>,
       root = ref<HTMLElement>(),
       surface = markRaw(createMotionSurface()),
-      dragging = ref(false)
+      dragging = ref(false),
+      { theme } = useMavisTheme()
     let runtime: WebRuntime | undefined,
       zones: ReturnType<WebRuntime['dropZones']> | undefined,
       live = false
@@ -276,10 +279,7 @@ const Drag = defineComponent({
     function rest(animated: boolean) {
       if (!surface.available) return
       if (animated && props.animated)
-        surface.animate(
-          { x: 0, y: 0, scale: 1, rotate: 0 },
-          { type: 'spring', duration: 280, bounce: 0.12 },
-        )
+        surface.animate({ x: 0, y: 0, scale: 1, rotate: 0 }, dragMotion(theme.value).settle)
       else surface.set({ x: 0, y: 0, scale: 1, rotate: 0 })
     }
     let lean: number | undefined
@@ -289,7 +289,7 @@ const Drag = defineComponent({
       if (previous === undefined || !surface.available || !props.animated) return
       if (runtime?.reducedMotion() !== false) return
       const angle = Math.max(-5, Math.min(5, (x - previous) * 0.6))
-      surface.animate({ rotate: angle }, { type: 'spring', duration: 320, bounce: 0.2 })
+      surface.animate({ rotate: angle }, dragMotion(theme.value).lean)
     }
     function cancel() {
       end(true)
@@ -330,7 +330,7 @@ const Drag = defineComponent({
               dragging.value = true
               lift(source)
               watchInput(true)
-              if (surface.available) surface.set({ scale: 1.02 })
+              if (surface.available) surface.set({ scale: dragMotion(theme.value).lift })
               lean = undefined
             }
             tilt(bounds.x)
@@ -347,10 +347,7 @@ const Drag = defineComponent({
             registry.finish(props.cardId)
             if (!surface.available) return
             if (props.animated)
-              surface.animate(
-                { scale: 1, rotate: 0 },
-                { type: 'spring', duration: 280, bounce: 0.12 },
-              )
+              surface.animate({ scale: 1, rotate: 0 }, dragMotion(theme.value).settle)
             // Jolt starts its return after this callback; without motion the card goes back at once.
             else
               queueMicrotask(() => {
@@ -372,7 +369,14 @@ const Drag = defineComponent({
       }
     })
     onMounted(() => {
-      registry.cards.set(props.cardId, () => root.value?.getBoundingClientRect())
+      // A card still gliding after a layout change is placed where it comes to rest.
+      registry.cards.set(props.cardId, () => {
+        const row = root.value
+        if (!row) return
+        const box = row.getBoundingClientRect(),
+          own = new DOMMatrixReadOnly(getComputedStyle(row).transform)
+        return { x: box.x - own.m41, y: box.y - own.m42, width: box.width, height: box.height }
+      })
       registry.focus.set(props.cardId, () =>
         root.value
           ?.querySelector<HTMLElement>('button:not(:disabled)')

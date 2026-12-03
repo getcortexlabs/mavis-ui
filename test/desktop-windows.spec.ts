@@ -1,7 +1,13 @@
+import {
+  createMotionScrollSource,
+  createMotionSurface,
+} from '@getcortexlabs/mavis-core/experimental'
 import { win32 } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import {
+  MBox,
+  MScreen,
   createDesktopApp,
   createMavis,
   mavis,
@@ -21,8 +27,21 @@ import { run } from './desktop/gallery-check-windows'
 import winrt, { XamlWindow, files, focusedElement, opened, reset, system } from './desktop/winrt'
 
 // The driver settles at once, leaving the values a window would present at the end.
-vi.mock('@rafaelaugusto/jolt/windows', () => ({
+vi.mock('@rafaelaugusto/jolt/windows', async (original) => ({
+  ...(await original<typeof import('@rafaelaugusto/jolt/windows')>()),
   windowsMotion: (element: any) => ({
+    target: element,
+    read: (key: string) => {
+      if (key === 'opacity') return element.Opacity ?? 1
+      const property = {
+        x: 'TranslateX',
+        y: 'TranslateY',
+        scaleX: 'ScaleX',
+        scaleY: 'ScaleY',
+        rotate: 'Rotation',
+      }[key]
+      return element.RenderTransform?.[property ?? ''] ?? (key.startsWith('scale') ? 1 : 0)
+    },
     animate: (values: Record<string, number | readonly number[]>) => {
       const transform = (element.RenderTransform ??= {})
       for (const [key, frames] of Object.entries(values)) {
@@ -40,7 +59,15 @@ vi.mock('@rafaelaugusto/jolt/windows', () => ({
             }[key]!
           ] = value
       }
-      return { finished: Promise.resolve(true), cancel() {} }
+      return {
+        finished: Promise.resolve(true),
+        paused: false,
+        pause() {},
+        play() {},
+        resume() {},
+        cancel() {},
+        stop() {},
+      }
     },
     configure() {},
     dispose() {},
@@ -84,6 +111,53 @@ async function gallery() {
 
 describe('Windows backend against a model of the XAML objects', () => {
   beforeEach(reset)
+
+  it('drives a native surface from scroll offsets, reduced motion and disposal', async () => {
+    const host = createHost({ width: 300, height: 200, fonts: 'C:/app/fonts' })
+    const scroll = createMotionScrollSource(),
+      surface = createMotionSurface()
+    const stop = scroll.onAvailable(() =>
+      surface.onAvailable(() => {
+        const link = surface.scrollLinked(
+          scroll,
+          { x: [0, 40], opacity: [0, 1] },
+          { range: [0, 100] },
+        )
+        expect(link.execution).toBe('native')
+        return () => link.dispose()
+      }),
+    )
+    const app = createDesktopApp(
+      host,
+      defineComponent(
+        () => () =>
+          h(MScreen, { id: 'feed', scroll: true, motionScroll: scroll }, () => [
+            h(MBox, { id: 'surface', motionSurface: surface, height: 80 }),
+            h(MBox, { height: 600 }),
+          ]),
+      ),
+    )
+    app.use(createMavis({ host, theme: mavis }))
+    try {
+      app.mount(host.root)
+      host.show()
+      await settle()
+      const feed = host.find('feed')!,
+        child = host.find('surface')!
+      host.backend.scrollTo(feed, 0, 50)
+      scroll.refresh()
+      expect(child.native.RenderTransform.TranslateX).toBe(20)
+      expect(child.native.Opacity).toBe(0.5)
+      host.setReducedMotion(true)
+      expect(child.native.RenderTransform.TranslateX).toBe(40)
+      expect(child.native.Opacity).toBe(0.5)
+    } finally {
+      stop()
+      app.unmount()
+      host.close()
+    }
+    expect(scroll.available).toBe(false)
+  })
 
   it('reads a shortcut as a virtual key and its modifiers', () => {
     expect(parseShortcut('mod+shift+k')).toEqual({

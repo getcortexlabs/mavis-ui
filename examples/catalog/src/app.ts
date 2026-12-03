@@ -4,6 +4,8 @@ declare const __TOUCH_CHECK__: boolean
 if (__TOUCH_CHECK__) require('./touch-check')
 declare const __ADVANCED_CHECK__: boolean
 if (__ADVANCED_CHECK__) require('./advanced-check')
+declare const __LIST_DETAIL_CHECK__: boolean
+if (__LIST_DETAIL_CHECK__) require('./list-detail-check')
 declare const __CREATIVE_CHECK__: boolean
 declare const __DASHBOARD_CHECK__: boolean
 if (__CREATIVE_CHECK__) require('./creative-check')
@@ -16,6 +18,8 @@ declare const __WAYFINDING_CHECK__: boolean
 if (__WAYFINDING_CHECK__) require('./wayfinding-check')
 declare const __DISCOVERY_CHECK__: boolean
 if (__DISCOVERY_CHECK__) require('./discovery-check')
+declare const __ORDERS_CHECK__: boolean
+if (__ORDERS_CHECK__) require('./orders-check')
 declare const __COLLECTION_CHECK__: boolean
 if (__COLLECTION_CHECK__) require('./collection-check')
 declare const __CONFIGURATOR_CHECK__: boolean
@@ -23,6 +27,8 @@ declare const __PLATFORM_CHECK__: boolean
 if (__PLATFORM_CHECK__) require('./platform-check')
 declare const __JOLT15_CHECK__: boolean
 if (__JOLT15_CHECK__) require('./jolt15-check')
+declare const __VIRTUAL_FEED_CHECK__: boolean
+if (__VIRTUAL_FEED_CHECK__) require('./virtual-feed-check')
 declare const __EFFECTS_CHECK__: boolean
 declare const __VISUAL_CHECK__: boolean
 if (__VISUAL_CHECK__) require('./visual-check')
@@ -59,6 +65,7 @@ if (__PERFORMANCE_CHECK__) require('./performance-check')
 
 const app = createApp(App)
 if (__ADVANCED_CHECK__) app.config.errorHandler = require('./advanced-check').recordError
+if (__LIST_DETAIL_CHECK__) app.config.errorHandler = require('./list-detail-check').recordError
 if (__CREATIVE_CHECK__) app.config.errorHandler = require('./creative-check').recordError
 if (__DASHBOARD_CHECK__) app.config.errorHandler = require('./dashboard-check').recordError
 if (__DASHBOARD_CHECK__)
@@ -68,9 +75,11 @@ if (__SCREEN_COMPONENTS_CHECK__)
 if (__INTERACTIVE_CHECK__) app.config.errorHandler = require('./interactive-check').recordError
 if (__WAYFINDING_CHECK__) app.config.errorHandler = require('./wayfinding-check').recordError
 if (__DISCOVERY_CHECK__) app.config.errorHandler = require('./discovery-check').recordError
+if (__ORDERS_CHECK__) app.config.errorHandler = require('./orders-check').recordError
 if (__COLLECTION_CHECK__) app.config.errorHandler = require('./collection-check').recordError
 if (__PLATFORM_CHECK__) app.config.errorHandler = require('./platform-check').recordError
 if (__JOLT15_CHECK__) app.config.errorHandler = require('./jolt15-check').recordError
+if (__VIRTUAL_FEED_CHECK__) app.config.errorHandler = require('./virtual-feed-check').recordError
 if (__CONFIGURATOR_CHECK__) app.config.errorHandler = require('./configurator-check').recordError
 if (__EFFECTS_CHECK__) app.config.errorHandler = require('./effects-check').recordError
 if (__VISUAL_CHECK__) app.config.errorHandler = require('./visual-check').recordError
@@ -89,7 +98,9 @@ app
           ? require('./visual-check').language
           : __PLATFORM_CHECK__
             ? require('./platform-check').language
-            : undefined,
+            : __ORDERS_CHECK__
+              ? 'en'
+              : undefined,
     ),
   )
   .provide(appIconsKey, createAppIcons({ primary: 'mavis', icons: appIconChoices }))

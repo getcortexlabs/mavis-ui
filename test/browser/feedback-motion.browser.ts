@@ -114,10 +114,16 @@ test('Skeleton waves together and hands over to content in place', async ({ page
   const shapes = page.locator('.m-skeleton')
   await expect(shapes).toHaveCount(7)
   await expect(shapes.first()).toHaveAttribute('data-effect', 'wave')
-  const delays = await shapes.evaluateAll((elements) =>
-    elements.map((element) => parseFloat(getComputedStyle(element).animationDelay)),
-  )
-  expect(new Set(delays).size).toBeGreaterThan(1)
+  // One clock, offset by place: shapes on different rows are at different points of the pulse.
+  await expect
+    .poll(() =>
+      shapes.evaluateAll(
+        (elements) =>
+          new Set(elements.map((element) => Number(getComputedStyle(element).opacity).toFixed(2)))
+            .size,
+      ),
+    )
+    .toBeGreaterThan(1)
   await page.getByRole('button', { name: 'Mostrar conteúdo' }).click()
   await expect(shapes).toHaveCount(0)
   const heading = page.getByText('Ideias precisam respirar.', { exact: true })
@@ -143,10 +149,21 @@ test('Badge pops in, bumps on change and leaves the layout only after its exit',
   await page.getByRole('button', { name: 'Chegou um aviso' }).click()
   await expect(badge).toHaveText('1')
   await expect.poll(async () => (await transform(badge)).a).toBeCloseTo(1, 2)
+  // The ring is the loop every renderer shares; reduced motion keeps it at rest.
+  const ring = badge.locator('.m-badge-ring')
+  const scales = () =>
+    ring.evaluate(async (element) => {
+      const values: number[] = []
+      for (let i = 0; i < 18; i++) {
+        values.push(new DOMMatrixReadOnly(getComputedStyle(element).transform).a)
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+      return Math.max(...values) - Math.min(...values)
+    })
+  await expect.poll(scales).toBeGreaterThan(0.01)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect
-    .poll(() => badge.evaluate((element) => getComputedStyle(element, '::after').animationName))
-    .toBe('none')
+  await expect.poll(scales).toBe(0)
+  await expect(ring).toHaveCSS('opacity', '0')
   expect(failures).toEqual([])
 })
 

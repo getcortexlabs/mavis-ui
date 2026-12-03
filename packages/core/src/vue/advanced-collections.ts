@@ -36,10 +36,10 @@ import {
   notificationCenterProps,
 } from './advanced-props.js'
 import {
-  useComponentLayout,
   useComponentLayoutWith,
   useComponentMoment,
   useComponentState,
+  useRemovalLayout,
 } from './component-motion.js'
 import {
   arrivalFrames,
@@ -272,6 +272,17 @@ export function createTreeSelect(
           if (v) open.value = false
         },
       )
+      // A row that collapses or filters away fades where it was; the rows that stay take their new
+      // places at once, so a target never slides under the pointer.
+      const fading = useRemovalLayout(
+        () => [
+          ':search',
+          ...visible.value.map((row) => row.node.id),
+          ...(visible.value.length ? [] : [':empty']),
+          ':clear',
+        ],
+        { kind: 'still', focus: true, enabled: () => props.animated && open.value },
+      )
       let shown = new Set<string>()
       return () => {
         if (!props.multiple && props.modelValue.length > 1)
@@ -306,7 +317,7 @@ export function createTreeSelect(
                 width: 360,
               },
               () =>
-                h(ui.Column, { gap: 'sm' }, () => [
+                h(ui.Column, { gap: 'sm', motionRegion: fading }, () => [
                   h(ui.Input, {
                     label: props.searchLabel,
                     modelValue: query.value,
@@ -481,11 +492,15 @@ export function createMasonry(ui: AdvancedUI, platform: 'web' | 'native') {
         ),
       )
       let measured = false
-      const region = useComponentLayout(
+      // Tiles glide to their new places and a removed tile fades out where it was.
+      const region = useRemovalLayout(
         () =>
           layout.value.placements.map(({ id, x, y, width, height }) => [id, x, y, width, height]),
-        false,
-        () => props.animated && measured,
+        {
+          enabled: () => props.animated && measured,
+          identity: (placement) => (placement as unknown[])[0],
+          focus: true,
+        },
       )
       watch(
         width,
@@ -540,39 +555,44 @@ export function createMasonry(ui: AdvancedUI, platform: 'web' | 'native') {
               },
               () =>
                 h(ui.Sight, { onSight: entrance.sight }, () =>
-                  h(ui.Box, { motionRegion: region }, () => [
+                  h(ui.Box, () => [
                     !props.items.length
-                      ? h(ui.Text, { text: props.emptyLabel, tone: 'muted' })
-                      : h(ui.Canvas, { height: layout.value.height }, () =>
-                          placements.map((item, index) =>
-                            h(
-                              ui.Cell,
-                              {
-                                ...item,
-                                key: item.id,
-                                measure: true,
-                                height: undefined,
-                                onHeight: (height: number) => measure(item.id, height),
-                              },
-                              () =>
-                                h(
-                                  Tile,
-                                  {
-                                    revealed: entrance.revealed.value,
-                                    play: entrance.play,
-                                    appear: joining(item.id),
-                                    delay: masonryWave(order.get(item.id) ?? index, theme.value),
-                                  },
-                                  () =>
-                                    slots.item?.({
-                                      item: props.items[index],
-                                      index,
-                                      width: item.width,
-                                    }) ?? h(ui.Text, { text: item.id }),
-                                ),
-                            ),
+                      ? h(ui.Text, { key: 'empty', text: props.emptyLabel, tone: 'muted' })
+                      : null,
+                    // The canvas stays while it empties, so the last tile can leave too.
+                    h(
+                      ui.Canvas,
+                      { key: 'canvas', height: layout.value.height, motionRegion: region },
+                      () =>
+                        placements.map((item, index) =>
+                          h(
+                            ui.Cell,
+                            {
+                              ...item,
+                              key: item.id,
+                              measure: true,
+                              height: undefined,
+                              onHeight: (height: number) => measure(item.id, height),
+                            },
+                            () =>
+                              h(
+                                Tile,
+                                {
+                                  revealed: entrance.revealed.value,
+                                  play: entrance.play,
+                                  appear: joining(item.id),
+                                  delay: masonryWave(order.get(item.id) ?? index, theme.value),
+                                },
+                                () =>
+                                  slots.item?.({
+                                    item: props.items[index],
+                                    index,
+                                    width: item.width,
+                                  }) ?? h(ui.Text, { text: item.id }),
+                              ),
                           ),
                         ),
+                    ),
                   ]),
                 ),
             ),

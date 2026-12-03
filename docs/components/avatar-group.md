@@ -18,6 +18,10 @@ On Web, pointing at the stack opens the overlap a little from its middle, so eve
 
 <<< @/../examples/catalog/shared/demos/AvatarGroupDemo.vue
 
+On Web, iOS and Android, keep member IDs stable when the group changes. A member leaving the visible stack fades out as the remaining avatars settle into their new positions.
+
 ## Desktop
 
 On the Mac and on Windows the avatars overlap in one row and the ones past `maxVisible` become a count. Pointing at the group spreads the avatars apart. See [Desktop components](../guide/desktop-components#mavatargroup).
+
+Removing a visible member fades its cell while the remaining avatars close the gap. Hover still spreads the faces independently of that movement.

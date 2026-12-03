@@ -213,6 +213,11 @@
   outline: none;
 }
 
+/* A heading or pane focused when a list-detail turns to it keeps the page's own look. */
+.m-list-detail [data-mavis-moved-focus]:focus {
+  outline: none;
+}
+
 .m-screen[tabindex='0']:focus-visible {
   outline: 2px solid var(--m-focus, currentColor);
   outline-offset: -4px;
@@ -1011,23 +1016,6 @@ html:has(.m-sheet[open]) {
   }
 }
 
-.m-skeleton[data-animated='true'] {
-  animation: m-skeleton-pulse 1600ms ease-in-out infinite;
-}
-@keyframes m-skeleton-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .m-skeleton[data-animated='true'] {
-    animation: none;
-  }
-}
 @media (forced-colors: active) {
   .m-skeleton {
     background-color: GrayText !important;
@@ -1037,61 +1025,17 @@ html:has(.m-sheet[open]) {
 .m-badge[data-pulse='true'] {
   position: relative;
 }
-.m-badge[data-pulse='true']::after {
-  content: '';
+.m-badge-ring {
   position: absolute;
   inset: 0;
   border: 2px solid currentColor;
   border-radius: inherit;
   opacity: 0;
   pointer-events: none;
-  animation: m-badge-pulse 1800ms ease-out infinite;
-}
-@keyframes m-badge-pulse {
-  0% {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  70%,
-  100% {
-    opacity: 0;
-    transform: scale(1.35, 1.7);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .m-badge[data-pulse='true']::after {
-    animation: none;
-  }
 }
 @media (forced-colors: active) {
-  .m-badge[data-pulse='true']::after {
+  .m-badge-ring {
     border-color: Highlight;
-  }
-}
-
-.m-progress[data-indeterminate='true'] .m-progress-fill {
-  animation: m-progress-travel var(--m-progress-duration) linear infinite;
-}
-@keyframes m-progress-travel {
-  0%,
-  100% {
-    transform: translateX(0) scaleX(var(--m-progress-squash));
-    animation-timing-function: ease-in;
-  }
-  25%,
-  75% {
-    transform: translateX(var(--m-progress-middle)) scaleX(var(--m-progress-stretch));
-    animation-timing-function: ease-out;
-  }
-  50% {
-    transform: translateX(var(--m-progress-travel)) scaleX(var(--m-progress-squash));
-    animation-timing-function: ease-in;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .m-progress[data-indeterminate='true'] .m-progress-fill {
-    animation: none;
-    transform: translateX(var(--m-progress-rest));
   }
 }
 
@@ -1206,6 +1150,28 @@ html:has(.m-sheet[open]) {
   overflow-wrap: anywhere;
   cursor: pointer;
   touch-action: pan-y;
+}
+.m-segmented-sizers {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.m-segmented-sizer {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: min-content;
+  padding: 10px 8px;
+  border: 2px solid transparent;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .m-segmented-option:focus-visible {
   outline: 2px solid var(--m-focus);
@@ -1561,6 +1527,41 @@ button.m-chip-label:disabled {
   .m-data-table td {
     transition: none;
   }
+}
+.m-data-table-cell-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.m-data-table-cell-trigger:hover {
+  background: var(--m-color-primarySoft, #e5edf5);
+}
+.m-data-table-cell-trigger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 0;
+}
+.m-data-table-cell-trigger > .m-icon:last-child {
+  flex: none;
+}
+/* The column header names an editor in its cell; the field keeps that name for assistive technology. */
+.m-data-table-editing > :first-child > label:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .m-data-table-scroll:focus-visible,
 .m-tree-view [role='treeitem']:focus-visible,

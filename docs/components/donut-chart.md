@@ -32,6 +32,10 @@ The first time the chart is on screen, the ring closes around in one continuous 
 
 <<< @/../examples/catalog/shared/demos/DonutChartDemo.vue
 
+On Web, iOS and Android, removing a segment by ID closes its arc before the drawing is released. Its legend entry can fade out at the same time. Reduced motion updates the chart immediately.
+
 ## Desktop
 
 The ring is drawn with native arcs: the chosen segment is pulled out and thickened, the others fade, and the legend buttons select a segment from the keyboard. Pointing at the ring neither previews nor selects a segment on desktop, and `animateNumber` has no effect: the number in the middle changes at once; see [Desktop components](../guide/desktop-components#mdonutchart).
+
+A removed segment closes its arc where the surviving segments meet. Reduced motion removes it immediately.

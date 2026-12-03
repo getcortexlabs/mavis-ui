@@ -28,6 +28,8 @@ Static by default, including SSR. Setting active starts Jolt angle motion. Palet
 
 <<< @/../examples/catalog/shared/demos/GradientBackgroundDemo.vue
 
+On Web and NativeScript, an active gradient binds its angle to a repeating motion value. A full turn takes twice `duration`. Updating the palette during a turn preserves the angle already reached.
+
 ## Desktop
 
 The box paints a native linear gradient; with `active`, a timer turns its angle ten times a second until `active` turns off, motion is reduced or the box is removed. While the window is minimized or covered on the Mac, or hidden on Windows, the angle holds and turns on from there once it shows. See [Desktop components](../guide/desktop-components#mgradientbackground).

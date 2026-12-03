@@ -24,23 +24,48 @@ export interface NativeHost {
   park(node: NativeNode): void
   detach(node: NativeNode): void
   layout(): void
+  /**
+   * Asked before a removed node is torn down. True keeps its view where it is, out of the layout,
+   * until `finish` completes the removal: a motion region lets a child leave with motion.
+   */
+  leave?(node: NativeNode, finish: () => void): boolean
 }
 
 export interface DesktopPlayback {
   finished: Promise<boolean>
+  readonly paused: boolean
+  /** Holds every property at its presented value until `play()`. */
+  pause(): void
+  play(): void
   cancel(): void
 }
 
+/** Where the drivers present a node: its translation and scale, which layout frames leave out. */
+export interface DesktopPose {
+  x: number
+  y: number
+  scaleX: number
+  scaleY: number
+}
+
 export type DesktopMotionProperty = 'opacity' | 'x' | 'y' | 'scaleX' | 'scaleY' | 'rotate'
+
+export type DesktopEase = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
 
 /** A tween, or a spring that starts from the presented value and velocity. */
 export interface DesktopTransition {
   type?: 'tween' | 'spring'
   duration?: number
-  ease?: 'linear' | 'easeIn' | 'easeOut' | 'easeInOut'
+  /** One easing, or one per segment between keyframes. */
+  ease?: DesktopEase | readonly DesktopEase[]
   bounce?: number
   velocity?: number
   delay?: number
+  /** How many more times to play it: an integer up to 1000 or Infinity. */
+  repeat?: number
+  repeatType?: 'loop' | 'reverse'
+  /** Milliseconds to hold the end before each repeat. */
+  repeatDelay?: number
   reducedMotion?: boolean
 }
 
@@ -157,8 +182,20 @@ const paint = [
   'hollow',
   'gradient',
 ]
-/** Pointer behaviour a view or a pressable can declare. */
-const pointer = ['tooltip', 'cursor', 'onHover', 'onDrag', 'onContext', 'onDrop', 'onDropHover']
+/**
+ * Pointer behaviour a view or a pressable can declare. `onTap` reports a primary press that ends
+ * where it began, with the point in the coordinates of the node: a track jumps to that point.
+ */
+const pointer = [
+  'tooltip',
+  'cursor',
+  'onHover',
+  'onDrag',
+  'onTap',
+  'onContext',
+  'onDrop',
+  'onDropHover',
+]
 const view = [...layout, ...semantics, ...paint, ...pointer]
 const font = ['fontSize', 'fontWeight', 'fontFamily', 'lineHeight', 'color']
 
@@ -263,6 +300,11 @@ export interface Backend {
   visible(): boolean
   /** Called when the window may have been hidden or shown. */
   onVisibility(listener: () => void): void
+  motionValue?(
+    node: NativeNode,
+    initial: number,
+  ): ReturnType<typeof import('@rafaelaugusto/jolt/appkit').motionValue>
+  pointerSource?(node: NativeNode): import('@rafaelaugusto/jolt/windows').DesktopPointerSource
   motion(node: NativeNode): DesktopMotion
   focus(node: NativeNode | null): void
   /** The control that has the keyboard, when it is one of the tree. */
@@ -274,6 +316,8 @@ export interface Backend {
   title(text: string): void
   /** Adds commands under a name; the returned function takes them away. */
   menu(name: string, commands: readonly MenuCommand[]): () => void
+  /** The translation and scale a motion owner presents on a node right now. */
+  presented?(node: NativeNode): DesktopPose
   /** The offset of a scrolling node, and a way to move it. */
   scrollOffset(node: NativeNode): { x: number; y: number }
   scrollTo(node: NativeNode, x: number, y: number, animated?: boolean): void

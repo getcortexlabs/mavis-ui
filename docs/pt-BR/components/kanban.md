@@ -30,7 +30,7 @@ As colunas empilham em contêineres estreitos e ficam lado a lado a partir de 76
 
 Chromium, mouse real: um cartão reordenado pela alça, movido para outra coluna, recusado por uma coluna no limite, solto logo abaixo de uma coluna curta, e um arraste cancelado com Escape.
 
-O arraste durante a reorganização das colunas na Web requer Jolt **0.1.0-rc.20** neste checkout. Redimensionar a janela do navegador cancela um arraste em andamento. Assim que a janela muda de tamanho, já é possível pegar o cartão enquanto as colunas ainda se movem.
+O arraste durante a reorganização das colunas na Web requer Jolt **0.1.0-rc.21** neste checkout. Redimensionar a janela do navegador cancela um arraste em andamento. Assim que a janela muda de tamanho, já é possível pegar o cartão enquanto as colunas ainda se movem.
 
 <video controls playsinline preload="none" aria-label="Vue Web · Chromium · 680–1440 CSS px" src="https://media.rafaelaugusto.dev/jolt/layout-drag-mavis-web.mp4" style="width:100%;border-radius:16px"></video>
 
@@ -58,6 +58,8 @@ Chromium com mouse automatizado. O ponto acompanha o ponteiro. A coluna rola por
 
 <<< @/../examples/catalog/shared/demos/KanbanDemo.vue
 
+Na Web, no iOS e no Android, os cartões vizinhos abrem espaço durante o arraste e ocupam a posição nova quando um cartão muda de coluna. O mesmo vale para uma mudança pelo menu ou pelos dados do app. Preserve os IDs dos cartões entre atualizações. Com movimento reduzido, eles assumem a posição final imediatamente.
+
 ## Desktop
 
-No desktop, o cartão é arrastado entre as colunas com o ponteiro, e uma coluna cheia recusa o cartão. O botão de mover (`moveLabel`) lista as outras colunas, e pelo teclado as setas nesse botão sobem, descem ou levam o cartão para a coluna vizinha. Os cartões mudam de lugar na hora: `animated` não tem efeito aqui. Veja [Componentes de desktop](../guide/desktop-components#mkanban).
+Arraste um cartão ou use o menu de mover ou as setas. Os cartões de cada coluna afetada deslizam quando abre espaço, quando outro cartão chega ou quando o app muda a ordem. Com `animated` desativado ou movimento reduzido, a mudança é imediata. Colunas cheias recusam o cartão. Veja [Componentes de desktop](../guide/desktop-components#mkanban).

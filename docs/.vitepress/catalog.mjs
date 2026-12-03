@@ -45,6 +45,7 @@ export const componentCategories = [
       ['box', 'Box', 'Create another layer.', 'Crie outra camada.'],
       ['column', 'Column', 'A natural flow.', 'Conteúdo que flui.'],
       ['resizable-panels', 'ResizablePanels', 'Room to make it yours.', 'Espaço do seu jeito.'],
+      ['list-detail', 'ListDetail', 'The list and what it holds.', 'A lista e o que ela guarda.'],
       ['grid', 'Grid', 'Columns with room to grow.', 'Colunas com espaço para crescer.'],
       ['row', 'Row', 'Side by side.', 'Lado a lado.'],
       ['screen', 'Screen', 'Your starting point.', 'Seu ponto de partida.'],
@@ -203,14 +204,56 @@ export const componentCategories = [
 // Badges describe changes introduced in the current release, or in the next one for the ids
 // listed as upcoming. Clear both lists when a release is published.
 // Components whose pages changed in this release.
-export const upcomingComponents = ['tabs']
-export const componentUpdates = { tabs: 'updated' }
+export const upcomingComponents = [
+  'app-bar',
+  'avatar-group',
+  'badge',
+  'carousel',
+  'data-table',
+  'donut-chart',
+  'empty-state',
+  'file-picker',
+  'gradient-background',
+  'kanban',
+  'list-detail',
+  'marquee',
+  'masonry',
+  'notification-center',
+  'progress',
+  'range-slider',
+  'search-bar',
+  'segmented-control',
+  'skeleton',
+  'slider',
+  'sortable-list',
+  'tabs',
+  'timeline',
+  'transfer-list',
+  'tree-select',
+  'virtual-list',
+]
+export const componentUpdates = Object.fromEntries(
+  upcomingComponents.map((slug) => [slug, slug === 'list-detail' ? 'new' : 'updated']),
+)
 // The same for guide pages, by the last segment of their path.
-export const upcomingGuides = ['native-desktop']
+export const upcomingGuides = [
+  'foundation',
+  'native-adapters',
+  'component-contract',
+  'web',
+  'nuxt',
+  'platform-motion',
+  'visual-motion',
+  'native-desktop',
+  'desktop-components',
+  'macos-appkit',
+  'motion',
+  'motion-regions',
+]
 export const guideUpdates = {
   'ota-updates': 'new',
   create: 'updated',
-  'native-desktop': 'updated',
+  ...Object.fromEntries(upcomingGuides.map((slug) => [slug, 'updated'])),
 }
 const statusText = (status, pt) =>
   status === 'new'

@@ -127,8 +127,8 @@ export function useAppBarCondense(options: {
 
 /**
  * The search icon of a search bar: a small look-around while the text changes, and a calm
- * pulse while the host reports a search in progress. The pulse moves only scale, so reduced
- * motion settles it instead of looping.
+ * pulse while the host reports a search in progress. The pulse is one endless playback that moves
+ * only scale, so reduced motion holds it at rest.
  */
 export function useSearchIcon(value: () => string, searching: () => boolean) {
   const { theme } = useMavisTheme()
@@ -136,32 +136,27 @@ export function useSearchIcon(value: () => string, searching: () => boolean) {
   onScopeDispose(
     surface.use((owner) => {
       let playback: MotionPlayback | undefined
-      let generation = 0
-      function pulse() {
-        const token = ++generation
-        const started = Date.now()
-        playback = owner.animate(
-          { scale: [1, 1.16, 1] },
-          { type: 'tween', duration: theme.value.motion.releaseDuration * 2, ease: 'easeInOut' },
-        )
-        void playback.finished.then((done) => {
-          if (done && token === generation && searching() && Date.now() - started > 16) pulse()
-        })
-      }
       owner.set({ scale: 1, rotate: 0 })
       const stopSearching = watch(
         searching,
         (active) => {
-          generation++
           playback?.stop()
-          if (active) pulse()
-          else owner.animate({ scale: 1, rotate: 0 }, componentMotion(theme.value, 'feedback'))
+          playback = active
+            ? owner.animate(
+                { scale: [1, 1.16, 1] },
+                {
+                  type: 'tween',
+                  duration: theme.value.motion.releaseDuration * 2,
+                  ease: 'easeInOut',
+                  repeat: Infinity,
+                },
+              )
+            : owner.animate({ scale: 1, rotate: 0 }, componentMotion(theme.value, 'feedback'))
         },
         { immediate: searching() },
       )
       const stopTyping = watch(value, (next, previous) => {
         if (searching() || next === previous) return
-        generation++
         playback = owner.animate(
           { scale: [1, 1.12, 1], rotate: [0, -10, 0] },
           { ...momentMotion(theme.value, 'bump').transition },
@@ -170,7 +165,6 @@ export function useSearchIcon(value: () => string, searching: () => boolean) {
       return () => {
         stopSearching()
         stopTyping()
-        generation++
         playback?.stop()
       }
     }),

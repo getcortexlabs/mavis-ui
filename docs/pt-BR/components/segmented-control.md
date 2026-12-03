@@ -37,6 +37,7 @@ Declare `period` como `ref<ChoiceValue | null>('week')` no componente. Importe o
 | `modelValue`               | `ChoiceValue \| null`        | `null`                | String ou número finito selecionado.                             |
 | `label`                    | `string`                     | obrigatório           | Nome acessível não vazio do grupo, sem rótulo visual automático. |
 | `disabled`                 | `boolean`                    | `false`               | Bloqueia o grupo.                                                |
+| `wrap` | `boolean` | `false` | Distribui as opções em mais de uma linha quando faltar largura. |
 | `width / grow / shrink`    | dimensão / number / number   | `auto / 0 / contexto` | Participação no layout.                                          |
 | `id / accessibilityHidden` | string / boolean             | — / false             | Identificação e exclusão da acessibilidade.                      |
 
@@ -66,6 +67,8 @@ A [Central de ajuda](../showcase/help) usa o valor para escolher o assunto e pre
 <<< @/../examples/catalog/shared/demos/SegmentedDemo.vue
 
 </details>
+
+Use `wrap` quando os rótulos precisarem de mais espaço, inclusive dentro de um sheet. O controle mede a palavra mais larga e distribui as opções em mais linhas conforme o espaço diminui. Quatro opções podem formar duas duplas. Cada linha ocupa toda a largura, o marcador acompanha a seleção entre linhas e o teclado segue a ordem das opções. Por padrão, todas ficam em uma linha.
 
 ## Desktop
 

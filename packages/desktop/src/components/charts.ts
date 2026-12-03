@@ -1,6 +1,8 @@
-import { computed, defineComponent, h, ref } from 'vue'
+import { computed, defineComponent, h, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import {
   colorHex,
+  componentMotion,
+  removalMotion,
   dashboardNumber,
   donutGeometry,
   donutPull,
@@ -18,7 +20,7 @@ import {
   sparklineProps,
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
-import { useNode } from '../context.js'
+import { useDesktopHost, useNode } from '../context.js'
 import { hostAttrs } from '../style.js'
 import { MButton } from './actions.js'
 import { MBox, MColumn } from './layout.js'
@@ -40,6 +42,93 @@ export const MDonutChart = defineComponent({
       () => theme.value,
     )
     const geometry = computed(() => donutGeometry(props.segments))
+    const host = useDesktopHost()
+    const segments = computed(() => {
+      const palette = [
+        theme.value.colors.primary,
+        '#51847B',
+        '#BF733E',
+        '#6366A4',
+        '#B75959',
+        '#527F9C',
+      ]
+      return geometry.value.segments.map((segment, index) => ({
+        ...segment,
+        color: props.segments[index]?.color ?? palette[index % palette.length]!,
+      }))
+    })
+    const arcs = computed(() => segments.value.filter((segment) => segment.ratio > 0))
+    type Arc = (typeof arcs.value)[number]
+    type Exit = { arc: Arc; at: number; start: number }
+    const exits = new Map<string, Exit>()
+    const closing = shallowRef<{ id: string; path: string; color: string }[]>([])
+    let timer: ReturnType<typeof setTimeout> | undefined
+    function clearExits() {
+      clearTimeout(timer)
+      timer = undefined
+      exits.clear()
+      closing.value = []
+    }
+    function drawExits() {
+      timer = undefined
+      const now = performance.now()
+      const duration = componentMotion(theme.value, 'data').duration
+      const paths = []
+      for (const [id, { arc, at, start }] of exits) {
+        const t = duration ? Math.min(1, (now - start) / duration) : 1
+        if (t >= 1) {
+          exits.delete(id)
+          continue
+        }
+        const remaining = (1 - t) ** 2
+        paths.push({
+          id,
+          color: arc.color,
+          path: ringArc(at + (arc.start - at) * remaining, at + (arc.end - at) * remaining),
+        })
+      }
+      closing.value = paths
+      if (paths.length) timer = setTimeout(drawExits, 16)
+    }
+    watch(arcs, (next, previous) => {
+      if (!props.animated || host.reducedMotion() || !host.visible()) return clearExits()
+      const positions = new Map(next.map((arc) => [arc.id, arc]))
+      for (const arc of next) exits.delete(arc.id)
+      let boundary: number | undefined
+      const limit = removalMotion(theme.value).maxSnapshotPixels
+      for (const arc of previous) {
+        const survivor = positions.get(arc.id)
+        if (survivor) {
+          boundary = survivor.end
+          continue
+        }
+        if (exits.size * props.size ** 2 + props.size ** 2 > limit) break
+        exits.set(arc.id, {
+          arc,
+          at: boundary ?? next[0]?.start ?? arc.start,
+          start: performance.now(),
+        })
+      }
+      clearTimeout(timer)
+      drawExits()
+    })
+    const preference = host.onReducedMotion(() => {
+      if (host.reducedMotion()) clearExits()
+    })
+    const visibility = host.onVisibility(() => {
+      if (!host.visible()) clearExits()
+    })
+    watch(
+      () => props.animated,
+      (enabled) => {
+        if (!enabled) clearExits()
+      },
+    )
+    onBeforeUnmount(() => {
+      preference()
+      visibility()
+      clearExits()
+    })
     const format = (n: number) => props.formatValue?.(n) ?? String(Math.round(n * 100) / 100)
     function toggle(id: string) {
       if (!props.disabled) emit('update:modelValue', props.modelValue === id ? null : id)
@@ -50,12 +139,8 @@ export const MDonutChart = defineComponent({
       const { colors } = theme.value
       const own = hostAttrs('MDonutChart', { id: props.id }, attrs)
       const chosen = geometry.value.segments.find((segment) => segment.id === props.modelValue)
-      const palette = [colors.primary, '#51847B', '#BF733E', '#6366A4', '#B75959', '#527F9C']
-      const colorOf = (id: string) => {
-        const index = props.segments.findIndex((segment) => segment.id === id)
-        return props.segments[index]?.color ?? palette[index % palette.length]!
-      }
-      const drawn = geometry.value.segments.filter((segment) => segment.ratio > 0)
+      const colorOf = (id: string) => segments.value.find((segment) => segment.id === id)!.color
+      const drawn = arcs.value
       // The ring is drawn in a box of 100; its stroke is measured in the same units.
       const scale = props.size / 100
       return h(
@@ -107,6 +192,18 @@ export const MDonutChart = defineComponent({
                   offsetY: pulled.y || undefined,
                 })
               }),
+              ...closing.value.map((arc) =>
+                h('shape', {
+                  key: 'closing:' + arc.id,
+                  identifier: props.id ? props.id + '-closing-' + arc.id : undefined,
+                  path: arc.path,
+                  viewBox: '0 0 100 100',
+                  stroke: arc.color,
+                  strokeWidth: props.strokeWidth * scale,
+                  lineCap: 'round',
+                  accessibilityHidden: true,
+                }),
+              ),
               h(
                 MColumn,
                 { align: 'center', justify: 'center', native: { passthrough: true } },

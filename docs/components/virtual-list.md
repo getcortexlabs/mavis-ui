@@ -24,16 +24,17 @@ Available in Mavis alpha.11 for Vue Web and NativeScript. Keep core and renderer
 | -------------------- | ----------------------------------------- | --------------------- | -------------------------------------------------------------- |
 | `items`              | `readonly T[]`                            | `required`            | Collection owned by the app.                                   |
 | `itemKey`            | `keyof T / (item: T) => string or number` | `id`                  | Unique stable identity; index keys are unsuitable for reorder. |
-| `rowHeight`          | `number`                                  | `required`            | Fixed positive row height in CSS px / DIP.                     |
+| `rowHeight`          | `number / 'auto'`                         | `required`            | Fixed positive row height in CSS px / DIP, or `auto` to measure. |
+| `estimatedRowHeight` | `number`                                  | —                     | Height assumed for a row not measured yet. Required with `auto`. |
 | `height`             | `number`                                  | `required`            | Finite scroll viewport height.                                 |
 | `overscan`           | `number`                                  | `3`                   | Extra Web rows; native owns recycling buffers.                 |
 | `initialIndex`       | `number`                                  | `0`                   | Initial scroll destination.                                    |
 | `animated`           | `boolean`                                 | `true`                | Animate keyed data changes on Web/NativeScript.                |
 | `label / emptyLabel` | `string`                                  | `required / No items` | List name and empty fallback.                                  |
 
-A vertical, fixed-row-height collection. Web renders only the viewport plus overscan; NativeScript uses its recycled ListView. The typed default slot receives `{ item, index, itemKey }`; `empty` replaces the empty fallback. `scrollToIndex(index)` scrolls through a public handle and rejects an invalid index. Use immutable array replacement or reactive items. Duplicate/missing keys fail early, and numeric/string keys stay distinct. Insertions, removals, sorting and filtering preserve the first visible key and its offset inside the row on Web and NativeScript. If that key is removed, the nearest surviving index becomes the anchor; the result is clamped to the scrollable range.
+A vertical, fixed-row-height collection. Web renders only the viewport plus overscan; NativeScript uses its recycled ListView. The typed default slot receives `{ item, index, itemKey }`; `empty` replaces the empty fallback. `scrollToIndex(index)` scrolls through a public handle and rejects an invalid index. `scrollToKey(key, { align })` brings a row to the `start` (default), `center` or `end` of the viewport and returns `false`, without scrolling, when no item has that key. Use immutable array replacement or reactive items. Duplicate/missing keys fail early, and numeric/string keys stay distinct. Insertions, removals, sorting and filtering preserve the first visible key and its offset inside the row on Web and NativeScript. If that key is removed, the nearest surviving index becomes the anchor; the result is clamped to the scrollable range.
 
-Keep drafts, selection and loading state in the item or an external store keyed by identity. Cell-local state is not retained after unmount; native cells reset their keyed child when reused. Web keeps a focused row mounted while scrolling and returns focus to the list if that item is removed. Arbitrary native editor focus across offscreen recycling is not promised. Choose rowHeight to fit the actual text/accessibility font size; variable-height rows, paging, drag reorder and automatic scroll restoration across route unmounts are outside this first contract. Give the list its own bounded viewport; avoid placing it inside another vertical scroller. SSR renders the same bounded initial window and hydrates its initial scroll position.
+Keep drafts, selection and loading state in the item or an external store keyed by identity. Cell-local state is not retained after unmount; native cells reset their keyed child when reused. Web keeps a focused row mounted while scrolling and returns focus to the list if that item is removed. Arbitrary native editor focus across offscreen recycling is not promised. With a fixed `rowHeight`, choose a height that fits the actual text and accessibility font size, or [measure the rows](#rows-of-different-heights). Paging, drag reorder and automatic scroll restoration across route unmounts are outside this contract. Give the list its own bounded viewport; avoid placing it inside another vertical scroller. SSR renders the same bounded initial window and hydrates its initial scroll position.
 
 ### Keyed changes with Jolt
 
@@ -45,6 +46,44 @@ Use `:animated="false"` for immediate visual updates while retaining key and scr
 For a keyed shared-photo return, call `realizeKey({ key, tag, signal })` on the mounted list. It resolves to `true` when the current row for that key has a stable tagged surface, and to `false` on removal, interruption or timeout. Both finite numeric and string item keys are supported. [Photo collection example](./image-viewer#returning-to-a-virtualized-photo-collection).
 
 <<< @/../examples/catalog/shared/demos/VirtualListDemo.vue
+
+## Rows of different heights
+
+With `rowHeight="auto"` each row takes the height of its content: text that wraps, a picture whose size is known only once it loads, replies that open. Give `estimatedRowHeight` the height of a typical row; rows not measured yet count at that height, so the scroll bar can change length as you scroll.
+
+```vue
+<MVirtualList
+  ref="list"
+  :items="posts"
+  itemKey="id"
+  rowHeight="auto"
+  :estimatedRowHeight="96"
+  :height="420"
+  label="Posts"
+><template #default="{ item }">…</template></MVirtualList>
+```
+
+```ts
+list.value?.scrollToKey(7777, { align: 'center' })
+```
+
+Only the rows in view, plus `overscan` on the Web, exist, whatever their heights. The list keeps the row you are reading where it is:
+
+- When rows are inserted, removed, reordered or filtered above it, the first visible row keeps its key and the distance between its top and the top of the list.
+- When a row above it grows or shrinks, because a picture loaded, text was edited or replies opened, the rows you see do not move.
+- When the list changes width or the text size changes, every row is measured again and the first visible row stays put.
+- If that row is removed, another row that was visible takes its place; if none of them is left, the next row of the previous order goes to the top, then the previous one.
+- While you are scrolling, the list never writes the scroll position. New heights move the rows instead, and the position is corrected once you let go.
+
+`scrollToKey` and `scrollToIndex` reach rows that were never on screen: the row is placed from the estimate, then placed again as it and its neighbours are measured, until you scroll.
+
+Heights are kept by key. They are forgotten when the key leaves the list or when its item changes to another object, and all of them when the width changes. A recycled row never shows the height, drafts or motion of the key it showed before: keep drafts and open sections in your data or a store keyed by identity, as in the example below. Hiding the list, a `KeepAlive` and reduced motion work as with fixed rows.
+
+On iOS a new width or text size can show the previous heights for one frame before the first row is put back. On Android `center` and `end` take a second frame to land once the row is measured. A measured list on iOS and Android does not accept `motionScroll`: the Web follows its scroll, native platforms need fixed rows.
+
+<a href="/playground/#/checks/virtual-feed?lang=en">Open the ten-thousand-post example</a>.
+
+<<< @/../examples/catalog/shared/pages/VirtualFeedCheck.vue
 
 ## Linking scroll to a surface
 
@@ -73,4 +112,22 @@ const indicator = marker.scrollLinked(listSource, { x: [0, 96] }, { range: [0, 2
 
 ## Desktop
 
-On the Mac and Windows hosts only the rows in view, plus `overscan`, exist as native views. Each row keeps its identity by key while the list scrolls, a row whose control has the keyboard stays until the focus leaves it, and `scrollToIndex` moves the native scroll view. `animated` and `motionScroll` are accepted with no effect yet: rows are placed at once. See [Desktop components](../guide/desktop-components#mvirtuallist).
+On the Mac and Windows hosts only the rows in view, plus `overscan`, exist as native views. Each row keeps its identity by key while the list scrolls, a row whose control has the keyboard stays until the focus leaves it, and `scrollToIndex` and `scrollToKey` move the native scroll view. With `rowHeight="auto"` a row takes the height Mavis's layout gives its content, and the row you are reading stays in place through changes above it and a new width, as on the Web. `animated` and `motionScroll` are accepted with no effect yet: rows are placed at once. See [Desktop components](../guide/desktop-components#mvirtuallist).
+
+In the 10,000-post catalog, after the jump and scroll sequence, the iPhone 15 Pro simulator (iOS 17.5) retained eight row views and 53–54 cached heights across two runs. The Android emulator (API 36) retained six to seven row views. These counts describe this fixture and viewport. The 26 checks per platform include alignment of an unvisited row, ten consecutive prepends and preservation of a draft across recycling.
+
+## Recordings
+
+The same feed has 10,000 posts. Jump to a distant post, prepend rows and resize the content while watching the first visible post.
+
+**Web**
+
+<video controls playsinline preload="none" aria-label="Web" src="/media/virtual-feed-web-en.mp4" style="width:100%;max-width:900px"></video>
+
+**iOS Simulator**
+
+<video controls playsinline preload="none" aria-label="iOS Simulator" src="/media/virtual-feed-ios-en.mp4" style="width:100%;max-width:390px"></video>
+
+**Android emulator**
+
+<video controls playsinline preload="none" aria-label="Android emulator" src="/media/virtual-feed-android-en.mp4" style="width:100%;max-width:390px"></video>

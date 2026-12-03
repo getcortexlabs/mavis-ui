@@ -15,6 +15,7 @@ import {
   isAndroid,
   isIOS,
   ListView as NativeList,
+  Utils,
   type EventData,
   type ItemEventData,
   type View,
@@ -24,14 +25,20 @@ import { useMavisTheme, virtualListProps } from '@getcortexlabs/mavis-core/vue'
 import {
   choiceKey,
   componentMotion,
+  virtualAlignment,
   virtualKeys,
+  virtualRowHeight,
   virtualWindow,
+  type ChoiceValue,
+  type VirtualAlign,
   type VirtualListHandle,
 } from '@getcortexlabs/mavis-core'
 import type { SharedEntrySignal } from '@getcortexlabs/mavis-core/experimental'
 import { resolveListTarget } from '@rafaelaugusto/jolt/shared-navigation'
 import { findSharedTag } from '../shared-tag.js'
 import { MText } from './MText.js'
+import { measuredChanges } from '../../native/measured-changes.js'
+import { mavisListView, type MavisListView } from '../../native/measured-list'
 
 declare const NSIndexPath: { indexPathForRowInSection(row: number, section: number): unknown }
 
@@ -71,8 +78,10 @@ function nextFrame(signal: SharedEntrySignal, remaining: number) {
   })
 }
 
+const scrollPositions: Record<VirtualAlign, number> = { start: 1, center: 2, end: 3 }
+
 // Core owns placement/recycling. Vue owns the contents, with no independent items watcher.
-registerElement('MavisVirtualList', () => NativeList, { viewFlags: 8 })
+registerElement('MavisVirtualList', mavisListView, { viewFlags: 8 })
 
 const VirtualList = defineComponent({
   name: 'MVirtualList',
@@ -80,18 +89,33 @@ const VirtualList = defineComponent({
   props: virtualListProps,
   setup(props, { attrs, slots, expose }) {
     const { theme } = useMavisTheme()
-    const list = shallowRef<NativeList>()
+    const list = shallowRef<MavisListView>()
     let rendered: readonly unknown[] = [...props.items]
+    const measured = () => props.rowHeight === 'auto'
+    /** The row height a fixed list declares, or what a measured row counts as until it is laid out. */
+    const rowSize = () => virtualRowHeight(props.rowHeight, props.estimatedRowHeight)
+    // Measured heights follow keys: a key that left the data is forgotten, and an item that
+    // changed is measured again.
+    let contents = new Map<string, unknown>()
+    function trackContents(items: readonly unknown[]) {
+      const view = list.value
+      const next = new Map<string, unknown>()
+      for (const item of items) next.set(choiceKey(key(item)), item)
+      if (view)
+        for (const id of view.measuredHeights.keys())
+          if (!next.has(id) || next.get(id) !== contents.get(id)) view.measuredHeights.delete(id)
+      contents = next
+    }
     let controller: ListChanges<unknown> | undefined
     let releaseSource: (() => void) | undefined
     function bindSource() {
       releaseSource?.()
       releaseSource = undefined
-      if (props.motionScroll && list.value?.isLoaded)
+      if (props.motionScroll && !measured() && list.value?.isLoaded)
         releaseSource = attachNativeListScrollSource(
           props.motionScroll,
           list.value,
-          props.rowHeight,
+          props.rowHeight as number,
           () => rendered.length,
         )
     }
@@ -111,15 +135,18 @@ const VirtualList = defineComponent({
     const templates = useItemTemplates({
       componentName: 'MVirtualList',
       slots: {
-        default: ({ item, index }) => [
-          h('GridLayout', { height: props.rowHeight, bindingContext: item }, [
-            h(
-              'GridLayout',
-              { key: choiceKey(key(item)), height: props.rowHeight },
-              slots.default?.({ item, index, itemKey: key(item) }),
-            ),
-          ]),
-        ],
+        default: ({ item, index }) => {
+          const height = measured() ? undefined : props.rowHeight
+          return [
+            h('GridLayout', { height, bindingContext: item }, [
+              h(
+                'GridLayout',
+                { key: choiceKey(key(item)), height },
+                slots.default?.({ item, index, itemKey: key(item) }),
+              ),
+            ]),
+          ]
+        },
       },
     })
     function renderItem(data: EventData) {
@@ -143,6 +170,12 @@ const VirtualList = defineComponent({
       controller = listChanges(view, {
         key: (item) => choiceKey(key(item)),
         rowHeight: props.rowHeight,
+        ...(measured() && {
+          adapter: measuredChanges(view, (items) => {
+            rendered = items
+            view.items = [...items]
+          }),
+        }),
         move: componentMotion(theme.value, 'layout'),
         enter: true,
         exit: 'fadeOut',
@@ -152,15 +185,60 @@ const VirtualList = defineComponent({
       // before Vue patches the reused cell with another item.
       view.on(NativeList.itemLoadingEvent, renderItem)
     }
+    /** Lands a row at the start, centre or end; a measured row far away is aligned twice. */
+    function scrollTo(index: number, align: VirtualAlign) {
+      requested = index
+      controller?.stop()
+      const view = list.value
+      if (!view?.isLoaded) return
+      if (align === 'start' && !measured()) return view.scrollToIndex(index)
+      if (isIOS) {
+        const table = view.ios
+        const path = NSIndexPath.indexPathForRowInSection(index, 0)
+        table.scrollToRowAtIndexPathAtScrollPositionAnimated(path, scrollPositions[align], false)
+        if (!measured()) return
+        // Rows between here and there were estimates: once laid out, the second pass is exact.
+        table.layoutIfNeeded()
+        table.scrollToRowAtIndexPathAtScrollPositionAnimated(path, scrollPositions[align], false)
+        return
+      }
+      const native = view.android
+      const viewport = native.getHeight() - native.getPaddingTop() - native.getPaddingBottom()
+      const top = (height: number) =>
+        Math.round(
+          align === 'start' ? 0 : align === 'end' ? viewport - height : (viewport - height) / 2,
+        )
+      native.setSelectionFromTop(index, top(Utils.layout.toDevicePixels(rowSize())))
+      if (align === 'start' || !measured()) return
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (list.value !== view || !view.isLoaded) return
+          const row = native.getChildAt(index - native.getFirstVisiblePosition())
+          if (row) native.setSelectionFromTop(index, top(row.getHeight()))
+        }),
+      )
+    }
     function scrollToIndex(index: number) {
       if (!Number.isInteger(index) || index < 0 || index >= props.items.length)
         throw new RangeError('List index is out of range.')
-      requested = index
-      controller?.stop()
-      list.value?.scrollToIndex(index)
+      if (!measured()) {
+        requested = index
+        controller?.stop()
+        list.value?.scrollToIndex(index)
+        return
+      }
+      scrollTo(index, 'start')
     }
     expose({
       scrollToIndex,
+      scrollToKey(target: ChoiceValue, options) {
+        const align = virtualAlignment(options)
+        const id = choiceKey(target)
+        const index = rendered.findIndex((item) => choiceKey(key(item)) === id)
+        if (index < 0) return false
+        scrollTo(index, align)
+        return true
+      },
       async realizeKey(context) {
         const view = list.value
         if (!view?.isLoaded || !view.page || context.signal.aborted) return false
@@ -230,9 +308,15 @@ const VirtualList = defineComponent({
       () => props.items.map((item) => ({ item, key: key(item) })),
       () => {
         virtualKeys(props.items, props.itemKey)
-        rendered = [...props.items]
-        if (controller && !controller.disposed) controller.update(rendered)
-        else if (list.value) list.value.items = [...rendered]
+        const next = [...props.items]
+        if (measured()) trackContents(next)
+        if (controller && !controller.disposed) {
+          if (!measured()) rendered = next
+          controller.update(next)
+        } else {
+          rendered = next
+          if (list.value) list.value.items = next
+        }
       },
       { flush: 'pre' },
     )
@@ -241,16 +325,26 @@ const VirtualList = defineComponent({
       (enabled) => (enabled ? controller?.play() : controller?.pause()),
     )
     watch(
-      () => [props.rowHeight, props.height],
+      () => [props.rowHeight, props.estimatedRowHeight, props.height],
       () => {
+        const view = list.value
+        if (view) {
+          view.measuredHeights.clear()
+          view.rowKey = measured() ? (item) => choiceKey(key(item)) : undefined
+          if (measured()) trackContents(rendered)
+        }
         attach()
       },
       { flush: 'post' },
     )
     onBeforeUnmount(clear)
     return () => {
-      virtualWindow(props.items.length, props.rowHeight, props.height, 0, props.overscan)
+      virtualWindow(props.items.length, rowSize(), props.height, 0, props.overscan)
       virtualKeys(props.items, props.itemKey)
+      if (measured() && props.motionScroll)
+        throw new TypeError(
+          'Scroll-linked motion on iOS and Android follows a fixed-row MVirtualList; measured rows link it on the Web.',
+        )
       if (!props.label.trim()) throw new TypeError('Virtual lists require a label.')
       if (!Number.isInteger(props.initialIndex) || props.initialIndex < 0)
         throw new RangeError('initialIndex must be a nonnegative integer.')
@@ -259,16 +353,19 @@ const VirtualList = defineComponent({
         mergeProps(attrs, {
           id: props.id,
           rowHeight: props.rowHeight,
+          ...(measured() && { iosEstimatedRowHeight: props.estimatedRowHeight }),
           height: props.height,
           separatorColor: 'transparent',
           accessibilityLabel: props.label,
           itemTemplates: templates.itemTemplates,
           itemTemplateSelector: () => 'default',
           onLoaded: (event: EventData) => {
-            const view = (list.value = event.object as NativeList)
+            const view = (list.value = event.object as MavisListView)
             if (!isAndroid) view.rowHeight = 'auto'
             view.rowHeight = props.rowHeight
+            view.rowKey = measured() ? (item) => choiceKey(key(item)) : undefined
             rendered = [...props.items]
+            if (measured()) trackContents(rendered)
             view.on(NativeList.itemLoadingEvent, renderItem)
             view.items = [...rendered]
             attach()

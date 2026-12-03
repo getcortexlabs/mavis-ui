@@ -14,6 +14,7 @@ import {
   Application,
   isAndroid,
   ScrollView,
+  Utils,
   type View,
   type EventData,
   type TouchGestureEventData,
@@ -39,8 +40,10 @@ import {
   kanbanZoneProps,
   kanbanDragProps,
   useLayoutShrink,
+  useMavisTheme,
   type KanbanRegistry,
 } from '@getcortexlabs/mavis-core/vue'
+import { dragMotion } from '@getcortexlabs/mavis-core'
 import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import { MBox, MColumn, MRow } from './layout.js'
 import { MStack } from './MStack.js'
@@ -101,21 +104,36 @@ function rect(view?: View) {
   if (!view?.isLoaded) return
   const p = view.getLocationInWindow(),
     size = view.getActualSize()
-  return p ? { ...p, ...size } : undefined
+  if (!p) return
+  // Android reports a card still gliding after a layout change where it is drawn; place it
+  // where it comes to rest. iOS reads the model layer, which already holds the resting frame.
+  const native = isAndroid
+    ? (view.android as { getTranslationX(): number; getTranslationY(): number } | undefined)
+    : undefined
+  return {
+    x: p.x - (native ? Utils.layout.toDeviceIndependentPixels(native.getTranslationX()) : 0),
+    y: p.y - (native ? Utils.layout.toDeviceIndependentPixels(native.getTranslationY()) : 0),
+    ...size,
+  }
 }
 // Temporarily let the held card paint past its rounded or scrolling column.
 function liftKanbanCard(source: View, columns: readonly View[]) {
-  const restore: (() => void)[] = []
   const column = columns.find((zone) => {
     for (let view: View | undefined = source; view; view = view.parent as View | undefined)
       if (view === zone) return true
     return false
   })
   if (!column?.parent) return () => {}
-  const outer = (column.parent as View).nativeViewProtected
+  return unclip(source, false, column.parent as View)
+}
+/** Nothing from `view` (or its parent) up to `limit` clips the views drawn inside it. */
+function unclip(view: View, self: boolean, limit: View) {
+  const restore: (() => void)[] = []
+  if (!view.isLoaded) return () => {}
+  const outer = limit.nativeViewProtected
   if (isAndroid) {
     for (
-      let group = source.android.getParent();
+      let group = self ? view.android : view.android.getParent();
       group && group.getClipChildren;
       group = group.getParent()
     ) {
@@ -135,7 +153,11 @@ function liftKanbanCard(source: View, columns: readonly View[]) {
     }
   } else {
     type ClipView = { clipsToBounds: boolean; superview?: ClipView }
-    for (let parent = (source.ios as ClipView).superview; parent; parent = parent.superview) {
+    for (
+      let parent: ClipView | undefined = self ? view.ios : (view.ios as ClipView).superview;
+      parent;
+      parent = parent.superview
+    ) {
       const current = parent,
         clips = parent.clipsToBounds
       // Setting NativeScript clipToBounds=false still clips backgrounds with
@@ -159,6 +181,7 @@ const Zone = defineComponent({
     const registry = inject(kanbanRegistryKey)! as KanbanRegistry<View>
     const leave = () => {
       registry.scrollPorts.delete(props.column)
+      registry.unclip.delete(props.column)
       if (registry.zones.delete(props.column)) registry.revision.value++
     }
     onBeforeUnmount(leave)
@@ -174,6 +197,17 @@ const Zone = defineComponent({
           onLoaded: (e: EventData) => {
             const view = e.object as View
             registry.zones.set(props.column, view)
+            // Cards gliding after a layout change can start outside the column's rounded box.
+            registry.unclip.set(props.column, () => {
+              let lane: View | undefined
+              view.eachChildView((child) => {
+                lane = child
+                return false
+              })
+              // A scrolling column keeps clipping at its viewport.
+              const limit = view instanceof ScrollView ? lane : (view.parent as View | undefined)
+              return lane && limit ? unclip(lane, true, limit) : () => {}
+            })
             if (view instanceof ScrollView) {
               registry.scrollPorts.set(props.column, {
                 ...listTransferScroll(view),
@@ -193,7 +227,8 @@ const Drag = defineComponent({
   props: kanbanDragProps,
   setup(props, { attrs, slots }) {
     const registry = inject(kanbanRegistryKey)! as KanbanRegistry<View>,
-      surface = markRaw(createMotionSurface())
+      surface = markRaw(createMotionSurface()),
+      { theme } = useMavisTheme()
     let view: View | undefined,
       source: View | undefined,
       grip: View | undefined,
@@ -226,10 +261,7 @@ const Drag = defineComponent({
     function rest(animated: boolean) {
       if (!surface.available) return
       if (animated && props.animated)
-        surface.animate(
-          { x: 0, y: 0, scale: 1, rotate: 0 },
-          { type: 'spring', duration: 280, bounce: 0.12 },
-        )
+        surface.animate({ x: 0, y: 0, scale: 1, rotate: 0 }, dragMotion(theme.value).settle)
       else surface.set({ x: 0, y: 0, scale: 1, rotate: 0 })
     }
     let lean: number | undefined
@@ -239,7 +271,7 @@ const Drag = defineComponent({
       if (previous === undefined || !surface.available || !props.animated) return
       if (reducedMotion()) return
       const angle = Math.max(-5, Math.min(5, (x - previous) * 0.6))
-      surface.animate({ rotate: angle }, { type: 'spring', duration: 320, bounce: 0.2 })
+      surface.animate({ rotate: angle }, dragMotion(theme.value).lean)
     }
     function cancel() {
       end(true)
@@ -281,7 +313,7 @@ const Drag = defineComponent({
             )
             Application.on(Application.suspendEvent, cancel)
             if (view) view.style.zIndex = 20
-            if (surface.available) surface.set({ scale: 1.02 })
+            if (surface.available) surface.set({ scale: dragMotion(theme.value).lift })
             lean = undefined
           }
           tilt(bounds.x)
@@ -298,10 +330,7 @@ const Drag = defineComponent({
           registry.finish(props.cardId)
           if (!surface.available) return
           if (props.animated)
-            surface.animate(
-              { scale: 1, rotate: 0 },
-              { type: 'spring', duration: 280, bounce: 0.12 },
-            )
+            surface.animate({ scale: 1, rotate: 0 }, dragMotion(theme.value).settle)
           else
             void Promise.resolve().then(() => {
               zones?.cancel()

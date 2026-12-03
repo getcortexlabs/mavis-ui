@@ -13,8 +13,29 @@ import type { RevealHost } from '@getcortexlabs/mavis-core/vue'
 import type { DesktopHost } from './host.js'
 import type { DesktopMotionValues, DesktopPlayback, DesktopTransition, NativeNode } from './node.js'
 import { useDesktopHost } from './context.js'
+import { desktopScrollLink } from './motion-scroll.js'
+import { desktopValues } from './motion-values.js'
 
 const channels = new Set(['opacity', 'x', 'y', 'scale', 'scaleX', 'scaleY', 'rotate'])
+const surfaceNodes = new WeakMap<MotionSurfaceAdapter, NativeNode>()
+
+/** The node a surface adapter of this package moves, for a region to judge where it is. */
+export function surfaceNode(adapter: MotionSurfaceAdapter) {
+  return surfaceNodes.get(adapter)
+}
+
+/** A driver call as a shared playback, which a timeline can also hold and continue. */
+export function sharedPlayback(playback: DesktopPlayback): MotionPlayback {
+  return {
+    finished: playback.finished,
+    stop: () => playback.cancel(),
+    pause: () => playback.pause?.(),
+    play: () => playback.play?.(),
+    get paused() {
+      return Boolean(playback.paused)
+    },
+  } as MotionPlayback
+}
 
 /** The transition of a shared motion option on the desktop drivers: a spring, or a tween. */
 export function desktopTransition(
@@ -22,13 +43,22 @@ export function desktopTransition(
   reducedMotion: boolean,
 ): DesktopTransition {
   const { delay, velocity } = options
+  const repeats =
+    options.type === 'gravity'
+      ? {}
+      : {
+          repeat: options.repeat,
+          repeatType: options.repeatType,
+          repeatDelay: options.repeatDelay,
+        }
   const transition: DesktopTransition =
     options.type === 'spring'
-      ? { type: 'spring', duration: options.duration, bounce: options.bounce, velocity }
+      ? { type: 'spring', duration: options.duration, bounce: options.bounce, velocity, ...repeats }
       : {
           type: 'tween',
           duration: options.duration ?? 240,
           ease: options.type === 'gravity' ? undefined : options.ease,
+          ...repeats,
         }
   if (!reducedMotion) transition.delay = delay
   transition.reducedMotion = reducedMotion
@@ -38,35 +68,72 @@ export function desktopTransition(
   ) as DesktopTransition
 }
 
+/** A desktop playback a motion surface can pause, resume and stop as one. */
+interface SurfacePlayback extends MotionPlayback {
+  readonly paused: boolean
+  pause(): void
+  play(): void
+}
+
 /**
- * The finite part of a motion surface: opacity, translation, scale and rotation, through Jolt's
- * desktop drivers, under one handle. Channels the drivers do not have (3D rotation, shadow, paths)
- * stay at rest.
+ * One Jolt handle owns the planar channels through repeats, pauses and cancellation.
  */
 export function surfaceAdapter(host: DesktopHost, node: NativeNode): MotionSurfaceAdapter {
   function run(
     values: MotionFrames | MotionPoseValues,
     options: MotionOptions,
     immediate: boolean,
-  ): MotionPlayback {
-    const grouped: DesktopMotionValues = {}
+  ): SurfacePlayback {
+    const grouped: Record<string, readonly number[]> = {}
     for (const [key, value] of Object.entries(values)) {
       if (!channels.has(key)) continue
       const frames = (Array.isArray(value) ? value : [value]).filter(
         (frame): frame is number => typeof frame === 'number',
       )
-      if (frames.length)
-        grouped[key as keyof DesktopMotionValues] = frames.length > 1 ? frames : frames[0]
+      if (frames.length) grouped[key] = frames
     }
-    if (!Object.keys(grouped).length) return { finished: Promise.resolve(true), stop() {} }
-    const playback: DesktopPlayback = host
-      .motion(node)
-      .animate(grouped, desktopTransition(options, immediate || host.reducedMotion()))
-    return { finished: playback.finished, stop: () => playback.cancel() }
+    const single = (list: readonly number[]) => (list.length > 1 ? list : list[0]!)
+    const play = (frames: Record<string, readonly number[]>, transition: DesktopTransition) =>
+      host
+        .motion(node)
+        .animate(
+          Object.fromEntries(
+            Object.entries(frames).map(([key, list]) => [key, single(list)]),
+          ) as DesktopMotionValues,
+          transition,
+        )
+    const reduced = immediate || host.reducedMotion()
+    const transition = desktopTransition(options, reduced)
+    if (!Object.keys(grouped).length) return still()
+    const playback = play(grouped, transition)
+    return {
+      finished: playback.finished,
+      stop: () => playback.cancel(),
+      get paused() {
+        return playback.paused
+      },
+      pause: () => playback.pause(),
+      play: () => playback.play(),
+    }
   }
-  return {
+  const adapter: MotionSurfaceAdapter = {
     animate: (values, options = {}) => run(values, options, false),
     set: (values) => run(values, {}, true),
+    scrollLinked: desktopScrollLink(host, node),
+    ...desktopValues(host, node),
+  }
+  surfaceNodes.set(adapter, node)
+  return adapter
+}
+
+/** A playback with nothing to move: complete at once. */
+function still(): SurfacePlayback {
+  return {
+    finished: Promise.resolve(true),
+    stop() {},
+    paused: false,
+    pause() {},
+    play() {},
   }
 }
 

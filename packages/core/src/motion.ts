@@ -60,6 +60,48 @@ export function componentMotion(theme: MavisTheme, kind: ComponentMotion) {
   }
 }
 /**
+ * How an item removed from a keyed collection leaves. Jolt keeps a static, inert copy where the
+ * item was and plays this exit with the layout transition while the neighbours close in; copies
+ * past the pixel budget, and every copy under reduced motion, leave at once. `still` only fades,
+ * for lists that never move a target under the pointer.
+ */
+export type RemovalMotion = 'collection' | 'still'
+export function removalMotion(theme: Readonly<MavisTheme>, kind: RemovalMotion = 'collection') {
+  const motion = theme.motion
+  validateMotion(motion)
+  return {
+    exit:
+      kind === 'still'
+        ? { opacity: 0 }
+        : { opacity: 0, scale: Math.max(0.5, 1 - (1 - motion.pressScale) * 2) },
+    maxSnapshotPixels: removalSnapshotPixels,
+  }
+}
+/** Device pixels the copies of one removal may hold: about one phone screen at 3x. */
+export const removalSnapshotPixels = 3_000_000
+
+/**
+ * A held item: its lift, the lean it takes as it travels and the spring that brings it back.
+ * Both springs follow the release recipe, so a calm theme drags calmly.
+ */
+export function dragMotion(theme: Readonly<MavisTheme>) {
+  const motion = theme.motion
+  validateMotion(motion)
+  return {
+    lift: 1 + ((1 - motion.pressScale) * 2) / 3,
+    lean: {
+      type: 'spring' as const,
+      duration: Math.round(motion.releaseDuration * 0.7),
+      bounce: Math.min(0.2, motion.releaseBounce * 0.6),
+    },
+    settle: {
+      type: 'spring' as const,
+      duration: Math.round(motion.releaseDuration * 0.62),
+      bounce: Math.min(0.12, motion.releaseBounce * 0.35),
+    },
+  }
+}
+/**
  * Expressive moments: an arrival, a confirmation, a refusal. Bounce and travel follow the theme,
  * so a calm theme stays calm. Adapters own the target and reduced motion, as for every recipe.
  */
@@ -122,6 +164,50 @@ export function momentMotion(theme: Readonly<MavisTheme>, kind: MomentMotion) {
           ease: motion.ease,
         },
       }
+  }
+}
+
+/** One cycle of the loading placeholder's pulse, in milliseconds. */
+export const skeletonCycle = 1600
+
+/**
+ * Decorative loops shared by every renderer. Each is one playback that Jolt repeats until it is
+ * stopped; `rest` is the pose while it does not run. The renderer decides when it runs (reduced
+ * motion stops it) and when it pauses (a hidden document, a background app, a hidden window).
+ */
+export function skeletonPulse(delay = 0) {
+  return {
+    frames: { opacity: [1, 0.45, 1] },
+    options: {
+      type: 'tween' as const,
+      duration: skeletonCycle,
+      ease: 'easeInOut' as const,
+      repeat: Infinity,
+      ...(delay > 0 ? { delay } : {}),
+    },
+    rest: { opacity: 1 },
+  }
+}
+
+/** The delay that puts a `wave` placeholder on one clock, so the wave runs down and across. */
+export function skeletonWave(position: { x: number; y: number }, now = Date.now()) {
+  const distance = position.y * 0.9 + position.x * 0.35
+  const phase = (((now - distance) % skeletonCycle) + skeletonCycle) % skeletonCycle
+  return (skeletonCycle - phase) % skeletonCycle
+}
+
+/** The ring of a pulsing badge grows out of the pill and fades, then waits for the next one. */
+export function badgePulse() {
+  return {
+    frames: { scaleX: [1, 1.35], scaleY: [1, 1.7], opacity: [0.55, 0] },
+    options: {
+      type: 'tween' as const,
+      duration: 1260,
+      ease: 'easeOut' as const,
+      repeat: Infinity,
+      repeatDelay: 540,
+    },
+    rest: { scaleX: 1, scaleY: 1, opacity: 0 },
   }
 }
 

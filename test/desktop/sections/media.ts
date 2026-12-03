@@ -3,6 +3,7 @@ import { defineComponent, h, ref } from 'vue'
 import {
   MAvatar,
   MAvatarGroup,
+  MButton,
   MCard,
   MCarousel,
   MColumn,
@@ -102,6 +103,7 @@ export const Section = defineComponent({
     const split = ref(50)
     const crop = ref<ImageCrop | null>(null)
     const place = ref<ChoiceValue | null>(null)
+    const saved = ref<string[]>([])
     return () =>
       h('view', { identifier: 'media-section', direction: 'column', gap: 16 }, [
         h(MText, { text: 'Pictures and people', variant: 'heading', as: 'h2' }),
@@ -189,9 +191,17 @@ export const Section = defineComponent({
               h(MCard, { gap: 'xs' }, () => [
                 h(MText, { text: item.name, variant: 'heading' }),
                 h(MText, { text: item.note, tone: 'muted' }),
+                h(MButton, {
+                  id: `media-save-${item.id}`,
+                  size: 'sm',
+                  variant: 'secondary',
+                  text: `Save ${item.name}`,
+                  onClick: () => (saved.value = [...saved.value, item.id]),
+                }),
               ]),
           },
         ),
+        h(MText, { id: 'media-saved', text: `saved:${saved.value.join(',') || 'none'}` }),
       ])
   },
 })
@@ -355,6 +365,47 @@ export async function appkit(context: AppKitContext) {
   const slide = findLabel(host.nodes, (label) => label === 'Place 3 / 3')!
   assert.ok(frame(slide).height > 0)
   pass('A carousel turns its pages by its buttons and by the arrow keys on its indicators')
+
+  const { mouse } = context
+  const saved = () => textOf(find('media-saved'))
+  const save = find('media-save-square')
+  const pressed: boolean[] = []
+  // The button reports its press through this property: record what it is told.
+  const listen = () => {
+    const report = save.props.onPressChange
+    pressed.length = 0
+    save.props.onPressChange = (value: boolean) => {
+      pressed.push(value)
+      report?.(value)
+    }
+  }
+  const middle = { x: frame(save).width / 2, y: frame(save).height / 2 }
+  listen()
+  mouse(save, 'down', middle)
+  mouse(save, 'up', { x: middle.x + 2, y: middle.y })
+  assert.ok(await wait(() => saved() === 'saved:square'), saved())
+  assert.deepEqual(pressed, [true, false], 'A click inside a slide presses its button')
+  assert.ok(findLabel(host.nodes, (label) => label === 'Place 3 / 3'))
+  // A drag that starts on the button moves the slide: its view takes the pointer once the drag
+  // begins, and the button lets the click go.
+  const viewport = slide.parent!
+  assert.equal(viewport.native.gestureRecognizers.count, 1)
+  listen()
+  mouse(save, 'down', middle)
+  mouse(save, 'dragged', { x: middle.x + 3, y: middle.y })
+  assert.deepEqual(pressed, [true], 'A small move is still a click')
+  drag(viewport, 1, 200, 20, 6, 0)
+  assert.deepEqual(pressed, [true, false], 'The drag of the slide lets the press go')
+  mouse(save, 'dragged', { x: middle.x + 80, y: middle.y })
+  drag(viewport, 2, 280, 20, 80, 0)
+  drag(viewport, 3, 280, 20, 80, 0)
+  mouse(save, 'up', { x: middle.x + 80, y: middle.y })
+  assert.ok(
+    await wait(() => findLabel(host.nodes, (label) => label === 'Place 2 / 3') !== undefined),
+    'A drag from a button inside a slide turns the page',
+  )
+  assert.equal(saved(), 'saved:square', 'The drag is not a click of the button')
+  pass('A drag from a button inside a slide turns the page, and a click still presses it')
 }
 
 /** Checks on real XAML elements. They also run against the model, on any machine. */

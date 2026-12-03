@@ -1,12 +1,17 @@
-import { defineComponent, h, mergeProps, onBeforeUnmount, ref, watch } from 'nativescript-vue'
-import { Application, type EventData, type View } from '@nativescript/core'
-import { animate, onReducedMotion, reducedMotion, set } from '@rafaelaugusto/jolt'
-import { createArrival, skeletonProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { defineComponent, h, mergeProps, ref, shallowRef, watch } from 'nativescript-vue'
+import type { EventData, View } from '@nativescript/core'
+import { skeletonPulse, skeletonWave } from '@getcortexlabs/mavis-core'
+import {
+  createArrival,
+  skeletonProps,
+  useMavisTheme,
+  useMotionLoop,
+} from '@getcortexlabs/mavis-core/vue'
+import { useMotionEnvironment } from '../use-motion-environment.js'
 import { MBox, MColumn } from './layout.js'
 import { LoadingDecoration } from './LoadingDecoration.js'
 
 const Arrival = createArrival({ Box: MBox, Column: MColumn })
-const cycle = 1600
 
 export const MSkeleton = defineComponent({
   name: 'MSkeleton',
@@ -15,69 +20,21 @@ export const MSkeleton = defineComponent({
   setup(props, { attrs, slots }) {
     const { theme } = useMavisTheme()
     const handed = ref(false)
-    let view: View | undefined
-    let motion: ReturnType<typeof animate> | undefined
-    let pending: ReturnType<typeof setTimeout> | undefined
-    let offMotion: (() => void) | undefined
-    let suspended = Application.suspended
-
-    function stop() {
-      clearTimeout(pending)
-      pending = undefined
-      motion?.stop()
-      motion = undefined
-      if (view) set(view, { opacity: 1 })
+    const view = shallowRef<View>()
+    const environment = useMotionEnvironment()
+    /** Every wave placeholder keeps one clock; the wave runs down and across the window. */
+    function wave() {
+      const target = view.value
+      if (props.effect !== 'wave' || !target?.isLoaded) return 0
+      const origin = target.getLocationInWindow?.()
+      return origin ? skeletonWave(origin) : 0
     }
-    function update() {
-      if (!view || suspended || !props.animated || reducedMotion()) {
-        stop()
-        return
-      }
-      if (motion || pending !== undefined) return
-      // Let loaded finish syncing native styles before attaching the opacity animation.
-      pending = setTimeout(() => {
-        pending = undefined
-        if (!view || suspended || !props.animated || reducedMotion()) return
-        motion = animate(
-          view,
-          { opacity: [1, 0.45, 1] },
-          { duration: cycle, ease: 'easeInOut', repeat: Infinity, ...wave(view) },
-        )
-      }, 0)
-    }
-
-    function wave(target: View) {
-      if (props.effect !== 'wave') return {}
-      const origin = target.isLoaded ? target.getLocationInWindow?.() : undefined
-      const distance = origin ? origin.y * 0.9 + origin.x * 0.35 : 0
-      return { delay: cycle - ((((Date.now() - distance) % cycle) + cycle) % cycle) }
-    }
-    function suspend() {
-      suspended = true
-      stop()
-    }
-    function resume() {
-      suspended = false
-      update()
-    }
-    function release() {
-      stop()
-      offMotion?.()
-      offMotion = undefined
-      Application.off(Application.suspendEvent, suspend)
-      Application.off(Application.resumeEvent, resume)
-      view = undefined
-    }
-    function loaded(event: EventData) {
-      release()
-      view = event.object as View
-      suspended = Application.suspended
-      offMotion = onReducedMotion(update)
-      Application.on(Application.suspendEvent, suspend)
-      Application.on(Application.resumeEvent, resume)
-      update()
-    }
-    watch(() => props.animated, update, { flush: 'post' })
+    const pulse = useMotionLoop(
+      () =>
+        props.effect !== 'shimmer' && props.animated && props.loading && !environment.state.reduced,
+      () => skeletonPulse(wave()),
+      () => environment.state.paused,
+    )
     watch(
       () => props.loading,
       (loading, before) => {
@@ -85,11 +42,10 @@ export const MSkeleton = defineComponent({
         else if (loading) handed.value = false
       },
     )
-    onBeforeUnmount(release)
 
-    return () =>
-      !props.loading
-        ? slots.default
+    return () => {
+      if (!props.loading)
+        return slots.default
           ? h(
               Arrival,
               {
@@ -102,32 +58,48 @@ export const MSkeleton = defineComponent({
               slots,
             )
           : null
-        : h(
-            props.effect === 'shimmer' ? LoadingDecoration : MBox,
-            mergeProps(
-              {
-                style: {
-                  alignSelf:
-                    props.width === undefined || props.width === 'auto' ? 'stretch' : 'flex-start',
-                },
-              },
-              attrs,
-              {
-                id: props.id,
-                width: props.width,
-                height: props.height,
-                radius: props.radius,
-                grow: props.grow,
-                shrink: props.shrink,
-                backgroundColor: theme.value.colors.border,
-                accessible: false,
-                accessibilityHidden: true,
-                isUserInteractionEnabled: false,
-                ...(props.effect === 'shimmer'
-                  ? { kind: 'shimmer', animated: props.animated }
-                  : { onLoaded: loaded, onUnloaded: release }),
-              },
-            ),
-          )
+      const shimmer = props.effect === 'shimmer'
+      return h(
+        shimmer ? LoadingDecoration : MBox,
+        mergeProps(
+          {
+            style: {
+              alignSelf:
+                props.width === undefined || props.width === 'auto' ? 'stretch' : 'flex-start',
+            },
+          },
+          attrs,
+          {
+            id: props.id,
+            width: props.width,
+            height: props.height,
+            radius: props.radius,
+            grow: props.grow,
+            shrink: props.shrink,
+            backgroundColor: theme.value.colors.border,
+            accessible: false,
+            accessibilityHidden: true,
+            isUserInteractionEnabled: false,
+            ...(shimmer
+              ? { kind: 'shimmer', animated: props.animated }
+              : {
+                  motionSurface: pulse,
+                  onLoaded: [
+                    environment.handlers.onLoaded,
+                    (event: EventData) => {
+                      view.value = event.object as View
+                    },
+                  ],
+                  onUnloaded: [
+                    environment.handlers.onUnloaded,
+                    () => {
+                      view.value = undefined
+                    },
+                  ],
+                }),
+          },
+        ),
+      )
+    }
   },
 })

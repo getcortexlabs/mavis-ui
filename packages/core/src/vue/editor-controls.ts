@@ -11,7 +11,7 @@ import type { InputHandle } from '../input.js'
 import { avatarSizes, type AvatarMember } from '../avatar.js'
 import { avatarProps } from './props.js'
 import { useMavisTheme } from './theme.js'
-import { useComponentMoment } from './component-motion.js'
+import { useComponentMoment, useRemovalLayout } from './component-motion.js'
 import { useItemState } from './item-motion.js'
 import { useMomentPresence } from './feedback-motion.js'
 import { useSearchIcon } from './wayfinding-motion.js'
@@ -57,6 +57,8 @@ export function createEditorControls(
     Button: Component
     Avatar: Component
     Box: Component
+    /** A plain `tag` element that hosts a private layout region. */
+    Host?: Component
     /** The renderer's reduced-motion reading; TagInput skips its tag arrivals under it. */
     reduced?: () => boolean
   },
@@ -358,60 +360,65 @@ export function createEditorControls(
         const { size } = props
         const colors = theme.value.colors
         const ring = web
-          ? {
-              position: 'absolute',
-              left: props.offset + 'px',
-              top: 0,
-              boxShadow: '0 0 0 2px ' + colors.surface,
-            }
+          ? { boxShadow: '0 0 0 2px ' + colors.surface }
           : { borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.surface }
+        // The place in the stack moves with the group's layout; the avatar inside fans out.
         return h(
           ui.Box,
           {
             width: size,
             height: size,
-            radius: 'full',
-            motionSurface: spread,
             ...(web
-              ? { style: ring }
-              : { left: props.offset, top: 0, clipToBounds: true, style: ring }),
+              ? { style: { position: 'absolute', left: props.offset + 'px', top: 0 } }
+              : { left: props.offset, top: 0 }),
           },
           () =>
-            props.extra
-              ? h(
-                  ui.Box,
-                  {
-                    width: web ? size : size - 4,
-                    height: web ? size : size - 4,
-                    radius: 'full',
-                    backgroundColor: colors.primary,
-                    motionSurface: count.surface,
-                    ...(web
-                      ? {
-                          style: {
-                            placeItems: 'center',
-                            fontSize: Math.round(size * 0.32) + 'px',
-                            fontWeight: '600',
-                            color: colors.onPrimary,
-                          },
-                        }
-                      : {}),
-                  },
-                  () =>
-                    web
-                      ? '+' + props.extra
-                      : h('Label', {
-                          text: '+' + props.extra,
-                          textAlignment: 'center',
-                          verticalTextAlignment: 'middle',
-                          style: {
-                            fontSize: Math.round(size * 0.32),
-                            fontWeight: '600',
-                            color: colors.onPrimary,
-                          },
-                        }),
-                )
-              : slots.default?.(),
+            h(
+              ui.Box,
+              {
+                width: size,
+                height: size,
+                radius: 'full',
+                motionSurface: spread,
+                ...(web ? { style: ring } : { clipToBounds: true, style: ring }),
+              },
+              () =>
+                props.extra
+                  ? h(
+                      ui.Box,
+                      {
+                        width: web ? size : size - 4,
+                        height: web ? size : size - 4,
+                        radius: 'full',
+                        backgroundColor: colors.primary,
+                        motionSurface: count.surface,
+                        ...(web
+                          ? {
+                              style: {
+                                placeItems: 'center',
+                                fontSize: Math.round(size * 0.32) + 'px',
+                                fontWeight: '600',
+                                color: colors.onPrimary,
+                              },
+                            }
+                          : {}),
+                      },
+                      () =>
+                        web
+                          ? '+' + props.extra
+                          : h('Label', {
+                              text: '+' + props.extra,
+                              textAlignment: 'center',
+                              verticalTextAlignment: 'middle',
+                              style: {
+                                fontSize: Math.round(size * 0.32),
+                                fontWeight: '600',
+                                color: colors.onPrimary,
+                              },
+                            }),
+                    )
+                  : slots.default?.(),
+            ),
         )
       }
     },
@@ -421,6 +428,13 @@ export function createEditorControls(
     props: avatarGroupProps,
     setup(props) {
       const fanned = ref(false)
+      const cellKeys = () => {
+        const visible = props.members.slice(0, props.maxVisible).map((p) => 'member:' + p.id)
+        return props.members.length > visible.length ? [...visible, 'overflow'] : visible
+      }
+      // Members slide along the stack as it changes; one that joins fades in, one that leaves
+      // fades out where it sat.
+      const layout = useRemovalLayout(cellKeys, { enter: true })
       const pointer = web
         ? {
             onPointerenter: (event: PointerEvent) => {
@@ -465,8 +479,9 @@ export function createEditorControls(
             }),
           )
         return h(
-          web ? 'span' : 'AbsoluteLayout',
+          (ui.Host ?? (web ? 'span' : 'AbsoluteLayout')) as string,
           {
+            ...(ui.Host ? { tag: web ? 'span' : 'AbsoluteLayout', motionRegion: layout } : {}),
             id: props.id,
             ...(web
               ? {

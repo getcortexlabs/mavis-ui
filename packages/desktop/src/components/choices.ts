@@ -1,8 +1,12 @@
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   canChoose,
   choiceKey,
+  segmentGap,
+  segmentWords,
+  segmentedColumns,
   segmentedFocusTarget,
+  segmentedTracks,
   validateChoices,
   validateSegments,
   type ChoiceOption,
@@ -22,7 +26,7 @@ import {
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
 import { useDesktopHost, useNode } from '../context.js'
-import type { KeyEvent } from '../node.js'
+import type { KeyEvent, NativeNode } from '../node.js'
 import { hostAttrs, shadowValue, typography } from '../style.js'
 import { captions, sizing, useRoving, useSlide } from './choice-parts.js'
 import { MIcon } from './text.js'
@@ -288,7 +292,14 @@ export const MRadioGroup = defineComponent({
   },
 })
 
-/** A few choices side by side, as wide as each other. The application owns the selection. */
+/** The padding around a segment and around the control, across the row. */
+const segmentPadding = 8
+const trackPadding = 4
+
+/**
+ * A few choices side by side, as wide as each other. The application owns the selection. With
+ * `wrap`, the segments flow onto even rows when one row cannot show every word of every label.
+ */
 export const MSegmentedControl = defineComponent({
   name: 'MSegmentedControl',
   inheritAttrs: false,
@@ -298,7 +309,49 @@ export const MSegmentedControl = defineComponent({
     useButtonAction()
     const { theme } = useMavisTheme()
     const shrink = useLayoutShrink()
-    const { target } = useDesktopHost().backend
+    const host = useDesktopHost()
+    const { target } = host.backend
+    const grid = useNode()
+    /** One unseen text per word of the labels, measured to know the narrowest a segment can be. */
+    const words = new Map<string, NativeNode>()
+    /** Segments per row once measured; until then, every segment shares one row. */
+    const columns = ref(0)
+    let measured: { key: string; widest: number } | undefined
+    /** The widest word, measured again only when the words or their font change. */
+    function widest() {
+      const key = JSON.stringify([
+        typography(theme.value, target, 'body', '600'),
+        [...words.keys()],
+      ])
+      if (measured?.key !== key) {
+        let width = 0
+        for (const word of words.values())
+          width = Math.max(width, word.measure?.(Infinity).width ?? 0)
+        measured = { key, widest: width }
+      }
+      return measured.widest
+    }
+    function fit() {
+      if (!props.wrap) {
+        columns.value = 0
+        return
+      }
+      const width = grid.value?.frame?.width
+      const word = widest()
+      if (!width || !word) return
+      const next = segmentedColumns(
+        props.options.length,
+        width - 2 * trackPadding,
+        word + 2 * segmentPadding,
+      )
+      if (next !== columns.value) columns.value = next
+    }
+    let stopFit: (() => void) | undefined
+    onMounted(() => {
+      stopFit = host.onLayout(fit)
+    })
+    onBeforeUnmount(() => stopFit?.())
+    watch(() => props.wrap, fit)
     const request = (option: ChoiceOption) => {
       if (canChoose(option, props.modelValue, props.disabled))
         emit('update:modelValue', option.value)
@@ -316,14 +369,22 @@ export const MSegmentedControl = defineComponent({
       const { colors, radius, control } = theme.value
       const stop = roving.stop()
       const inner = Math.max(0, radius.md - 4)
+      const count = props.options.length
+      const per =
+        props.wrap && columns.value && count > 1
+          ? Math.ceil(count / Math.ceil(count / Math.min(columns.value, count)))
+          : count
+      const { tracks, spans } = segmentedTracks(count, per)
+      const font = typography(theme.value, target, 'body', '600')
       return h(
         'view',
         {
+          ref: grid,
           layout: 'grid',
-          columns: Math.max(1, props.options.length),
-          gap: 4,
-          paddingX: 4,
-          paddingY: 4,
+          columns: Math.max(1, tracks),
+          gap: segmentGap,
+          paddingX: trackPadding,
+          paddingY: trackPadding,
           radius: radius.md,
           borderWidth: 1,
           borderColor: colors.border,
@@ -337,44 +398,75 @@ export const MSegmentedControl = defineComponent({
           ),
           label: props.label,
         },
-        props.options.map((option) => {
-          const id = choiceKey(option.value)
-          const selected = option.value === props.modelValue
-          return h(
-            'press',
-            {
-              key: id,
-              ref: roving.bind(id),
-              direction: 'row',
-              justify: 'center',
-              align: 'center',
-              minHeight: control.sm.height - 8,
-              paddingX: 8,
-              paddingY: 6,
-              radius: inner,
-              backgroundColor: selected ? colors.primarySoft : undefined,
-              opacity: option.disabled && !props.disabled ? 0.45 : 1,
-              disabled: props.disabled || option.disabled || undefined,
-              focusable: id === stop ? undefined : false,
-              focusColor: colors.primary,
-              role: 'radio',
-              state: selected ? 'checked' : 'unchecked',
-              label: option.label,
-              onPress: () => request(option),
-              onKey: (event: KeyEvent) => key(option, event),
-            },
-            [
-              h('text', {
-                text: option.label,
-                ...typography(theme.value, target, 'body', '600'),
-                color: selected ? colors.primary : colors.text,
-                textAlign: 'center',
-                shrink: 1,
-                accessibilityHidden: true,
-              }),
-            ],
-          )
-        }),
+        [
+          ...props.options.map((option, position) => {
+            const id = choiceKey(option.value)
+            const selected = option.value === props.modelValue
+            return h(
+              'press',
+              {
+                key: id,
+                ref: roving.bind(id),
+                span: spans[position],
+                direction: 'row',
+                justify: 'center',
+                align: 'center',
+                minHeight: control.sm.height - 8,
+                paddingX: segmentPadding,
+                paddingY: 6,
+                radius: inner,
+                backgroundColor: selected ? colors.primarySoft : undefined,
+                opacity: option.disabled && !props.disabled ? 0.45 : 1,
+                disabled: props.disabled || option.disabled || undefined,
+                focusable: id === stop ? undefined : false,
+                focusColor: colors.primary,
+                role: 'radio',
+                state: selected ? 'checked' : 'unchecked',
+                label: option.label,
+                onPress: () => request(option),
+                onKey: (event: KeyEvent) => key(option, event),
+              },
+              [
+                h('text', {
+                  text: option.label,
+                  ...font,
+                  color: selected ? colors.primary : colors.text,
+                  textAlign: 'center',
+                  shrink: 1,
+                  accessibilityHidden: true,
+                }),
+              ],
+            )
+          }),
+          ...(props.wrap
+            ? [
+                h(
+                  'view',
+                  {
+                    key: 'words',
+                    absolute: true,
+                    passthrough: true,
+                    opacity: 0,
+                    accessibilityHidden: true,
+                  },
+                  [...new Set(props.options.flatMap((option) => segmentWords(option.label)))].map(
+                    (word) =>
+                      h('text', {
+                        key: word,
+                        ref: (node: unknown) => {
+                          if (node) words.set(word, node as NativeNode)
+                          else words.delete(word)
+                        },
+                        text: word,
+                        ...font,
+                        maxLines: 1,
+                        accessibilityHidden: true,
+                      }),
+                  ),
+                ),
+              ]
+            : []),
+        ],
       )
     }
   },

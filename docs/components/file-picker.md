@@ -126,9 +126,13 @@ attachmentPicker.value?.focus()
 attachmentPicker.value?.blur()
 ```
 
+On Web, iOS and Android, a removed file can leave a fading visual copy as the remaining rows close the gap. Its upload and retry actions leave with the live row.
+
 ## Desktop
 
 On the desktop the choose button opens the file dialog of the system, and files dropped on the field join the same selection. There is no confetti there, so `celebrate` has no effect; see [Desktop components](../guide/desktop-components#mfilepicker).
+
+Removing a file fades its row and moves the remaining files into place.
 
 ## Full example
 

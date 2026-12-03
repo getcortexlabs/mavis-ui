@@ -6,6 +6,8 @@ import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import Timeline from '../../shared/demos/TimelineDemo.vue'
 import Tour from '../../shared/demos/TourDemo.vue'
 import SwipeActions from '../../shared/demos/SwipeActionsDemo.vue'
+import SegmentedRows from '../../shared/pages/SegmentedRowsCheck.vue'
+import Removals from '../../shared/pages/RemovalCheck.vue'
 import Pagination from '../../shared/demos/PaginationDemo.vue'
 import { useCatalogLocale } from '../../shared/locale'
 import Combined from '../../shared/pages/CombinedValuesCheck.vue'
@@ -21,6 +23,8 @@ import {
 import { checkLayout } from '../checks/catalog-layout'
 import { observeSwipeActionsForSystemInput } from '../checks/swipe-actions-layout'
 const demos = {
+  'segmented-rows': SegmentedRows,
+  removals: Removals,
   timeline: Timeline,
   tour: Tour,
   'swipe-actions': SwipeActions,
@@ -77,7 +81,14 @@ onMounted(async () => {
 })
 </script>
 <template>
-  <component v-if="graph && graph !== 'horizontal-sortable'" :is="component" />
+  <component
+    v-if="
+      config.demo === 'segmented-rows' ||
+      config.demo === 'removals' ||
+      (graph && graph !== 'horizontal-sortable')
+    "
+    :is="component"
+  />
   <MScreen v-else scroll>
     <MColumn padding="lg" gap="md" id="catalog-demo-boundary">
       <component :is="component" :lang="config.lang" />

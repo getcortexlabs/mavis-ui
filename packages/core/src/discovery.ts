@@ -1,6 +1,7 @@
 import { choiceKey, type ChoiceValue } from './choice.js'
 import { virtualKeys, type VirtualItemKey } from './collections.js'
 import { sliderScale } from './slider.js'
+import type { DataCellEditor } from './data-edit.js'
 
 export type RangeValue = readonly [number, number]
 export function rangeValue(
@@ -37,6 +38,8 @@ export interface DataColumn<T = Record<string, unknown>> {
   sortable?: boolean
   width?: number
   align?: 'start' | 'end'
+  /** Makes the cells of this column editable; the table also needs `commitCell`. */
+  editor?: DataCellEditor<T>
 }
 export interface DataSort {
   key: string

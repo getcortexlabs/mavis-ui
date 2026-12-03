@@ -1,6 +1,8 @@
 import type { DesktopComponent } from '../contract.js'
 
-const noRegion = 'Region motion has no desktop driver yet (#472); the layout is still applied.'
+/** What a motion region does on desktop; the desktop components guide has the detail. */
+export const regionNote =
+  'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input follows hover on both hosts. Physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.'
 const rows = ['itemKeys', 'sourceKey', 'id', 'height'] as const
 
 /** The desktop contract of the structure family. Data only: it imports no code. */
@@ -27,7 +29,7 @@ export const structureContracts: Readonly<Record<string, DesktopComponent>> = Ob
       'direction',
       'responsive',
     ],
-    inert: { motionRegion: noRegion },
+    differs: { motionRegion: regionNote },
     slots: ['default'],
   },
   MSeparator: { props: ['id', 'orientation', 'length', 'spacing', 'inset'] },
@@ -62,6 +64,27 @@ export const structureContracts: Readonly<Record<string, DesktopComponent>> = Ob
     },
     slots: ['primary', 'secondary'],
   },
+  MListDetail: {
+    props: [
+      'id',
+      'label',
+      'selected',
+      'layout',
+      'initialLayout',
+      'breakpoint',
+      'listWidth',
+      'height',
+      'grow',
+      'direction',
+      'animated',
+      'listLabel',
+      'detailLabel',
+      'backLabel',
+      'onUpdate:selected',
+      'onLayout',
+    ],
+    slots: ['list', 'detail', 'empty'],
+  },
   MVirtualList: {
     props: [
       'id',
@@ -69,6 +92,7 @@ export const structureContracts: Readonly<Record<string, DesktopComponent>> = Ob
       'items',
       'itemKey',
       'rowHeight',
+      'estimatedRowHeight',
       'height',
       'overscan',
       'initialIndex',
@@ -77,12 +101,10 @@ export const structureContracts: Readonly<Record<string, DesktopComponent>> = Ob
       'motionScroll',
     ],
     inert: {
-      animated:
-        'Rows that enter or move are placed at once: region motion has no desktop driver yet (#472).',
-      motionScroll: 'Scroll-linked motion has no desktop driver yet (#472).',
+      animated: 'The virtual list places recycled rows directly at their measured offsets.',
     },
     slots: ['default', 'empty'],
-    handle: ['scrollToIndex', 'realizeKey'],
+    handle: ['scrollToIndex', 'scrollToKey', 'realizeKey'],
   },
   MCollapsibleHeader: {
     props: [

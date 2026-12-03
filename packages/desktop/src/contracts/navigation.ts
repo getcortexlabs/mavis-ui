@@ -1,8 +1,5 @@
 import type { DesktopComponent } from '../contract.js'
 
-const scrollMotion =
-  'Scroll-linked motion has no desktop driver yet (#472); the bar stays expanded.'
-
 /** The desktop contract of the navigation family. Data only: it imports no code. */
 export const navigationContracts: Readonly<Record<string, DesktopComponent>> = Object.freeze({
   MAppBar: {
@@ -19,10 +16,6 @@ export const navigationContracts: Readonly<Record<string, DesktopComponent>> = O
       'onBack',
       'onError',
     ],
-    inert: {
-      motionScroll: scrollMotion,
-      condenseDistance: 'Read only with motionScroll, which has no desktop driver yet (#472).',
-    },
     slots: ['leading', 'actions'],
   },
   MTabBar: {

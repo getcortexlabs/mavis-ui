@@ -26,12 +26,12 @@ export async function readDesktop() {
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const contract = await readDesktop()
-  writeFileSync(
-    join(root, 'packages/create-mavis/src/desktop-contract.mjs'),
-    `// Generated from @getcortexlabs/mavis-desktop by scripts/sync-creator-desktop.mjs.\n// Do not edit: change packages/desktop/src/contract.ts and run the script.\n${Object.entries(
-      contract,
-    )
-      .map(([name, value]) => `export const ${name} = ${JSON.stringify(value, null, 2)}\n`)
-      .join('')}`,
+  const { format, resolveConfig } = await import('prettier')
+  const filepath = join(root, 'packages/create-mavis/src/desktop-contract.mjs')
+  const source = `// Generated from @getcortexlabs/mavis-desktop by scripts/sync-creator-desktop.mjs.\n// Do not edit: change packages/desktop/src/contract.ts and run the script.\n${Object.entries(
+    contract,
   )
+    .map(([name, value]) => `export const ${name} = ${JSON.stringify(value, null, 2)}\n`)
+    .join('')}`
+  writeFileSync(filepath, await format(source, { ...(await resolveConfig(filepath)), filepath }))
 }

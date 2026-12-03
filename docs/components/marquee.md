@@ -29,6 +29,8 @@ While the strip moves on Web, both edges fade softly into the background with a 
 
 <<< @/../examples/catalog/shared/demos/MarqueeDemo.vue
 
+The strip repeats as one continuous linear playback. Its play and pause controls apply to the whole strip, including subsequent passes.
+
 ## Desktop
 
 The strip moves through the Jolt desktop drivers inside a clipped row, holds still while the pointer is over it and stays a still wrapping list under reduced motion. The strip also stops while the window is minimized or covered on the Mac, or hidden on Windows, and goes on from where it was. The edges stay hard (`fade` has no effect) and Windows does not clip yet, so there the moving strip can be drawn past the edges of its row. See [Desktop components](../guide/desktop-components#mmarquee).

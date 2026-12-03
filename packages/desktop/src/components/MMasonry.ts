@@ -7,6 +7,7 @@ import {
   type ChartSight,
 } from '@getcortexlabs/mavis-core/vue'
 import { useDesktopHost, useNode } from '../context.js'
+import { useMotionRegion } from '../motion-region.js'
 import { hostAttrs } from '../style.js'
 import { MBox } from './layout.js'
 import { MText } from './text.js'
@@ -50,8 +51,14 @@ const Canvas = defineComponent({
   name: 'MavisMasonryCanvas',
   props: advancedCanvasProps,
   setup(props, { slots }) {
+    const node = useNode()
+    useMotionRegion(() => props.motionRegion, node)
     return () =>
-      h('view', { layout: 'layers', width: props.width, height: props.height }, slots.default?.())
+      h(
+        'view',
+        { ref: node, layout: 'layers', width: props.width, height: props.height },
+        slots.default?.(),
+      )
   },
 })
 

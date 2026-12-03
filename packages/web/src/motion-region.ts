@@ -27,6 +27,27 @@ export function webRegion(adapter: MotionRegionAdapter) {
   if (!region) throw new TypeError('Use a mounted Web motion region.')
   return region
 }
+const focusable =
+  'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+/** Before a render removes the children at `leaving`, the nearest child that stays takes focus. */
+function handoffFocus(target: HTMLElement, leaving: readonly number[], count: number) {
+  const active = target.ownerDocument.activeElement
+  if (!active || active === target || !target.contains(active)) return
+  const children = [...target.children]
+  if (children.length !== count) return
+  const index = children.findIndex((child) => child.contains(active))
+  if (!leaving.includes(index)) return
+  for (let distance = 1; distance < count; distance++)
+    for (const at of [index + distance, index - distance]) {
+      if (at < 0 || at >= count || leaving.includes(at)) continue
+      const child = children[at]!
+      const next = child.matches(focusable) ? child : child.querySelector(focusable)
+      if (next instanceof HTMLElement && !next.closest('[inert]')) {
+        next.focus({ preventScroll: true })
+        if (next.ownerDocument.activeElement === next) return
+      }
+    }
+}
 function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAdapter {
   const resolve = (surface: Parameters<typeof webSurfaceTarget>[0]) => {
     const value = webSurfaceTarget(surface)
@@ -53,6 +74,7 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
     // Jolt owns the Vue flush boundary and bounded leaving copies, including interruption.
     animateLayout: (change, { transition, ...options }) =>
       runtime.animateLayout(target, change, { ...transition, ...options }),
+    handoffFocus: (leaving, count) => handoffFocus(target, leaving, count),
     ...webPlatformMotion(runtime, target, resolve),
     ...webCollectionMotion(runtime, target, resolve),
     sequence: (items) =>

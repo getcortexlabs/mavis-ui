@@ -4,7 +4,7 @@ import {
   fileStatusTone,
   fileSummary,
   useButtonAction,
-  useComponentLayout,
+  useRemovalLayout,
   useComponentMoment,
   useFilePickerState,
   useMavisTheme,
@@ -210,9 +210,15 @@ const FilePicker = defineComponent({
     useButtonAction()
     const { theme } = useMavisTheme()
     const { state, complete, release } = useFilePickerState(props)
-    const layout = useComponentLayout(
-      () => [state.value.items.map((item) => item.id), Boolean(state.value.error)],
-      false,
+    // Rows glide when the list changes; a removed file fades out where it was.
+    const layout = useRemovalLayout(
+      () => [
+        ':label',
+        ':zone',
+        ...(state.value.error ? [':error'] : []),
+        ...state.value.items.map((item) => item.id),
+      ],
+      { focus: true },
     )
     const refusal = useComponentMoment(
       () => state.value.error,

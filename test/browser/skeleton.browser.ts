@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 test('keeps circles and bars inside the layout in both themes and narrow screens', async ({
   page,
@@ -24,40 +24,62 @@ test('keeps circles and bars inside the layout in both themes and narrow screens
   }
 })
 
+/** Opacity read every 50 ms for most of a second. */
+const opacities = (shape: Locator) =>
+  shape.evaluate(async (element) => {
+    const values: number[] = []
+    for (let i = 0; i < 14; i++) {
+      values.push(Number(getComputedStyle(element).opacity))
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    return values
+  })
+const spread = (values: number[]) => Math.max(...values) - Math.min(...values)
+const hide = (page: Page, hidden: boolean | undefined) =>
+  page.evaluate((hidden) => {
+    if (hidden === undefined) delete (document as unknown as { hidden?: boolean }).hidden
+    else Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+
 test('switches between the pulse and a static shape, including live reduced motion changes', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/playground/#/components/skeleton')
   const shape = page.locator('.m-skeleton').first()
-  await expect(shape).toHaveCSS('animation-name', 'm-skeleton-pulse')
-  await expect.poll(() => shape.evaluate((el) => el.getAnimations().length)).toBe(1)
-  await page.getByRole('switch', { name: 'Animar placeholders' }).click()
-  await expect(shape).toHaveCSS('animation-name', 'none')
+  const toggle = page.getByRole('switch', { name: 'Animar placeholders' })
+  await expect.poll(async () => spread(await opacities(shape))).toBeGreaterThan(0.05)
+  await toggle.click()
+  await expect.poll(async () => spread(await opacities(shape))).toBe(0)
   await expect(shape).toHaveCSS('opacity', '1')
-  await page.getByRole('switch', { name: 'Animar placeholders' }).click()
+  await toggle.click()
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(shape).toHaveCSS('animation-name', 'none')
+  await expect.poll(async () => spread(await opacities(shape))).toBe(0)
   await expect(shape).toHaveCSS('opacity', '1')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await expect(shape).toHaveCSS('animation-name', 'm-skeleton-pulse')
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
-    document.dispatchEvent(new Event('visibilitychange'))
-  })
-  await expect(shape).toHaveCSS('animation-play-state', 'paused')
+  await expect.poll(async () => spread(await opacities(shape))).toBeGreaterThan(0.05)
+})
+
+test('holds the pulse in a hidden document and goes on from where it was', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/playground/#/components/skeleton')
+  const shape = page.locator('.m-skeleton').first()
+  await expect.poll(async () => spread(await opacities(shape))).toBeGreaterThan(0.05)
+  await hide(page, true)
+  await page.waitForTimeout(100)
+  const held = await opacities(shape)
+  expect(spread(held)).toBe(0)
+  await hide(page, false)
+  // Two frames of the pulse move it a few hundredths; a clock that kept running would not.
+  const resumed = Number(await shape.evaluate((element) => getComputedStyle(element).opacity))
+  expect(Math.abs(resumed - held.at(-1)!)).toBeLessThan(0.1)
+  await expect.poll(async () => spread(await opacities(shape))).toBeGreaterThan(0.05)
+  // Pausing in the demo while hidden stays paused after the document shows again.
+  await hide(page, true)
   await page.getByRole('switch', { name: 'Animar placeholders' }).click()
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
-    document.dispatchEvent(new Event('visibilitychange'))
-  })
-  await page.getByRole('switch', { name: 'Animar placeholders' }).click()
-  await expect(shape).toHaveCSS('animation-play-state', 'running')
-  await page.evaluate(() => {
-    delete (document as unknown as { hidden?: boolean }).hidden
-    document.dispatchEvent(new Event('visibilitychange'))
-  })
-  await expect(shape).toHaveCSS('animation-play-state', 'running')
+  await hide(page, undefined)
+  await expect.poll(async () => spread(await opacities(shape))).toBe(0)
 })
 
 test('replaces loading shapes with content and releases them across navigation', async ({

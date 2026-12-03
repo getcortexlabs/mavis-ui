@@ -35,6 +35,8 @@ Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static
 
 <<< @/../examples/catalog/shared/demos/MasonryDemo.vue
 
+On Web, iOS and Android, removing a tile lets its neighbours move into the available space. A visual copy can finish the exit after the tile has left the data. Pass `:animated="false"` to settle the grid immediately.
+
 ## Desktop
 
-On the Mac and Windows hosts the tiles go into columns through the same `masonryLayout` helper, from the heights the tiles measure, and the columns follow the width of the window. New tiles arrive through the Jolt desktop drivers; a tile that changes place moves there at once, because region motion has no desktop driver yet. See [Desktop components](../guide/desktop-components#mmasonry).
+The desktop host measures each tile and distributes tiles across columns using `masonryLayout`. Changing the available width or moving a tile animates the new arrangement. A removed tile fades at its previous position. Reduced motion applies the layout immediately. See [Desktop components](../guide/desktop-components#mmasonry).

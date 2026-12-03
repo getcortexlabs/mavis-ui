@@ -9,6 +9,8 @@ import {
   ref,
   watch,
   type Component,
+  type ComponentPublicInstance,
+  type PropType,
 } from '@vue/runtime-core'
 import {
   colorHex,
@@ -32,8 +34,13 @@ import {
 import { useChartEntrance } from './chart-motion.js'
 import { useMomentSurface } from './feedback-motion.js'
 import { colorPickerProps, gaugeProps, transferListProps } from './creative-props.js'
-import { useComponentLayout, useComponentMoment } from './component-motion.js'
-import { createMotionCell, useCollectionLayout, useSettled } from './collection-motion.js'
+import {
+  layoutKeys,
+  useComponentLayout,
+  useComponentMoment,
+  useRemovalLayout,
+} from './component-motion.js'
+import { useCellMoment, useSettled } from './collection-motion.js'
 import { useMavisTheme } from './theme.js'
 import { componentMotion } from '../motion.js'
 import { choiceKey, validateChoices, type ChoiceValue } from '../choice.js'
@@ -563,14 +570,86 @@ export function createGauge(ui: CreativeUI, platform: 'web' | 'native') {
     },
   })
 }
+/** A point in window coordinates: CSS pixels on the Web, DIPs on native. */
+export interface PlacedPoint {
+  x: number
+  y: number
+}
+export interface TransferPlacement {
+  /** Where a mounted node sits now, or nothing when it has no layout yet. */
+  locate(node: unknown): PlacedPoint | undefined
+  /** Calls back once the node has its laid-out position; returns a cancel. */
+  place(node: unknown, done: (point: PlacedPoint) => void): () => void
+}
+type Departure = { from: PlacedPoint; base: PlacedPoint }
+const nodeOf = (instance: unknown) => (instance as ComponentPublicInstance | null)?.$el as unknown
 export function createTransferList(
-  ui: CreativeUI & {
-    /** The renderer's reduced-motion reading; moved items skip their arrival under it. */
-    reduced?: () => boolean
-  },
+  ui: CreativeUI &
+    Partial<TransferPlacement> & {
+      /** The renderer's reduced-motion reading; moved items skip their arrival under it. */
+      reduced?: () => boolean
+    },
   platform: 'web' | 'native',
 ) {
-  const Cell = createMotionCell(ui)
+  /**
+   * One option. A moved option starts where it left the other list and travels to its place in
+   * this one, so the move reads as one movement; otherwise it arrives as usual.
+   */
+  const Option = defineComponent({
+    name: 'MTransferListOption',
+    props: {
+      appear: Boolean,
+      index: { type: Number, default: 0 },
+      departure: Object as PropType<Departure>,
+      list: { type: Function as PropType<() => unknown>, required: true as const },
+    },
+    setup(props, { slots, expose }) {
+      const { theme } = useMavisTheme()
+      const node = ref<unknown>()
+      let flight = props.departure
+      const moment = useCellMoment(
+        () => (props.appear && !flight ? 'arrive' : false),
+        () => props.index,
+        () => 0,
+        () => 'arrive',
+      )
+      const surface = moment.surface
+      let cancel: (() => void) | undefined
+      onScopeDispose(
+        surface.use((owner) => {
+          const departure = flight
+          flight = undefined
+          if (!departure || !ui.place || !ui.locate || !node.value) return
+          // Hidden until the native layout places it, so it never shows at rest first.
+          owner.set({ opacity: 0 })
+          cancel = ui.place(node.value, (to) => {
+            cancel = undefined
+            const now = ui.locate!(props.list())
+            const x = now ? departure.from.x - departure.base.x - (to.x - now.x) : 0,
+              y = now ? departure.from.y - departure.base.y - (to.y - now.y) : 0
+            owner.set({ x, y, opacity: 1 })
+            if (x || y) owner.animate({ x: 0, y: 0 }, componentMotion(theme.value, 'layout'))
+          })
+          return () => {
+            cancel?.()
+            cancel = undefined
+          }
+        }),
+      )
+      expose({ node: () => node.value })
+      return () =>
+        h(
+          ui.Box,
+          {
+            motionSurface: surface,
+            ref: (instance: unknown) => {
+              node.value = nodeOf(instance)
+            },
+          },
+          slots,
+        )
+    },
+  })
   return defineComponent({
     name: 'MTransferList',
     inheritAttrs: false,
@@ -600,14 +679,45 @@ export function createTransferList(
         true,
         () => props.animated,
       )
-      // A list closes the gap a moved option leaves; the option arrives in the other list, one
-      // after another, and that list's count bumps to confirm where it went.
+      // The children of one list, in order: tally, search, options, empty message, move button.
+      const children = (selected: boolean) => {
+        const shown = keys(selected).map(choiceKey)
+        return [':tally', ':search', ...shown, ...(shown.length ? [] : [':empty']), ':move']
+      }
+      // A list closes the gap a moved option leaves while the option travels to the other list,
+      // and that list's count bumps to confirm where it went. An option that leaves both lists, by
+      // a search or by the data, fades out instead.
       const lists = [false, true].map((selected) =>
-        useCollectionLayout(
-          () => keys(selected),
-          () => props.animated,
-          false,
-        ),
+        useRemovalLayout(() => children(selected), {
+          enabled: () => props.animated,
+          focus: true,
+          exit: (next, previous) => {
+            const other = new Set<unknown>(children(!selected))
+            return previous.some((key) => !next.includes(key) && !other.has(key))
+          },
+        }),
+      )
+      const options = new Map<string, unknown>(),
+        anchors: unknown[] = [undefined, undefined],
+        departures = new Map<string, Departure>()
+      // Read where every moving option is before either list renders without it.
+      watch(
+        layoutKeys(() => [children(false), children(true)]),
+        (next, previous) => {
+          departures.clear()
+          if (!previous || !props.animated || ui.reduced?.() || !ui.locate) return
+          const [was, now] = [previous as string[][], next as string[][]]
+          for (const index of [0, 1]) {
+            const base = ui.locate(anchors[index])
+            if (!base) continue
+            for (const key of now[index]!)
+              if (!key.startsWith(':') && was[1 - index]!.includes(key)) {
+                const from = ui.locate(options.get(`${1 - index}|${key}`))
+                if (from) departures.set(key, { from, base })
+              }
+          }
+        },
+        { flush: 'pre' },
       )
       const tallies = [false, true].map(
         (selected) => useComponentMoment(() => side(selected).length, 'bump').surface,
@@ -683,6 +793,9 @@ export function createTransferList(
                               {
                                 gap: 'sm',
                                 motionRegion: lists[index],
+                                ref: (instance: unknown) => {
+                                  anchors[index] = nodeOf(instance)
+                                },
                                 ...(platform === 'web'
                                   ? { role: 'group', 'aria-label': label }
                                   : {}),
@@ -712,13 +825,21 @@ export function createTransferList(
                                   }),
                                   ...visible.map((option) =>
                                     h(
-                                      Cell,
+                                      Option,
                                       {
                                         key: choiceKey(option.value),
-                                        appear: arrival.has(choiceKey(option.value))
-                                          ? 'arrive'
-                                          : false,
+                                        appear: arrival.has(choiceKey(option.value)),
                                         index: arrival.get(choiceKey(option.value)) ?? 0,
+                                        departure: departures.get(choiceKey(option.value)),
+                                        list: () => anchors[index],
+                                        ref: (instance: unknown) => {
+                                          const id = `${index}|${choiceKey(option.value)}`
+                                          const node = (
+                                            instance as { node?: () => unknown } | null
+                                          )?.node?.()
+                                          if (node) options.set(id, node)
+                                          else options.delete(id)
+                                        },
                                       },
                                       () =>
                                         h(ui.Checkbox, {

@@ -712,9 +712,19 @@ describe('desktop transfer list', () => {
     labelled(view, 'Date').props.onPress()
     await settle(view)
     expect(labelled(view, 'Add selected').props.disabled).toBeUndefined()
+    const from = view.host.frameInWindow(labelled(view, 'Apple'))
     labelled(view, 'Add selected').props.onPress()
     await settle(view)
     expect(value.value).toEqual(['cherry', 'apple', 'date'])
+    const arrived = labelled(view, 'Apple')
+    const to = view.host.frameInWindow(arrived)
+    expect(from.x).not.toBe(to.x)
+    expect(view.log.playbacks).toContainEqual(
+      expect.objectContaining({
+        node: arrived,
+        values: { x: [from.x - to.x, 0], y: [from.y - to.y, 0] },
+      }),
+    )
     const filter = view.all().find((node) => node.props.label === 'Filter: Selected')!
     filter.props.onInput('ch')
     await settle(view)

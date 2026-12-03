@@ -1,6 +1,7 @@
-import { defineComponent, h, nextTick, ref, watch } from 'vue'
+import { defineComponent, h, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import {
   choiceKey,
+  componentMotion,
   resolveRadius,
   resolveSpace,
   transferValues,
@@ -12,6 +13,8 @@ import { useDesktopHost } from '../context.js'
 import { hostAttrs, typography } from '../style.js'
 import { MButton } from './actions.js'
 import { MInput } from './MInput.js'
+import type { NativeNode } from '../node.js'
+import { useDesktopRemoval } from './collection-motion.js'
 import { optionRow } from './field.js'
 
 export const MTransferList = defineComponent({
@@ -39,6 +42,60 @@ export const MTransferList = defineComponent({
       side(selected).filter((option) =>
         option.label.toLowerCase().includes(search.value[Number(selected)]!.trim().toLowerCase()),
       )
+    const keys = (selected: boolean) =>
+      visibleSide(selected).map((option) => choiceKey(option.value))
+    const lanes = [false, true].map((selected) =>
+      useDesktopRemoval(() => keys(selected), {
+        enabled: () => props.animated,
+        focus: true,
+        exit(next, previous) {
+          const other = new Set<unknown>(keys(!selected))
+          return previous.some((key) => !next.includes(key) && !other.has(key))
+        },
+      }),
+    )
+    const rows = [new Map<string, NativeNode>(), new Map<string, NativeNode>()] as const
+    let revision = 0
+    onBeforeUnmount(() => {
+      revision++
+    })
+    watch(
+      () => props.modelValue.map(choiceKey),
+      (next, previous) => {
+        if (!props.animated || host.reducedMotion()) return
+        const old = new Set(previous),
+          selected = new Set(next)
+        const moved = [...new Set([...old, ...selected])].filter(
+          (key) => old.has(key) !== selected.has(key),
+        )
+        if (!moved.length) return
+        const turn = ++revision
+        const flights = moved.flatMap((key) => {
+          const row = rows[old.has(key) ? 1 : 0].get(key)
+          if (!row?.frame) return []
+          const frame = host.frameInWindow(row),
+            pose = host.presented(row)
+          return [{ key, x: frame.x + pose.x, y: frame.y + pose.y }]
+        })
+        void nextTick(() =>
+          host.afterLayout(() => {
+            if (revision !== turn || host.closed || host.reducedMotion()) return
+            for (const flight of flights) {
+              const row = rows[selected.has(flight.key) ? 1 : 0].get(flight.key)
+              if (!row?.frame) continue
+              const frame = host.frameInWindow(row)
+              host
+                .motion(row)
+                .animate(
+                  { x: [flight.x - frame.x, 0], y: [flight.y - frame.y, 0] },
+                  componentMotion(theme.value, 'layout'),
+                )
+            }
+          }),
+        )
+      },
+      { flush: 'pre' },
+    )
     function move(selected: boolean) {
       if (props.disabled) return
       const values = side(selected)
@@ -138,21 +195,29 @@ export const MTransferList = defineComponent({
                       search.value[index] = value
                     },
                   }),
-                  ...visible.map((option) =>
-                    optionRow(theme.value, target, {
-                      key: choiceKey(option.value),
-                      label: option.label,
-                      helperText: option.helperText,
-                      selected: checked.value.includes(option.value),
-                      active: false,
-                      disabled: props.disabled || Boolean(option.disabled),
-                      mark: 'box',
-                      role: 'checkbox',
-                      track: () => {},
-                      onPress: () => {
-                        if (!props.disabled && !option.disabled) check(option.value)
-                      },
-                    }),
+                  h(
+                    'view',
+                    { ref: lanes[index], direction: 'column', align: 'stretch', gap: space },
+                    visible.map((option) =>
+                      optionRow(theme.value, target, {
+                        key: choiceKey(option.value),
+                        label: option.label,
+                        helperText: option.helperText,
+                        selected: checked.value.includes(option.value),
+                        active: false,
+                        disabled: props.disabled || Boolean(option.disabled),
+                        mark: 'box',
+                        role: 'checkbox',
+                        track: (key, row) => {
+                          const pane = rows[selected ? 1 : 0]
+                          if (row) pane.set(key, row)
+                          else pane.delete(key)
+                        },
+                        onPress: () => {
+                          if (!props.disabled && !option.disabled) check(option.value)
+                        },
+                      }),
+                    ),
                   ),
                   visible.length
                     ? null

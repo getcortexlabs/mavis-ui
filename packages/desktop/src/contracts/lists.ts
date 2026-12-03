@@ -62,9 +62,23 @@ export const listsContracts: Readonly<Record<string, DesktopComponent>> = Object
       'emptyLabel',
       'loadingLabel',
       'selectionLabel',
+      'commitCell',
+      'editLabel',
+      'saveLabel',
+      'cancelLabel',
+      'retryLabel',
+      'savingLabel',
+      'savedLabel',
+      'failedLabel',
+      'changedLabel',
       'onUpdate:sort',
       'onUpdate:selected',
     ],
+    differs: {
+      commitCell:
+        'The editor is a native field: an NSTextField on the Mac, a TextBox on Windows. Tab, Shift-Tab, Escape and Command/Control-Return reach the table before the field; keys an input method is composing with stay with it on the Mac.',
+      editLabel: 'The edit hint is the tooltip of the cell button.',
+    },
     slots: ['cell', 'actions', 'footer', 'empty'],
   },
   MTreeView: {
@@ -103,7 +117,6 @@ export const listsContracts: Readonly<Record<string, DesktopComponent>> = Object
       'onUpdate:modelValue',
       'onMove',
     ],
-    inert: { animated: 'Cards move at once on desktop, without the arrival and landing motion.' },
     slots: ['card'],
   },
   MSortableList: {

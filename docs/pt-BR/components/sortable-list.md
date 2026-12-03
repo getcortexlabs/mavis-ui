@@ -58,6 +58,10 @@ No Chromium, a faixa é arrastada para a segunda linha e volta ao início pelo t
 
 <<< @/../examples/catalog/shared/demos/SortableListDemo.vue
 
+Na Web, no iOS e no Android, remover um item com chave anima sua saída. Se a linha removida tinha foco, a lista tenta passá-lo para uma vizinha que permaneceu. Reordenar um item preserva sua identidade.
+
 ## Desktop
 
 A alça de cada item é arrastada com o ponteiro ou responde às setas do teclado, e os botões de mover fazem o mesmo; `gridColumns` organiza os itens em grade. `direction: 'rtl'` ainda não espelha a lista no desktop, e `gesture` não tem efeito. Veja [Componentes de desktop](../guide/desktop-components#msortablelist).
+
+As linhas deslizam para a nova posição depois de uma reordenação e desaparecem gradualmente ao serem removidas.

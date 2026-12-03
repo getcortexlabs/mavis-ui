@@ -6,9 +6,10 @@ export {
   useComponentSelection,
   useComponentContent,
   useComponentMoment,
+  useRemovalLayout,
   isComponentMotionRegion,
 } from './component-motion.js'
-export type { ComponentMomentOptions } from './component-motion.js'
+export type { ComponentMomentOptions, RemovalLayoutOptions } from './component-motion.js'
 export {
   MPlatform,
   useMavisPlatform,
@@ -80,6 +81,7 @@ export {
   useProgressCompletion,
   createArrival,
   useEmptyStateMotion,
+  type MotionLoopCycle,
 } from './feedback-motion.js'
 export { useItemState, useChipMark, useAvatarPhoto } from './item-motion.js'
 export { inputDecorationKey, type InputDecoration } from './input-decoration.js'
@@ -156,6 +158,7 @@ export * from './discovery-controls.js'
 export * from './carousel.js'
 export * from './tree-view.js'
 export * from './data-table.js'
+export * from './data-table-edit.js'
 
 export type { CarouselComponent, DataTableComponent } from './discovery-components.js'
 
@@ -170,6 +173,7 @@ export * from './number-flow.js'
 export * from './sortable-list.js'
 export * from './swipe-actions.js'
 export * from './partition.js'
+export * from './list-detail.js'
 
 export type { SortableListComponent } from './interactive-components.js'
 

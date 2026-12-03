@@ -198,7 +198,8 @@ describe('desktop media components', () => {
 
     team.props.onHover(true)
     await view.settle()
-    const spread = view.log.animations.filter((entry) => cells.includes(entry.node))
+    const faces = cells.map((cell) => cell.children[0])
+    const spread = view.log.animations.filter((entry) => faces.includes(entry.node))
     expect(spread.map((entry) => entry.to)).toEqual([-6, -2, 2, 6])
     await expect(
       harness().mount(() =>

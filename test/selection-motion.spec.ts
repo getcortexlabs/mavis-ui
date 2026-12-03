@@ -27,6 +27,13 @@ describe('elastic selection travel', () => {
     expect(forward.transition.times).toHaveLength(forward.keyframes.x.length)
     expect(forward.transition.ease).toHaveLength(forward.keyframes.x.length - 1)
   })
+  it('moves to another row with the leading edge and keeps the row through the settle', () => {
+    const rows = elasticSelection(mavis, { x: 0, width: 100 }, { x: 0, y: 52, width: 100 })
+    expect(rows.keyframes.y).toEqual([null, 52, 52, 52])
+    expect(
+      elasticSelection(mavis, { x: 0, width: 100 }, { x: 240, width: 80 }).keyframes,
+    ).not.toHaveProperty('y')
+  })
   it('follows the theme: no bounce means no inward settle, and a narrow target caps it', () => {
     const calm = defineTheme({ ...mavis, motion: { ...mavis.motion, releaseBounce: 0 } })
     const travel = elasticSelection(calm, { x: 0, width: 100 }, { x: 200, width: 100 })

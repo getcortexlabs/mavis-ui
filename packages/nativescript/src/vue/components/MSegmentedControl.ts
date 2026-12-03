@@ -11,6 +11,9 @@ import type { EventData, View } from '@nativescript/core'
 import {
   canChoose,
   choiceKey,
+  segmentGap,
+  segmentWords,
+  segmentedColumns,
   segmentedFocusTarget,
   validateSegments,
   type SegmentedOption,
@@ -24,10 +27,14 @@ import {
 import { MavisButton } from '../../native/button'
 import { observeTab } from '../../native/tabs'
 import { attachSegmentedIndicator } from '../../native/segmented'
+import { widestWord } from '../../native/text-width'
 import { useNativeViewAttrs } from '../accessibility.js'
 import { MBox, MRow } from './layout.js'
 
 registerElement('MavisSegmentButton', () => MavisButton)
+
+/** The horizontal padding and border of a segment around its label. */
+const segmentInset = 2 * (8 + 2)
 
 export const MSegmentedControl = defineComponent({
   name: 'MSegmentedControl',
@@ -41,6 +48,8 @@ export const MSegmentedControl = defineComponent({
     const controls = new Map<string, View>()
     const observers = new Map<string, () => void>()
     const focusKey = ref<string>()
+    /** Segments per row once measured; until then, every segment shares one row. */
+    const columns = ref(0)
     let row: View | undefined, indicator: View | undefined
     let motion: ReturnType<typeof attachSegmentedIndicator> | undefined
     function connect() {
@@ -53,12 +62,31 @@ export const MSegmentedControl = defineComponent({
             const button = key && controls.get(key)
             const point = button && row && button.getLocationRelativeTo(row)
             if (!key || !button || !point) return
-            return { key, x: point.x, ...button.getActualSize() }
+            return { key, x: point.x, y: point.y, ...button.getActualSize() }
           },
           () => theme.value,
         )
       motion?.update()
     }
+    function fit() {
+      if (!props.wrap) {
+        columns.value = 0
+        return
+      }
+      const font = controls.values().next().value
+      const width = row?.getActualSize().width
+      if (!font || !width) return
+      const widest = widestWord(
+        font,
+        props.options.flatMap((option) => segmentWords(option.label)),
+      )
+      if (!widest) return
+      const next = segmentedColumns(props.options.length, width, widest + segmentInset)
+      if (next !== columns.value) columns.value = next
+    }
+    watch(() => [props.wrap, props.options.map((option) => option.label).join('\n')], fit, {
+      flush: 'post',
+    })
     function release() {
       motion?.dispose()
       motion = undefined
@@ -97,6 +125,12 @@ export const MSegmentedControl = defineComponent({
     return () => {
       validateSegments(props.options, props.modelValue, props.label)
       const { colors, radius, typography } = theme.value
+      const count = props.options.length
+      // Even rows: a row starts every `per` segments, and a shorter last row shares the width.
+      const per =
+        props.wrap && columns.value && count > 1
+          ? Math.ceil(count / Math.ceil(count / Math.min(columns.value, count)))
+          : count
       return h(
         MBox,
         mergeProps(attrs, {
@@ -132,17 +166,22 @@ export const MSegmentedControl = defineComponent({
             h(
               MRow,
               {
-                gap: 4,
+                gap: segmentGap,
                 align: 'stretch',
+                wrap: per < count,
                 onLoaded: (event: EventData) => {
                   row = event.object as View
                   connect()
+                  fit()
                 },
-                onLayoutChanged: () => motion?.update(),
+                onLayoutChanged: () => {
+                  fit()
+                  motion?.update()
+                },
               },
               {
                 default: () =>
-                  props.options.map((option) => {
+                  props.options.map((option, position) => {
                     const key = choiceKey(option.value),
                       selected = option.value === props.modelValue
                     const disabled = props.disabled || Boolean(option.disabled)
@@ -163,6 +202,7 @@ export const MSegmentedControl = defineComponent({
                         width: 0,
                         flexGrow: 1,
                         flexShrink: 1,
+                        flexWrapBefore: per < count && position > 0 && position % per === 0,
                         minHeight: 48,
                         margin: 0,
                         paddingLeft: 8,
@@ -185,6 +225,7 @@ export const MSegmentedControl = defineComponent({
                       onLoaded: (event: EventData) => {
                         const button = event.object as View
                         controls.set(key, button)
+                        fit()
                         observers.get(key)?.()
                         observers.set(
                           key,

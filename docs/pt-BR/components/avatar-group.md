@@ -18,6 +18,10 @@ Na Web, ao passar o ponteiro sobre a pilha, a sobreposição se abre um pouco a 
 
 <<< @/../examples/catalog/shared/demos/AvatarGroupDemo.vue
 
+Na Web, no iOS e no Android, preserve o ID de cada pessoa ao atualizar o grupo. Quando alguém sai da pilha visível, seu avatar desaparece aos poucos enquanto os demais se reposicionam.
+
 ## Desktop
 
 No Mac e no Windows os avatares se sobrepõem numa linha e os que passam de `maxVisible` viram um contador. Ao passar o ponteiro sobre o grupo, os avatares se afastam. Veja [Componentes de desktop](../guide/desktop-components#mavatargroup).
+
+Ao remover um membro visível, sua célula desaparece enquanto os outros avatares ocupam o espaço. A abertura da pilha com o ponteiro funciona durante esse movimento.

@@ -105,7 +105,6 @@ export const fieldsContracts: Readonly<Record<string, DesktopComponent>> = Objec
       'onUpdate:modelValue',
       'onUpdate:expanded',
     ],
-    inert: { animated: noAnimation },
   },
   MTagInput: {
     props: [
@@ -237,6 +236,5 @@ export const fieldsContracts: Readonly<Record<string, DesktopComponent>> = Objec
       'emptyLabel',
       'onUpdate:modelValue',
     ],
-    inert: { animated: noAnimation },
   },
 })

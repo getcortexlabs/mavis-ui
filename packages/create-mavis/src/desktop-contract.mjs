@@ -23,8 +23,10 @@ export const desktopComponents = {
     ],
     inert: {
       dismissKeyboard: 'A desktop has no software keyboard to put away.',
-      motionRegion: 'Region motion has no desktop driver yet (#472); the layout is still applied.',
-      motionScroll: 'Scroll-linked motion has no desktop driver yet (#472).',
+    },
+    differs: {
+      motionRegion:
+        'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input follows hover on both hosts. Physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.',
     },
     slots: ['default', 'overlay'],
   },
@@ -48,8 +50,9 @@ export const desktopComponents = {
       'wrap',
       'motionRegion',
     ],
-    inert: {
-      motionRegion: 'Region motion has no desktop driver yet (#472); the layout is still applied.',
+    differs: {
+      motionRegion:
+        'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input follows hover on both hosts. Physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.',
     },
     slots: ['default'],
   },
@@ -73,8 +76,9 @@ export const desktopComponents = {
       'wrap',
       'motionRegion',
     ],
-    inert: {
-      motionRegion: 'Region motion has no desktop driver yet (#472); the layout is still applied.',
+    differs: {
+      motionRegion:
+        'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input follows hover on both hosts. Physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.',
     },
     slots: ['default'],
   },
@@ -100,9 +104,12 @@ export const desktopComponents = {
       'sharedTag',
     ],
     inert: {
-      motionRegion: 'Region motion has no desktop driver yet (#472); the layout is still applied.',
       perspective: 'The desktop drivers animate in the plane only.',
       sharedTag: 'Shared navigation flights have no desktop driver yet (#472).',
+    },
+    differs: {
+      motionRegion:
+        'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input follows hover on both hosts. Physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.',
     },
     slots: ['default'],
   },
@@ -125,8 +132,9 @@ export const desktopComponents = {
       'minColumnWidth',
       'motionRegion',
     ],
-    inert: {
-      motionRegion: 'Region motion has no desktop driver yet (#472); the layout is still applied.',
+    differs: {
+      motionRegion:
+        'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input follows hover on both hosts. Physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.',
     },
     slots: ['default'],
   },
@@ -414,8 +422,9 @@ export const desktopComponents = {
       'direction',
       'responsive',
     ],
-    inert: {
-      motionRegion: 'Region motion has no desktop driver yet (#472); the layout is still applied.',
+    differs: {
+      motionRegion:
+        'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input follows hover on both hosts. Physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.',
     },
     slots: ['default'],
   },
@@ -456,6 +465,27 @@ export const desktopComponents = {
     },
     slots: ['primary', 'secondary'],
   },
+  MListDetail: {
+    props: [
+      'id',
+      'label',
+      'selected',
+      'layout',
+      'initialLayout',
+      'breakpoint',
+      'listWidth',
+      'height',
+      'grow',
+      'direction',
+      'animated',
+      'listLabel',
+      'detailLabel',
+      'backLabel',
+      'onUpdate:selected',
+      'onLayout',
+    ],
+    slots: ['list', 'detail', 'empty'],
+  },
   MVirtualList: {
     props: [
       'id',
@@ -463,6 +493,7 @@ export const desktopComponents = {
       'items',
       'itemKey',
       'rowHeight',
+      'estimatedRowHeight',
       'height',
       'overscan',
       'initialIndex',
@@ -471,12 +502,10 @@ export const desktopComponents = {
       'motionScroll',
     ],
     inert: {
-      animated:
-        'Rows that enter or move are placed at once: region motion has no desktop driver yet (#472).',
-      motionScroll: 'Scroll-linked motion has no desktop driver yet (#472).',
+      animated: 'The virtual list places recycled rows directly at their measured offsets.',
     },
     slots: ['default', 'empty'],
-    handle: ['scrollToIndex', 'realizeKey'],
+    handle: ['scrollToIndex', 'scrollToKey', 'realizeKey'],
   },
   MCollapsibleHeader: {
     props: [
@@ -787,8 +816,7 @@ export const desktopComponents = {
       'onAction',
     ],
     inert: {
-      animated:
-        'Notifications arrive, move and leave without motion: region motion has no desktop driver yet (#472).',
+      animated: 'The desktop notification list places its entries directly at their new positions.',
     },
   },
   MSheet: {
@@ -1002,6 +1030,7 @@ export const desktopComponents = {
       'modelValue',
       'label',
       'disabled',
+      'wrap',
       'onUpdate:modelValue',
     ],
   },
@@ -1224,10 +1253,6 @@ export const desktopComponents = {
       'onUpdate:modelValue',
       'onUpdate:expanded',
     ],
-    inert: {
-      animated:
-        'The desktop draws the change at once; it has no driver for this motion yet (#472).',
-    },
   },
   MTagInput: {
     props: [
@@ -1366,10 +1391,6 @@ export const desktopComponents = {
       'emptyLabel',
       'onUpdate:modelValue',
     ],
-    inert: {
-      animated:
-        'The desktop draws the change at once; it has no driver for this motion yet (#472).',
-    },
   },
   MAppBar: {
     props: [
@@ -1385,11 +1406,6 @@ export const desktopComponents = {
       'onBack',
       'onError',
     ],
-    inert: {
-      motionScroll:
-        'Scroll-linked motion has no desktop driver yet (#472); the bar stays expanded.',
-      condenseDistance: 'Read only with motionScroll, which has no desktop driver yet (#472).',
-    },
     slots: ['leading', 'actions'],
   },
   MTabBar: {
@@ -1532,9 +1548,23 @@ export const desktopComponents = {
       'emptyLabel',
       'loadingLabel',
       'selectionLabel',
+      'commitCell',
+      'editLabel',
+      'saveLabel',
+      'cancelLabel',
+      'retryLabel',
+      'savingLabel',
+      'savedLabel',
+      'failedLabel',
+      'changedLabel',
       'onUpdate:sort',
       'onUpdate:selected',
     ],
+    differs: {
+      commitCell:
+        'The editor is a native field: an NSTextField on the Mac, a TextBox on Windows. Tab, Shift-Tab, Escape and Command/Control-Return reach the table before the field; keys an input method is composing with stay with it on the Mac.',
+      editLabel: 'The edit hint is the tooltip of the cell button.',
+    },
     slots: ['cell', 'actions', 'footer', 'empty'],
   },
   MTreeView: {
@@ -1573,9 +1603,6 @@ export const desktopComponents = {
       'onUpdate:modelValue',
       'onMove',
     ],
-    inert: {
-      animated: 'Cards move at once on desktop, without the arrival and landing motion.',
-    },
     slots: ['card'],
   },
   MSortableList: {
@@ -2076,6 +2103,7 @@ export const desktopExports = [
   'MInput',
   'MKanban',
   'MLink',
+  'MListDetail',
   'MListItem',
   'MMarquee',
   'MMasonry',
@@ -2131,22 +2159,28 @@ export const desktopExports = [
   'MTreeSelect',
   'MTreeView',
   'MVirtualList',
+  'VirtualRows',
   'acceptedProps',
   'acceptsFile',
   'accordionFocusTarget',
   'addCivilDays',
   'addCivilMonths',
   'addDesktopCommands',
+  'adjacentCell',
   'alertAppearance',
   'avatarInitials',
   'avatarSizes',
   'badgeColors',
+  'badgePulse',
   'bounded',
   'breadcrumbParts',
   'buttonIconPose',
   'calendarDayLabel',
   'calendarMonth',
   'canChoose',
+  'cellDraft',
+  'cellEditValue',
+  'cellEditor',
   'changeSchedulerEvent',
   'chartEmphasis',
   'chartEntranceMotion',
@@ -2158,6 +2192,8 @@ export const desktopExports = [
   'checkDialogLabels',
   'checkEmptyStateTitle',
   'checkIconOnly',
+  'checkListDetailKey',
+  'checkListWidth',
   'checkPhotoZoom',
   'checkProgressLabels',
   'checkSheetName',
@@ -2223,6 +2259,7 @@ export const desktopExports = [
   'donutPath',
   'donutPull',
   'donutSweep',
+  'dragMotion',
   'effectColors',
   'elasticSelection',
   'emphasisMotion',
@@ -2233,6 +2270,7 @@ export const desktopExports = [
   'filterCommands',
   'finiteRange',
   'fitImageCrop',
+  'fixedAlignment',
   'floatingLabelOffset',
   'floatingLabelPose',
   'focusRingPose',
@@ -2260,12 +2298,17 @@ export const desktopExports = [
   'icons',
   'inputActionSize',
   'interpolateChart',
+  'invalidNumberMessage',
   'isAppDestination',
   'isChoiceValue',
   'isCivilDate',
+  'isListDetailKey',
   'layoutTree',
   'linkDestination',
   'linkRel',
+  'listDetailEntrance',
+  'listDetailLayout',
+  'listDetailPanes',
   'listItemLabel',
   'localTime',
   'masonryLayout',
@@ -2301,13 +2344,18 @@ export const desktopExports = [
   'positiveSize',
   'pressMotion',
   'progressFollow',
+  'progressLoop',
   'progressMotion',
   'progressSizes',
   'progressState',
   'progressTravel',
   'rangeValue',
   'ratingValue',
+  'readCellDraft',
+  'readCellResult',
   'readableInk',
+  'removalMotion',
+  'removalSnapshotPixels',
   'resolveDateInputFormat',
   'resolveDateTimeOptions',
   'resolveDimension',
@@ -2322,14 +2370,21 @@ export const desktopExports = [
   'schedulerInstant',
   'schedulerLayout',
   'schedulerOffset',
+  'segmentGap',
+  'segmentWords',
+  'segmentedColumns',
   'segmentedFocusTarget',
   'segmentedMotion',
+  'segmentedTracks',
   'selectPage',
   'selectionDirection',
   'settleMotion',
   'shadowStyle',
   'sheetCloseReasons',
   'sheetHandleMotion',
+  'skeletonCycle',
+  'skeletonPulse',
+  'skeletonWave',
   'sliderScale',
   'sparklineGeometry',
   'stackDirection',
@@ -2368,6 +2423,7 @@ export const desktopExports = [
   'validateAccordion',
   'validateActions',
   'validateCards',
+  'validateCellEditor',
   'validateChoices',
   'validateColumns',
   'validateComboboxPolicy',
@@ -2394,8 +2450,10 @@ export const desktopExports = [
   'validateTour',
   'validateViewer',
   'validateWeight',
+  'virtualAlignment',
   'virtualAnchor',
   'virtualKeys',
+  'virtualRowHeight',
   'virtualWindow',
   'visibleTreeSelection',
   'zoomImageCrop',

@@ -18,7 +18,8 @@ export const MEmptyState = defineComponent({
     const motion = useEmptyStateMotion({
       title: () => props.title,
       animated: () => props.animated,
-      running: () => !environment.state.reduced && !environment.state.paused,
+      running: () => !environment.state.reduced,
+      paused: () => environment.state.paused,
       appear: true,
     })
     return () => {

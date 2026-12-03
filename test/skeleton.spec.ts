@@ -8,7 +8,7 @@ vi.mock('@rafaelaugusto/jolt/physics', () => ({ physicsWorld: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/reorder', () => ({ ReorderHandle: class {}, reorder: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ sharedNavigation: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/shared-layout', () => ({ sharedLayout: vi.fn() }))
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref, type App } from 'vue'
 import { renderer, node, find, fire } from './renderer.js'
 import { MSkeleton } from '../packages/nativescript/src/vue/components/MSkeleton.js'
@@ -17,9 +17,14 @@ const state = vi.hoisted(() => ({
   reduced: false,
   events: new Map<string, Set<() => void>>(),
   reducedListeners: new Set<() => void>(),
-  motions: [] as { stop: ReturnType<typeof vi.fn> }[],
-  animate: vi.fn(),
-  set: vi.fn(),
+  animate: vi.fn(
+    (_view: object, _values: object, _options: { repeat?: number; duration?: number }) => ({
+      finished: new Promise<boolean>(() => {}),
+      stop: vi.fn(),
+      pause: vi.fn(),
+      play: vi.fn(),
+    }),
+  ),
 }))
 vi.mock('@nativescript/core', () => ({
   Application: {
@@ -36,29 +41,28 @@ vi.mock('@nativescript/core', () => ({
   },
 }))
 vi.mock('@rafaelaugusto/jolt', () => ({
-  animate(...args: unknown[]) {
-    state.animate(...args)
-    const motion = { stop: vi.fn() }
-    state.motions.push(motion)
-    return motion
+  animate: state.animate,
+  motionScope() {
+    const cleanups: (() => void)[] = []
+    return {
+      use: (setup: () => () => void) => cleanups.push(setup()),
+      add: <T>(handle: T) => handle,
+      dispose: () => cleanups.splice(0).forEach((cleanup) => cleanup()),
+    }
   },
-  set: state.set,
   reducedMotion: () => state.reduced,
   onReducedMotion(fn: () => void) {
     state.reducedListeners.add(fn)
     return () => state.reducedListeners.delete(fn)
   },
 }))
-beforeEach(() => vi.useFakeTimers())
 let app: App | undefined
 afterEach(() => {
   app?.unmount()
   app = undefined
   state.events.clear()
   state.reducedListeners.clear()
-  state.motions.length = 0
   state.reduced = false
-  vi.useRealTimers()
 })
 function mount(animated = ref(true)) {
   const root = node('root')
@@ -81,6 +85,12 @@ function reduce(value: boolean) {
   for (const fn of state.reducedListeners) fn()
 }
 
+function loops() {
+  return state.animate.mock.calls.flatMap(([, , options], index) =>
+    options.repeat === Infinity ? [state.animate.mock.results[index]!.value!] : [],
+  )
+}
+
 describe('Skeleton native lifecycle', () => {
   it('fills the available column width without a percentage that includes native parent padding', () => {
     const root = node('root')
@@ -90,15 +100,31 @@ describe('Skeleton native lifecycle', () => {
     expect(style).toMatchObject({ alignSelf: 'stretch', height: 16 })
     expect(style).not.toHaveProperty('width')
   })
-  it('defers the start until native styles settle and cancels a pending start on unload', () => {
+  it('releases the loop on unload and starts a fresh one only after a new load', async () => {
     const el = mount()
+    expect(loops()).toHaveLength(0)
     fire(el, 'onLoaded', { object: {} })
-    expect(state.animate).not.toHaveBeenCalled()
+    await nextTick()
+    expect(loops()).toHaveLength(1)
     fire(el, 'onUnloaded')
-    vi.runOnlyPendingTimers()
-    expect(state.animate).not.toHaveBeenCalled()
+    await nextTick()
+    expect(loops()[0]!.stop).toHaveBeenCalled()
+    expect(state.reducedListeners.size).toBe(0)
+    expect([...state.events.values()].every((set) => set.size === 0)).toBe(true)
+    event('resume')
+    reduce(false)
+    await nextTick()
+    expect(loops()).toHaveLength(1)
+    fire(el, 'onLoaded', { object: {} })
+    await nextTick()
+    expect(loops()).toHaveLength(2)
+    app!.unmount()
+    app = undefined
+    expect(loops()[1]!.stop).toHaveBeenCalled()
+    expect(state.reducedListeners.size).toBe(0)
+    expect([...state.events.values()].every((set) => set.size === 0)).toBe(true)
   })
-  it('is a decorative empty shape with explicit dimensions and no content', () => {
+  it('is a decorative empty shape with explicit dimensions and no content', async () => {
     const el = mount(ref(false))
     expect(el.children).toHaveLength(0)
     expect(el.props).toMatchObject({
@@ -113,58 +139,54 @@ describe('Skeleton native lifecycle', () => {
       alignSelf: 'flex-start',
     })
     fire(el, 'onLoaded', { object: {} })
-    expect(state.animate).not.toHaveBeenCalled()
+    await nextTick()
+    expect(loops()).toHaveLength(0)
+    expect(state.animate).toHaveBeenLastCalledWith(
+      expect.anything(),
+      { opacity: 1 },
+      { duration: 0 },
+    )
   })
-  it('stops on disable, reduced motion, suspension and unload; only restarts while loaded', async () => {
-    const animated = ref(true),
-      el = mount(animated),
-      view = {}
+  it('holds the same playback in the background and restores full opacity when disabled', async () => {
+    const animated = ref(true)
+    const el = mount(animated)
+    const view = {}
     fire(el, 'onLoaded', { object: view })
-    vi.runOnlyPendingTimers()
-    expect(state.animate).toHaveBeenCalledTimes(1)
+    await nextTick()
+    expect(loops()).toHaveLength(1)
+    const [pulse] = loops()
+    event('suspend')
+    await nextTick()
+    expect(pulse!.pause).toHaveBeenCalledOnce()
+    event('resume')
+    await nextTick()
+    expect(pulse!.play).toHaveBeenCalledOnce()
+    expect(pulse!.stop).not.toHaveBeenCalled()
+    expect(loops()).toHaveLength(1)
     animated.value = false
     await nextTick()
-    expect(state.motions[0]!.stop).toHaveBeenCalledOnce()
-    expect(state.set).toHaveBeenLastCalledWith(view, { opacity: 1 })
-    reduce(true)
-    animated.value = true
-    await nextTick()
-    expect(state.animate).toHaveBeenCalledTimes(1)
-    reduce(false)
-    vi.runOnlyPendingTimers()
-    expect(state.animate).toHaveBeenCalledTimes(2)
-    event('suspend')
-    expect(state.motions[1]!.stop).toHaveBeenCalledOnce()
-    reduce(true)
-    reduce(false)
-    vi.runOnlyPendingTimers()
-    expect(state.animate).toHaveBeenCalledTimes(2)
-    event('resume')
-    vi.runOnlyPendingTimers()
-    expect(state.animate).toHaveBeenCalledTimes(3)
-    fire(el, 'onUnloaded')
-    expect(state.motions[2]!.stop).toHaveBeenCalledOnce()
-    expect(state.reducedListeners.size).toBe(0)
-    expect([...state.events.values()].every((set) => set.size === 0)).toBe(true)
-    event('resume')
-    vi.runOnlyPendingTimers()
-    expect(state.animate).toHaveBeenCalledTimes(3)
-    fire(el, 'onLoaded', { object: view })
-    vi.runOnlyPendingTimers()
-    expect(state.animate).toHaveBeenCalledTimes(4)
-    app!.unmount()
-    app = undefined
-    expect(state.motions[3]!.stop).toHaveBeenCalledOnce()
-    expect(state.reducedListeners.size).toBe(0)
-    expect([...state.events.values()].every((set) => set.size === 0)).toBe(true)
+    expect(pulse!.stop).toHaveBeenCalled()
+    expect(state.animate).toHaveBeenLastCalledWith(view, { opacity: 1 }, { duration: 0 })
   })
-  it('does not start a loop when loaded with reduced motion enabled', () => {
+  it('rests on initial and live reduced motion and starts again when permitted', async () => {
     state.reduced = true
     const el = mount()
-    fire(el, 'onLoaded', { object: {} })
-    expect(state.animate).not.toHaveBeenCalled()
+    const view = {}
+    fire(el, 'onLoaded', { object: view })
+    await nextTick()
+    expect(loops()).toHaveLength(0)
+    expect(state.animate).toHaveBeenLastCalledWith(view, { opacity: 1 }, { duration: 0 })
     reduce(false)
-    vi.runOnlyPendingTimers()
-    expect(state.animate).toHaveBeenCalledOnce()
+    await nextTick()
+    expect(loops()).toHaveLength(1)
+    expect(state.animate).toHaveBeenLastCalledWith(
+      view,
+      { opacity: [1, 0.45, 1] },
+      expect.objectContaining({ repeat: Infinity }),
+    )
+    reduce(true)
+    await nextTick()
+    expect(loops()[0]!.stop).toHaveBeenCalled()
+    expect(state.animate).toHaveBeenLastCalledWith(view, { opacity: 1 }, { duration: 0 })
   })
 })

@@ -48,6 +48,10 @@ The native probe activates Approve and continue and returns to the first entry.
 
 <<< @/../examples/catalog/shared/demos/TimelineDemo.vue
 
+On Web, iOS and Android, removing a keyed entry fades its visual copy while the next entries move up. Keep the same keys when updating the text of an existing entry.
+
 ## Desktop
 
 The desktop draws each entry with its status mark, the line to the next entry, the time and the status words, with the default slot below. Entries appear at once: the arrival, the drawn line and the ripple of the current entry are not played. See [Desktop components](../guide/desktop-components#mtimeline).
+
+Removing an entry fades it and moves the remaining entries into place.

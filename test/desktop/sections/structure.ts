@@ -6,6 +6,7 @@ import {
   MCollapsibleHeader,
   MColumn,
   MInput,
+  MListDetail,
   MMasonry,
   MPlatform,
   MRefreshControl,
@@ -18,9 +19,12 @@ import {
   mavis,
   useMavisPlatform,
   useMavisTheme,
+  type ListDetailKey,
   type NativeNode,
   type RefreshAction,
+  type VirtualListHandle,
 } from '../../../packages/desktop/src/index'
+import type { ListDetailListScope } from '../../../packages/core/src/vue/list-detail'
 import type { AppKitContext, XamlContext } from './context'
 
 const tiles = [
@@ -32,7 +36,38 @@ const tiles = [
 ]
 const rows = Array.from({ length: 400 }, (_, index) => ({ id: index, name: `Row ${index}` }))
 const entries = Array.from({ length: 16 }, (_, index) => `Entry ${index + 1}`)
+/** Notes of one to several lines: measured rows take the height of their text. */
+const memo = (id: number) => ({
+  id,
+  text: `Note ${id}: ` + 'more words '.repeat((Math.abs(id) % 5) * 9),
+})
+const notes = Array.from({ length: 10_000 }, (_, index) => memo(index))
 const typed = 'Kept across layouts'
+const letters = ['A', 'B', 'C', 'D', 'E', 'F']
+let letterMounts = 0
+
+/** The detail of the list-detail check; it counts its mounts so a remount would show. */
+const Letter = defineComponent({
+  name: 'StructureLetter',
+  props: { letter: { type: String, required: true } },
+  setup(props) {
+    letterMounts++
+    const reply = ref('')
+    return () =>
+      h(MColumn, { padding: 'md', gap: 'sm' }, () => [
+        h(MText, { text: `Letter ${props.letter}`, variant: 'heading', as: 'h3' }),
+        h(MInput, {
+          id: 'structure-letter-reply',
+          label: 'Reply',
+          modelValue: reply.value,
+          'onUpdate:modelValue': (value: string) => {
+            reply.value = value
+          },
+        }),
+        h(MText, { id: 'structure-letter-mounts', text: `Mounted ${letterMounts}` }),
+      ])
+  },
+})
 
 const Platform = defineComponent({
   name: 'StructurePlatform',
@@ -50,7 +85,12 @@ export const Section = defineComponent({
     const narrow = ref(false)
     const note = ref('Shared file')
     const split = ref(40)
+    const opened = ref<ListDetailKey | null>(null)
+    const compact = ref(false)
     const feed = ref(entries.slice(0, 6))
+    const measured = ref(notes)
+    const measuredList = ref<VirtualListHandle>()
+    let added = 0
     let fetched = 0
     const refresh: RefreshAction = async (context) => {
       await new Promise((resolve) => setTimeout(resolve, 400))
@@ -139,6 +179,48 @@ export const Section = defineComponent({
             secondary: () => h(MText, { id: 'structure-secondary', text: 'Messages' }),
           },
         ),
+        h(MButton, {
+          id: 'structure-list-detail-compact',
+          text: compact.value ? 'Wide mail' : 'Compact mail',
+          variant: 'secondary',
+          onClick: () => {
+            compact.value = !compact.value
+          },
+        }),
+        h(MColumn, { width: compact.value ? 360 : 640 }, () =>
+          h(
+            MListDetail,
+            {
+              id: 'structure-list-detail',
+              label: 'Mail',
+              listLabel: 'Letters',
+              detailLabel: 'Letter',
+              height: 240,
+              breakpoint: 520,
+              listWidth: 220,
+              selected: opened.value,
+              'onUpdate:selected': (key: ListDetailKey | null) => {
+                opened.value = key
+              },
+            },
+            {
+              list: ({ row, select }: ListDetailListScope) =>
+                letters.map((letter) =>
+                  h(MButton, {
+                    key: letter,
+                    id: `structure-letter-${letter}`,
+                    text: `Letter ${letter}`,
+                    variant: 'ghost',
+                    ...row(letter),
+                    onClick: () => select(letter),
+                  }),
+                ),
+              detail: ({ selected }: { selected: ListDetailKey }) =>
+                h(Letter, { letter: String(selected) }),
+              empty: () => h(MText, { id: 'structure-letter-empty', text: 'Pick a letter' }),
+            },
+          ),
+        ),
         h(
           MVirtualList,
           { id: 'structure-list', label: 'Rows', items: rows, rowHeight: 32, height: 160 },
@@ -147,6 +229,38 @@ export const Section = defineComponent({
               h(MRow, { paddingX: 'md', height: 32, align: 'center' }, () =>
                 h(MText, { text: item.name }),
               ),
+          },
+        ),
+        h(MRow, { gap: 'sm' }, () => [
+          h(MButton, {
+            id: 'structure-notes-prepend',
+            text: 'Add above',
+            variant: 'secondary',
+            onClick: () => {
+              measured.value = [memo(-++added), ...measured.value]
+            },
+          }),
+          h(MButton, {
+            id: 'structure-notes-find',
+            text: 'Note 5000',
+            variant: 'secondary',
+            onClick: () => measuredList.value?.scrollToKey(5000, { align: 'end' }),
+          }),
+        ]),
+        h(
+          MVirtualList,
+          {
+            ref: measuredList,
+            id: 'structure-notes',
+            label: 'Notes',
+            items: measured.value,
+            rowHeight: 'auto',
+            estimatedRowHeight: 48,
+            height: 200,
+          },
+          {
+            default: ({ item }: { item: ReturnType<typeof memo> }) =>
+              h(MColumn, { paddingX: 'md', paddingY: 'sm' }, () => h(MText, { text: item.text })),
           },
         ),
         h(
@@ -287,6 +401,49 @@ export async function appkit(context: AppKitContext) {
   assert.equal(String(handle.native.accessibilityLabel), 'List width: 50%')
   pass('The divider moves with the arrow keys and a drag, and snaps when it is let go')
 
+  const mail = find('structure-list-detail')
+  const compactMail = find('structure-list-detail-compact')
+  const [lettersPane, , letterPane] = mail.children.filter((node) => node.native)
+  const letterB = find('structure-letter-B')
+  assert.equal(lettersPane!.props.hidden, undefined)
+  assert.equal(letterPane!.props.hidden, undefined)
+  assert.equal(frame(lettersPane!).width, 220)
+  assert.ok(lettersPane!.native.isKindOfClass(api.NSScrollView.class()))
+  assert.equal(textOf(find('structure-letter-empty')), 'Pick a letter')
+  letterB.native.performClick(null)
+  await settle()
+  const replyField = find('structure-letter-reply')
+  const replyEditor = replyField.state.editor
+  replyEditor.stringValue = typed
+  replyField.state.delegate.controlTextDidChange(null)
+  host.backend.focus(letterB)
+  await settle()
+  assert.equal(host.backend.focused(), letterB)
+  compactMail.native.performClick(null)
+  await settle()
+  assert.equal(lettersPane!.props.hidden, true)
+  assert.equal(letterPane!.props.hidden, undefined)
+  const backButton = within(
+    letterPane!,
+    (node) => node.kind === 'press' && node.props.label === 'Back',
+  )
+  assert.equal(host.backend.focused(), backButton, 'The keyboard leaves the hidden list for Back')
+  assert.equal(find('structure-letter-reply'), replyField)
+  assert.equal(String(replyEditor.stringValue), typed)
+  assert.equal(textOf(find('structure-letter-mounts')), 'Mounted 1')
+  backButton.native.performClick(null)
+  await settle()
+  assert.equal(lettersPane!.props.hidden, undefined)
+  assert.equal(letterPane!.props.hidden, true)
+  assert.equal(host.backend.focused(), letterB, 'Back returns the keyboard to the row it came from')
+  compactMail.native.performClick(null)
+  await settle()
+  assert.equal(letterPane!.props.hidden, undefined)
+  assert.equal(textOf(find('structure-letter-empty')), 'Pick a letter')
+  pass(
+    'A list-detail goes from side by side to one pane with Back, keeping its detail and moving the keyboard',
+  )
+
   const list = find('structure-list')
   const realized = () => list.children[0]!.children.filter((node) => node.native)
   assert.ok(list.native.isKindOfClass(api.NSScrollView.class()))
@@ -301,6 +458,42 @@ export async function appkit(context: AppKitContext) {
   host.backend.scrollTo(list, 0, 0)
   await settle()
   pass('A virtual list keeps only the rows in view and follows its native scroll')
+
+  const notesList = find('structure-notes')
+  const noteRows = () => notesList.children[0]!.children.filter((node) => node.native && node.frame)
+  const stacked = () => [...noteRows()].sort((a, b) => frame(a).y - frame(b).y)
+  const reading = () => {
+    const top = host.backend.scrollOffset(notesList).y
+    const row = stacked().find((node) => frame(node).y + frame(node).height > top)!
+    return { text: textIn(row).split(':')[0], at: frame(row).y - top }
+  }
+  assert.ok(noteRows().length <= 10, `${noteRows().length} rows exist for 200 points`)
+  const sizes = stacked().map((node) => frame(node).height)
+  assert.ok(new Set(sizes).size > 1, 'Rows take the height of their text')
+  stacked().forEach((node, index, all) => {
+    if (index) assert.equal(frame(node).y, frame(all[index - 1]!).y + frame(all[index - 1]!).height)
+  })
+  host.backend.scrollTo(notesList, 0, 30_000)
+  await settle()
+  await delay(200)
+  await settle()
+  const read = reading()
+  find('structure-notes-prepend').native.performClick(null)
+  await settle()
+  assert.deepEqual(reading(), read, 'A note added above keeps the one being read in place')
+  assert.ok(noteRows().length <= 10)
+  find('structure-notes-find').native.performClick(null)
+  await settle()
+  const target = stacked().find((node) => textIn(node).startsWith('Note 5000:'))
+  assert.ok(target, 'Note 5000 is realized')
+  assert.equal(
+    frame(target).y + frame(target).height - host.backend.scrollOffset(notesList).y,
+    200,
+    'Note 5000 ends at the bottom of the list',
+  )
+  host.backend.scrollTo(notesList, 0, 0)
+  await settle()
+  pass('A measured virtual list stacks rows by their height and keeps the row being read')
 
   const header = find('structure-header')
   const [content, top] = shown(header)
@@ -389,6 +582,31 @@ export async function xaml(context: XamlContext) {
     await settle()
     assert.equal(handle.props.label, 'List width: 75%')
   })
+  await check('A list-detail keeps its detail and moves the keyboard between layouts', async () => {
+    const mail = find('structure-list-detail')
+    const [lettersPane, , letterPane] = mail.children.filter((node) => node.native)
+    const letterB = find('structure-letter-B')
+    assert.equal(Number(lettersPane!.native.Width), 220)
+    await click(letterB)
+    const replyField = find('structure-letter-reply')
+    replyField.props.onInput(typed)
+    host.backend.focus(letterB)
+    await settle()
+    await click(find('structure-list-detail-compact'))
+    assert.equal(lettersPane!.props.hidden, true)
+    const backButton = within(
+      letterPane!,
+      (node) => node.kind === 'press' && node.props.label === 'Back',
+    )
+    assert.equal(host.backend.focused(), backButton)
+    assert.equal(find('structure-letter-reply'), replyField)
+    assert.equal(String(find('structure-letter-mounts').native.Text), 'Mounted 1')
+    await click(backButton)
+    assert.equal(lettersPane!.props.hidden, undefined)
+    assert.equal(host.backend.focused(), letterB)
+    await click(find('structure-list-detail-compact'))
+    assert.equal(letterPane!.props.hidden, undefined)
+  })
   await check('A virtual list keeps only the rows in view', async () => {
     const list = find('structure-list')
     const names = () =>
@@ -397,6 +615,36 @@ export async function xaml(context: XamlContext) {
     await settle()
     assert.ok(names().includes('Row 100') && !names().includes('Row 0'), names().join(', '))
     assert.ok(names().length <= 12)
+    host.backend.scrollTo(list, 0, 0)
+    await settle()
+  })
+  await check('A measured virtual list keeps the row being read', async () => {
+    const list = find('structure-notes')
+    const placed = () =>
+      list.children[0]!.children.filter((node) => node.native && node.applied).sort(
+        (a, b) => a.applied!.y - b.applied!.y,
+      )
+    const reading = () => {
+      const top = host.backend.scrollOffset(list).y
+      const row = placed().find((node) => node.applied!.y + node.applied!.height > top)!
+      return { text: textIn(row).split(':')[0], at: row.applied!.y - top }
+    }
+    assert.ok(placed().length <= 10)
+    assert.ok(new Set(placed().map((node) => node.applied!.height)).size > 1)
+    host.backend.scrollTo(list, 0, 30_000)
+    await settle()
+    await delay(200)
+    await settle()
+    const before = reading()
+    await click(find('structure-notes-prepend'))
+    assert.deepEqual(reading(), before)
+    await click(find('structure-notes-find'))
+    const target = placed().find((node) => textIn(node).startsWith('Note 5000:'))
+    assert.ok(target, 'Note 5000 is realized')
+    assert.equal(
+      target.applied!.y + target.applied!.height - host.backend.scrollOffset(list).y,
+      200,
+    )
     host.backend.scrollTo(list, 0, 0)
     await settle()
   })

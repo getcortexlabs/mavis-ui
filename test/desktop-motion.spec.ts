@@ -24,6 +24,7 @@ function endless(view: ReturnType<typeof harness>) {
     to: number
     instant: boolean
     cancelled: boolean
+    paused: boolean
   }[] = []
   view.host.backend.motion = (node) => ({
     animate(
@@ -41,11 +42,21 @@ function endless(view: ReturnType<typeof harness>) {
           to: (Array.isArray(value) ? value.at(-1) : value) as number,
           instant,
           cancelled: false,
+          paused: false,
         })),
       )
       calls.push(...made)
       return {
         finished: instant ? Promise.resolve(true) : new Promise<boolean>(() => {}),
+        get paused() {
+          return made.some((call) => call.paused)
+        },
+        pause() {
+          for (const call of made) call.paused = true
+        },
+        play() {
+          for (const call of made) call.paused = false
+        },
         cancel() {
           for (const call of made) call.cancelled = true
         },
@@ -184,16 +195,23 @@ describe('desktop motion family', () => {
     const track = view.find('strip-track')
     // The strip starts on mount and starts over once the first layout gives it more copies.
     const live = () =>
-      calls.filter((call) => call.node === track && !call.instant && !call.cancelled)
+      calls.filter(
+        (call) => call.node === track && !call.instant && !call.cancelled && !call.paused,
+      )
     expect(live().map((call) => call.to)).toEqual([-220])
     expect(track.props.width).toBeGreaterThanOrEqual(440)
     expect(view.find('strip').props).toMatchObject({ label: 'Reminders', role: 'group' })
+    // The pointer holds the one endless loop where it is, and letting go goes on with it.
+    const [loop] = live()
+    const count = calls.length
     view.find('strip-viewport').props.onHover(true)
     await view.settle()
     expect(live()).toHaveLength(0)
+    expect(loop).toMatchObject({ paused: true, cancelled: false })
     view.find('strip-viewport').props.onHover(false)
     await view.settle()
-    expect(live()).toHaveLength(1)
+    expect(live()).toEqual([loop])
+    expect(calls).toHaveLength(count)
     view.find('strip-toggle').props.onPress()
     await view.settle()
     expect(paused.value).toBe(true)
@@ -312,7 +330,9 @@ describe('desktop motion family', () => {
     await wait(260)
     const track = view.find('strip-track')
     const live = () =>
-      calls.filter((call) => call.node === track && !call.instant && !call.cancelled)
+      calls.filter(
+        (call) => call.node === track && !call.instant && !call.cancelled && !call.paused,
+      )
     const field = view.find('field')
     const sparks = () => field.children.filter((child) => child.kind === 'view')
     const glow = view.find('glow')
@@ -331,6 +351,7 @@ describe('desktop motion family', () => {
     await view.visible(true)
     await wait(260)
     expect(live()).toHaveLength(1)
+    expect(calls.slice(started).filter((call) => call.node === track && !call.instant)).toEqual([])
     expect(sparks().length).toBeGreaterThan(0)
     expect(glow.props.gradient.angle).toBeGreaterThan(angle)
   })

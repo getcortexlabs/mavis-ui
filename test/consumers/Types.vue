@@ -16,6 +16,11 @@ import {
 
 import { MPopover, MMenu, MAppBar, MTabBar, MTimePicker, MVirtualList } from 'mavis-renderer'
 const collectionItems = ref([{ id: 1, title: 'One' }])
+const saveTitle = async (change: {
+  item: { id: number; title: string }
+  value: string | number | null
+}) =>
+  change.item.title && change.value ? { status: 'saved' as const } : { status: 'failed' as const }
 const timeValue = ref<string | null>('09:30')
 const timeControl = ref<InstanceType<typeof MTimePicker>>()
 timeControl.value?.focus()
@@ -61,7 +66,7 @@ cardSurface.onAvailable(() => {
   }
 })
 import { ref, useTemplateRef } from 'vue'
-import type { InputHandle } from '@getcortexlabs/mavis-core'
+import type { InputHandle, VirtualListHandle } from '@getcortexlabs/mavis-core'
 import { MChip, MEmptyState } from 'mavis-renderer'
 import { MAccordion, MSegmentedControl } from 'mavis-renderer'
 
@@ -75,6 +80,7 @@ import { MDialog } from 'mavis-renderer'
 import { MToast, useToast } from 'mavis-renderer'
 const toast = useToast()
 const appToast = useToast({ scope: 'app' })
+const measuredList = useTemplateRef<VirtualListHandle>('measuredList')
 appToast.clear()
 // @ts-expect-error: unknown queue lifetime
 useToast({ scope: 'global' })
@@ -172,6 +178,12 @@ fileInput.value?.picker
   <MDataTable :items="collectionItems" :columns="[{ key: 'title', label: 'Title' }]" label="Data">
     <template #cell="{ item }"><MText :text="item.title" /></template>
   </MDataTable>
+  <MDataTable
+    :items="collectionItems"
+    :columns="[{ key: 'title', label: 'Title', editor: { type: 'text', maxLength: 40 } }]"
+    :commitCell="saveTitle"
+    label="Editable data"
+  />
   <MCarousel :items="collectionItems" label="Slides"
     ><template #default="{ item }"
       ><MText :text="item.title" />
@@ -206,6 +218,17 @@ fileInput.value?.picker
     ><template #default="{ item }"
       ><MText :text="item.id.toFixed() + item.title.toUpperCase()" /></template
   ></MVirtualList>
+  <MVirtualList
+    ref="measuredList"
+    :items="collectionItems"
+    itemKey="id"
+    :height="280"
+    rowHeight="auto"
+    :estimatedRowHeight="72"
+    label="Measured items"
+    ><template #default="{ item }"><MText :text="item.title" /></template
+  ></MVirtualList>
+  <MButton text="Find" @click="measuredList?.scrollToKey(1, { align: 'center' })" />
 
   <MBox :borderWidth="1" borderColor="#345678" />
   <MGrid :columns="3" :minColumnWidth="180" gap="md"><MText>Grid</MText></MGrid>

@@ -13,6 +13,7 @@ import { nativeSceneInput } from './motion-surface.js'
 import { nativeScrollElement } from './scroll-motion.js'
 import { nativeCollectionMotion } from './collection-motion.js'
 import { nativePlatformMotion } from './platform-motion.js'
+import { handoffNativeFocus } from './focus-handoff.js'
 
 const targets = new WeakMap<MotionSurfaceAdapter, View>()
 const regions = new WeakMap<MotionRegionAdapter, View>()
@@ -64,6 +65,7 @@ export function attachNativeMotionRegion(reference: MotionRegion, target: View) 
     // Jolt captures before native unload, then waits for layout; rebuilt RC.15 classes own exits.
     animateLayout: (change, { transition, ...options }) =>
       animateLayout(target, change, { ...transition, ...options }),
+    handoffFocus: (leaving, count) => handoffNativeFocus(target, leaving, count),
     ...nativePlatformMotion(target, resolveChild, scope),
     ...nativeCollectionMotion(target, resolveChild, scope),
     sequence: (items) =>

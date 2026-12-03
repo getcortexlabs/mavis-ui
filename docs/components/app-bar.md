@@ -52,4 +52,4 @@ const scroll = markRaw(createMotionScrollSource())
 
 ## Desktop
 
-On the desktop the bar names the window after its title, and the window takes back its previous name when the bar leaves. `condensed` draws the compact title and its shadow at once; `motionScroll` and `condenseDistance` are accepted and do nothing there yet, so the bar stays expanded. See [Desktop components](../guide/desktop-components#mappbar).
+The bar uses its title as the window title and restores the previous title when it unmounts. Pass the same `motionScroll` to the bar and the scrolling screen. Scrolling past `condenseDistance` shows the compact title and shadow. Scrolling back expands the title. See [Desktop components](../guide/desktop-components#mappbar).

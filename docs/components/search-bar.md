@@ -34,6 +34,8 @@ The search icon takes a quick look around as the text changes and, while `search
 
 <<< @/../examples/catalog/shared/demos/SearchBarDemo.vue
 
+On Web and NativeScript, `searching` keeps the icon pulsing in one playback. Clearing it settles the icon while the input retains the caret and its text.
+
 ## Desktop
 
 On the desktop Return submits the search and Escape empties a field that has text, as the search fields of the system do. While `searching` is true the system progress ring takes the place of the search icon; see [Desktop components](../guide/desktop-components#msearchbar).

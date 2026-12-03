@@ -3,6 +3,7 @@ import type { ComponentProps } from './component-props.js'
 import type { ChoiceValue } from '../choice.js'
 import type { VirtualItemSlot } from '../collections.js'
 import type { DataColumn, DataCellSlot, DataSort } from '../discovery.js'
+import type { DataCellCommit } from '../data-edit.js'
 
 type Key<T> = Extract<keyof T, string> | ((item: T) => ChoiceValue)
 interface Context<P, S> {
@@ -32,13 +33,15 @@ export interface CarouselComponent {
 type TableProps<T> = PublicProps &
   Omit<
     ComponentProps['MDataTable'],
-    'items' | 'itemKey' | 'columns' | 'rowLabel' | 'rowDisabled'
+    'items' | 'itemKey' | 'columns' | 'rowLabel' | 'rowDisabled' | 'commitCell'
   > & {
     items: readonly T[]
     itemKey?: Key<T>
     columns: readonly DataColumn<T>[]
     rowLabel?: (item: T) => string
     rowDisabled?: (item: T) => boolean
+    /** Stores one edited cell; columns with an `editor` require it. */
+    commitCell?: DataCellCommit<T>
     'onUpdate:sort'?: (sort: DataSort | null) => void
     'onUpdate:selected'?: (keys: ChoiceValue[]) => void
   }

@@ -159,6 +159,7 @@ const keyboard = vi.hoisted(() => ({
   calls: [] as { container: unknown; options: { tap: boolean; drag: boolean } }[],
   released: 0,
 }))
+vi.mock('../packages/nativescript/src/native/text-width.ts', () => ({ widestWord: () => 80 }))
 vi.mock('../packages/nativescript/src/native/keyboard-dismiss.ts', () => ({
   dismissKeyboardOn(container: unknown, options: { tap: boolean; drag: boolean }) {
     keyboard.calls.push({ container, options })
@@ -889,6 +890,51 @@ for (const [name, ui, tags] of [
         ),
       ).toBe(false)
     })
+
+    it.runIf(isNative)(
+      'breaks wrapped segments onto even rows once the row is measured',
+      async () => {
+        const wrap = ref(true)
+        const options = ref(
+          ['Todas · 1', 'Em andamento · 0', 'Falharam · 0', 'Encerradas · 1'].map(
+            (label, value) => ({
+              value,
+              label,
+            }),
+          ),
+        )
+        const root = mount({
+          render: () =>
+            h(ui.MSegmentedControl, {
+              options: options.value,
+              modelValue: 0,
+              label: 'Filter',
+              wrap: wrap.value,
+            }),
+        })
+        const all = (el: TestNode): TestNode[] => [el, ...el.children.flatMap(all)]
+        const buttons = () => all(root).filter((el) => el.tag === 'MavisSegmentButton')
+        const row = all(root).find((el) => el.props.onLayoutChanged)!
+        const breaks = () => buttons().map((el) => Boolean(style(el).flexWrapBefore))
+        expect(breaks()).toEqual([false, false, false, false])
+        for (const button of buttons()) fire(button, 'onLoaded', { object: {} })
+        // A label word of 80 points needs a segment of 100: four do not fit 300, two do.
+        fire(row, 'onLoaded', { object: { getActualSize: () => ({ width: 300 }) } })
+        await settle()
+        expect(style(row).flexWrap).toBe('wrap')
+        expect(breaks()).toEqual([false, false, true, false])
+        options.value = [...options.value, { value: 4, label: 'Pausadas · 2' }]
+        await settle()
+        for (const button of buttons()) fire(button, 'onLoaded', { object: {} })
+        await settle()
+        // Five segments of 100 points take three rows in 300: two, two and one.
+        expect(breaks()).toEqual([false, false, true, false, true])
+        wrap.value = false
+        await settle()
+        expect(breaks()).toEqual([false, false, false, false, false])
+        expect(style(row).flexWrap).toBe('nowrap')
+      },
+    )
 
     it('renders decorative Button slots with precedence, loading guards and a stable label', async () => {
       const loading = ref(false)

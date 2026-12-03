@@ -87,7 +87,7 @@ As superfícies declaradas de Button/Card observam a geometria pelo Jolt. Mudan�
 
 ## Valores contínuos e drag
 
-A alpha.4 introduziu `motionValue`, `springValue`, `bind` e `drag` em um eixo à mesma superfície, em **Button e Card**. Use **Jolt 0.1.0-rc.20** para os dois renderizadores. Reinstale dependências e recompile os apps nativos ao atualizar da alpha.3.
+A alpha.4 introduziu `motionValue`, `springValue`, `bind` e `drag` em um eixo à mesma superfície, em **Button e Card**. Use **Jolt 0.1.0-rc.21** para os dois renderizadores. Reinstale dependências e recompile os apps nativos ao atualizar da alpha.3.
 
 ```ts
 const surface = markRaw(createMotionSurface())
@@ -273,3 +273,14 @@ O Jolt RC.9 amplia a pintura nativa por springs contínuas para cor e largura de
 ## Novas plataformas e diferenças compartilhadas
 
 Veja [Adicionar uma plataforma](./adopt-platforms) para as APIs da RC.12: `--add-native`/`--add-web`, `MPlatform`, movimento de listas, rolagem por seção e transições de navegação.
+
+## Repetir um movimento
+
+Em uma transição tween ou spring, `repeat` conta as repetições depois da primeira execução. Use um inteiro de 0 a 1000 ou `Infinity`. Com `repeatType: 'reverse'`, o sentido se alterna a cada passagem. `repeatDelay` mantém a posição final pelo número indicado de milissegundos. Por padrão, cada volta recomeça do início. Pausar, retomar e parar afetam a sequência inteira. Uma repetição infinita não tem progresso finito para buscar. Gravidade e navegação compartilhada executam uma vez. A animação direta de gradiente aceita repetições finitas. Para girá-lo continuamente, vincule o ângulo a um valor de movimento que se repete.
+
+```ts
+const pulse = surface.animate({ opacity: [1, 0.5, 1] }, { duration: 1600, repeat: Infinity })
+pulse.pause()
+pulse.resume()
+pulse.stop()
+```

@@ -13,6 +13,8 @@ import {
   MToast,
   MTooltip,
   mavis,
+  progressLoop,
+  progressMotion,
   progressSizes,
   useToast,
   type MavisNotification,
@@ -201,17 +203,36 @@ describe('desktop feedback components', () => {
     const segment = view.find('upload').children[0]!
     expect(segment.props).toMatchObject({ width: '32%', justifySelf: 'start' })
     expect(view.find('upload').props.label).toBe('Upload, Loading')
-    const travel = view.log.animations.filter(
-      (entry) => entry.node === segment && entry.property === 'x',
+    // The segment runs the loop every renderer shares, scaled from its leading edge.
+    const width = 800 - mavis.space.md * 2
+    const loop = progressLoop(width)
+    const cycle = view.log.playbacks.filter(
+      (entry) => entry.node === segment && !entry.transition?.reducedMotion,
     )
-    expect(travel.map((entry) => Math.round(entry.to))).toContain(
-      Math.round((800 - mavis.space.md * 2) * 0.68),
-    )
+    expect(cycle).toHaveLength(1)
+    expect(cycle[0]!.values).toEqual(loop.frames)
+    expect(cycle[0]!.transition).toMatchObject({
+      type: 'tween',
+      duration: progressMotion.duration,
+      ease: ['easeIn', 'easeOut', 'easeIn', 'easeOut'],
+      repeat: Infinity,
+    })
+    expect(view.log.origins).toContainEqual({ node: segment, origin: { x: 0, y: 0.5 } })
+
+    // A hidden window holds the loop where it is; showing it again goes on with the same one.
+    await view.visible(false)
+    expect(cycle[0]!.paused).toBe(true)
+    await view.visible(true)
+    expect([cycle[0]!.paused, cycle[0]!.cancelled]).toEqual([false, false])
 
     // Reduced motion keeps the segment still in the middle of the track.
     view.host.setReducedMotion(true)
     await view.settle()
-    expect(view.find('upload').children[0]!.props.justifySelf).toBe('center')
+    expect(cycle[0]!.cancelled).toBe(true)
+    const rest = view.log.playbacks.at(-1)!
+    expect(rest.node === segment).toBe(true)
+    expect(rest.values).toEqual(loop.rest)
+    expect(rest.transition?.reducedMotion).toBe(true)
 
     const broken = harness()
     await expect(

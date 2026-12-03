@@ -19,6 +19,8 @@ assert(
     'seekable-scene',
     'section-scroll',
     'list-exits',
+    'segmented-rows',
+    'removals',
     'horizontal-sortable',
   ].includes(demo),
   'Unsupported catalog scenario.',
@@ -122,13 +124,16 @@ write(
   file('request.json'),
   JSON.stringify({ demo, lang, theme, waitForCapture: true, manualInput: realTouch }),
 )
-if (platform === 'ios') sim('launch', device, app)
-else adb('shell', 'am', 'start', '-n', app + '/com.tns.NativeScriptActivity')
-await wait(file('ready.txt'))
-await delay(1250)
-screenshot('initial')
+const routeFile = 'catalog-adoption-route.json'
+const previousRoute = read(routeFile)
 let stop
 try {
+  write(routeFile, JSON.stringify({ path: '/checks/catalog-interaction', lang }))
+  if (platform === 'ios') sim('launch', device, app)
+  else adb('shell', 'am', 'start', '-n', app + '/com.tns.NativeScriptActivity')
+  await wait(file('ready.txt'))
+  await delay(1250)
+  screenshot('initial')
   if (capture) {
     stop = await nativeRecording(platform, device, resolve(output, 'recording.mp4'), {
       fixedRateEmulator: true,
@@ -149,5 +154,11 @@ try {
   assert(!result.error, result.error)
   console.log(JSON.stringify(result))
 } finally {
-  await stop?.()
+  try {
+    await stop?.()
+  } finally {
+    if (previousRoute) write(routeFile, previousRoute)
+    else if (platform === 'ios') rmSync(resolve(documents, routeFile), { force: true })
+    else adb('shell', 'run-as', app, 'rm', '-f', 'files/' + routeFile)
+  }
 }

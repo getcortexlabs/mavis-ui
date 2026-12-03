@@ -49,6 +49,8 @@ O app controla o valor, a tradução, os limites e a formatação. `99+` é uma 
 
 Quando `text` muda, o badge dá um pequeno salto e o valor novo aparece na hora. Use `visible` no lugar de `v-if` para o contador entrar com um pop e sair encolhendo. `pulse` é só decoração: combine com um rótulo ou contador com significado. No NativeScript um badge pulsando fica dentro de uma caixa que desenha o anel, e atributos como margens se aplicam a essa caixa.
 
+O anel usa uma única animação repetida pelo Jolt. Ocultar o badge ou ativar movimento reduzido interrompe o pulso e preserva o valor do contador.
+
 ## Desktop
 
 No Mac e no Windows o badge mantém tons, tamanhos e rótulo. A entrada e o pulso crescem e aparecem em torno do centro, como nos outros renderizadores. Veja [Componentes de desktop](../guide/desktop-components#mbadge).

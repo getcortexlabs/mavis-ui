@@ -40,6 +40,20 @@ export const Section = defineComponent({
     ])
     const side = ref<'start' | 'end' | null>(null)
     const destination = ref<ChoiceValue | null>('lisbon')
+    const crew = ref([
+      { id: 'ada', name: 'Ada', age: 36 },
+      { id: 'alan', name: 'Alan', age: 41 },
+    ])
+    const saved = ref('')
+    function commitCell(change: { itemKey: ChoiceValue; column: { key: string }; value: unknown }) {
+      if (typeof change.value === 'number' && change.value > 150)
+        return { status: 'rejected' as const, message: 'Nobody is that old' }
+      crew.value = crew.value.map((person) =>
+        person.id === change.itemKey ? { ...person, [change.column.key]: change.value } : person,
+      )
+      saved.value = `${change.itemKey}.${change.column.key}=${change.value}`
+      return { status: 'saved' as const }
+    }
     return () =>
       h('view', { identifier: 'lists-section', direction: 'column', gap: 16 }, [
         h(
@@ -100,6 +114,18 @@ export const Section = defineComponent({
           'onUpdate:sort': (value: DataSort | null) => (sort.value = value),
           'onUpdate:selected': (value: ChoiceValue[]) => (selected.value = value),
         }),
+        h(MDataTable, {
+          id: 'lists-edit',
+          label: 'Crew',
+          items: crew.value,
+          rowLabel: (item: unknown) => String((item as { name: string }).name),
+          columns: [
+            { key: 'name', label: 'Name', editor: { type: 'text' } },
+            { key: 'age', label: 'Age', width: 120, align: 'end', editor: { type: 'number' } },
+          ],
+          commitCell,
+        }),
+        h(MText, { id: 'lists-edit-saved', text: saved.value || 'Nothing saved' }),
         h(MTreeView, {
           id: 'lists-tree',
           label: 'Project files',
@@ -213,6 +239,8 @@ export async function appkit(context: AppKitContext) {
     'A table sorts on a native header click, walks its rows with the arrows and resizes a column',
   )
 
+  await editsCells(context)
+
   const branch = labelled('src: Collapsed')
   assert.equal(branch.native.refusesFirstResponder, true)
   branch.native.performClick(null)
@@ -233,6 +261,91 @@ export async function appkit(context: AppKitContext) {
   pass('A tree opens a branch; cards, handles and swipes take a drag and swipes a secondary click')
 }
 
+/** The editable table: keys reach it through the window, the way the event loop sends them. */
+async function editsCells(context: AppKitContext) {
+  const { api, host, find, textOf, settle, pass } = context
+  const assert: AppKitContext['assert'] = context.assert
+  const keyEvent = (code: number, characters: string, flags = 0) =>
+    api.NSEvent.keyEventWithTypeLocationModifierFlagsTimestampWindowNumberContextCharactersCharactersIgnoringModifiersIsARepeatKeyCode(
+      api.NSEventType.KeyDown,
+      { x: 0, y: 0 },
+      flags,
+      0,
+      host.window.windowNumber,
+      null,
+      characters,
+      characters,
+      false,
+      code,
+    )
+  const send = async (code: number, characters: string, flags = 0) => {
+    host.sendEvent(keyEvent(code, characters, flags))
+    await settle()
+  }
+  const table = find('lists-edit')
+  const within = (root: NativeNode, kind: string, label: string): NativeNode | undefined =>
+    root.kind === kind && root.props.label === label
+      ? root
+      : root.children.map((child) => within(child, kind, label)).find(Boolean)
+  const cell = (label: string) => {
+    const node = within(table, 'press', label)
+    assert.ok(node, `The cell ${label} is a button`)
+    return node!
+  }
+  const field = (label: string) => within(table, 'input', label)
+  const edit = async (node: NativeNode, text: string) => {
+    node.state.editor.stringValue = text
+    node.state.delegate.controlTextDidChange(null)
+    await settle()
+  }
+  const returnKey = async (node: NativeNode) => {
+    node.state.delegate.controlTextViewDoCommandBySelector(null, null, 'insertNewline:')
+    await settle()
+  }
+
+  const ada = cell('Ada')
+  assert.equal(String(ada.native.accessibilityRole), 'AXButton')
+  assert.equal(String(ada.native.toolTip), 'Edit')
+  host.backend.focus(ada)
+  await send(120, String.fromCharCode(0xf705))
+  const name = field('Name, Ada')
+  assert.ok(name, 'F2 opens the editor of the focused cell')
+  assert.equal(String(name!.native.className), 'MavisView')
+  assert.equal(host.backend.focused(), name, 'The editor has the keyboard')
+  assert.equal(String(name!.state.editor.stringValue), 'Ada')
+  await edit(name!, 'Ada L')
+  await send(48, '\t')
+  assert.equal(textOf(find('lists-edit-saved')), 'ada.name=Ada L')
+  assert.equal(field('Name, Ada'), undefined)
+  assert.equal(host.backend.focused(), cell('36'), 'Tab saves and moves to the next cell')
+  pass('An editable cell opens a native field on F2 and Tab saves it and moves on')
+
+  await send(36, '\r')
+  const age = field('Age, Ada L')!
+  assert.ok(age, 'Return opens the editor')
+  await edit(age, '200')
+  await returnKey(age)
+  assert.equal(String(age.state.editor.stringValue), '200', 'A refused draft stays')
+  assert.ok(
+    [...host.nodes].some((node) => node.props.text === 'Nobody is that old'),
+    'The reason is shown',
+  )
+  assert.equal(host.backend.focused(), age)
+  await send(48, String.fromCharCode(25), api.NSEventModifierFlags.Shift)
+  assert.ok(field('Age, Ada L'), 'Shift-Tab with a refused draft keeps the editor open')
+  await send(53, String.fromCharCode(27))
+  assert.equal(field('Age, Ada L'), undefined, 'Escape cancels')
+  assert.equal(host.backend.focused(), cell('36'))
+  assert.equal(textOf(find('lists-edit-saved')), 'ada.name=Ada L')
+  await send(36, '\r')
+  await edit(field('Age, Ada L')!, '37')
+  await returnKey(field('Age, Ada L')!)
+  assert.equal(textOf(find('lists-edit-saved')), 'ada.age=37')
+  assert.equal(host.backend.focused(), cell('37'), 'Return saves and the cell keeps the keyboard')
+  host.backend.focus(null)
+  pass('Return saves, a refused draft stays with its reason, and Escape cancels')
+}
+
 /** Checks on real XAML elements. They also run against the model, on any machine. */
 export async function xaml(context: XamlContext) {
   const { Xaml, find, labelled, click, check } = context
@@ -243,6 +356,26 @@ export async function xaml(context: XamlContext) {
     await click(labelled('Planet'))
     assert.ok(labelled('Planet, ascending'))
     assert.equal(labelled('src: Collapsed').native.IsTabStop, false)
+  })
+  await check('An editable cell opens a native TextBox and saves on Enter', async () => {
+    const table = find('lists-edit')
+    const within = (root: NativeNode, kind: string, label: string): NativeNode | undefined =>
+      root.kind === kind && root.props.label === label
+        ? root
+        : root.children.map((child) => within(child, kind, label)).find(Boolean)
+    const alan = within(table, 'press', 'Alan')!
+    assert.ok(alan, 'The cell is a button')
+    await click(alan)
+    const name = within(table, 'input', 'Name, Alan')!
+    assert.ok(name, 'A click opens the editor')
+    assert.equal(String(name.state.editor.Text), 'Alan')
+    name.state.editor.Text = 'Alan T'
+    await context.settle()
+    name.state.editor.KeyDown(null, { Key: context.Windows.System.VirtualKey.Enter })
+    await context.settle()
+    assert.equal(String(find('lists-edit-saved').native.Text), 'alan.name=Alan T')
+    assert.equal(within(table, 'input', 'Name, Alan'), undefined)
+    assert.ok(within(table, 'press', 'Alan T'))
   })
   await check('Column edges, cards, handles and swipes listen for a drag', () => {
     const modes = Xaml.Input.ManipulationModes

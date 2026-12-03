@@ -1,3 +1,4 @@
+import { MotionHost } from './MotionHost.js'
 import { prefersReducedMotion } from '../reduced-reading.js'
 import { defineComponent, h, mergeProps, ref } from 'vue'
 import {
@@ -86,7 +87,7 @@ const ui = {
 }
 export const MAnimatedText = createAnimatedText(MText, MBox)
 export const { MTagInput, MAvatarGroup, MSearchBar } = createEditorControls(
-  { ...ui, Avatar: MAvatar, reduced: prefersReducedMotion },
+  { ...ui, Avatar: MAvatar, Host: MotionHost, reduced: prefersReducedMotion },
   'web',
 )
 export const MComposer = createComposer({ ...ui, reduced: prefersReducedMotion }, 'web')

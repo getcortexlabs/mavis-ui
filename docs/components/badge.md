@@ -49,6 +49,8 @@ The app controls the value, translation, limits and formatting. `99+` is an app-
 
 A changed `text` gives the badge a small bump while the new value is shown at once. Use `visible` instead of `v-if` to let a count pop in and shrink away. `pulse` is decoration only: pair it with a meaningful label or count. On NativeScript a pulsing badge sits inside a box that draws the ring, and attributes such as margins apply to that box.
 
+The pulse uses one repeating Jolt playback. Hiding the badge or enabling reduced motion stops the ring while the count keeps its current value.
+
 ## Desktop
 
 On the Mac and on Windows the badge keeps its tones, sizes and label. Its entrance and its pulse grow and fade around its centre, as on the other renderers. See [Desktop components](../guide/desktop-components#mbadge).

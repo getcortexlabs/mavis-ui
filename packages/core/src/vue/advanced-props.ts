@@ -8,6 +8,7 @@ import type {
 import type { ImageCrop, CropExportOptions } from '../image-crop.js'
 import type { CivilDate, DateLocale } from '../date.js'
 import type { SchedulerEvent, SchedulerDisambiguation } from '../scheduler.js'
+import type { MotionRegion } from '../experimental.js'
 import { spacingProp } from './props.js'
 const label = { type: String, required: true as const },
   animated = { type: Boolean, default: true }
@@ -134,6 +135,8 @@ export const advancedCellProps = {
 export const advancedCanvasProps = {
   height: { type: Number, required: true as const },
   width: Number,
+  /** Moves the placed cells, and lets removed ones leave, as the layout changes. */
+  motionRegion: { type: Object as PropType<MotionRegion>, default: undefined },
 }
 export const advancedGestureProps = { label, disabled: Boolean }
 export interface AdvancedGesture {

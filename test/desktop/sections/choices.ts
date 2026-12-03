@@ -49,6 +49,7 @@ export const Section = defineComponent({
     const wifi = ref(false)
     const plan = ref<string | number | null>('free')
     const period = ref<string | number | null>('day')
+    const filter = ref<string | number | null>('all')
     const volume = ref(40)
     const price = ref<readonly [number, number]>([20, 60])
     const amount = ref<number | null>(2)
@@ -97,6 +98,19 @@ export const Section = defineComponent({
           ],
           ...bind(period),
         }),
+        h(MSegmentedControl, {
+          id: 'choice-filter',
+          label: 'Gallery filter',
+          wrap: true,
+          width: 300,
+          options: [
+            { value: 'all', label: 'All · 1' },
+            { value: 'running', label: 'In progress · 0' },
+            { value: 'failed', label: 'Failed · 0' },
+            { value: 'closed', label: 'Closed · 1' },
+          ],
+          ...bind(filter),
+        }),
         h(MSlider, {
           id: 'choice-volume',
           label: 'Gallery volume',
@@ -143,6 +157,7 @@ export const Section = defineComponent({
             `wifi:${wifi.value}`,
             `plan:${plan.value}`,
             `period:${period.value}`,
+            `filter:${filter.value}`,
             `volume:${volume.value}`,
             `price:${price.value.join('-')}`,
             `amount:${amount.value}`,
@@ -258,6 +273,30 @@ export async function appkit(context: AppKitContext) {
   host.backend.focus(null)
   pass('A radio group and segments are one tab stop that arrow keys move and select')
 
+  const filters = ['All · 1', 'In progress · 0', 'Failed · 0', 'Closed · 1'].map(labelled)
+  const placed = filters.map(frame)
+  assert.deepEqual(
+    placed.map((cell) => cell.y),
+    [placed[0]!.y, placed[0]!.y, placed[2]!.y, placed[2]!.y],
+    'Four segments that do not fit one row become two rows of two',
+  )
+  assert.ok(placed[2]!.y > placed[0]!.y)
+  assert.ok(
+    placed.every((cell) => Math.abs(cell.width - placed[0]!.width) <= 1),
+    `Segments on rows are as wide as each other: ${placed.map((cell) => cell.width)}`,
+  )
+  assert.ok(placed[1]!.x > placed[0]!.x && placed[3]!.x > placed[2]!.x)
+  host.backend.focus(filters[1]!)
+  press(filters[1]!, 124)
+  await waitFor('filter:failed')
+  await settle()
+  assert.equal(host.backend.focused(), filters[2], 'The arrow keys go on to the next row')
+  assert.deepEqual(fill(filters[2]!), rgb(mavis.colors.primarySoft))
+  press(filters[2]!, 115)
+  await waitFor('filter:all')
+  host.backend.focus(null)
+  pass('Segments that do not fit one row flow onto even rows, in reading order')
+
   const volume = find('choice-volume')
   assert.equal(String(volume.native.toolTip), '40%')
   press(volume, 124)
@@ -281,6 +320,35 @@ export async function appkit(context: AppKitContext) {
   await waitFor('price:50-50')
   drag(lower, 3, 10, 0)
   pass('Sliders move by keys and by dragging, on their steps and inside their limits')
+
+  const { mouse } = context
+  // The centre of the thumb travels ten points in from each end of its track.
+  const along = (node: NativeNode, ratio: number) => ({
+    x: 10 + (frame(node).width - 20) * ratio,
+    y: frame(node).height / 2,
+  })
+  mouse(volume, 'down', along(volume, 0.3))
+  mouse(volume, 'up', along(volume, 0.3))
+  await waitFor('volume:30')
+  mouse(volume, 'down', along(volume, 0.3))
+  drag(volume, 1, along(volume, 0.6).x, 30)
+  drag(volume, 3, along(volume, 0.6).x, 30)
+  mouse(volume, 'up', along(volume, 0.3))
+  await waitFor('volume:60')
+  await delay(100)
+  assert.ok(state().includes('volume:60'), 'A drag that ends is not also a click')
+  const rail = lower.parent!.parent!
+  for (const [ratio, part] of [
+    [0.2, 'price:20-50'],
+    [0.9, 'price:20-90'],
+    [0.4, 'price:40-90'],
+    [0.8, 'price:40-80'],
+  ] as const) {
+    mouse(rail, 'down', along(rail, ratio))
+    mouse(rail, 'up', along(rail, ratio))
+    await waitFor(part)
+  }
+  pass('A click on the track of a slider or a range moves the nearer thumb there')
 
   const amount = find('choice-amount')
   amount.state.editor.stringValue = '3.5'
@@ -372,6 +440,17 @@ export async function xaml(context: XamlContext) {
     await click(labelled('Week'))
     has('period:week')
   })
+  await check('Segments that do not fit one row flow onto even rows', async () => {
+    const filters = ['All · 1', 'In progress · 0', 'Failed · 0', 'Closed · 1'].map(labelled)
+    const cells = filters.map((node) => node.frame!)
+    assert.deepEqual(
+      cells.map((cell) => cell.y),
+      [cells[0]!.y, cells[0]!.y, cells[2]!.y, cells[2]!.y],
+    )
+    assert.ok(cells[2]!.y > cells[0]!.y)
+    await click(filters[3]!)
+    has('filter:closed')
+  })
   await check('Sliders listen for a drag and take the keyboard', () => {
     const modes = Xaml.Input.ManipulationModes
     for (const node of [
@@ -387,6 +466,53 @@ export async function xaml(context: XamlContext) {
       '40%',
     )
   })
+  await check(
+    'A click on the track of a slider or a range moves the nearer thumb there',
+    async () => {
+      // Pointer arguments as XAML passes them: the point of the press, relative to an element.
+      const at = (x: number, y = 14) => ({ GetCurrentPoint: () => ({ Position: { X: x, Y: y } }) })
+      const along = (node: NativeNode, ratio: number) => 10 + (node.frame!.width - 20) * ratio
+      const volume = find('choice-volume')
+      volume.state.grid.PointerPressed(null, at(along(volume, 0.3)))
+      await click(volume)
+      volume.native.PointerCaptureLost(null, {})
+      has('volume:30')
+      // A press released away from the button is no click; a later key press does not jump.
+      volume.state.grid.PointerPressed(null, at(along(volume, 0.8)))
+      volume.native.PointerCaptureLost(null, {})
+      await settle()
+      await click(volume)
+      has('volume:30')
+      // A press that turned into a drag is no tap either.
+      volume.state.grid.PointerPressed(null, at(along(volume, 0.8)))
+      volume.native.ManipulationStarted(null, {
+        Position: { X: along(volume, 0.6), Y: 14 },
+        Cumulative: undefined,
+      })
+      volume.native.ManipulationCompleted(null, {
+        Position: { X: along(volume, 0.6), Y: 14 },
+        Cumulative: { Translation: { X: 0, Y: 0 } },
+      })
+      await click(volume)
+      volume.native.PointerCaptureLost(null, {})
+      has('volume:60')
+      const track = labelled('Gallery price: From').parent!.parent!
+      for (const [ratio, part] of [
+        [0.1, 'price:10-60'],
+        [0.9, 'price:10-90'],
+        [0.4, 'price:40-90'],
+      ] as const) {
+        track.native.PointerPressed(null, at(along(track, ratio)))
+        track.native.PointerReleased(null, at(along(track, ratio)))
+        await settle()
+        has(part)
+      }
+      track.native.PointerPressed(null, at(along(track, 0.6)))
+      track.native.PointerReleased(null, at(along(track, 0.6) + 30))
+      await settle()
+      has('price:40-90')
+    },
+  )
   await check('A number and a code edit through their editors', async () => {
     find('choice-amount').state.editor.Text = '3.5'
     await settle()

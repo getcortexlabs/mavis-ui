@@ -226,6 +226,60 @@ export const interactiveReferences: Record<string, ComponentReference> = {
     behavior:
       'As imagens mantêm sua geometria completa: o divisor revela um recorte, sem espremer a imagem. Arrastar acompanha o gesto; botões ou mudanças externas do modelo animam a revelação por um valor numérico Jolt. Na Web, o slider aceita setas, Shift+setas, Home/End e PageUp/PageDown. No nativo, um slider acessível complementa o controle sobre a imagem. Cancelar restaura o valor inicial. Para antes/depois, use imagens com a mesma composição; imagens diferentes também permitem comparar alternativas. MImage fornece os estados de carregamento e erro. A alça se alonga enquanto é segurada e, na Web, cada passo do teclado dá um leve empurrão; `hint` balança o divisor uma vez depois que as imagens carregam, sem mudar o valor.',
   },
+  'list-detail': {
+    usage:
+      '<MListDetail v-model:selected="selected" label="Inbox" :height="480">\n  <template #list="{ row, select }">\n    <MListItem v-for="message in messages" :key="message.id" v-bind="row(message.id)" :title="message.subject" interactive @click="select(message.id)" />\n  </template>\n  <template #detail="{ selected }"><Message :id="selected" /></template>\n  <template #empty><MEmptyState title="Pick a message" /></template>\n</MListDetail>',
+    properties: [
+      {
+        name: 'selected',
+        type: 'string | number | null',
+        defaultValue: 'null',
+        description:
+          'Chave estável do registro aberto (`v-model:selected`). Nunca o índice: a seleção acompanha o registro quando a lista muda.',
+      },
+      {
+        name: 'label / listLabel / detailLabel / backLabel',
+        type: 'string',
+        defaultValue: '— / List / Detail / Back',
+        description:
+          'Nome obrigatório da composição e nomes traduzíveis dos painéis e do botão Voltar.',
+      },
+      {
+        name: 'layout / initialLayout / breakpoint',
+        type: "'auto' | 'split' | 'stack' / 'split' | 'stack' / number",
+        defaultValue: 'auto / stack / 720',
+        description:
+          '`auto` mede a largura do próprio contêiner: lado a lado a partir de `breakpoint`, um painel por vez abaixo. `initialLayout` vale até a primeira medida, inclusive no SSR.',
+      },
+      {
+        name: 'listWidth / height / grow / direction',
+        type: "number / number / number / 'ltr' | 'rtl'",
+        defaultValue: '320 / — / 0 / —',
+        description:
+          'Largura da lista lado a lado, altura, crescimento e direção (RTL troca os lados).',
+      },
+      {
+        name: 'animated',
+        type: 'boolean',
+        defaultValue: 'true',
+        description: 'Desliza o painel que aparece numa pilha com o Jolt.',
+      },
+    ],
+    events: [
+      {
+        name: 'update:selected',
+        payload: "key | null, 'select' | 'back'",
+        description: 'Pede para abrir um registro ou voltar à lista; o pai decide.',
+      },
+      {
+        name: 'layout',
+        payload: "'split' | 'stack'",
+        description: 'Quando a composição muda de forma.',
+      },
+    ],
+    behavior:
+      "O detalhe é uma única árvore nos dois layouts: mudar a largura não remonta o conteúdo, então rascunhos, pedidos em andamento e diálogos abertos continuam com o mesmo dono. O painel escondido fica inerte (sem toque, teclado ou leitor) em vez de sair da tela, e a lista guarda a rolagem pela chave da primeira linha visível.\n\nNuma pilha, o botão Voltar, o voltar do Android e `back()` do slot emitem `update:selected(null, 'back')`; um diálogo ou sheet aberto por cima recebe o voltar primeiro. Para ligar à rota, guarde a chave na URL e deixe o roteador decidir: um guard que recusa mantém o detalhe atual usável.\n\nO foco vai para o título do detalhe ao abrir, para o botão Voltar quando a lista some e volta para a linha de origem pela chave. Espalhe `row(key)` em cada linha para isso. O Jolt desliza o painel que chega; com redução de movimento ele aparece direto.",
+  },
 }
 
 export const interactiveEnglishReferences: Record<string, ComponentReference> = {
@@ -453,5 +507,58 @@ export const interactiveEnglishReferences: Record<string, ComponentReference> = 
     ],
     behavior:
       'Both images keep their full geometry: the divider reveals a clipped image instead of squeezing it. Direct dragging follows input; buttons or external model changes animate the reveal through a Jolt numeric value. The Web slider supports arrows, Shift+arrows, Home/End and PageUp/PageDown. Native provides an accessible slider in addition to the on-image handle. Cancellation restores the starting value. Use images with matching composition for before/after comparisons; different images work for comparing alternatives. Image loading/error placeholders come from MImage. The handle stretches while held and, on the Web, each keyboard step nudges it; `hint` sways the divider once after both images load, without changing the value.',
+  },
+  'list-detail': {
+    usage:
+      '<MListDetail v-model:selected="selected" label="Inbox" :height="480">\n  <template #list="{ row, select }">\n    <MListItem v-for="message in messages" :key="message.id" v-bind="row(message.id)" :title="message.subject" interactive @click="select(message.id)" />\n  </template>\n  <template #detail="{ selected }"><Message :id="selected" /></template>\n  <template #empty><MEmptyState title="Pick a message" /></template>\n</MListDetail>',
+    properties: [
+      {
+        name: 'selected',
+        type: 'string | number | null',
+        defaultValue: 'null',
+        description:
+          'Stable key of the open record (`v-model:selected`). Never an index: the selection follows the record when the list changes.',
+      },
+      {
+        name: 'label / listLabel / detailLabel / backLabel',
+        type: 'string',
+        defaultValue: '— / List / Detail / Back',
+        description:
+          'Required name of the composition and translatable names of the panes and the Back button.',
+      },
+      {
+        name: 'layout / initialLayout / breakpoint',
+        type: "'auto' | 'split' | 'stack' / 'split' | 'stack' / number",
+        defaultValue: 'auto / stack / 720',
+        description:
+          '`auto` measures its own container: side by side from `breakpoint`, one pane at a time below it. `initialLayout` holds until the first measurement, SSR included.',
+      },
+      {
+        name: 'listWidth / height / grow / direction',
+        type: "number / number / number / 'ltr' | 'rtl'",
+        defaultValue: '320 / — / 0 / —',
+        description: 'List width side by side, height, growth and direction (RTL swaps the sides).',
+      },
+      {
+        name: 'animated',
+        type: 'boolean',
+        defaultValue: 'true',
+        description: 'Slides the pane a stack turns to in with Jolt.',
+      },
+    ],
+    events: [
+      {
+        name: 'update:selected',
+        payload: "key | null, 'select' | 'back'",
+        description: 'Asks to open a record or to go back to the list; the parent decides.',
+      },
+      {
+        name: 'layout',
+        payload: "'split' | 'stack'",
+        description: 'When the composition changes shape.',
+      },
+    ],
+    behavior:
+      "The detail is one tree in both layouts: a width change never remounts it, so drafts, requests in flight and open dialogs keep the same owner. The hidden pane stays laid out and inert (no touch, keyboard or screen reader) instead of leaving, and the list keeps its scroll position by the key of its first visible row.\n\nIn a stack, the Back button, Android back and the slot's `back()` emit `update:selected(null, 'back')`; a dialog or sheet open above gets the back press first. To tie it to a route, keep the key in the URL and let the router decide: a guard that refuses keeps the current detail usable.\n\nFocus moves to the detail heading when it opens, to Back when the list hides, and back to the row it came from by key. Spread `row(key)` on each row for that. Jolt slides the arriving pane in; with reduced motion it simply appears.",
   },
 }

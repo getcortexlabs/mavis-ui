@@ -10,11 +10,20 @@ import {
   type MenuCommand,
   type NativeNode,
 } from '../packages/desktop/src/index'
+import type { DesktopTransition } from '../packages/desktop/src/node'
 
 /** A host with no operating system behind it: text is half its font size wide per character. */
 export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'windows' = 'macos') {
   const log = {
     animations: [] as { node: NativeNode; property: string; to: number }[],
+    /** Every call to a node's driver, as it was given and as it stands. */
+    playbacks: [] as {
+      node: NativeNode
+      values: Record<string, number | readonly (number | null)[]>
+      transition: DesktopTransition | undefined
+      paused: boolean
+      cancelled: boolean
+    }[],
     origins: [] as { node: NativeNode; origin: unknown }[],
     announcements: [] as string[],
     opened: [] as string[],
@@ -95,13 +104,39 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
       visibility = listener
     },
     motion: (node) => ({
-      animate(target: string | Record<string, number | readonly (number | null)[]>, to?: unknown) {
-        const values = typeof target === 'string' ? { [target]: to as number } : target
+      animate(
+        target: string | Record<string, number | readonly (number | null)[]>,
+        ...rest: unknown[]
+      ) {
+        const grouped = typeof target !== 'string'
+        const values = grouped ? target : { [target]: rest[0] as number }
         for (const [key, value] of Object.entries(values))
           for (const frame of Array.isArray(value) ? value : [value])
             for (const property of key === 'scale' ? ['scaleX', 'scaleY'] : [key])
               if (typeof frame === 'number') log.animations.push({ node, property, to: frame })
-        return { finished: Promise.resolve(true), cancel() {} }
+        const playback = {
+          node,
+          values,
+          transition: (grouped ? rest[0] : rest[1]) as DesktopTransition | undefined,
+          paused: false,
+          cancelled: false,
+        }
+        log.playbacks.push(playback)
+        return {
+          finished: Promise.resolve(true),
+          get paused() {
+            return playback.paused
+          },
+          pause() {
+            playback.paused = true
+          },
+          play() {
+            playback.paused = false
+          },
+          cancel() {
+            playback.cancelled = true
+          },
+        }
       },
       configure({ origin }: { origin?: unknown }) {
         log.origins.push({ node, origin })
@@ -129,6 +164,7 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
         log.menus.splice(log.menus.indexOf(entry), 1)
       }
     },
+    presented: (node) => node.native.pose ?? { x: 0, y: 0, scaleX: 1, scaleY: 1 },
     scrollOffset: (node) => node.native.offset ?? { x: 0, y: 0 },
     scrollTo(node, x, y, animated = false) {
       node.native.offset = { x, y }

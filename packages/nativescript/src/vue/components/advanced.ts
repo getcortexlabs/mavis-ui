@@ -38,6 +38,7 @@ import { MBox, MColumn, MRow } from './layout.js'
 import { MStack } from './MStack.js'
 import { MCard } from './MCard.js'
 import { MText } from './MText.js'
+import { useMotionRegion } from '../use-motion-region.js'
 import { MButton } from './MButton.js'
 import { MInput } from './MInput.js'
 import { MImage } from './MImage.js'
@@ -90,8 +91,13 @@ const Measure = defineComponent({
 const Canvas = defineComponent({
   props: advancedCanvasProps,
   setup(props, { slots }) {
+    const region = useMotionRegion(() => props.motionRegion)
     return () =>
-      h('AbsoluteLayout', { width: props.width ?? '100%', height: props.height }, slots.default?.())
+      h(
+        'AbsoluteLayout',
+        { ...region, width: props.width ?? '100%', height: props.height },
+        slots.default?.(),
+      )
   },
 })
 const Cell = defineComponent({

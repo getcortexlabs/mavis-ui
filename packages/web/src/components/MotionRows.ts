@@ -1,5 +1,5 @@
 import { defineComponent, h, type PropType, type VNode } from 'vue'
-import { useComponentLayout } from '@getcortexlabs/mavis-core/vue'
+import { useRemovalLayout } from '@getcortexlabs/mavis-core/vue'
 import { useMotionRegion } from '../motion-region.js'
 
 /** Semantic rows stay in the table; only their private presentation is transformed. */
@@ -9,7 +9,11 @@ export const MotionRows = defineComponent({
     tag: { type: String, default: 'tbody' },
   },
   setup(props) {
-    const region = useComponentLayout(() => props.nodes.map((node) => node.key))
+    // A filtered or deleted row leaves as a fading copy while the rows below close in.
+    const region = useRemovalLayout(() => props.nodes.map((node) => node.key), {
+      enter: true,
+      focus: true,
+    })
     const hooks = useMotionRegion(() => region)
     return () => h(props.tag, hooks, props.nodes)
   },

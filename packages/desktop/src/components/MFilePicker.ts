@@ -1,3 +1,4 @@
+import { useDesktopRemoval } from './collection-motion.js'
 import { defineComponent, h, nextTick, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import {
   fileKind,
@@ -94,6 +95,7 @@ export const MFilePicker = defineComponent({
     const root = useNode()
     const over = ref(false)
     const { state, release } = useFilePickerState(props)
+    useDesktopRemoval(() => state.value.items.map((item) => item.id), {}, root)
     const picker = createDesktopFilePicker(host)
     let mounted = false
     const idle = () => !props.disabled && !state.value.picking
