@@ -204,6 +204,9 @@ export const componentCategories = [
 // listed as upcoming. Clear both lists when a release is published.
 // Components whose pages gained a Desktop section in the next release.
 export const upcomingComponents = [
+  'text',
+  'grid',
+  'input',
   'stack',
   'separator',
   'masonry',

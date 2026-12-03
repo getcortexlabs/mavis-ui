@@ -223,6 +223,8 @@ export const textContract = {
     default: 'left',
   }),
   wrap: boolean({ kind: 'boolean', default: true }),
+  /** Clamps wrapping text to this many lines, ending the last with an ellipsis. */
+  maxLines: number({ kind: 'number', default: undefined }),
 }
 export const inputContract = {
   id: viewContract.id,
@@ -304,6 +306,7 @@ export const componentContracts = {
       focus: 'none',
       blur: 'none',
       action: 'none',
+      escape: 'none',
     },
     binding: { prop: 'modelValue', event: 'valueChange', owner: 'parent' },
     handles: ['focus', 'blur'],

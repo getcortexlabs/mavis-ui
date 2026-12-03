@@ -33,6 +33,11 @@ withDefaults(defineProps<{ lang?: 'en' | 'pt' }>(), { lang: 'pt' })
       )
     }}</m-text>
     <m-text variant="overline" tone="primary">{{ t('OVERLINE') }}</m-text>
+    <m-text :maxLines="2">{{
+      lang === 'pt'
+        ? 'Um parágrafo longo, que passa de duas linhas, termina do mesmo jeito em toda plataforma: a segunda linha acaba em reticências e o resto fica escondido.'
+        : 'A long paragraph that runs past two lines ends the same way on every platform: the second line closes with an ellipsis and the rest stays hidden.'
+    }}</m-text>
     <m-row gap="md" wrap>
       <m-text tone="success">{{ t('Success') }}</m-text>
       <m-text tone="danger">{{ t('Danger') }}</m-text>

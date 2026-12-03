@@ -398,6 +398,8 @@ const Input = defineComponent({
                     emit('blur')
                   },
                   onKeydown: (event: KeyboardEvent) => {
+                    if (event.key === 'Escape' && !event.isComposing && event.keyCode !== 229)
+                      emit('escape')
                     if (
                       event.key !== 'Enter' ||
                       event.defaultPrevented ||

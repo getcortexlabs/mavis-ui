@@ -3,6 +3,7 @@ import {
   Comment,
   Fragment,
   Text,
+  cloneVNode,
   createVNode,
   defineComponent,
   h,
@@ -12,7 +13,7 @@ import {
   type VNode,
 } from 'nativescript-vue'
 import type { EventData, View } from '@nativescript/core'
-import { gridColumns, resolveSpace } from '@getcortexlabs/mavis-core'
+import { gridColumns, gridSpan, resolveSpace } from '@getcortexlabs/mavis-core'
 import {
   gridProps,
   layoutDirection,
@@ -51,6 +52,7 @@ export const MGrid = defineComponent({
       const gap = resolveSpace(theme.value, props.gap ?? 'none')
       const count = gridColumns(props.columns, props.minColumnWidth, gap, width.value)
       let index = 0
+      let slot = 0
       // Keep fragment boundaries so independently keyed slot groups retain their identity.
       const place = (nodes: VNode[]): VNode[] =>
         nodes.flatMap((child) => {
@@ -65,21 +67,31 @@ export const MGrid = defineComponent({
           if (child.type === Comment || (child.type === Text && !String(child.children).trim()))
             return []
           const cell = index++
+          const span = gridSpan(child.props?.columnSpan, count)
+          // A child that does not fit in what is left of the row starts the next one.
+          if ((slot % count) + span > count) slot += count - (slot % count)
+          const at = slot
+          slot += span
           return [
             h(
               'MavisBox',
               {
                 ...overlay({}),
                 key: child.key ?? cell,
-                col: (cell % count) * 2,
-                row: Math.floor(cell / count) * 2,
+                col: (at % count) * 2,
+                row: Math.floor(at / count) * 2,
+                ...(span > 1 ? { colSpan: span * 2 - 1 } : {}),
               },
-              [child],
+              [
+                child.props?.columnSpan == null
+                  ? child
+                  : cloneVNode(child, { columnSpan: undefined }),
+              ],
             ),
           ]
         })
       const children = place(slots.default?.() ?? [])
-      const rows = Math.ceil(index / count)
+      const rows = Math.ceil(slot / count)
       return h(
         'MavisBox',
         mergeProps(

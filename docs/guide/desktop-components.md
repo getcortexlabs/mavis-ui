@@ -35,16 +35,13 @@ The window can be resized freely. Layout runs again for the new width and the na
 
 ## Attributes only on desktop
 
-| Attribute    | On         | What it does                                                                               |
-| ------------ | ---------- | ------------------------------------------------------------------------------------------ |
-| `shortcut`   | MButton    | `mod+s`, `mod+shift+k`, `f5`, `enter`. `mod` is Command on the Mac and Control on Windows. |
-| `maxLines`   | MText      | Clamps the text to that many lines and ends the last one with an ellipsis.                 |
-| `selectable` | MText      | Lets the pointer select and copy the text.                                                 |
-| `columnSpan` | MGrid item | The number of columns the child takes.                                                     |
-| `testId`     | any        | An identifier for a check to find the native view by, when the element has no `id`.        |
-| `@escape`    | MInput     | Escape pressed in the editor.                                                              |
+| Attribute    | On      | What it does                                                                               | Why only here                                                                                                                                            |
+| ------------ | ------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shortcut`   | MButton | `mod+s`, `mod+shift+k`, `f5`, `enter`. `mod` is Command on the Mac and Control on Windows. | A phone has no keyboard to take it, and on the Web a page-wide key listener would compete with the browser and the page's own shortcuts.                 |
+| `selectable` | MText   | Lets the pointer select and copy the text.                                                 | Web text is already selectable, and the iOS label cannot select text without becoming a text view.                                                       |
+| `testId`     | any     | An identifier for a check to find the native view by, when the element has no `id`.        | `id` already identifies an element on all three hosts; the Web and NativeScript take their own test attributes (`data-testid`, `testID`) on the element. |
 
-The Web and mobile renderers do not implement these yet. [#476](https://github.com/getcortexlabs/mavis-ui/issues/476) tracks taking them into the published contract, so a shared screen can use them everywhere.
+`maxLines` on MText, `columnSpan` on a child of MGrid and `@escape` on MInput started here and are now part of the shared contract: see [Text](../components/text), [Grid](../components/grid) and [Input](../components/input).
 
 ## One screen for Web, mobile and desktop
 

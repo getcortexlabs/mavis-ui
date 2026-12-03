@@ -35,16 +35,13 @@ A janela pode ser redimensionada à vontade. O layout roda de novo para a nova l
 
 ## Atributos só do desktop
 
-| Atributo     | Em            | O que faz                                                                                 |
-| ------------ | ------------- | ----------------------------------------------------------------------------------------- |
-| `shortcut`   | MButton       | `mod+s`, `mod+shift+k`, `f5`, `enter`. `mod` é Command no Mac e Control no Windows.       |
-| `maxLines`   | MText         | Limita o texto a esse número de linhas e termina a última com reticências.                |
-| `selectable` | MText         | Permite selecionar e copiar o texto com o ponteiro.                                       |
-| `columnSpan` | item do MGrid | Quantas colunas o filho ocupa.                                                            |
-| `testId`     | qualquer      | Um identificador para uma verificação achar a view nativa quando o elemento não tem `id`. |
-| `@escape`    | MInput        | Escape pressionado no editor.                                                             |
+| Atributo     | Em       | O que faz                                                                                 | Por que só aqui                                                                                                                                   |
+| ------------ | -------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shortcut`   | MButton  | `mod+s`, `mod+shift+k`, `f5`, `enter`. `mod` é Command no Mac e Control no Windows.       | Celular não tem teclado para recebê-lo, e na Web um ouvinte de teclas na página toda disputaria com o navegador e os atalhos da própria página.   |
+| `selectable` | MText    | Permite selecionar e copiar o texto com o ponteiro.                                       | Texto na Web já é selecionável, e o rótulo do iOS não seleciona texto sem virar uma view de texto.                                                |
+| `testId`     | qualquer | Um identificador para uma verificação achar a view nativa quando o elemento não tem `id`. | `id` já identifica um elemento nos três hosts; a Web e o NativeScript têm seus próprios atributos de teste (`data-testid`, `testID`) no elemento. |
 
-Os renderizadores Web e mobile ainda não implementam esses atributos. A [#476](https://github.com/getcortexlabs/mavis-ui/issues/476) acompanha a entrada deles no contrato publicado, para uma tela compartilhada poder usá-los em todos os hosts.
+`maxLines` no MText, `columnSpan` num filho do MGrid e `@escape` no MInput começaram aqui e agora fazem parte do contrato compartilhado: veja [Text](../components/text), [Grid](../components/grid) e [Input](../components/input).
 
 ## Uma tela para Web, mobile e desktop
 

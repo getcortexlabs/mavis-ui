@@ -448,6 +448,48 @@ for (const [name, ui, tags] of [
       expect(editor(root) === before).toBe(true)
       if (isNative) expect(find(root, 'GridLayout').props.columns).toBe('*')
     })
+    it('clamps text, spans grid columns and reports Escape from the editor', () => {
+      const escape = vi.fn()
+      const root = mount({
+        render: () => [
+          h(ui.MText, { id: 'clamped', text: 'A long line', maxLines: 2 }),
+          h(ui.MGrid, { columns: 3 }, () => [
+            h(ui.MCard, { id: 'wide', columnSpan: 2 }),
+            h(ui.MCard, { id: 'wider', columnSpan: 3 }),
+            h(ui.MCard, { id: 'narrow' }),
+          ]),
+          h(ui.MInput, { label: 'Search', onEscape: escape }),
+        ],
+      })
+      const all = (el: TestNode): TestNode[] => [el, ...el.children.flatMap(all)]
+      const byId = (id: string) => all(root).find((el) => el.props.id === id)!
+      const clamped = byId('clamped')
+      if (isNative) expect(clamped.props.maxLines).toBe(2)
+      else expect(style(clamped)).toMatchObject({ WebkitLineClamp: 2, overflow: 'hidden' })
+      for (const id of ['wide', 'wider', 'narrow'])
+        expect(byId(id).props.columnSpan, `${id} keeps columnSpan to the grid`).toBeUndefined()
+      if (isNative) {
+        // A child that does not fit in what is left of the row starts the next one.
+        const cells = find(root, 'GridLayout').children.map((cell) => cell.props)
+        expect(cells.map(({ col, row, colSpan }) => ({ col, row, colSpan }))).toEqual([
+          { col: 0, row: 0, colSpan: 3 },
+          { col: 0, row: 2, colSpan: 5 },
+          { col: 0, row: 4, colSpan: undefined },
+        ])
+        expect(find(root, 'GridLayout').props.rows).toBe('auto,0,auto,0,auto')
+      } else {
+        expect(style(byId('wide')).gridColumn).toBe('span 2')
+        expect(style(byId('wider')).gridColumn).toBe('span 3')
+        expect(style(byId('narrow')).gridColumn).toBeUndefined()
+        const field = find(root, 'input')
+        fire(field, 'onKeydown', { key: 'Escape', isComposing: true })
+        fire(field, 'onKeydown', { key: 'Escape' })
+        expect(escape).toHaveBeenCalledOnce()
+      }
+      expect(() => mount({ render: () => h(ui.MText, { text: 'No lines', maxLines: 0 }) })).toThrow(
+        /maxLines must be a positive integer/,
+      )
+    })
     it('applies scoped typography and component defaults with explicit root styles last', async () => {
       const local = defineTheme({
         name: 'contract-brand',
