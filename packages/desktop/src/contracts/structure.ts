@@ -1,6 +1,8 @@
 import type { DesktopComponent } from '../contract.js'
 
-const noRegion = 'Region motion has no desktop driver yet (#472); the layout is still applied.'
+/** What a motion region does on desktop; the desktop components guide has the detail. */
+export const regionNote =
+  'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input, physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.'
 const rows = ['itemKeys', 'sourceKey', 'id', 'height'] as const
 
 /** The desktop contract of the structure family. Data only: it imports no code. */
@@ -27,7 +29,7 @@ export const structureContracts: Readonly<Record<string, DesktopComponent>> = Ob
       'direction',
       'responsive',
     ],
-    inert: { motionRegion: noRegion },
+    differs: { motionRegion: regionNote },
     slots: ['default'],
   },
   MSeparator: { props: ['id', 'orientation', 'length', 'spacing', 'inset'] },

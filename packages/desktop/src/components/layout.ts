@@ -11,6 +11,7 @@ import {
 } from '@getcortexlabs/mavis-core/vue'
 import { boxProps, hostAttrs } from '../style.js'
 import { useMotionSurface } from '../motion.js'
+import { useMotionRegion } from '../motion-region.js'
 import { useNode } from '../context.js'
 
 function createLayout(name: string, direction: 'row' | 'column') {
@@ -21,11 +22,14 @@ function createLayout(name: string, direction: 'row' | 'column') {
     setup(props, { attrs, slots }) {
       const { theme } = useMavisTheme()
       const shrink = useLayoutShrink()
+      const node = useNode()
+      useMotionRegion(() => props.motionRegion, node)
       provide(layoutDirection, direction)
       return () =>
         h(
           'view',
           {
+            ref: node,
             ...boxProps(theme.value, props, shrink.value),
             direction,
             justify: props.justify,
@@ -53,6 +57,7 @@ export const MBox = defineComponent({
     const shrink = useLayoutShrink()
     const node = useNode()
     useMotionSurface(() => props.motionSurface, node)
+    useMotionRegion(() => props.motionRegion, node)
     return () =>
       h(
         'view',
@@ -79,6 +84,8 @@ export const MGrid = defineComponent({
   setup(props, { attrs, slots }) {
     const { theme } = useMavisTheme()
     const shrink = useLayoutShrink()
+    const node = useNode()
+    useMotionRegion(() => props.motionRegion, node)
     provide(layoutDirection, 'column')
     return () => {
       const gap = resolveSpace(theme.value, props.gap ?? 'none')
@@ -86,6 +93,7 @@ export const MGrid = defineComponent({
       return h(
         'view',
         {
+          ref: node,
           ...boxProps(theme.value, props, shrink.value),
           layout: 'grid',
           columns: props.columns,

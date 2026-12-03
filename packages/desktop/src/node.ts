@@ -24,11 +24,28 @@ export interface NativeHost {
   park(node: NativeNode): void
   detach(node: NativeNode): void
   layout(): void
+  /**
+   * Asked before a removed node is torn down. True keeps its view where it is, out of the layout,
+   * until `finish` completes the removal: a motion region lets a child leave with motion.
+   */
+  leave?(node: NativeNode, finish: () => void): boolean
 }
 
 export interface DesktopPlayback {
   finished: Promise<boolean>
   cancel(): void
+  /** Holds every property of the call at its presented value until `play`. */
+  pause?(): void
+  play?(): void
+  readonly paused?: boolean
+}
+
+/** Where the drivers present a node: its translation and scale, which layout frames leave out. */
+export interface DesktopPose {
+  x: number
+  y: number
+  scaleX: number
+  scaleY: number
 }
 
 export type DesktopMotionProperty = 'opacity' | 'x' | 'y' | 'scaleX' | 'scaleY' | 'rotate'
@@ -274,6 +291,8 @@ export interface Backend {
   title(text: string): void
   /** Adds commands under a name; the returned function takes them away. */
   menu(name: string, commands: readonly MenuCommand[]): () => void
+  /** The translation and scale a motion owner presents on a node right now. */
+  presented?(node: NativeNode): DesktopPose
   /** The offset of a scrolling node, and a way to move it. */
   scrollOffset(node: NativeNode): { x: number; y: number }
   scrollTo(node: NativeNode, x: number, y: number, animated?: boolean): void

@@ -9,6 +9,7 @@ import {
 import { useNode } from '../context.js'
 import { boxProps, hostAttrs } from '../style.js'
 import { useFrame } from './structure-frame.js'
+import { useMotionRegion } from '../motion-region.js'
 
 /** A row or a column that changes with its own content width, keeping the children it has. */
 export const MStack = defineComponent({
@@ -19,6 +20,7 @@ export const MStack = defineComponent({
     const { theme } = useMavisTheme()
     const shrink = useLayoutShrink()
     const node = useNode()
+    useMotionRegion(() => props.motionRegion, node)
     const width = shallowRef<number>()
     const box = computed(() => boxProps(theme.value, props, shrink.value))
     // A stack sized by its content has a width that depends on the direction the width selects.

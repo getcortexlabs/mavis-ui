@@ -23,8 +23,11 @@ export const desktopComponents = {
     ],
     inert: {
       dismissKeyboard: 'A desktop has no software keyboard to put away.',
-      motionRegion: 'Region motion has no desktop driver yet (#472); the layout is still applied.',
       motionScroll: 'Scroll-linked motion has no desktop driver yet (#472).',
+    },
+    differs: {
+      motionRegion:
+        'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input, physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.',
     },
     slots: ['default', 'overlay'],
   },
@@ -48,8 +51,9 @@ export const desktopComponents = {
       'wrap',
       'motionRegion',
     ],
-    inert: {
-      motionRegion: 'Region motion has no desktop driver yet (#472); the layout is still applied.',
+    differs: {
+      motionRegion:
+        'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input, physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.',
     },
     slots: ['default'],
   },
@@ -73,8 +77,9 @@ export const desktopComponents = {
       'wrap',
       'motionRegion',
     ],
-    inert: {
-      motionRegion: 'Region motion has no desktop driver yet (#472); the layout is still applied.',
+    differs: {
+      motionRegion:
+        'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input, physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.',
     },
     slots: ['default'],
   },
@@ -100,9 +105,12 @@ export const desktopComponents = {
       'sharedTag',
     ],
     inert: {
-      motionRegion: 'Region motion has no desktop driver yet (#472); the layout is still applied.',
       perspective: 'The desktop drivers animate in the plane only.',
       sharedTag: 'Shared navigation flights have no desktop driver yet (#472).',
+    },
+    differs: {
+      motionRegion:
+        'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input, physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.',
     },
     slots: ['default'],
   },
@@ -125,8 +133,9 @@ export const desktopComponents = {
       'minColumnWidth',
       'motionRegion',
     ],
-    inert: {
-      motionRegion: 'Region motion has no desktop driver yet (#472); the layout is still applied.',
+    differs: {
+      motionRegion:
+        'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input, physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.',
     },
     slots: ['default'],
   },
@@ -414,8 +423,9 @@ export const desktopComponents = {
       'direction',
       'responsive',
     ],
-    inert: {
-      motionRegion: 'Region motion has no desktop driver yet (#472); the layout is still applied.',
+    differs: {
+      motionRegion:
+        'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input, physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.',
     },
     slots: ['default'],
   },

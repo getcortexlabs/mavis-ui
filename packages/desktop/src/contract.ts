@@ -12,7 +12,7 @@ import { mediaContracts } from './contracts/media.js'
 import { motionContracts } from './contracts/motion.js'
 import { navigationContracts } from './contracts/navigation.js'
 import { overlaysContracts } from './contracts/overlays.js'
-import { structureContracts } from './contracts/structure.js'
+import { regionNote, structureContracts } from './contracts/structure.js'
 
 export interface DesktopComponent {
   /** Every attribute and listener accepted on both hosts. */
@@ -25,7 +25,7 @@ export interface DesktopComponent {
   readonly inert?: Readonly<Record<string, string>>
   /** Part of the published contract and refused here, with the reason. */
   readonly refused?: Readonly<Record<string, string>>
-  /** Where one host differs from the other for a property both accept. */
+  /** Where one host differs from the other, or the desktop does less, for a property both accept. */
   readonly differs?: Readonly<Record<string, string>>
   readonly slots?: readonly string[]
   readonly handle?: readonly string[]
@@ -56,7 +56,6 @@ const box = [
 ] as const
 const stack = [...box, 'gap', 'justify', 'align', 'wrap', 'motionRegion'] as const
 const navigation = ['href', 'navigate', 'target', 'rel'] as const
-const noRegion = 'Region motion has no desktop driver yet (#472); the layout is still applied.'
 const noForm = 'HTML form participation has no meaning outside the browser.'
 const elevation = 'Windows draws the border without the shadow.'
 
@@ -65,13 +64,13 @@ export const desktopComponents: Readonly<Record<string, DesktopComponent>> = Obj
     props: [...view, 'scroll', 'scrollAxis', 'dismissKeyboard', 'motionRegion', 'motionScroll'],
     inert: {
       dismissKeyboard: 'A desktop has no software keyboard to put away.',
-      motionRegion: noRegion,
       motionScroll: 'Scroll-linked motion has no desktop driver yet (#472).',
     },
+    differs: { motionRegion: regionNote },
     slots: ['default', 'overlay'],
   },
-  MColumn: { props: stack, inert: { motionRegion: noRegion }, slots: ['default'] },
-  MRow: { props: stack, inert: { motionRegion: noRegion }, slots: ['default'] },
+  MColumn: { props: stack, differs: { motionRegion: regionNote }, slots: ['default'] },
+  MRow: { props: stack, differs: { motionRegion: regionNote }, slots: ['default'] },
   MBox: {
     props: [
       ...box,
@@ -83,15 +82,15 @@ export const desktopComponents: Readonly<Record<string, DesktopComponent>> = Obj
       'sharedTag',
     ],
     inert: {
-      motionRegion: noRegion,
       perspective: 'The desktop drivers animate in the plane only.',
       sharedTag: 'Shared navigation flights have no desktop driver yet (#472).',
     },
+    differs: { motionRegion: regionNote },
     slots: ['default'],
   },
   MGrid: {
     props: [...box, 'gap', 'columns', 'minColumnWidth', 'motionRegion'],
-    inert: { motionRegion: noRegion },
+    differs: { motionRegion: regionNote },
     slots: ['default'],
   },
   MText: {

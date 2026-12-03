@@ -3,6 +3,7 @@ import {
   hostProps,
   type Backend,
   type DesktopMotion,
+  type DesktopPose,
   type KeyEvent,
   type NativeHost,
   type NativeNode,
@@ -30,6 +31,22 @@ export interface DesktopHost extends NativeHost {
   onLayout(listener: () => void): () => void
   /** Where a node is in the window, with the scrolling of its ancestors taken into account. */
   frameInWindow(node: NativeNode): { x: number; y: number; width: number; height: number }
+  /** Reports that a scrolling node moved, to every `onScroll` listener. */
+  scrolled(node: NativeNode): void
+  /** Runs when a scrolling node that reports itself moves, until the returned function is called. */
+  onScroll(listener: (node: NativeNode) => void): () => void
+  /**
+   * Lets the direct children removed from a container leave with motion: `keep` decides for each
+   * one and calls `finish` once it has left. The returned function stops asking.
+   */
+  onLeave(
+    container: NativeNode,
+    keep: (node: NativeNode, finish: () => void) => boolean,
+  ): () => void
+  /** The translation and scale a node presents, at rest when no motion owner has moved it. */
+  presented(node: NativeNode): DesktopPose
+  /** Whether a node has a motion owner, for work that must not create one. */
+  moved(node: NativeNode): boolean
   /**
    * Keys pressed in the window, before the control that has the keyboard and before a focus
    * scope. The latest listener is asked first; one that returns true keeps the key.
@@ -78,6 +95,8 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
   const motions = new Map<NativeNode, DesktopMotion>()
   const pending: (() => void)[] = []
   const layoutListeners = new Set<() => void>()
+  const scrollListeners = new Set<(node: NativeNode) => void>()
+  const leaving = new Map<NativeNode, (node: NativeNode, finish: () => void) => boolean>()
   const motionListeners = new Set<() => void>()
   const visibilityListeners = new Set<() => void>()
   const visibilityChanged = () => {
@@ -199,6 +218,8 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
     for (const motion of motions.values()) motion.dispose()
     motions.clear()
     layoutListeners.clear()
+    scrollListeners.clear()
+    leaving.clear()
     keyListeners.length = scopes.length = 0
     for (const node of nodes) if (node !== root) backend.release(node)
     nodes.clear()
@@ -266,6 +287,10 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
     park,
     detach,
     layout,
+    leave(node, finish) {
+      const keep = !closed && node.parent ? leaving.get(node.parent) : undefined
+      return Boolean(keep?.(node, finish))
+    },
     find: (identifier) =>
       [...nodes].find((node) => node.props.identifier === identifier && attached(node)),
     afterLayout(callback) {
@@ -290,6 +315,25 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
       }
       return { x, y, width: frame.width, height: frame.height }
     },
+    scrolled(node) {
+      if (closed) return
+      for (const listener of [...scrollListeners]) listener(node)
+    },
+    onScroll(listener) {
+      scrollListeners.add(listener)
+      return () => scrollListeners.delete(listener)
+    },
+    onLeave(container, keep) {
+      leaving.set(container, keep)
+      return () => {
+        if (leaving.get(container) === keep) leaving.delete(container)
+      }
+    },
+    presented(node) {
+      const rest = { x: 0, y: 0, scaleX: 1, scaleY: 1 }
+      return motions.has(node) && !closed ? (backend.presented?.(node) ?? rest) : rest
+    },
+    moved: (node) => motions.has(node),
     onKey(listener) {
       keyListeners.push(listener)
       return () => {
