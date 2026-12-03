@@ -263,9 +263,8 @@ export type MotionReadableAdapter = Pick<MotionReadable, 'get' | 'dispose'>
 export type MotionValueAdapter = Pick<MotionValue, 'get' | 'set' | 'dispose'>
 export type MotionSpringAdapter = Pick<
   MotionSpring,
-  'get' | 'getVelocity' | 'dispose' | 'moving' | 'paused' | 'pause' | 'resume'
-> &
-  Partial<Pick<MotionSpring, 'stop' | 'jump'>>
+  'get' | 'getVelocity' | 'dispose' | 'moving' | 'paused' | 'pause' | 'resume' | 'stop' | 'jump'
+>
 export type MotionDragAdapter = Omit<MotionDrag, 'disposed'> & {
   /** Opaque recognizer owner and the renderer's relation factory, for `relateMotionGestures`. */
   gesture?: object
