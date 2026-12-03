@@ -2,6 +2,7 @@
 declare const __PREFERENCE_CHECK__: boolean
 declare const __TOUCH_CHECK__: boolean
 declare const __ADVANCED_CHECK__: boolean
+declare const __LIST_DETAIL_CHECK__: boolean
 declare const __CREATIVE_CHECK__: boolean
 declare const __DASHBOARD_CHECK__: boolean
 declare const __SCREEN_COMPONENTS_CHECK__: boolean
@@ -43,6 +44,7 @@ if (__INTERACTIVE_CHECK__) initial = '/checks/interactive'
 if (__SCREEN_COMPONENTS_CHECK__) initial = '/checks/screen-components'
 if (__CREATIVE_CHECK__) initial = '/checks/creative'
 if (__ADVANCED_CHECK__) initial = '/checks/advanced'
+else if (__LIST_DETAIL_CHECK__) initial = '/checks/list-detail'
 else if (__DASHBOARD_CHECK__) initial = '/checks/dashboard'
 else if (__WAYFINDING_CHECK__) initial = '/checks/wayfinding'
 else if (__DISCOVERY_CHECK__) initial = '/checks/discovery'
