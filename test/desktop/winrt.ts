@@ -77,6 +77,8 @@ const uiElement = [
   'ManipulationStarted',
   'ManipulationDelta',
   'ManipulationCompleted',
+  'IsLoaded',
+  'Loaded',
 ]
 const control = [
   ...uiElement,
@@ -214,6 +216,8 @@ function element(type: string) {
         Focus() {
           if (!['Button', 'TextBox', 'PasswordBox', 'ScrollViewer'].includes(type)) return false
           if (self.IsEnabled === false || self.IsTabStop === false) return false
+          // XAML refuses to focus what it has not loaded yet.
+          if (self.IsLoaded === false) return false
           if (focused === proxy) return true
           const previous = focused
           focused = proxy

@@ -1,4 +1,5 @@
-import assert from 'node:assert/strict'
+import type strict from 'node:assert/strict'
+import { quietAssert } from './quiet-assert'
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -27,6 +28,8 @@ import * as motion from './sections/motion'
 import * as navigation from './sections/navigation'
 import * as overlays from './sections/overlays'
 import * as structure from './sections/structure'
+
+const assert: typeof strict = quietAssert()
 
 /**
  * The gallery through real XAML. Every check runs even after one fails, so a single run on a

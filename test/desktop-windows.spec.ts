@@ -88,6 +88,19 @@ describe('Windows backend against a model of the XAML objects', () => {
     ])
   })
 
+  it('gives the keyboard to an element XAML has not loaded yet once it loads', async () => {
+    const { host, find } = await gallery()
+    const target = find('scope-first')
+    target.native.IsLoaded = false
+    host.backend.focus(target)
+    expect(host.backend.focused()).toBe(target)
+    expect(focusedElement()).not.toBe(target.native)
+    target.native.IsLoaded = true
+    target.native.Loaded()
+    expect(focusedElement()).toBe(target.native)
+    expect(target.native.Loaded).toBe(null)
+  })
+
   it('shows keys to the host first, keeps Tab in a scope and reports a secondary click', async () => {
     const { host, find, key } = await gallery()
     const first = find('scope-first')

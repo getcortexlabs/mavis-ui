@@ -1074,9 +1074,18 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
     motion: (node) => windowsMotion(node.native, Windows),
     focus(node) {
       if (node) {
+        const target = node.state?.editor ?? node.native
         // XAML reports the focus it gave after this turn; the next key may arrive before that.
-        if ((node.state?.editor ?? node.native).Focus(Xaml.FocusState.Programmatic))
+        if (target.Focus(Xaml.FocusState.Programmatic)) focusedNode = node
+        else if (target.IsLoaded === false) {
+          // An element added in this turn is not loaded yet, and XAML refuses to focus it until
+          // it is: the focus waits for it.
           focusedNode = node
+          target.Loaded = () => {
+            target.Loaded = null
+            if (!closed && focusedNode === node) target.Focus(Xaml.FocusState.Programmatic)
+          }
+        }
       } else {
         focusedNode = null
         // XAML has no blur: taking the focused editor out of the tab order moves focus on.

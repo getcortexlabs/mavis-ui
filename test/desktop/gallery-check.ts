@@ -1,4 +1,5 @@
-import assert from 'node:assert/strict'
+import type strict from 'node:assert/strict'
+import { quietAssert } from './quiet-assert'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { defineComponent, h, nextTick } from 'vue'
@@ -25,6 +26,8 @@ import * as motion from './sections/motion'
 import * as navigation from './sections/navigation'
 import * as overlays from './sections/overlays'
 import * as structure from './sections/structure'
+
+const assert: typeof strict = quietAssert()
 
 const api = globalThis as any
 
