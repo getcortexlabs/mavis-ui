@@ -12,6 +12,7 @@ import { useMotionContext } from './motion-context.js'
 export function useOverlayTransition(options: {
   grows: (element: Element) => boolean
   offset: number
+  keepOpaque?: boolean
 }) {
   const { theme } = useMavisTheme()
   const context = useMotionContext()
@@ -57,7 +58,9 @@ export function useOverlayTransition(options: {
       if (entering) {
         entry.lease.runtime.animate(
           target,
-          entry.grows ? recipe.from : { opacity: 0, y: options.offset },
+          entry.grows
+            ? { ...recipe.from, opacity: options.keepOpaque ? 1 : recipe.from.opacity }
+            : { opacity: 0, y: options.offset },
           { duration: 0 },
         )
         // Placement, wrapping and the pivot itself can change while the overlay is shown.
@@ -71,7 +74,7 @@ export function useOverlayTransition(options: {
       entering
         ? { opacity: 1, y: 0, scale: 1 }
         : entry.grows
-          ? recipe.to
+          ? { ...recipe.to, opacity: options.keepOpaque ? 1 : recipe.to.opacity }
           : { opacity: 0, y: options.offset / 2 },
       entering
         ? entry.grows

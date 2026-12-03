@@ -3,6 +3,8 @@ import { computed, reactive, ref } from 'vue'
 import type { VirtualAlign, VirtualListHandle } from '@getcortexlabs/mavis-core'
 import { cropQuadrants } from '../assets/crop-quadrants'
 
+defineProps<{ mode?: string }>()
+
 /** One post of a feed whose rows grow with their text, a picture and opened replies. */
 interface Post {
   id: number
@@ -81,7 +83,7 @@ const state = computed(
   <MScreen>
     <MColumn padding="md" gap="sm">
       <MText text="Measured feed" variant="title" as="h1" />
-      <MRow gap="sm" wrap>
+      <MRow v-if="mode !== 'reader'" gap="sm" wrap>
         <MButton
           size="sm"
           variant="secondary"
@@ -126,7 +128,7 @@ const state = computed(
         />
         <MButton size="sm" variant="secondary" id="feed-reset" text="Reset" @click="reset" />
       </MRow>
-      <MRow gap="sm" wrap>
+      <MRow v-if="mode !== 'reader'" gap="sm" wrap>
         <MButton
           size="sm"
           variant="secondary"
@@ -176,6 +178,11 @@ const state = computed(
           :text="visible ? 'Hide list' : 'Show list'"
           @click="visible = !visible"
         />
+      </MRow>
+      <MRow v-if="mode === 'reader'" gap="xs">
+        <MButton id="reader-jump" size="sm" text="Jump to post 7777" @click="jump(7777, 'start')" />
+        <MButton id="reader-edit" size="sm" text="Edit 7778" @click="jump(7778, 'start')" />
+        <MButton id="reader-prepend" size="sm" text="Prepend 3" @click="prepend(3)" />
       </MRow>
       <MBox :width="narrow ? 280 : '100%'">
         <MVirtualList

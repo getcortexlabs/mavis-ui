@@ -3,6 +3,7 @@ export type Spacing = Space | number
 export type Radius = 'none' | 'sm' | 'md' | 'lg' | 'full'
 export type TextVariant = 'display' | 'title' | 'heading' | 'body' | 'caption' | 'overline'
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost'
+export type ChromeMaterial = 'solid' | 'glass'
 export type Size = 'sm' | 'md' | 'lg'
 
 export interface Palette {
@@ -83,6 +84,7 @@ export interface MotionTheme {
 }
 
 export interface MavisTheme {
+  readonly chromeMaterial?: ChromeMaterial
   readonly name: string
   readonly appearance: 'light' | 'dark'
   readonly colors: Readonly<Palette>
@@ -98,6 +100,7 @@ export interface MavisTheme {
 }
 
 export interface ThemeOptions {
+  chromeMaterial?: ChromeMaterial
   name: string
   appearance?: MavisTheme['appearance']
   colors?: Partial<Palette>

@@ -39,7 +39,7 @@ Numbers use DIP on native and px on Web. In Column, the track fills available wi
 
 ## State and motion
 
-There are no slots or events. Add visible labels, percentages, cancel/retry actions and success/error messages alongside the track. A full bar does not complete a task, change its tone or remove itself. Known values update the fill directly, without a tween or internal timer.
+There are no slots or events. Add visible labels, percentages, cancel/retry actions and success/error messages alongside the track. A full bar does not complete a task, change its tone or remove itself. The fill animates to each new value. With reduced motion it settles immediately.
 
 Jolt moves the indeterminate segment over a 1.6-second cycle on Web and NativeScript. Reduced motion holds the segment in the centre. A hidden Web tab or a backgrounded app pauses playback. Removing the component releases it.
 

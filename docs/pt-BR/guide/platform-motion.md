@@ -9,24 +9,25 @@ Essas integrações são experimentais desde a Mavis RC.12. Este checkout usa o 
 
 <a href="/playground/#/showcase/prism?lang=pt">Prism</a>, <a href="/playground/#/showcase/glyph?lang=pt">Glyph</a> e <a href="/playground/#/showcase/orbit?lang=pt">Orbit</a> compartilham o source Vue entre Web e NativeScript. <a href="/playground/#/showcase/passage?lang=pt">Passage</a> demonstra integração com o roteador Web.
 
-| API                                | Web                                                 | iOS                                | Android                              |
-| ---------------------------------- | --------------------------------------------------- | ---------------------------------- | ------------------------------------ |
-| `particles`, `confetti`            | Canvas do Jolt                                      | Emissor nativo                     | Emissor nativo                       |
-| `blur`                             | Filtro CSS                                          | Material nativo                    | Blur de conteúdo; depende do backend |
-| `glass`                            | Filtro CSS do fundo; fallback sólido                | Fundo opaco                        | Fundo opaco                          |
-| `shape`                            | SVG                                                 | Paths nativos                      | Paths nativos                        |
-| `drawing` (lote limitado)          | Um path SVG por item                                | Uma superfície nativa              | Uma superfície nativa                |
-| `gradientText` em MText            | Recorte CSS do texto; texto comum em cores forçadas | Máscara dos glifos                 | Máscara dos glifos                   |
-| `liquid` em MImage                 | Efeito de imagem                                    | Efeito nativo                      | Sem suporte                          |
-| `imageEffect`                      | Imagem carregada; depende de backend/CORS           | Efeito nativo ou fallback estático | Efeito nativo ou fallback estático   |
-| `symbolEffect` em MIcon            | Arte do glifo                                       | SF Symbol via `systemName`         | Sem suporte; glifo normal preservado |
-| `replace` em MIcon                 | Troca Jolt de uma camada decorativa                 | Transição de conteúdo do SF Symbol | Troca imediata                       |
-| `physicsWorld` da região           | Física limitada a círculos                          | Física limitada a círculos         | Física limitada a círculos           |
-| `followKeyboard`, `onKeyboard`     | VirtualKeyboard ou estimativa do viewport           | Teclado nativo                     | Teclado nativo                       |
-| MSheet                             | Bottom sheet dedicado do Jolt                       | Bottom sheet nativo existente      | Bottom sheet nativo existente        |
-| MDialog `interactive`              | Modal interativo opcional                           | Modal existente na página          | Modal existente na página            |
-| `useSharedNavigation`, `sharedTag` | Sobreposição do Jolt entre rotas                    | Sobreposição do Jolt no Frame      | Sobreposição do Jolt no Frame        |
-| `relateMotionGestures`             | Arbitragem do Jolt                                  | Arbitragem do Jolt                 | Arbitragem do Jolt                   |
+| API                                               | Web                                                 | iOS                                                      | Android                              |
+| ------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------- | ------------------------------------ |
+| `particles`, `confetti`                           | Canvas do Jolt                                      | Emissor nativo                                           | Emissor nativo                       |
+| `blur`                                            | Filtro CSS                                          | Material nativo                                          | Blur de conteúdo; depende do backend |
+| `glass`                                           | Filtro CSS do fundo; fallback sólido                | Fundo opaco                                              | Fundo opaco                          |
+| `material="glass"` nas barras e no botão de ações | Filtro de fundo ou superfície sólida                | Liquid Glass no iOS 26+, desfoque nas versões anteriores | Superfície sólida do tema            |
+| `shape`                                           | SVG                                                 | Paths nativos                                            | Paths nativos                        |
+| `drawing` (lote limitado)                         | Um path SVG por item                                | Uma superfície nativa                                    | Uma superfície nativa                |
+| `gradientText` em MText                           | Recorte CSS do texto; texto comum em cores forçadas | Máscara dos glifos                                       | Máscara dos glifos                   |
+| `liquid` em MImage                                | Efeito de imagem                                    | Efeito nativo                                            | Sem suporte                          |
+| `imageEffect`                                     | Imagem carregada; depende de backend/CORS           | Efeito nativo ou fallback estático                       | Efeito nativo ou fallback estático   |
+| `symbolEffect` em MIcon                           | Arte do glifo                                       | SF Symbol via `systemName`                               | Sem suporte; glifo normal preservado |
+| `replace` em MIcon                                | Troca Jolt de uma camada decorativa                 | Transição de conteúdo do SF Symbol                       | Troca imediata                       |
+| `physicsWorld` da região                          | Física limitada a círculos                          | Física limitada a círculos                               | Física limitada a círculos           |
+| `followKeyboard`, `onKeyboard`                    | VirtualKeyboard ou estimativa do viewport           | Teclado nativo                                           | Teclado nativo                       |
+| MSheet                                            | Bottom sheet dedicado do Jolt                       | Bottom sheet nativo existente                            | Bottom sheet nativo existente        |
+| MDialog `interactive`                             | Modal interativo opcional                           | Modal existente na página                                | Modal existente na página            |
+| `useSharedNavigation`, `sharedTag`                | Sobreposição do Jolt entre rotas                    | Sobreposição do Jolt no Frame                            | Sobreposição do Jolt no Frame        |
+| `relateMotionGestures`                            | Arbitragem do Jolt                                  | Arbitragem do Jolt                                       | Arbitragem do Jolt                   |
 
 ## Recursos da superfície
 
@@ -67,6 +68,32 @@ const stop = pane.use((motion) => {
 `glass()` coloca um fundo de vidro atrás do conteúdo da superfície, que continua nítido e interativo. A intensidade vai de 0 a 1 e o raio de 1 a 64; os dois renderizadores rejeitam outros valores do mesmo jeito. Na Web é um filtro CSS do fundo com `tint` translúcido. Com cores forçadas, transparência reduzida ou navegador sem esse filtro, vira um `fallbackColor` sólido, e `snapshot()` informa `backend: 'solid'` com o motivo. No iOS e no Android, o MBox declarado pinta `fallbackColor` opaco atrás dos filhos. O snapshot informa `backend: 'solid'` e `reason: 'unsupported'`. O contêiner Liquid Glass nativo usa sua própria hierarquia. `supports('glass')` indica se a superfície existente consegue filtrar seu fundo. Para suavizar conteúdo, o iOS usa um material do sistema. O Android exige API 31 ou superior e uma view com aceleração de hardware. Consulte `supports('blur')` após a montagem.
 
 O vidro é dono do fundo da superfície. Declare-o num `MBox` sem `backgroundColor`; os dois renderizadores recusam uma superfície que já pinta um fundo, porque o Vue reescreve estilos inline a cada atualização e tomaria o fundo de volta. Um vidro por superfície; blur e vidro usam superfícies separadas. Descarte, substituição, desativação por KeepAlive e navegação restauram o estilo inline anterior. Na Web isto não é o Liquid Glass do UIKit: não há fusão nem refração entre painéis.
+
+### Material das barras e ações {#chrome-material}
+
+Use `material="glass"` em `MAppBar`, `MTabBar` ou `MSpeedDial`. Para aplicar o material aos três, defina `chromeMaterial` no tema. Um componente pode escolher `material="solid"` dentro desse tema.
+
+```ts
+const trilhas = defineTheme({ name: 'trilhas', chromeMaterial: 'glass' })
+```
+
+No iOS 26 ou posterior, compile o app com o SDK do iOS 26 ou mais recente para incluir os tipos de Liquid Glass. Com esses tipos, as barras usam o material do UIKit. O botão e as ações compartilham um contêiner e se separam quando o menu abre. Nas versões anteriores do iOS, os controles usam o desfoque do sistema. Android, macOS e Windows usam a superfície sólida do tema.
+
+Na Web, navegadores com filtro de fundo mostram a cor do tema translúcida sobre o conteúdo. Aumentar o contraste ou reduzir a transparência restaura uma superfície sólida. No iOS essas duas preferências também têm prioridade sobre o tema. Mantenha a opacidade dos ancestrais em 1 ao animar a tela. A consulta `surface.supports('glass')` continua descrevendo um efeito aplicado a uma caixa existente.
+
+Abra o <a href="/playground/#/showcase/glass?lang=pt">Caderno de trilhas</a> e role as fotografias sob as barras. O botão da lua alterna o tema.
+
+**iOS 26.2 · Liquid Glass**
+
+<video controls playsinline preload="none" aria-label="iOS 26.2 · Liquid Glass" src="/media/chrome-ios26.mp4" style="max-width: 390px; width: 100%; border-radius: 16px"></video>
+
+**iOS 17.5 · desfoque**
+
+<video controls playsinline preload="none" aria-label="iOS 17.5 · desfoque" src="/media/chrome-ios17.mp4" style="max-width: 390px; width: 100%; border-radius: 16px"></video>
+
+**Android · superfície sólida**
+
+<video controls playsinline preload="none" aria-label="Android · superfície sólida" src="/media/chrome-android.mp4" style="max-width: 390px; width: 100%; border-radius: 16px"></video>
 
 ## Gravações dos efeitos de superfície
 
@@ -237,7 +264,7 @@ const entry = shared.entry({
   region: pictureRegion,
   axis: 'y',
   canBegin: () => !editorBusy.value,
-  back: ({ signal, ...transition }) => signal.aborted ? false : router.back(transition),
+  back: ({ signal, ...transition }) => (signal.aborted ? false : router.back(transition)),
   realize: ({ key, signal }) => collection.showItem(key, { signal }),
 })
 await entry.open(({ signal, ...transition }) =>
@@ -366,10 +393,10 @@ Telas compartilhadas usam `motion.glass()` (acima). Gallery usa o `scope.glass()
 Comparamos o SVG de produção de `MChart` com uma camada decorativa de barras que usa `surface.drawing()`. Os dois exemplos usam `chartGeometry`, largura de 600 px, altura de 200 px, dados idênticos e atualizações completas. Executamos seis aquecimentos e 30 atualizações medidas para 14, 128 e 576 barras por navegador. A tabela mostra o caso de 576 barras.
 
 | Navegador | Descendentes do SVG / lote | Tempo mediano por atualização, SVG / lote |
-| --- | --- | --- |
-| Chromium | 678 / 584 | 3.5 / 6.8 ms |
-| Firefox | 678 / 584 | 5 / 124 ms |
-| WebKit | 678 / 584 | 5 / 13 ms |
+| --------- | -------------------------- | ----------------------------------------- |
+| Chromium  | 678 / 584                  | 3.5 / 6.8 ms                              |
+| Firefox   | 678 / 584                  | 5 / 124 ms                                |
+| WebKit    | 678 / 584                  | 5 / 13 ms                                 |
 
 O tempo inclui geração dos dados e envio das alterações até o próximo ciclo do Vue. A contagem abrange a árvore do gráfico, inclusive os alvos de interação do SVG. O lote é decorativo. As três execuções com 576 barras favoreceram o SVG em tempo de atualização. A comparação de Android físico continua pendente. O gráfico mantém o SVG na Web e a implementação nativa atual. O comando `node test/performance/drawing-bars/run.mjs` grava todos os resultados, incluindo intervalos entre callbacks de animação.
 

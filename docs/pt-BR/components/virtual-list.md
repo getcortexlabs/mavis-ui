@@ -20,17 +20,17 @@ Disponível no Mavis alpha.11 para Vue Web e NativeScript. Mantenha core e rende
 ><template #default="{ item }">…</template></MVirtualList>
 ```
 
-| Propriedade          | Tipo                                      | Padrão                | Descrição                                                      |
-| -------------------- | ----------------------------------------- | --------------------- | -------------------------------------------------------------- |
-| `items`              | `readonly T[]`                            | `required`            | Coleção controlada pelo app.                                   |
-| `itemKey`            | `keyof T / (item: T) => string or number` | `id`                  | Identidade única estável; índices não servem para reordenação. |
-| `rowHeight`          | `number / 'auto'`                         | `required`            | Altura fixa positiva em px/DIP, ou `auto` para medir.          |
+| Propriedade          | Tipo                                      | Padrão                | Descrição                                                         |
+| -------------------- | ----------------------------------------- | --------------------- | ----------------------------------------------------------------- |
+| `items`              | `readonly T[]`                            | `required`            | Coleção controlada pelo app.                                      |
+| `itemKey`            | `keyof T / (item: T) => string or number` | `id`                  | Identidade única estável; índices não servem para reordenação.    |
+| `rowHeight`          | `number / 'auto'`                         | `required`            | Altura fixa positiva em px/DIP, ou `auto` para medir.             |
 | `estimatedRowHeight` | `number`                                  | —                     | Altura suposta de uma linha ainda não medida. Exigida com `auto`. |
-| `height`             | `number`                                  | `required`            | Altura finita da área de rolagem.                              |
-| `overscan`           | `number`                                  | `3`                   | Linhas extras Web; nativo controla o buffer.                   |
-| `initialIndex`       | `number`                                  | `0`                   | Destino inicial de rolagem.                                    |
-| `animated`           | `boolean`                                 | `true`                | Anima mudanças por chave na Web/NativeScript.                  |
-| `label / emptyLabel` | `string`                                  | `required / No items` | Nome da lista e fallback vazio.                                |
+| `height`             | `number`                                  | `required`            | Altura finita da área de rolagem.                                 |
+| `overscan`           | `number`                                  | `3`                   | Linhas extras Web; nativo controla o buffer.                      |
+| `initialIndex`       | `number`                                  | `0`                   | Destino inicial de rolagem.                                       |
+| `animated`           | `boolean`                                 | `true`                | Anima mudanças por chave na Web/NativeScript.                     |
+| `label / emptyLabel` | `string`                                  | `required / No items` | Nome da lista e fallback vazio.                                   |
 
 Coleção vertical com altura fixa de linha. Web renderiza a viewport mais overscan; NativeScript usa ListView com reciclagem. O slot padrão tipado recebe `{ item, index, itemKey }`; `empty` substitui o estado vazio. O método público `scrollToIndex(index)` rejeita índices inválidos. `scrollToKey(key, { align })` leva uma linha ao início (`start`, padrão), ao centro (`center`) ou ao fim (`end`) da viewport e devolve `false`, sem rolar, quando nenhum item tem essa chave. Use substituição imutável do array ou itens reativos. Chaves ausentes/duplicadas falham cedo; números e strings mantêm identidades distintas. Inserções, remoções, ordenação e filtros preservam a primeira chave visível e o deslocamento dentro da linha na Web e no NativeScript. Se essa chave for removida, o índice sobrevivente mais próximo vira a âncora; a posição respeita os limites da rolagem.
 
@@ -41,7 +41,6 @@ Mantenha drafts, seleção e carregamento no item ou em store pela chave. Estado
 O Mavis RC.15 usa `listChanges` do Jolt RC.17 nas mudanças dos dados. Linhas visíveis mantidas vão para suas novas posições, itens novos visíveis entram e itens visíveis removidos podem sair por cópias visuais limitadas e sem interação. Linhas que chegam à viewport pela rolagem comum não repetem animação de entrada. O `MVirtualList` controla esse movimento: não aplique também `animateLayout` ou outro controlador `listChanges` nas mesmas linhas.
 
 Use `:animated="false"` para atualizar a apresentação imediatamente, preservando as chaves e a âncora de rolagem. Movimento reduzido também finaliza imediatamente. A reciclagem limpa o movimento do item anterior antes de reutilizar a linha; ocultar/desmontar a lista libera o controlador e as cópias de saída. O estado que precisa sobreviver continua nos dados ou numa store por chave.
-
 
 Para retornar a uma foto por chave, chame `realizeKey({ key, tag, signal })` na lista montada. O resultado é `true` quando a linha atual da chave apresenta uma superfície marcada e estável, e `false` em caso de remoção, interrupção ou expiração do prazo. A chave pode ser um número finito ou uma string. [Exemplo da coleção de fotos](./image-viewer#retorno-a-uma-colecao-virtualizada-de-fotos).
 
@@ -110,11 +109,15 @@ const indicator = marker.scrollLinked(listSource, { x: [0, 96] }, { range: [0, 2
 <figcaption>Chromium. O catálogo vai à oitava linha, retorna ao início e compara os dois indicadores de rolagem horizontal.</figcaption>
 </figure>
 
+## Verificações no simulador e no emulador
+
+No catálogo com 10 mil publicações, após a sequência de saltos e rolagem, o simulador de iPhone 15 Pro (iOS 17.5) manteve oito views de linha e 53 a 54 alturas em cache em duas execuções. O emulador Android (API 36) manteve de seis a sete views de linha. São contagens desse cenário e dessa janela. As 26 verificações por plataforma incluem o alinhamento de uma linha ainda não visitada, dez inserções consecutivas no início e a preservação de um rascunho após reciclagem.
+
+No catálogo de 10 mil posts, o VoiceOver do simulador iOS 27 leu as três publicações inseridas no início, na ordem, e depois a que antes era a primeira. No Android API 36, deslizar para a direita com o TalkBack a partir do post 7777 levou ao 7778 e ao 7779, passando pelos textos e botões de resposta. Nos dois sistemas, a resposta digitada continuou na publicação original depois de inserir mais posts acima. Os testes usaram teclados de simulador e emulador. Layouts de teclado físico e composição com IMEs de terceiros ainda precisam de validação.
+
 ## Desktop
 
 No Mac e no Windows, só as linhas visíveis, mais o `overscan`, existem como views nativas. Cada linha mantém a identidade pela chave enquanto a lista rola, a linha cujo controle está com o teclado fica até o foco sair dela, e `scrollToIndex` e `scrollToKey` movem a view de rolagem nativa. Com `rowHeight="auto"`, a linha fica com a altura que o layout do Mavis dá ao seu conteúdo, e a linha que você está lendo fica no lugar com mudanças acima dela e numa nova largura, como na Web. `animated` e `motionScroll` são aceitos, mas ainda sem efeito: as linhas vão direto para o lugar. Veja [Componentes de desktop](../guide/desktop-components#mvirtuallist).
-
-No catálogo com 10 mil publicações, após a sequência de saltos e rolagem, o simulador de iPhone 15 Pro (iOS 17.5) manteve oito views de linha e 53 a 54 alturas em cache em duas execuções. O emulador Android (API 36) manteve de seis a sete views de linha. São contagens desse cenário e dessa janela. As 26 verificações por plataforma incluem o alinhamento de uma linha ainda não visitada, dez inserções consecutivas no início e a preservação de um rascunho após reciclagem.
 
 ## Gravações
 

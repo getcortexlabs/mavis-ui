@@ -7,9 +7,9 @@ description: Shared Jolt motion, lifecycle ownership and an experimental applica
 
 Button, interactive Card/ListItem and Reveal execute the same recipes through **Jolt** on NativeScript and Web. Existing shared screens keep their props and events. The RC.19 templates pin Jolt RC.19 for every renderer. Jolt's Web entries and the surface reference below remain experimental.
 
-After updating to this checkout, reinstall dependencies and rebuild native apps. Align the optional `@rafaelaugusto/jolt-native` plugin to RC.19 if your app uses it. On the Web, a paused, hidden or stopped spring now reports zero velocity, including derived `velocity()` values; resuming preserves its stored momentum. The dependency update does not expose Jolt's new gesture relationships or CollectionView APIs through Mavis.
+After updating to this checkout, reinstall dependencies and rebuild native apps. Align the optional `@rafaelaugusto/jolt-native` plugin to RC.19 if your app uses it. On the Web, a paused, hidden or stopped spring now reports zero velocity, including derived `velocity()` values; resuming preserves its stored momentum. Use `relateMotionGestures` to coordinate recognizers.
 
-The Web package now requires Jolt as a peer. A browser-only consumer installs Vue and Jolt, without NativeScript or native SDKs. Mavis imports only `@rafaelaugusto/jolt/web` and `/web/vue`. Native applications must rebuild after upgrading Jolt.
+The Web package now requires Jolt as a peer. A browser-only consumer installs Vue and Jolt, without NativeScript or native SDKs. The Web renderer uses the browser entry points. Its inspector and test helpers use `/web/inspector` and `/web/testing`. Native applications must rebuild after upgrading Jolt.
 
 ## Component motion
 
@@ -30,7 +30,7 @@ Reveal keeps content mounted during leave. Leaving controls leave the accessibil
 
 The Atlas example demonstrates component motion **included in RC.12**. These changes shipped with Jolt RC.11.1 and derive timing from `theme.motion`; screens keep their controlled values and events. The eighteen new screen, creative and dashboard components are included in this release.
 
-| Family                                            | Presentation in RC.12                                                                                         |
+| Family                                            | Presentation in RC.12                                                                                           |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Carousel                                          | Finger-following horizontal drag, velocity-aware release and a spring back to the accepted slide                |
 | Tabs, SegmentedControl, TabBar, NavigationRail    | Moving selection markers; rail width changes use intrinsic size animation                                       |
@@ -120,7 +120,7 @@ Each surface owns its Jolt context on Web. Its values, bindings and press use th
 
 ### Combined values with Jolt RC.16
 
-Experimental RC.14 adds `add`, `sub`, `mul`, `div`, `min`, `max`, `clamp`, `abs`, `sin`, `cos`, `velocity` and `getVelocity` to numeric handles on Web and NativeScript. Generated Swift expressions remain tracked separately in [#354](https://github.com/getcortexlabs/mavis-ui/issues/354).
+Experimental RC.14 adds `add`, `sub`, `mul`, `div`, `min`, `max`, `clamp`, `abs`, `sin`, `cos`, `velocity` and `getVelocity` to numeric handles on Web and NativeScript.
 
 ```ts
 const stop = surface.use((motion) => {

@@ -14,16 +14,17 @@ Available in Mavis alpha.11 for Vue Web and NativeScript. Keep core and renderer
 <MAppBar title="Library" back><template #actions>…</template></MAppBar>
 ```
 
-| Property           | Type                   | Default    | Description                                                                      |
-| ------------------ | ---------------------- | ---------- | -------------------------------------------------------------------------------- |
-| `title`            | `string`               | `required` | Screen heading.                                                                  |
-| `subtitle`         | `string`               | `—`        | Optional supporting text.                                                        |
-| `back`             | `boolean`              | `false`    | Shows a back action.                                                             |
-| `backLabel`        | `string`               | `Back`     | Accessible action label.                                                         |
-| `navigateBack`     | `() => void / Promise` | `—`        | Overrides the installed navigation back handler.                                 |
-| `condensed`        | `boolean`              | `—`        | App-owned compact state. Leave it unset to keep the bar static.                  |
-| `motionScroll`     | `MotionScrollSource`   | `—`        | Condenses with the scroll offset of a Screen; takes precedence over `condensed`. |
-| `condenseDistance` | `number`               | `64`       | Scroll distance, in px/DIP, over which the bar condenses.                        |
+| Property           | Type                   | Default    | Description                                                                                                        |
+| ------------------ | ---------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| `material`         | `solid / glass`        | theme      | Sets the material for this component. See [Bar and speed dial material](../guide/platform-motion#chrome-material). |
+| `title`            | `string`               | `required` | Screen heading.                                                                                                    |
+| `subtitle`         | `string`               | `—`        | Optional supporting text.                                                                                          |
+| `back`             | `boolean`              | `false`    | Shows a back action.                                                                                               |
+| `backLabel`        | `string`               | `Back`     | Accessible action label.                                                                                           |
+| `navigateBack`     | `() => void / Promise` | `—`        | Overrides the installed navigation back handler.                                                                   |
+| `condensed`        | `boolean`              | `—`        | App-owned compact state. Leave it unset to keep the bar static.                                                    |
+| `motionScroll`     | `MotionScrollSource`   | `—`        | Condenses with the scroll offset of a Screen; takes precedence over `condensed`.                                   |
+| `condenseDistance` | `number`               | `64`       | Scroll distance, in px/DIP, over which the bar condenses.                                                          |
 
 A screen header with `leading` and `actions` slots. The back action awaits the app navigation handler and emits `back` on completion or `error` on failure. Install navigation once with `createRouterNavigation` for Vue Router, Nuxt or vue-router-ns, or pass `navigateBack`. This component does not create a native Page, router, sticky positioning or a second safe-area inset. Native MScreen owns its safe area. Place a header outside scrollable content (or use the existing retained-header recipe) when it must remain visible. The title wraps rather than clipping enlarged text.
 

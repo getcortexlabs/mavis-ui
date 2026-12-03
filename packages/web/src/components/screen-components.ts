@@ -19,7 +19,8 @@ import { MImage } from './MImage.js'
 import { MAvatar } from './MAvatar.js'
 import { MButton } from './MButton.js'
 import { MChip } from './MChip.js'
-import { MPopover } from './MPopover.js'
+import { useChromeGlass } from './ChromeGlass.js'
+import { MGlassDialPopover, MPopover } from './MPopover.js'
 import { MIcon } from './MIcon.js'
 import { LoadingDecoration } from './LoadingDecoration.js'
 
@@ -91,7 +92,11 @@ export const { MTagInput, MAvatarGroup, MSearchBar } = createEditorControls(
   'web',
 )
 export const MComposer = createComposer({ ...ui, reduced: prefersReducedMotion }, 'web')
-export const MSpeedDial = createSpeedDial(ui)
+export const MSpeedDial = createSpeedDial({
+  ...ui,
+  GlassPopover: MGlassDialPopover,
+  useGlass: useChromeGlass,
+})
 export const { MCollapsibleHeader, MRefreshControl } = createScrollComponents(
   { ...ui, Icon: MIcon, Loader: LoadingDecoration, reduced: prefersReducedMotion },
   'web',

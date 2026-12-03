@@ -27,6 +27,10 @@ export function createNavigationControls(
     Column: Component
     Text: Component
     Button: Component
+    Glass: Component
+    useGlass: (
+      material: () => import('../theme/types.js').ChromeMaterial | undefined,
+    ) => () => boolean
     Badge: Component
     Icon: Component
   },
@@ -38,6 +42,7 @@ export function createNavigationControls(
     props: appBarProps,
     emits: { back: () => true, error: (_error: unknown) => true },
     setup(props, { attrs, slots, emit }) {
+      const glass = ui.useGlass(() => props.material)
       const navigation = inject(navigationKey, undefined)
       const { theme } = useMavisTheme()
       async function back() {
@@ -109,6 +114,12 @@ export function createNavigationControls(
           slots.actions?.(),
         ]
         const identity = web ? { role: 'group', 'aria-label': props.title, class: 'm-app-bar' } : {}
+        if (glass())
+          return h(
+            ui.Glass,
+            mergeProps({ id: props.id, style: { flexShrink: 0 } }, attrs, identity),
+            () => h(ui.Row, { padding: 'md', gap: 'md' }, content),
+          )
         if (!motion)
           return h(
             ui.Row,
@@ -257,49 +268,53 @@ export function createNavigationControls(
     emits: { error: (_error: unknown) => true },
     setup(props, { attrs, emit }) {
       const { theme } = useMavisTheme()
+      const glass = ui.useGlass(() => props.material)
       const selection = useComponentSelection(() => props.modelValue)
       return () => {
         validateNavigation(props.items)
         if (!props.label.trim()) throw new TypeError('Tab bars require a navigation label.')
-        return h(
-          ui.Row,
-          mergeProps(
-            {
-              id: props.id,
-              motionRegion: selection.region,
-              gap: 'xs',
-              padding: 'sm',
-              shrink: 0,
-              backgroundColor: theme.value.colors.surface,
-            },
-            attrs,
-            platform === 'web'
-              ? {
-                  role: 'navigation',
-                  'aria-label': props.label,
-                  class: 'm-tab-bar',
-                  style: props.safeArea
-                    ? {
-                        paddingBottom:
-                          'max(var(--m-tab-padding, 8px), env(safe-area-inset-bottom))',
-                      }
-                    : undefined,
-                }
-              : { accessibilityLabel: props.label },
-          ),
-          () =>
-            props.items.map((item) =>
-              h(Destination, {
-                key: choiceKey(item.value),
-                item,
-                current: item.value === props.modelValue,
-                disabled: props.disabled,
-                currentLabel: props.currentLabel,
-                marker: selection.marker,
-                onError: (error: unknown) => emit('error', error),
-              }),
+        const material = glass()
+        const row = () =>
+          h(
+            ui.Row,
+            mergeProps(
+              {
+                id: props.id,
+                motionRegion: selection.region,
+                gap: 'xs',
+                padding: 'sm',
+                shrink: 0,
+                backgroundColor: material ? undefined : theme.value.colors.surface,
+              },
+              material ? {} : attrs,
+              platform === 'web'
+                ? {
+                    role: 'navigation',
+                    'aria-label': props.label,
+                    class: 'm-tab-bar',
+                    style: props.safeArea
+                      ? {
+                          paddingBottom:
+                            'max(var(--m-tab-padding, 8px), env(safe-area-inset-bottom))',
+                        }
+                      : undefined,
+                  }
+                : { accessibilityLabel: props.label },
             ),
-        )
+            () =>
+              props.items.map((item) =>
+                h(Destination, {
+                  key: choiceKey(item.value),
+                  item,
+                  current: item.value === props.modelValue,
+                  disabled: props.disabled,
+                  currentLabel: props.currentLabel,
+                  marker: selection.marker,
+                  onError: (error: unknown) => emit('error', error),
+                }),
+              ),
+          )
+        return material ? h(ui.Glass, attrs, row) : row()
       }
     },
   })

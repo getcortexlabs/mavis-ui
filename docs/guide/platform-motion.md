@@ -9,24 +9,25 @@ These integrations have been experimental since Mavis RC.12. This checkout uses 
 
 <a href="/playground/#/showcase/prism?lang=en">Prism</a>, <a href="/playground/#/showcase/glyph?lang=en">Glyph</a> and <a href="/playground/#/showcase/orbit?lang=en">Orbit</a> share their Vue source across Web and NativeScript. <a href="/playground/#/showcase/passage?lang=en">Passage</a> demonstrates Web router integration.
 
-| API                                     | Web                                          | iOS                              | Android                                |
-| --------------------------------------- | -------------------------------------------- | -------------------------------- | -------------------------------------- |
-| `particles`, `confetti`                 | Jolt canvas                                  | Native emitter                   | Native emitter                         |
-| `blur`                                  | CSS filter                                   | Native material                  | Native content blur; backend dependent |
-| `glass`                                 | CSS backdrop filter; solid fallback          | Opaque fallback                  | Opaque fallback                        |
-| `shape`                                 | SVG                                          | Native paths                     | Native paths                           |
-| `drawing` (bounded batch)               | One SVG path per item                        | One native surface               | One native surface                     |
-| `gradientText` on MText                 | CSS text clip; plain text if forced colors   | Glyph mask                       | Glyph mask                             |
-| `liquid` on MImage                      | Jolt image effect                            | Native image effect              | Unsupported                            |
-| `imageEffect`                           | Loaded image; backend/CORS dependent         | Native effect or static fallback | Native effect or static fallback       |
-| `symbolEffect` on MIcon                 | Glyph artwork                                | `systemName` SF Symbol           | Unsupported; regular glyph remains     |
-| MIcon `replace`                         | Jolt swap of a decorative layer              | SF Symbol content transition     | Immediate swap                         |
-| Region `physicsWorld`                   | Bounded circle physics                       | Bounded circle physics           | Bounded circle physics                 |
-| `followKeyboard`, region `onKeyboard`   | VirtualKeyboard or estimated visual viewport | Native keyboard                  | Native keyboard                        |
-| MSheet                                  | Dedicated Jolt bottom sheet                  | Existing native bottom sheet     | Existing native bottom sheet           |
-| MDialog `interactive`                   | Opt-in Jolt modal                            | Existing in-page modal           | Existing in-page modal                 |
-| `useSharedNavigation`, MBox `sharedTag` | Jolt overlay across two routes               | Jolt overlay in the Frame        | Jolt overlay in the Frame              |
-| `relateMotionGestures`                  | Jolt recognizer arbitration                  | Jolt recognizer arbitration      | Jolt recognizer arbitration            |
+| API                                           | Web                                          | iOS                                               | Android                                |
+| --------------------------------------------- | -------------------------------------------- | ------------------------------------------------- | -------------------------------------- |
+| `particles`, `confetti`                       | Jolt canvas                                  | Native emitter                                    | Native emitter                         |
+| `blur`                                        | CSS filter                                   | Native material                                   | Native content blur; backend dependent |
+| `glass`                                       | CSS backdrop filter; solid fallback          | Opaque fallback                                   | Opaque fallback                        |
+| `material="glass"` on bars and the speed dial | Backdrop filter or solid surface             | Liquid Glass on iOS 26+, blur on earlier versions | Solid theme surface                    |
+| `shape`                                       | SVG                                          | Native paths                                      | Native paths                           |
+| `drawing` (bounded batch)                     | One SVG path per item                        | One native surface                                | One native surface                     |
+| `gradientText` on MText                       | CSS text clip; plain text if forced colors   | Glyph mask                                        | Glyph mask                             |
+| `liquid` on MImage                            | Jolt image effect                            | Native image effect                               | Unsupported                            |
+| `imageEffect`                                 | Loaded image; backend/CORS dependent         | Native effect or static fallback                  | Native effect or static fallback       |
+| `symbolEffect` on MIcon                       | Glyph artwork                                | `systemName` SF Symbol                            | Unsupported; regular glyph remains     |
+| MIcon `replace`                               | Jolt swap of a decorative layer              | SF Symbol content transition                      | Immediate swap                         |
+| Region `physicsWorld`                         | Bounded circle physics                       | Bounded circle physics                            | Bounded circle physics                 |
+| `followKeyboard`, region `onKeyboard`         | VirtualKeyboard or estimated visual viewport | Native keyboard                                   | Native keyboard                        |
+| MSheet                                        | Dedicated Jolt bottom sheet                  | Existing native bottom sheet                      | Existing native bottom sheet           |
+| MDialog `interactive`                         | Opt-in Jolt modal                            | Existing in-page modal                            | Existing in-page modal                 |
+| `useSharedNavigation`, MBox `sharedTag`       | Jolt overlay across two routes               | Jolt overlay in the Frame                         | Jolt overlay in the Frame              |
+| `relateMotionGestures`                        | Jolt recognizer arbitration                  | Jolt recognizer arbitration                       | Jolt recognizer arbitration            |
 
 ## Owned surfaces
 
@@ -68,6 +69,32 @@ const stop = pane.use((motion) => {
 `glass()` puts a backdrop behind the surface's own content, which stays sharp and interactive. Amount runs from 0 to 1, radius from 1 to 64; both renderers reject other values the same way. On Web it is a CSS backdrop filter with a translucent `tint`. Under forced colours, reduced transparency or a browser without backdrop filtering it becomes a solid `fallbackColor`, and `snapshot()` reports `backend: 'solid'` with the reason. On iOS and Android a declared MBox paints the opaque `fallbackColor` behind its children. Its snapshot reports `backend: 'solid'` and `reason: 'unsupported'`. The native Liquid Glass container has a separate view hierarchy. `supports('glass')` reports whether the existing surface can filter its backdrop. For content blur, iOS uses a system material. Android requires API 31+ and a hardware-accelerated view. Call `supports('blur')` after attachment to inspect that capability.
 
 The glass owns its surface's background. Declare it on an `MBox` without `backgroundColor`; both renderers refuse a surface that already paints one, because Vue rewrites inline styles on every update and would take the background back. One glass per surface; blur and glass use separate surfaces. Disposal, replacement, KeepAlive deactivation and navigation restore the previous inline style. This is not UIKit Liquid Glass on the Web: there is no fusion or refraction between panels.
+
+### Bar and speed dial material {#chrome-material}
+
+Set `material="glass"` on `MAppBar`, `MTabBar` or `MSpeedDial`. To opt in once for all three, set `chromeMaterial` in the theme. A component can override that choice with `material="solid"`.
+
+```ts
+const trails = defineTheme({ name: 'trails', chromeMaterial: 'glass' })
+```
+
+On iOS 26 and later, build the app with the iOS 26 SDK or newer to include the Liquid Glass types. With those types present, the bars use UIKit’s material. The trigger and actions share one container and separate as the dial opens. Earlier iOS versions use system blur. Android, macOS and Windows use the solid theme surface.
+
+On the Web, browsers with backdrop filtering show the theme’s translucent tint over the content. Higher contrast or reduced transparency restores the solid surface. Both accessibility preferences also take precedence on iOS. Keep ancestor opacity at 1 when animating the screen. The `surface.supports('glass')` query still describes the effect on an existing box.
+
+Open <a href="/playground/#/showcase/glass?lang=en">Field notes</a> and scroll the photographs beneath the bars. The moon button switches the theme.
+
+**iOS 26.2 · Liquid Glass**
+
+<video controls playsinline preload="none" aria-label="iOS 26.2 · Liquid Glass" src="/media/chrome-ios26.mp4" style="max-width: 390px; width: 100%; border-radius: 16px"></video>
+
+**iOS 17.5 · system blur**
+
+<video controls playsinline preload="none" aria-label="iOS 17.5 · system blur" src="/media/chrome-ios17.mp4" style="max-width: 390px; width: 100%; border-radius: 16px"></video>
+
+**Android · solid surface**
+
+<video controls playsinline preload="none" aria-label="Android · solid surface" src="/media/chrome-android.mp4" style="max-width: 390px; width: 100%; border-radius: 16px"></video>
 
 ## Recorded surface effects
 
@@ -238,7 +265,7 @@ const entry = shared.entry({
   region: pictureRegion,
   axis: 'y',
   canBegin: () => !editorBusy.value,
-  back: ({ signal, ...transition }) => signal.aborted ? false : router.back(transition),
+  back: ({ signal, ...transition }) => (signal.aborted ? false : router.back(transition)),
   realize: ({ key, signal }) => collection.showItem(key, { signal }),
 })
 await entry.open(({ signal, ...transition }) =>
@@ -366,11 +393,11 @@ Shared screens use `motion.glass()` (above). Gallery uses the Web-only `scope.gl
 
 We compared the production SVG plot used by `MChart` with a decorative bar layer using `surface.drawing()`. Both use `chartGeometry`, a 600 × 200 px plot, identical data and whole-plot updates. Six warmups preceded 30 measured updates at 14, 128 and 576 bars per browser. The table shows the 576-bar case.
 
-| Browser | Descendants, SVG / batch | Median update time, SVG / batch |
-| --- | --- | --- |
-| Chromium | 678 / 584 | 3.5 / 6.8 ms |
-| Firefox | 678 / 584 | 5 / 124 ms |
-| WebKit | 678 / 584 | 5 / 13 ms |
+| Browser  | Descendants, SVG / batch | Median update time, SVG / batch |
+| -------- | ------------------------ | ------------------------------- |
+| Chromium | 678 / 584                | 3.5 / 6.8 ms                    |
+| Firefox  | 678 / 584                | 5 / 124 ms                      |
+| WebKit   | 678 / 584                | 5 / 13 ms                       |
 
 Update time includes data preparation and submitting changes through the next Vue flush. Counts cover the plot subtree, including the SVG interaction targets. The candidate is decorative. The existing SVG had lower update time at 576 bars in all three runs. Physical Android comparison remains open. The chart keeps its current Web and native renderers. Run `node test/performance/drawing-bars/run.mjs` for all densities and animation callback intervals.
 

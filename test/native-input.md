@@ -24,3 +24,9 @@ The existing `/checks/screen` fixture now uses MInput. Build with `--env.screenC
 Browser tests cover editing/caret, synthetic composition, maxLength versus external resets, focus methods, invalid state, readonly/disabled transitions, textarea growth, themes and profile save/discard. Synthetic composition is not evidence of a physical mobile IME. Physical devices, floating/split keyboards and fields taller than the available viewport remain part of #23.
 
 Rebuild without the check flags and reinstall afterwards so the app opens on the normal catalog. Keep captures and device-specific review output under the ignored `artifacts/input` directory.
+
+## Measured feed keyboard and screen readers
+
+Build the catalog with `--env.virtualFeedCheck=reader`. Run `node scripts/check-native-virtual-feed.mjs ios DEVICE --keyboard` or the Android equivalent. The iOS runner sends HID input with `idb` (set `IDB` to its path if needed). The Android runner taps the visible EditText and types with ADB. Both check that the text still belongs to post 7778 after more posts are inserted.
+
+Run the same command without `--keyboard` to leave the feed positioned at post 7777 after three prepends. On an Android emulator with TalkBack, touch the author of post 7777, then swipe right through the text, reply button and authors of posts 7778 and 7779. The VoiceOver UI test in `test/native-input/VirtualFeedTests.swift` exercises entry into the list from the page controls on an iOS 27 simulator. It checks each inserted author in logical order and then the former first post. Use `scripts/native-input-project.rb` to generate the XCTest project as for the other input tests.

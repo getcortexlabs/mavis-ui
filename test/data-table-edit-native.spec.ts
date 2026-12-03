@@ -1,3 +1,4 @@
+vi.mock('@rafaelaugusto/jolt/glass', () => ({ GlassView: class {}, GlassContainer: class {} }))
 // The native renderer shares the edit transaction with Web; this checks what it renders and that a
 // tap and the return key reach it. Simulators run the orders screen for the real views.
 vi.mock('@rafaelaugusto/jolt/sensors', () => ({ sensor: vi.fn() }))

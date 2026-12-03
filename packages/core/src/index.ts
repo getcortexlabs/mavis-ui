@@ -24,6 +24,7 @@ export type {
   FontWeight,
   Elevation,
   Shadow,
+  ChromeMaterial,
   ComponentTheme,
   MavisTheme,
   ThemeOptions,

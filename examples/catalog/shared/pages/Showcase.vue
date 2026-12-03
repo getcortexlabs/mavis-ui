@@ -19,6 +19,9 @@ const { theme } = useMavisTheme()
         }}</m-button>
         <ThemeSwitch />
       </m-row>
+      <m-button variant="secondary" @click="navigation.push('/showcase/glass')">{{
+        locale === 'pt' ? 'Caderno de trilhas · Liquid Glass' : 'Field notes · Liquid Glass'
+      }}</m-button>
       <m-card gap="md" :backgroundColor="theme.colors.primarySoft">
         <m-text variant="overline" tone="primary">ATLAS / NOVOS CAMINHOS</m-text>
         <m-text variant="title">Colecione caminhos, não compromissos.</m-text>

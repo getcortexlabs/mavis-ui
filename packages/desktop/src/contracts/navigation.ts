@@ -4,6 +4,7 @@ import type { DesktopComponent } from '../contract.js'
 export const navigationContracts: Readonly<Record<string, DesktopComponent>> = Object.freeze({
   MAppBar: {
     props: [
+      'material',
       'id',
       'title',
       'subtitle',
@@ -16,10 +17,12 @@ export const navigationContracts: Readonly<Record<string, DesktopComponent>> = O
       'onBack',
       'onError',
     ],
+    inert: { material: 'Desktop uses the solid theme surface.' },
     slots: ['leading', 'actions'],
   },
   MTabBar: {
     props: [
+      'material',
       'id',
       'label',
       'modelValue',
@@ -30,6 +33,7 @@ export const navigationContracts: Readonly<Record<string, DesktopComponent>> = O
       'onError',
     ],
     inert: {
+      material: 'Desktop uses the solid theme surface.',
       safeArea: 'A window has no viewport inset of its own; MScreen keeps the host insets.',
     },
   },

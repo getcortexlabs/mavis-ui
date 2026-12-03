@@ -39,7 +39,7 @@ Números usam DIP no nativo e px na Web. Dentro de Column, a barra ocupa a largu
 
 ## Estado e movimento
 
-Não há slots ou eventos. Coloque rótulos visíveis, percentuais, ações de cancelar/tentar novamente e mensagens de sucesso/erro ao lado da barra. Chegar ao máximo não conclui a tarefa, muda o tom ou remove o componente. Valores conhecidos atualizam o preenchimento diretamente, sem interpolação nem timer próprio.
+Não há slots ou eventos. Coloque rótulos visíveis, percentuais, ações de cancelar/tentar novamente e mensagens de sucesso/erro ao lado da barra. Chegar ao máximo não conclui a tarefa, muda o tom ou remove o componente. A barra anima até cada novo valor. Com movimento reduzido, o preenchimento muda imediatamente.
 
 O Jolt move o segmento indeterminado em ciclos de 1,6 segundo na Web e no NativeScript. Com movimento reduzido, o segmento fica parado no centro. Ocultar a aba ou pôr o app em segundo plano pausa a animação. Remover o componente libera a animação.
 

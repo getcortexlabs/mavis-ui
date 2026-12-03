@@ -3,6 +3,8 @@ import type { ComposerAttachment, RefreshAction, SpeedDialAction } from '../scre
 import type { MotionTextGradientOptions } from '../experimental-drawing.js'
 import { textProps, inputProps, buttonProps } from './props.js'
 
+import { chromeMaterialProp } from './navigation-props.js'
+
 const label = { type: String, required: true as const }
 export const animatedTextProps = {
   id: String,
@@ -61,6 +63,7 @@ export const pinInputProps = {
   helperText: String,
 }
 export const speedDialProps = {
+  material: chromeMaterialProp,
   id: String,
   label,
   open: Boolean,

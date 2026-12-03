@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- AppBar, TabBar and SpeedDial accept `material="glass"` or a shared `chromeMaterial` theme setting. They use Liquid Glass on iOS 26+, system blur on earlier iOS versions, and backdrop filtering on supported browsers. The bars follow contrast and transparency preferences. [Material and recordings](docs/guide/platform-motion.md#chrome-material)
+- Updated the Toast, Chip, Skeleton and Progress motion guides and removed obsolete Web transition rules. [Motion guide](docs/guide/motion.md)
+
 - Desktop hosts use Jolt RC.21 for viewport entrances, translation between measured frames, scroll-linked surfaces, pointer input and endless loops. AppKit also drives numeric spring followers. MAppBar condenses at the scroll offset it shares with the screen. Kanban columns, collection exits and transfers follow keyed changes on desktop. [Desktop motion](docs/guide/desktop-components.md#regions)
 
 - [ListDetail](docs/components/list-detail.md) pairs a list with the selected record. A narrow container shows one pane at a time with a Back action. Changing width keeps the detail mounted, including an unsent draft.

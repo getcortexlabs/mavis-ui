@@ -63,7 +63,7 @@ The color uses `theme.colors.border` in Mavis and Midnight. Choose dimensions cl
 
 The pulse runs a 1.6-second opacity cycle through Jolt. A hidden Web tab or a backgrounded native app pauses it. Disabling animation or enabling reduced motion restores full opacity. Unloading the native view releases the playback and listeners.
 
-Use a limited number of placeholders; scrolling out of the viewport does not unmount the component or stop its animation. Large lists need the app's virtualization strategy. There is no shimmer, moving gradient or global scheduler.
+Use a limited number of placeholders; scrolling out of the viewport does not unmount the component or stop its animation. Large lists need the app's virtualization strategy.
 
 ## Hand-over
 

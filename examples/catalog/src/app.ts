@@ -1,3 +1,5 @@
+declare const __CHROME_CHECK__: boolean
+if (__CHROME_CHECK__) require('./chrome-check')
 declare const __PREFERENCE_CHECK__: boolean
 if (__PREFERENCE_CHECK__) require('./preference-check')
 declare const __TOUCH_CHECK__: boolean
@@ -64,6 +66,7 @@ declare const __PERFORMANCE_CHECK__: boolean
 if (__PERFORMANCE_CHECK__) require('./performance-check')
 
 const app = createApp(App)
+if (__CHROME_CHECK__) app.config.errorHandler = require('./chrome-check').recordError
 if (__ADVANCED_CHECK__) app.config.errorHandler = require('./advanced-check').recordError
 if (__LIST_DETAIL_CHECK__) app.config.errorHandler = require('./list-detail-check').recordError
 if (__CREATIVE_CHECK__) app.config.errorHandler = require('./creative-check').recordError
@@ -92,15 +95,17 @@ app
   .provide(
     catalogLocaleKey,
     createCatalogLocale(
-      __EFFECTS_CHECK__
-        ? require('./effects-check').language
-        : __VISUAL_CHECK__
-          ? require('./visual-check').language
-          : __PLATFORM_CHECK__
-            ? require('./platform-check').language
-            : __ORDERS_CHECK__
-              ? 'en'
-              : undefined,
+      __CHROME_CHECK__
+        ? 'en'
+        : __EFFECTS_CHECK__
+          ? require('./effects-check').language
+          : __VISUAL_CHECK__
+            ? require('./visual-check').language
+            : __PLATFORM_CHECK__
+              ? require('./platform-check').language
+              : __ORDERS_CHECK__
+                ? 'en'
+                : undefined,
     ),
   )
   .provide(appIconsKey, createAppIcons({ primary: 'mavis', icons: appIconChoices }))
