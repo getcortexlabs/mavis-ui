@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp, defineComponent, h, nextTick, onMounted, ref, type App } from 'vue'
+import {
+  KeepAlive,
+  createSSRApp,
+  defineComponent,
+  h,
+  nextTick,
+  onMounted,
+  ref,
+  type App,
+} from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import {
   type ListDetailKey,
@@ -147,7 +156,7 @@ describe('list-detail SSR', () => {
 })
 
 describe('native list-detail', () => {
-  function mount(selected = ref<ListDetailKey | null>(null)) {
+  function mount(selected = ref<ListDetailKey | null>(null), shown = ref(true)) {
     const changes: [ListDetailKey | null, string][] = []
     let mounts = 0
     let unmounts = 0
@@ -166,23 +175,27 @@ describe('native list-detail', () => {
     const root = node('root')
     const app = renderer.createApp({
       render: () =>
-        h(
-          NativeListDetail,
-          {
-            label: 'Inbox',
-            height: 400,
-            selected: selected.value,
-            'onUpdate:selected': (key: ListDetailKey | null, reason: string) => {
-              changes.push([key, reason])
-              selected.value = key
-            },
-          },
-          {
-            list: () => h('Label', { text: 'rows' }),
-            detail: () => h(Detail),
-            empty: () => h('Label', { text: 'empty' }),
-          },
-        ),
+        h(KeepAlive, null, [
+          shown.value
+            ? h(
+                NativeListDetail,
+                {
+                  label: 'Inbox',
+                  height: 400,
+                  selected: selected.value,
+                  'onUpdate:selected': (key: ListDetailKey | null, reason: string) => {
+                    changes.push([key, reason])
+                    selected.value = key
+                  },
+                },
+                {
+                  list: () => h('Label', { text: 'rows' }),
+                  detail: () => h(Detail),
+                  empty: () => h('Label', { text: 'empty' }),
+                },
+              )
+            : null,
+        ]),
     })
     app.provide(systemBackKey, (claimant: { owns(): boolean; back(): void }) => {
       claims.add(claimant)
@@ -204,6 +217,7 @@ describe('native list-detail', () => {
       root,
       grid,
       changes,
+      app,
       claims,
       covered,
       selected,
@@ -273,6 +287,25 @@ describe('native list-detail', () => {
     view.covered.value = false
     await view.layout(900)
     expect(view.claims.size).toBe(0)
+  })
+  it('lets go of the system back while kept alive and inactive, and on unmount', async () => {
+    const shown = ref(true)
+    const view = mount(ref<ListDetailKey | null>('m-7'), shown)
+    await view.load()
+    await view.layout(400)
+    expect(view.claims.size).toBe(1)
+    shown.value = false
+    await nextTick()
+    expect(view.claims.size).toBe(0)
+    expect(native.presses.size).toBe(0)
+    shown.value = true
+    await nextTick()
+    expect(view.claims.size).toBe(1)
+    expect(view.mounts()).toBe(1)
+    view.app.unmount()
+    apps.splice(apps.indexOf(view.app), 1)
+    expect(view.claims.size).toBe(0)
+    expect(native.presses.size).toBe(0)
   })
   it('slides the pane a stack turns to in with Jolt, and not under reduced motion', async () => {
     const selected = ref<ListDetailKey | null>(null)
