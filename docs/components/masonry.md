@@ -39,4 +39,4 @@ On Web, iOS and Android, removing a tile lets its neighbours move into the avail
 
 ## Desktop
 
-On the Mac and Windows hosts the tiles go into columns through the same `masonryLayout` helper, from the heights the tiles measure, and the columns follow the width of the window. New tiles arrive through the Jolt desktop drivers; a tile that changes place moves there at once. See [Desktop components](../guide/desktop-components#mmasonry).
+The desktop host measures each tile and distributes tiles across columns using `masonryLayout`. Changing the available width or moving a tile animates the new arrangement. A removed tile fades at its previous position. Reduced motion applies the layout immediately. See [Desktop components](../guide/desktop-components#mmasonry).

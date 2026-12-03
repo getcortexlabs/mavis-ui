@@ -1,4 +1,5 @@
-import { appKitMotion } from '@rafaelaugusto/jolt/appkit'
+import { appKitMotion, motionValue, pointerSource } from '@rafaelaugusto/jolt/appkit'
+import { registerMotion } from './motion-scroll.js'
 import { createDesktopHost, type DesktopHost } from './host.js'
 import { localImage, measureImage } from './image.js'
 import {
@@ -1418,7 +1419,9 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     onVisibility(listener) {
       occluded = listener
     },
-    motion: (node) => appKitMotion(node.native),
+    motionValue: (node, initial) => motionValue(initial, { view: node.native }),
+    pointerSource: (node) => pointerSource(node.native),
+    motion: (node) => registerMotion(appKitMotion(node.native)),
     presented(node) {
       const layer = node.native.layer
       if (!layer) return { x: 0, y: 0, scaleX: 1, scaleY: 1 }

@@ -117,7 +117,6 @@ export const listsContracts: Readonly<Record<string, DesktopComponent>> = Object
       'onUpdate:modelValue',
       'onMove',
     ],
-    inert: { animated: 'Cards move at once on desktop, without the arrival and landing motion.' },
     slots: ['card'],
   },
   MSortableList: {

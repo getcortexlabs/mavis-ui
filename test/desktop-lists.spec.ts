@@ -436,9 +436,21 @@ describe('desktop lists', () => {
           (node) => node.props.onDrag && node.children.some((entry) => entry.props.text === title),
         )!
 
+    const before = view.host.frameInWindow(card('Write'))
     expect(key(labelled(view, 'Move card: Read'), 'ArrowUp')).toBe(true)
     await view.settle()
     expect(cards.value.map((entry) => entry.id)).toEqual(['b', 'a', 'c'])
+    const sibling = card('Write')
+    const delta = before.y - view.host.frameInWindow(sibling).y
+    expect(delta).toBeLessThan(0)
+    expect(
+      view.log.playbacks.some(
+        (playback) =>
+          playback.node === sibling &&
+          Array.isArray(playback.values.y) &&
+          playback.values.y[0] === delta,
+      ),
+    ).toBe(true)
     expect(key(labelled(view, 'Move card: Read'), 'ArrowRight')).toBe(true)
     await view.settle()
     expect(cards.value.find((entry) => entry.id === 'b')!.column).toBe('doing')

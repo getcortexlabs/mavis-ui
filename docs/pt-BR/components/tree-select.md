@@ -39,4 +39,4 @@ Na Web, no iOS e no Android, as linhas de um ramo recolhido podem desaparecer gr
 
 ## Desktop
 
-No desktop, a árvore abre numa lista abaixo do campo, com uma busca e um botão ao lado de cada galho; as setas para a direita e para a esquerda abrem e fecham um galho pelo teclado. Os galhos abrem sem animação, então `animated` não tem efeito ali; veja [Componentes de desktop](../guide/desktop-components#mtreeselect).
+A árvore abre abaixo do campo. Use a busca ou expanda um ramo com as setas ou com seu botão. As linhas removidas desaparecem gradualmente e os controles que ficam assumem a nova posição na hora. Veja [Componentes de desktop](../guide/desktop-components#mtreeselect).

@@ -31,4 +31,4 @@ On Web, iOS and Android, an option transferred between the two lists can travel 
 
 ## Desktop
 
-On the desktop the two lists sit side by side when the window is wide enough and one above the other when it is not. Options move without motion, so `animated` has no effect there; see [Desktop components](../guide/desktop-components#mtransferlist).
+The lists sit side by side when the window has room and stack when it narrows. A transferred option travels from its previous position to its destination in either layout. Set `animated` to false for immediate moves. See [Desktop components](../guide/desktop-components#mtransferlist).

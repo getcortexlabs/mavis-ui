@@ -12,7 +12,7 @@ function watchErrors(page: Page) {
   page.on('pageerror', (error) => errors.push(error.message))
   return errors
 }
-type Reading = 'opacity' | 'scale' | 'scaleY' | 'x' | 'rotate'
+type Reading = 'opacity' | 'scale' | 'scaleY' | 'x' | 'distance' | 'rotate'
 /**
  * Reads a value on every frame while `action` runs and for `ms` afterwards, so a check of the
  * middle of a motion never depends on how quickly a loaded machine answers a poll.
@@ -44,7 +44,9 @@ async function during(
                   ? value.d
                   : reading === 'x'
                     ? value.m41
-                    : Math.atan2(value.b, value.a),
+                    : reading === 'distance'
+                      ? Math.hypot(value.m41, value.m42)
+                      : Math.atan2(value.b, value.a),
           )
         }
         if (now - start < ms) requestAnimationFrame(step)
@@ -336,13 +338,13 @@ test('moved items close their gap and arrive in the other list', async ({ page }
     page.getByRole('checkbox', { name }).locator('xpath=ancestor::div[contains(@class,"m-box")][1]')
   const arrival = await during(
     page,
-    '.m-transfer-list .m-box:has(input[aria-label="Water bottle"])',
-    'opacity',
+    '.m-transfer-list .m-box:has(> .m-checkbox input[aria-label="Water bottle"])',
+    'distance',
     () => page.getByRole('button', { name: 'Pack selected' }).click(),
   )
   await expect(page.locator('#transfer-values')).toHaveText('camera, compass, water')
-  expect(Math.min(...arrival)).toBeLessThan(0.9)
-  expect(arrival.at(-1)).toBe(1)
+  expect(Math.max(...arrival)).toBeGreaterThan(8)
+  expect(arrival.at(-1)).toBeCloseTo(0, 1)
   expect(await opacity(cell('Compass'))).toBe(1)
   expect(await opacity(cell('Camera'))).toBe(1)
   await expect(page.locator('.m-transfer-list').getByText('3', { exact: true })).toBeVisible()

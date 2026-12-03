@@ -61,7 +61,7 @@ export interface DesktopTransition {
   bounce?: number
   velocity?: number
   delay?: number
-  /** How many more times to play it: an integer up to 1000 on the desktop drivers. */
+  /** How many more times to play it: an integer up to 1000 or Infinity. */
   repeat?: number
   repeatType?: 'loop' | 'reverse'
   /** Milliseconds to hold the end before each repeat. */
@@ -300,6 +300,11 @@ export interface Backend {
   visible(): boolean
   /** Called when the window may have been hidden or shown. */
   onVisibility(listener: () => void): void
+  motionValue?(
+    node: NativeNode,
+    initial: number,
+  ): ReturnType<typeof import('@rafaelaugusto/jolt/appkit').motionValue>
+  pointerSource?(node: NativeNode): import('@rafaelaugusto/jolt/windows').DesktopPointerSource
   motion(node: NativeNode): DesktopMotion
   focus(node: NativeNode | null): void
   /** The control that has the keyboard, when it is one of the tree. */

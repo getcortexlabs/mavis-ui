@@ -93,6 +93,29 @@ describe('desktop charts', () => {
     expect(view.host.find('chart-series-1')).toBeUndefined()
   })
 
+  it('closes a removed arc and immediately releases it when reduced motion is requested', async () => {
+    const view = harness()
+    const segments = ref([
+      { id: 'a', label: 'First', value: 1 },
+      { id: 'b', label: 'Second', value: 2 },
+    ])
+    await view.mount(() =>
+      h(MDonutChart, { id: 'live', label: 'Shares', segments: segments.value }),
+    )
+    segments.value = segments.value.slice(1)
+    await view.settle()
+    const leaving = view.find('live-closing-a')
+    expect(leaving.props.accessibilityHidden).toBe(true)
+    expect(leaving.props.onPress).toBeUndefined()
+    const start = leaving.props.path
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    await view.settle()
+    expect(leaving.props.path).not.toBe(start)
+    view.host.setReducedMotion(true)
+    await view.settle()
+    expect(view.host.find('live-closing-a')).toBeUndefined()
+  })
+
   it('pulls the chosen segment out of the donut and selects from its legend', async () => {
     const view = harness()
     const chosen = ref<string | null>(null)

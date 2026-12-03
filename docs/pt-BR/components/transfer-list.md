@@ -31,4 +31,4 @@ Na Web, no iOS e no Android, uma opção transferida pode percorrer a distância
 
 ## Desktop
 
-No desktop, as duas listas ficam lado a lado quando a janela tem largura para isso e uma acima da outra quando não tem. As opções passam de uma lista para a outra sem animação, então `animated` não tem efeito ali; veja [Componentes de desktop](../guide/desktop-components#mtransferlist).
+As listas ficam lado a lado quando há espaço e uma sobre a outra quando a janela estreita. Nos dois layouts, a opção transferida percorre a distância da posição anterior até o destino. Use `animated` desativado para mover na hora. Veja [Componentes de desktop](../guide/desktop-components#mtransferlist).

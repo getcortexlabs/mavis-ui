@@ -104,8 +104,7 @@ export const feedbackContracts: Readonly<Record<string, DesktopComponent>> = Obj
       'onAction',
     ],
     inert: {
-      animated:
-        'Notifications arrive, move and leave without motion: region motion has no desktop driver yet (#472).',
+      animated: 'The desktop notification list places its entries directly at their new positions.',
     },
   },
 })

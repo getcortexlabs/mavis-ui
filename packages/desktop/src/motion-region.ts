@@ -1,3 +1,4 @@
+import { animateLayout, viewportEnter, type DesktopScrollSource } from '@rafaelaugusto/jolt/windows'
 import { nextTick, onBeforeUnmount, watch, type ShallowRef } from 'vue'
 import {
   bindMotionRegion,
@@ -14,15 +15,26 @@ import {
   type MotionTimelineStep,
   type MotionViewport,
 } from '@getcortexlabs/mavis-core/experimental'
-import { isComponentMotionRegion } from '@getcortexlabs/mavis-core/vue'
 import type { DesktopHost } from './host.js'
 import type { DesktopMotionValues, DesktopPlayback, DesktopPose, NativeNode } from './node.js'
 import { useDesktopHost } from './context.js'
+import { desktopScrollInput, nativeOwner } from './motion-scroll.js'
 import { desktopTransition, surfaceNode } from './motion.js'
 
 type Rect = { x: number; y: number; width: number; height: number }
-type Pausable = MotionPlayback & { pause?(): void; play?(): void }
+type Pausable = MotionPlayback & { readonly paused?: boolean; pause?(): void; play?(): void }
 type Step = MotionStep<MotionSurfaceAdapter> | MotionTimelineStep<MotionSurfaceAdapter>
+
+// The observer consumes only target and animate. Mavis owns the playback so its
+// shared handle can report pending/completed and settle interrupted entrances.
+type Owner = Parameters<typeof viewportEnter>[1][number]
+type Entrance = Pick<Owner, 'target' | 'animate'>
+const observeEntrance = viewportEnter as (
+  source: DesktopScrollSource,
+  owners: readonly Entrance[],
+  frames: DesktopMotionValues,
+  options: Parameters<typeof viewportEnter>[3],
+) => ReturnType<typeof viewportEnter>
 
 const edge = 1e-6
 const still = 0.5
@@ -58,7 +70,6 @@ function intersect(a: Rect, b: Rect): Rect {
 
 /** The part of a node the window shows: its layout frame, cut by every scrolling ancestor. */
 function seen(host: DesktopHost, node: NativeNode, margin: number) {
-  const frame = host.frameInWindow(node)
   const { width, height } = host.backend.viewport()
   let area: Rect = {
     x: -margin,
@@ -76,7 +87,7 @@ function seen(host: DesktopHost, node: NativeNode, margin: number) {
         height: port.height + 2 * margin,
       })
     }
-  return { frame, area, inside: intersect(frame, area) }
+  return area
 }
 
 const endOf = (frames: MotionChannelFrames) =>
@@ -241,10 +252,11 @@ function inverse(
 
 /**
  * The region of a layout node on desktop. Mavis lays the window out, so it knows where every
- * child was and is: layout motion, entrances, sequences, timelines and states run on Jolt's finite
- * desktop drivers. What needs a continuous engine (physics, scroll headers, retained reorder,
- * shared layout, seekable scenes, pointer input) rests and says so.
+ * child was and is. Jolt owns translation and viewport entry. Mavis retains outgoing nodes
+ * and handles centre-pivot size changes while the native driver plays their tracks.
  */
+export const regionNodes = new WeakMap<MotionRegionAdapter, NativeNode>()
+
 export function desktopRegion(host: DesktopHost, container: NativeNode): MotionRegionAdapter {
   const check = (adapter: MotionSurfaceAdapter) => {
     const node = surfaceNode(adapter)
@@ -266,12 +278,33 @@ export function desktopRegion(host: DesktopHost, container: NativeNode): MotionR
     host.backend.apply(node, 'passthrough', true, undefined)
     if (contains(node, host.backend.focused())) host.backend.focus(null)
   }
-  return {
+  const adapter: MotionRegionAdapter = {
     kind: 'desktop',
+    handoffFocus(leaving, count) {
+      const rows = container.children.filter(placed)
+      const focused = host.backend.focused()
+      const current = rows.findIndex((row) => contains(row, focused))
+      if (rows.length !== count || !leaving.includes(current)) return
+      const removed = new Set(leaving)
+      const candidates = [...rows.slice(current + 1), ...rows.slice(0, current).reverse()]
+      for (const candidate of candidates) {
+        if (removed.has(rows.indexOf(candidate))) continue
+        const target = host.tabStops(candidate)[0]
+        if (target) {
+          host.backend.focus(target)
+          return
+        }
+      }
+      host.backend.focus(null)
+    },
     animateLayout(change, options) {
       const { transition, size = 'scale', enter = true, exit, maxSnapshotPixels } = options
       const reduced = host.reducedMotion()
       const timing = desktopTransition(transition ?? {}, reduced)
+      // The shared 'still' collection recipe places x and y immediately while exits fade.
+      const axes = transition as
+        { x?: { duration?: number }; y?: { duration?: number } } | undefined
+      const stillRows = axes?.x?.duration === 0 && axes.y?.duration === 0
       const pass = {}
       const moved: NativeNode[] = []
       const playing: DesktopPlayback[] = []
@@ -279,11 +312,22 @@ export function desktopRegion(host: DesktopHost, container: NativeNode): MotionR
       let settled = false
       let resolve!: (completed: boolean) => void
       const finished = new Promise<boolean>((done) => (resolve = done))
-      const before = new Map<NativeNode, { frame: Rect; pose: DesktopPose }>()
+      type Measurement = { frame: Rect; pose: DesktopPose; translate?: () => DesktopPlayback }
+      const before = new Map<NativeNode, Measurement>()
       if (placed(container) && shown(host, container))
         for (const child of container.children)
-          if (placed(child))
-            before.set(child, { frame: host.frameInWindow(child), pose: host.presented(child) })
+          if (placed(child)) {
+            const previous: Measurement = {
+              frame: host.frameInWindow(child),
+              pose: host.presented(child),
+            }
+            const owner = !reduced && !stillRows && nativeOwner(host, child)
+            if (owner) {
+              const commit = animateLayout([owner], () => host.frameInWindow(child))
+              previous.translate = () => commit([owner], { transition: timing })
+            }
+            before.set(child, previous)
+          }
       const leaving: { node: NativeNode; finish: () => void }[] = []
       const watching =
         exit && !reduced
@@ -326,7 +370,7 @@ export function desktopRegion(host: DesktopHost, container: NativeNode): MotionR
             : enter
               ? { opacity: [0, Number(child.props.opacity ?? 1)] }
               : undefined
-          if (!values || !Object.keys(values).length) continue
+          if (!values || !Object.keys(values).length || (was && stillRows)) continue
           // Reduced motion places a child at once; only one a driver moves has a pose to undo.
           if (reduced) {
             if (host.moved(child))
@@ -338,7 +382,10 @@ export function desktopRegion(host: DesktopHost, container: NativeNode): MotionR
               )
             continue
           }
-          const playback = host.motion(child).animate(values, timing)
+          const playback =
+            was?.translate && !values.scaleX && !values.scaleY
+              ? was.translate()
+              : host.motion(child).animate(values, timing)
           owners.set(child, pass)
           moved.push(child)
           playing.push(playback)
@@ -393,6 +440,9 @@ export function desktopRegion(host: DesktopHost, container: NativeNode): MotionR
     },
     viewportEnter(surfaces, options) {
       const nodes = surfaces.map(check)
+      const root = options.root && desktopScrollInput(options.root, host).node
+      if (root && nodes.some((node) => !contains(root, node)))
+        throw new TypeError('Declare each viewport surface inside its scroll source.')
       const frames = options.frames ?? { opacity: [0, 1], y: [20, 0] }
       const ends = endOf(frames)
       const transition: MotionOptions =
@@ -405,62 +455,30 @@ export function desktopRegion(host: DesktopHost, container: NativeNode): MotionR
       const margin = options.margin ?? 0
       let disabled = options.disabled ?? false
       let disposed = false
-      const states = surfaces.map((adapter, index) => ({
-        adapter,
-        node: nodes[index]!,
-        visible: false,
-        done: false,
-        playing: undefined as MotionPlayback | undefined,
-      }))
-      type State = (typeof states)[number]
-      const active = () => !disposed && !disabled && !host.reducedMotion()
-      const settle = (state: State) => {
-        const playback = state.playing
-        state.playing = undefined
-        if (!playback) return
-        playback.stop()
-        if (host.nodes.has(state.node)) state.adapter.set(ends)
-      }
-      const interrupt = (complete: boolean) => {
-        for (const state of states) {
-          settle(state)
-          if (complete && state.visible) state.done = true
-          state.visible = false
+      // Both Jolt desktop entries export the same viewport observer. Each node supplies its
+      // clipped viewport; all observers refresh in group order from one host subscription.
+      let evaluating = false
+      let arrival = 0
+      const hidden = { x: 0, y: 0, width: 0, height: 0 }
+      const states = surfaces.map((adapter, index) => {
+        const node = nodes[index]!
+        const state = { done: false, playing: undefined as MotionPlayback | undefined }
+        const source: DesktopScrollSource = {
+          viewport: () => seen(host, node, margin),
+          frame: () =>
+            evaluating &&
+            !disabled &&
+            !host.reducedMotion() &&
+            shown(host, node) &&
+            !(once && state.done && !state.playing)
+              ? host.frameInWindow(node)
+              : hidden,
+          subscribe: () => () => {},
         }
-      }
-      function evaluate() {
-        if (!active()) return
-        const entering: State[] = []
-        for (const state of states) {
-          if (once && state.done && !state.playing) continue
-          const visible = shown(host, state.node) && seen(host, state.node, margin)
-          const { width, height } = visible ? visible.frame : { width: 0, height: 0 }
-          const inside =
-            visible &&
-            width > 0 &&
-            height > 0 &&
-            visible.inside.width > 0 &&
-            visible.inside.height > 0
-          if (state.visible) {
-            if (inside) continue
-            state.visible = false
-            settle(state)
-          } else if (
-            visible &&
-            inside &&
-            (visible.inside.width * visible.inside.height) /
-              Math.min(width * height, visible.area.width * visible.area.height) >=
-              threshold - edge
-          ) {
-            state.visible = true
-            if (!state.playing && !(once && state.done)) entering.push(state)
-          }
-        }
-        // Surfaces that come into view together enter in turn; one that arrives alone, at once.
-        entering.forEach((state, index) => {
-          const playback = state.adapter.animate(frames, {
+        const enter = () => {
+          const playback = adapter.animate(frames, {
             ...transition,
-            delay: (transition.delay ?? 0) + index * stagger,
+            delay: (transition.delay ?? 0) + arrival++ * stagger,
           } as MotionOptions)
           state.playing = playback
           void playback.finished.then((completed) => {
@@ -468,29 +486,59 @@ export function desktopRegion(host: DesktopHost, container: NativeNode): MotionR
             state.playing = undefined
             if (completed) state.done = true
           })
-        })
-      }
-      const sync = () => {
+          const stop = () => {
+            if (state.playing !== playback) return
+            state.playing = undefined
+            playback.stop()
+            if (host.nodes.has(node)) adapter.set(ends)
+          }
+          const handle: Pausable = playback
+          return {
+            finished: playback.finished,
+            stop,
+            cancel: stop,
+            get paused() {
+              return Boolean(handle.paused)
+            },
+            pause: () => handle.pause?.(),
+            play: () => handle.play?.(),
+            resume: () => handle.play?.(),
+          }
+        }
+        const observer = observeEntrance(
+          source,
+          [{ target: node, animate: enter }],
+          {},
+          { once: false, amount: threshold },
+        )
+        return { state, observer }
+      })
+      function evaluate() {
         if (disposed) return
-        if (active()) evaluate()
-        else interrupt(true)
+        evaluating = true
+        arrival = 0
+        for (const { state, observer } of states) {
+          if ((disabled || host.reducedMotion()) && state.playing) state.done = true
+          observer.refresh()
+        }
+        evaluating = false
       }
       const offLayout = host.onLayout(evaluate)
       const offScroll = host.onScroll(evaluate)
-      const offPreference = host.onReducedMotion(sync)
+      const offPreference = host.onReducedMotion(evaluate)
       host.afterLayout(evaluate)
       const control: Omit<MotionViewport, 'disposed'> = {
         execution: 'native-layout',
         get pending() {
-          return states.filter((state) => state.playing).length
+          return states.filter(({ state }) => state.playing).length
         },
         get completed() {
-          return states.filter((state) => state.done).length
+          return states.filter(({ state }) => state.done).length
         },
         update(state) {
           if (disabled === state.disabled) return
           disabled = state.disabled
-          sync()
+          evaluate()
         },
         refresh: () => evaluate(),
         dispose() {
@@ -499,7 +547,7 @@ export function desktopRegion(host: DesktopHost, container: NativeNode): MotionR
           offLayout()
           offScroll()
           offPreference()
-          interrupt(false)
+          for (const { observer } of states) observer.dispose()
         },
       }
       return control
@@ -746,12 +794,12 @@ export function desktopRegion(host: DesktopHost, container: NativeNode): MotionR
       }
     },
   }
+  regionNodes.set(adapter, container)
+  return adapter
 }
 
 /**
  * Binds a declared region to the host node of a layout component for as long as both exist.
- * The regions built-in components declare for their own layout stay unbound: their motion on
- * desktop is a separate step for each component.
  */
 export function useMotionRegion(
   reference: () => MotionRegion | undefined,
@@ -768,7 +816,7 @@ export function useMotionRegion(
     [reference, node],
     ([region, target]) => {
       clear()
-      if (!region || !target || isComponentMotionRegion(region)) return
+      if (!region || !target) return
       release = bindMotionRegion(region, desktopRegion(host, target))
     },
     { immediate: true, flush: 'post' },

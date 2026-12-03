@@ -2,7 +2,7 @@ import type { DesktopComponent } from '../contract.js'
 
 /** What a motion region does on desktop; the desktop components guide has the detail. */
 export const regionNote =
-  'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input, physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.'
+  'Layout changes, entering and leaving children, viewport entrances, sequences, timelines and named states move on both hosts. Pointer input follows hover on both hosts. Physics, scroll headers, retained reorder, shared layout and seekable scenes rest at their final pose.'
 const rows = ['itemKeys', 'sourceKey', 'id', 'height'] as const
 
 /** The desktop contract of the structure family. Data only: it imports no code. */
@@ -101,9 +101,7 @@ export const structureContracts: Readonly<Record<string, DesktopComponent>> = Ob
       'motionScroll',
     ],
     inert: {
-      animated:
-        'Rows that enter or move are placed at once: region motion has no desktop driver yet (#472).',
-      motionScroll: 'Scroll-linked motion has no desktop driver yet (#472).',
+      animated: 'The virtual list places recycled rows directly at their measured offsets.',
     },
     slots: ['default', 'empty'],
     handle: ['scrollToIndex', 'scrollToKey', 'realizeKey'],

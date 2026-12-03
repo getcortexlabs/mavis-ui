@@ -28,6 +28,7 @@ import {
   virtualListProps,
   type VirtualListComponent,
 } from '@getcortexlabs/mavis-core/vue'
+import { useScrollSource } from '../motion-scroll.js'
 import { useDesktopHost, useNode } from '../context.js'
 import type { NativeNode } from '../node.js'
 import { hostAttrs } from '../style.js'
@@ -45,6 +46,7 @@ const VirtualList = defineComponent({
   setup(props, { attrs, slots, expose }) {
     const host = useDesktopHost()
     const node = useNode()
+    useScrollSource(host, () => props.motionScroll, node)
     provide(layoutDirection, 'column')
     const keys = computed(() => virtualKeys(props.items, props.itemKey))
     const offset = ref(0)
@@ -295,6 +297,7 @@ const VirtualList = defineComponent({
           ...hostAttrs('MVirtualList', { id: props.id }, attrs),
           label: props.label,
           onScroll: (at: { y: number }) => {
+            if (node.value) host.scrolled(node.value)
             focused.value = focusedRow()
             const own = expected !== undefined && Math.abs(at.y - expected) < 1
             if (own) expected = undefined

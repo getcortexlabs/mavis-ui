@@ -99,6 +99,8 @@ Na Web, no iOS e no Android, ao filtrar ou excluir uma linha com chave, as linha
 
 No Mac e no Windows, o cabeçalho fica acima das linhas, que rolam quando a tabela recebe menos altura do que precisa; uma coluna ordenável é um botão nativo, e arrastar a borda de uma coluna muda a largura dela durante a sessão. Numa tabela selecionável, as caixas de seleção das linhas aceitam as setas, Home e End para ir de uma linha a outra, e Espaço ou Enter para selecionar. Todas as linhas ficam montadas (não há janela virtual), e a largura definida no arraste não é informada ao app. Veja [Componentes de desktop](../guide/desktop-components#mdatatable).
 
+Ao filtrar ou excluir uma linha, ela desaparece enquanto as vizinhas ocupam o espaço.
+
 Uma célula editável é um botão nativo, com a dica de edição como tooltip; Return, Espaço, F2 ou um clique abrem um campo nativo no lugar (um `NSTextField` no Mac, um `TextBox` no Windows; uma escolha abre o select de desktop). Return salva um campo de uma linha, Command-Return (Control-Enter no Windows) salva um de várias linhas, Tab e Shift-Tab salvam e vão para a célula editável seguinte ou anterior, e Esc cancela. A janela entrega Tab, Esc e o Return com modificador à tabela antes do campo, então o campo nunca os recebe; no Mac, as teclas que um método de entrada está compondo continuam com ele. O resto do contrato (uma célula por vez, os resultados, nova tentativa, cancelar durante o salvamento, linhas que mudam de lugar ou saem) é o mesmo da Web e do celular.
 
 ## Gravações

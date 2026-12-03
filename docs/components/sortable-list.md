@@ -63,3 +63,5 @@ On Web, iOS and Android, removing a keyed item animates its exit. If a removed r
 ## Desktop
 
 The handle of each item is dragged with the pointer or takes the arrow keys, and the move buttons do the same; `gridColumns` lays the items out in a grid. `direction: 'rtl'` does not mirror the list on desktop yet, and `gesture` has no effect. See [Desktop components](../guide/desktop-components#msortablelist).
+
+Rows slide to their new positions after a reorder and fade when removed.

@@ -30,7 +30,7 @@ Columns stack on narrow containers and sit side by side from 760px/DIP. Drag the
 
 Chromium, real mouse input: a card reordered by its handle, moved to another column, refused by a column at capacity, released just below a short column, and a drag cancelled with Escape.
 
-The source checkout requires Jolt **0.1.0-rc.20** for this responsive Web drag. Resizing the browser window cancels a drag already in progress. You can grab the card as soon as the resize happens, while the columns are still moving.
+The source checkout requires Jolt **0.1.0-rc.21** for this responsive Web drag. Resizing the browser window cancels a drag already in progress. You can grab the card as soon as the resize happens, while the columns are still moving.
 
 <video controls playsinline preload="none" aria-label="Vue Web · Chromium · 680–1440 CSS px" src="https://media.rafaelaugusto.dev/jolt/layout-drag-mavis-web.mp4" style="width:100%;border-radius:16px"></video>
 
@@ -62,4 +62,4 @@ On Web, iOS and Android, the surrounding cards move into place when a gap opens,
 
 ## Desktop
 
-On the desktop a card is dragged between columns with the pointer, and a full column refuses it. The move button (`moveLabel`) lists the other columns, and with the keyboard its arrow keys move the card up, down or to the next column. Cards move at once: `animated` has no effect here. See [Desktop components](../guide/desktop-components#mkanban).
+Drag a card or use its move menu or arrow keys. Cards in each affected column slide into place when a gap opens, a move lands or the application changes the order. Setting `animated` to false or enabling reduced motion places them immediately. Full columns refuse a drop. See [Desktop components](../guide/desktop-components#mkanban).

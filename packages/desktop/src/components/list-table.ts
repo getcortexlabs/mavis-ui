@@ -1,3 +1,4 @@
+import { useDesktopRemoval } from './collection-motion.js'
 import { computed, defineComponent, h, ref, type VNodeChild } from 'vue'
 import {
   cellEditor,
@@ -44,6 +45,7 @@ export const MDataTable = defineComponent({
     const checks = new Map<string, NativeNode>()
     let resizing: { key: string; base: number } | undefined
     const keys = computed(() => collectionKeys(props.items, props.itemKey))
+    useDesktopRemoval(() => keys.value, { focus: true }, body)
     const enabled = computed(() =>
       keys.value.filter((_, index) => !props.rowDisabled?.(props.items[index]!)),
     )
@@ -414,12 +416,13 @@ export const MDataTable = defineComponent({
                   )
                 : null,
               header,
+              h(
+                'scroll',
+                { ref: body, scroll: 'y', direction: 'column', align: 'stretch', shrink: 1 },
+                lines,
+              ),
               lines.length
-                ? h(
-                    'scroll',
-                    { ref: body, scroll: 'y', direction: 'column', align: 'stretch', shrink: 1 },
-                    lines,
-                  )
+                ? null
                 : (slots.empty?.() ??
                   h('view', { paddingX: 24, paddingY: 24, role: 'status', label: status }, [
                     h(MText, { text: status, tone: 'muted' }),

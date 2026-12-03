@@ -39,4 +39,4 @@ On Web, iOS and Android, collapsing a branch can fade its outgoing rows in place
 
 ## Desktop
 
-On the desktop the tree opens in a list under the field, with a search field and a button beside each branch; the right and left arrows open and close a branch from the keyboard. Branches open without motion, so `animated` has no effect there; see [Desktop components](../guide/desktop-components#mtreeselect).
+The tree opens below the field. Use the search field or expand a branch with the arrow keys or its button. Removed rows fade in place while the remaining controls take their new positions immediately. See [Desktop components](../guide/desktop-components#mtreeselect).

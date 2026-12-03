@@ -11,15 +11,10 @@ import {
 import { pressMotion, type MavisTheme } from '@getcortexlabs/mavis-core'
 import type { RevealHost } from '@getcortexlabs/mavis-core/vue'
 import type { DesktopHost } from './host.js'
-import type {
-  DesktopEase,
-  DesktopMotionValues,
-  DesktopPlayback,
-  DesktopTransition,
-  NativeNode,
-} from './node.js'
+import type { DesktopMotionValues, DesktopPlayback, DesktopTransition, NativeNode } from './node.js'
 import { useDesktopHost } from './context.js'
-import { restingValues } from './motion-values.js'
+import { desktopScrollLink } from './motion-scroll.js'
+import { desktopValues } from './motion-values.js'
 
 const channels = new Set(['opacity', 'x', 'y', 'scale', 'scaleX', 'scaleY', 'rotate'])
 const surfaceNodes = new WeakMap<MotionSurfaceAdapter, NativeNode>()
@@ -80,127 +75,8 @@ interface SurfacePlayback extends MotionPlayback {
   play(): void
 }
 
-const mirrored: Record<DesktopEase, DesktopEase> = {
-  linear: 'linear',
-  easeIn: 'easeOut',
-  easeOut: 'easeIn',
-  easeInOut: 'easeInOut',
-}
-
-function backwards(transition: DesktopTransition): DesktopTransition {
-  const { ease } = transition
-  if (ease === undefined) return transition
-  return {
-    ...transition,
-    ease:
-      typeof ease === 'string' ? mirrored[ease] : [...ease].reverse().map((one) => mirrored[one]),
-  }
-}
-
 /**
- * Jolt's desktop drivers play finite tracks: a repeat there is a count up to 1000, laid out as one
- * native keyframe list. An endless repeat plays one cycle at a time instead, under one handle:
- * the first after `delay`, each later one after holding the end for `repeatDelay`, every other one
- * backwards for `reverse`, as Jolt lays out its own loops. It ends only when stopped, or when a
- * cycle is interrupted; a cycle that cannot play over time (reduced motion) stops the loop where
- * it is, without completing.
- */
-function endless(
-  start: (
-    values: Record<string, readonly number[]>,
-    transition: DesktopTransition,
-  ) => DesktopPlayback,
-  frames: Record<string, readonly number[]>,
-  transition: DesktopTransition,
-  reduced: () => boolean,
-): SurfacePlayback & { readonly duration: number; progress: number } {
-  const { repeat: _repeat, repeatType, repeatDelay = 0, delay, ...cycle } = transition
-  for (const [key, values] of Object.entries(frames))
-    if (values.length < 2)
-      throw new TypeError(
-        `Desktop motion repeats keyframes endlessly: give "${key}" its start and end.`,
-      )
-  let current: DesktopPlayback | undefined
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let cycles = 0
-  let holding = false
-  let held = false
-  let stopped = false
-  let ended: Record<string, readonly number[]> = frames
-  let settle!: (completed: boolean) => void
-  const finished = new Promise<boolean>((resolve) => (settle = resolve))
-  function end(completed: boolean) {
-    if (stopped) return
-    stopped = true
-    clearTimeout(timer)
-    current?.cancel()
-    current = undefined
-    settle(completed)
-  }
-  function advance() {
-    let values: Record<string, readonly number[]>
-    let options: DesktopTransition
-    if (cycles > 0 && repeatDelay > 0 && !holding) {
-      holding = true
-      values = Object.fromEntries(
-        Object.entries(ended).map(([key, list]) => [key, [list.at(-1)!, list.at(-1)!]]),
-      )
-      options = { type: 'tween', duration: repeatDelay, ease: 'linear', reducedMotion: false }
-    } else {
-      holding = false
-      const backward = repeatType === 'reverse' && cycles % 2 === 1
-      values = backward
-        ? Object.fromEntries(
-            Object.entries(frames).map(([key, list]) => [key, [...list].reverse()]),
-          )
-        : frames
-      options = backward ? backwards(cycle) : { ...cycle }
-      if (cycles === 0 && delay) options.delay = delay
-      ended = values
-      cycles++
-    }
-    // A cycle that settles before the next turn played nothing over time: looping it would spin.
-    let turned = false
-    clearTimeout(timer)
-    timer = setTimeout(() => (turned = true), 0)
-    const playback = (current = start(values, options))
-    if (held) playback.pause()
-    void playback.finished.then((completed) => {
-      if (stopped || current !== playback) return
-      clearTimeout(timer)
-      if (!completed) end(false)
-      else if (turned && !reduced()) advance()
-    })
-  }
-  advance()
-  return {
-    finished,
-    stop: () => end(false),
-    get paused() {
-      return held
-    },
-    pause() {
-      held = true
-      current?.pause()
-    },
-    play() {
-      held = false
-      current?.play()
-    },
-    duration: Infinity,
-    get progress(): number {
-      throw new RangeError('Progress requires a finite animation.')
-    },
-    set progress(_value: number) {
-      throw new RangeError('Progress requires a finite animation.')
-    },
-  }
-}
-
-/**
- * The finite part of a motion surface: opacity, translation, scale and rotation, through Jolt's
- * desktop drivers, under one handle. Channels the drivers do not have (3D rotation, shadow, paths)
- * stay at rest, and continuous values and pointer input hold their resting values.
+ * One Jolt handle owns the planar channels through repeats, pauses and cancellation.
  */
 export function surfaceAdapter(host: DesktopHost, node: NativeNode): MotionSurfaceAdapter {
   function run(
@@ -229,8 +105,6 @@ export function surfaceAdapter(host: DesktopHost, node: NativeNode): MotionSurfa
     const reduced = immediate || host.reducedMotion()
     const transition = desktopTransition(options, reduced)
     if (!Object.keys(grouped).length) return still()
-    if (transition.repeat === Infinity)
-      return endless(play, grouped, transition, () => host.reducedMotion())
     const playback = play(grouped, transition)
     return {
       finished: playback.finished,
@@ -245,7 +119,8 @@ export function surfaceAdapter(host: DesktopHost, node: NativeNode): MotionSurfa
   const adapter: MotionSurfaceAdapter = {
     animate: (values, options = {}) => run(values, options, false),
     set: (values) => run(values, {}, true),
-    ...restingValues(host, node),
+    scrollLinked: desktopScrollLink(host, node),
+    ...desktopValues(host, node),
   }
   surfaceNodes.set(adapter, node)
   return adapter

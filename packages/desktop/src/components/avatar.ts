@@ -1,3 +1,4 @@
+import { useDesktopRemoval } from './collection-motion.js'
 import { defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
 import { avatarInitials, avatarSizes, componentMotion } from '@getcortexlabs/mavis-core'
 import { avatarGroupProps, avatarProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
@@ -123,6 +124,9 @@ export const MAvatarGroup = defineComponent({
   setup(props, { attrs }) {
     const { theme } = useMavisTheme()
     const host = useDesktopHost()
+    const group = useDesktopRemoval(() =>
+      props.members.slice(0, props.maxVisible).map((person) => person.id),
+    )
     const cells = new Map<string, NativeNode>()
     const fanned = ref(false)
     const spread = new Map<string, number>()
@@ -166,7 +170,6 @@ export const MAvatarGroup = defineComponent({
           'view',
           {
             key,
-            ref: keep(key),
             layout: 'layers',
             justifySelf: 'start',
             alignSelf: 'start',
@@ -175,16 +178,18 @@ export const MAvatarGroup = defineComponent({
             height: size,
           },
           [
-            ...content,
-            // A ring in the colour of the surface separates each face from the one under it.
-            h('view', {
-              absolute: true,
-              radius: size / 2,
-              borderWidth: 2,
-              borderColor: colors.surface,
-              passthrough: true,
-              accessibilityHidden: true,
-            }),
+            h('view', { ref: keep(key), layout: 'layers', width: size, height: size }, [
+              ...content,
+              // A ring in the colour of the surface separates each face from the one under it.
+              h('view', {
+                absolute: true,
+                radius: size / 2,
+                borderWidth: 2,
+                borderColor: colors.surface,
+                passthrough: true,
+                accessibilityHidden: true,
+              }),
+            ]),
           ],
         )
       }
@@ -193,6 +198,7 @@ export const MAvatarGroup = defineComponent({
         'view',
         {
           layout: 'layers',
+          ref: group,
           width: count ? size + (count - 1) * stride : 0,
           height: size,
           shrink: 0,

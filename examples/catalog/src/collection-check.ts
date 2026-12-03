@@ -84,7 +84,7 @@ async function run() {
     button(/^Blocked$/)?.isEnabled === false,
   )
   tap(button(/^Edit$/))
-  await delay(200)
+  await waitFor(() => state().includes('|edit|') && !button(/^Edit$/))
   record('menu selection and dismissal', state(), state().includes('|edit|') && !button(/^Edit$/))
   tap(button(/^Filters$/))
   await delay(300)

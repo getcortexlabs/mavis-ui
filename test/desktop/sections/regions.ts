@@ -12,6 +12,7 @@ import {
   MText,
   type NativeNode,
 } from '../../../packages/desktop/src/index'
+import { desktopValues } from '../../../packages/desktop/src/motion-values'
 import type { AppKitContext, XamlContext } from './context'
 
 const stops = ['Lisbon', 'Porto', 'Coimbra', 'Faro']
@@ -182,6 +183,47 @@ export async function appkit(context: AppKitContext) {
   assert.equal(view.superview, null, 'It is removed once it has left')
   assert.equal(host.nodes.has(leaving), false)
   pass('A removed keyed child fades out where it was, out of reach, and is then released')
+  const values = desktopValues(host, find('region-Lisbon'))
+  const value = values.motionValue!(0)
+  const follower = values.springValue!(value, { stiffness: 120, damping: 16 })
+  try {
+    value.set(20)
+    const window = find('region-Lisbon').native.window
+    const visible = Boolean(
+      window.visible &&
+      !window.miniaturized &&
+      Number(window.occlusionState) & 2 &&
+      !api.NSApplication.sharedApplication.hidden,
+    )
+    if (moving) {
+      await delay(80)
+      if (visible) {
+        assert.ok(
+          follower.get() > 0 && follower.get() < 20,
+          'The AppKit spring traverses an intermediate value',
+        )
+        assert.ok(follower.getVelocity() > 0, 'AppKit reports the velocity of a moving spring')
+      } else {
+        assert.equal(follower.get(), 0, 'An occluded AppKit window holds its spring')
+        assert.equal(follower.getVelocity(), 0)
+      }
+    }
+    follower.stop()
+    const held = follower.get()
+    value.set(40)
+    assert.equal(follower.get(), held)
+    follower.jump()
+    assert.equal(follower.get(), 40)
+    assert.equal(follower.paused, true)
+    follower.resume()
+    host.setReducedMotion(true)
+    value.set(60)
+    assert.equal(follower.get(), 60)
+    pass('A window-owned AppKit spring holds, jumps and settles under reduced motion')
+  } finally {
+    follower.dispose()
+    value.dispose()
+  }
 }
 
 /** Checks on real XAML elements. They also run against the model, on any machine. */

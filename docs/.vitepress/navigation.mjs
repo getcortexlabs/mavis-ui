@@ -59,7 +59,8 @@ export function librarySidebar(prefix, pt) {
         'Reordenação',
         `/guide/visual-motion#${pt ? 'reordenar-as-mesmas-linhas' : 'reordering-the-same-rows'}`,
       ),
-      link('Images & physics', 'Imagens e física', '/guide/platform-motion'),
+      guideLink(prefix, pt, 'platform-motion', pt ? 'Imagens e física' : 'Images & physics'),
+      guideLink(prefix, pt, 'visual-motion', pt ? 'Efeitos e coleções' : 'Effects and collections'),
     )
   categories
     .find((group) => group.text === (pt ? 'Texto' : 'Text'))

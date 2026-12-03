@@ -74,7 +74,7 @@ test('an avatar stack opens on hover, closes on leave and bumps a changed overfl
   const errors = watchErrors(page)
   await page.goto('/playground/#/preview/avatar-group?lang=en')
   const group = page.locator('.m-avatar-group')
-  const cells = group.locator(':scope > *')
+  const cells = group.locator(':scope > * > *')
   const left = () => cells.evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().left))
   await expect(group.locator('.m-avatar')).toHaveCount(3)
   const rest = await left()
@@ -83,7 +83,7 @@ test('an avatar stack opens on hover, closes on leave and bumps a changed overfl
   await expect.poll(async () => (await left()).at(-1)! > rest.at(-1)!).toBe(true)
   await page.mouse.move(1, 1)
   await expect.poll(left).toEqual(rest)
-  const count = group.locator(':scope > :last-child > *')
+  const count = group.locator(':scope > :last-child > * > *')
   const peak = await count.evaluateHandle((node) => {
     const seen = { max: 1 }
     const sample = () => {

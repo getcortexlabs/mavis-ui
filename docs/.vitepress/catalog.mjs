@@ -205,6 +205,7 @@ export const componentCategories = [
 // listed as upcoming. Clear both lists when a release is published.
 // Components whose pages changed in this release.
 export const upcomingComponents = [
+  'app-bar',
   'avatar-group',
   'badge',
   'carousel',
@@ -236,6 +237,13 @@ export const componentUpdates = Object.fromEntries(
 )
 // The same for guide pages, by the last segment of their path.
 export const upcomingGuides = [
+  'foundation',
+  'native-adapters',
+  'component-contract',
+  'web',
+  'nuxt',
+  'platform-motion',
+  'visual-motion',
   'native-desktop',
   'desktop-components',
   'macos-appkit',

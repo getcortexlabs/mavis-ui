@@ -63,3 +63,5 @@ Na Web, no iOS e no Android, remover um item com chave anima sua saída. Se a li
 ## Desktop
 
 A alça de cada item é arrastada com o ponteiro ou responde às setas do teclado, e os botões de mover fazem o mesmo; `gridColumns` organiza os itens em grade. `direction: 'rtl'` ainda não espelha a lista no desktop, e `gesture` não tem efeito. Veja [Componentes de desktop](../guide/desktop-components#msortablelist).
+
+As linhas deslizam para a nova posição depois de uma reordenação e desaparecem gradualmente ao serem removidas.

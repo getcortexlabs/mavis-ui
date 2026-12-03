@@ -99,6 +99,8 @@ On Web, iOS and Android, filtering or deleting a keyed row lets the remaining ro
 
 On the Mac and on Windows the header stays above the rows, which scroll when the table gets less height than it needs; a sortable column is a native button, and dragging the edge of a column resizes it for the session. In a selectable table the row check boxes take Up, Down, Home and End to move between rows, and Space or Enter to select. Every row is mounted (there is no windowing), and a width set by dragging is not reported to the application. See [Desktop components](../guide/desktop-components#mdatatable).
 
+Filtering or removing a row lets it fade while its neighbours close the gap.
+
 An editable cell is a native button with the edit hint as its tooltip; Return, Space, F2 or a click opens a native field in its place (an `NSTextField` on the Mac, a `TextBox` on Windows; a choice opens the desktop select). Return saves a one-line field, Command-Return (Control-Enter on Windows) saves a multiline one, Tab and Shift-Tab save and move to the next or previous editable cell, and Escape cancels. The window reports Tab, Escape and the modified Return to the table before the field, so the field never sees them; keys an input method is composing with stay with it on the Mac. The rest of the contract (one cell at a time, the results, retry, cancel during a save, rows that move or leave) is the same as on Web and mobile.
 
 ## Recordings

@@ -5,7 +5,7 @@ description: Experimental Jolt surfaces for images, particles, shapes, keyboard,
 
 # Images, physics and platform motion
 
-These integrations have been experimental since Mavis RC.12. In RC.19, the NativeScript, Web and desktop renderers declare Jolt `^0.1.0-rc.20`, and the templates pin Mavis RC.19 and Jolt RC.19. Keep all Mavis packages at the same version and rebuild native applications after upgrading. The `@rafaelaugusto/jolt-native` plugin is optional.
+These integrations have been experimental since Mavis RC.12. This checkout uses Jolt RC.21 in the NativeScript, Web and desktop renderers and in generated projects. Keep all Mavis packages at the same version and rebuild native applications after upgrading. The `@rafaelaugusto/jolt-native` plugin is optional.
 
 <a href="/playground/#/showcase/prism?lang=en">Prism</a>, <a href="/playground/#/showcase/glyph?lang=en">Glyph</a> and <a href="/playground/#/showcase/orbit?lang=en">Orbit</a> share their Vue source across Web and NativeScript. <a href="/playground/#/showcase/passage?lang=en">Passage</a> demonstrates Web router integration.
 

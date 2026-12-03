@@ -1,3 +1,4 @@
+import { CollectionLane, useDesktopRemoval } from './collection-motion.js'
 import {
   computed,
   defineComponent,
@@ -342,19 +343,23 @@ export const MKanban = defineComponent({
                   full
                     ? h(MText, { text: props.fullLabel, variant: 'caption', tone: 'muted' })
                     : null,
-                  column.scrollHeight === undefined
-                    ? h('view', { direction: 'column', align: 'stretch', gap: 8 }, content)
-                    : h(
-                        'scroll',
-                        {
-                          scroll: 'y',
-                          height: column.scrollHeight,
-                          direction: 'column',
-                          align: 'stretch',
-                          gap: 8,
-                        },
-                        content,
-                      ),
+                  h(
+                    CollectionLane,
+                    {
+                      as: column.scrollHeight === undefined ? 'view' : 'scroll',
+                      scroll: column.scrollHeight === undefined ? undefined : 'y',
+                      height: column.scrollHeight,
+                      identities: [
+                        list.map((card) => card.id),
+                        drag.value?.drop?.column === column.id ? [drag.value.drop.before] : [],
+                      ],
+                      animated: props.animated,
+                      direction: 'column',
+                      align: 'stretch',
+                      gap: 8,
+                    },
+                    () => content,
+                  ),
                 ],
               )
             }),
@@ -386,6 +391,7 @@ export const MSortableList = defineComponent({
       frames: Map<string, Rect>
     }>()
     const keys = computed(() => virtualKeys(props.modelValue, props.itemKey))
+    const list = useDesktopRemoval(() => keys.value, { focus: true })
     const labelAt = (index: number) =>
       props.itemLabel?.(props.modelValue[index]) ?? String(keys.value[index])
     function commit(key: ChoiceValue, before: ChoiceValue | null) {
@@ -569,26 +575,29 @@ export const MSortableList = defineComponent({
               align: 'stretch',
             },
             [
+              h(
+                'view',
+                grid
+                  ? {
+                      ref: list,
+                      layout: 'grid',
+                      columns: props.gridColumns,
+                      gap: 8,
+                      paddingX: 6,
+                      paddingY: 6,
+                    }
+                  : {
+                      ref: list,
+                      direction: horizontal ? 'row' : 'column',
+                      align: horizontal ? 'start' : 'stretch',
+                      gap: 8,
+                      paddingX: 6,
+                      paddingY: 6,
+                    },
+                items,
+              ),
               items.length
-                ? h(
-                    'view',
-                    grid
-                      ? {
-                          layout: 'grid',
-                          columns: props.gridColumns,
-                          gap: 8,
-                          paddingX: 6,
-                          paddingY: 6,
-                        }
-                      : {
-                          direction: horizontal ? 'row' : 'column',
-                          align: horizontal ? 'start' : 'stretch',
-                          gap: 8,
-                          paddingX: 6,
-                          paddingY: 6,
-                        },
-                    items,
-                  )
+                ? null
                 : h(
                     'view',
                     { paddingX: 6, paddingY: 6 },

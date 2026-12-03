@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Desktop hosts use Jolt RC.21 for viewport entrances, translation between measured frames, scroll-linked surfaces, pointer input and endless loops. AppKit also drives numeric spring followers. MAppBar condenses at the scroll offset it shares with the screen. Kanban columns, collection exits and transfers follow keyed changes on desktop. [Desktop motion](docs/guide/desktop-components.md#regions)
+
 - [ListDetail](docs/components/list-detail.md) pairs a list with the selected record. A narrow container shows one pane at a time with a Back action. Changing width keeps the detail mounted, including an unsent draft.
 - [DataTable](docs/components/data-table.md) supports editing a cell by row key and column. A save can succeed, return a validation message or fail with a retry. External changes preserve a dirty draft and report the conflict.
 - [VirtualList](docs/components/virtual-list.md) accepts measured rows with `rowHeight="auto"`, an estimated height and `scrollToKey(key, { align })` for feeds with mixed content.

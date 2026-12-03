@@ -64,7 +64,6 @@ export const desktopComponents: Readonly<Record<string, DesktopComponent>> = Obj
     props: [...view, 'scroll', 'scrollAxis', 'dismissKeyboard', 'motionRegion', 'motionScroll'],
     inert: {
       dismissKeyboard: 'A desktop has no software keyboard to put away.',
-      motionScroll: 'Scroll-linked motion has no desktop driver yet (#472).',
     },
     differs: { motionRegion: regionNote },
     slots: ['default', 'overlay'],

@@ -23,3 +23,5 @@ Na Web, no iOS e no Android, preserve o ID de cada pessoa ao atualizar o grupo. 
 ## Desktop
 
 No Mac e no Windows os avatares se sobrepõem numa linha e os que passam de `maxVisible` viram um contador. Ao passar o ponteiro sobre o grupo, os avatares se afastam. Veja [Componentes de desktop](../guide/desktop-components#mavatargroup).
+
+Ao remover um membro visível, sua célula desaparece enquanto os outros avatares ocupam o espaço. A abertura da pilha com o ponteiro funciona durante esse movimento.

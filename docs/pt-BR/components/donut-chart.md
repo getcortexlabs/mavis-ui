@@ -37,3 +37,5 @@ Na Web, no iOS e no Android, ao remover um segmento pelo ID, o arco se fecha ant
 ## Desktop
 
 O anel é desenhado com arcos nativos: o segmento escolhido se desloca para fora e fica mais grosso, os outros esmaecem, e os botões da legenda selecionam um segmento pelo teclado. No desktop, apontar para o anel não destaca nem seleciona segmentos, e `animateNumber` não tem efeito: o número do centro muda na hora; veja [Componentes de desktop](../guide/desktop-components#mdonutchart).
+
+O arco de um segmento removido se fecha no ponto de encontro dos segmentos que ficam. Com movimento reduzido, ele sai na hora.

@@ -31,11 +31,13 @@ function theme(prefix, pt = false) {
         text: pt ? 'Comece aqui' : 'Start here',
         items: [
           { text: pt ? 'Introdução' : 'Introduction', link: `${prefix}/guide/` },
-          { text: pt ? 'Começar' : 'Getting started', link: `${prefix}/guide/foundation` },
-          {
-            text: pt ? 'Outros frameworks nativos' : 'Direct native frameworks',
-            link: `${prefix}/guide/native-adapters`,
-          },
+          guideLink(prefix, pt, 'foundation', pt ? 'Começar' : 'Getting started'),
+          guideLink(
+            prefix,
+            pt,
+            'native-adapters',
+            pt ? 'Outros frameworks nativos' : 'Direct native frameworks',
+          ),
           guideLink(prefix, pt, 'create', pt ? 'Criar um projeto' : 'Create a project'),
           guideLink(
             prefix,
@@ -59,10 +61,12 @@ function theme(prefix, pt = false) {
             'ota-updates',
             pt ? 'Atualizações pela rede' : 'Over-the-air updates',
           ),
-          {
-            text: pt ? 'Contrato dos componentes' : 'Component contract',
-            link: `${prefix}/guide/component-contract`,
-          },
+          guideLink(
+            prefix,
+            pt,
+            'component-contract',
+            pt ? 'Contrato dos componentes' : 'Component contract',
+          ),
           { text: pt ? 'Layout e texto' : 'Layout and text', link: `${prefix}/guide/layout` },
           { text: pt ? 'Acessibilidade' : 'Accessibility', link: `${prefix}/guide/accessibility` },
           { text: pt ? 'Temas' : 'Themes', link: `${prefix}/guide/themes` },
@@ -70,11 +74,8 @@ function theme(prefix, pt = false) {
             text: pt ? 'Capacidades Jolt Web' : 'Jolt Web capabilities',
             link: `${prefix}/guide/web-motion`,
           },
-          {
-            text: pt ? 'Compartilhar com a Web' : 'Sharing with the Web',
-            link: `${prefix}/guide/web`,
-          },
-          { text: 'Nuxt, SSR & SSG', link: `${prefix}/guide/nuxt` },
+          guideLink(prefix, pt, 'web', pt ? 'Compartilhar com a Web' : 'Sharing with the Web'),
+          guideLink(prefix, pt, 'nuxt', 'Nuxt, SSR & SSG'),
           guideLink(
             prefix,
             pt,

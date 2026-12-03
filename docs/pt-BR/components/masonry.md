@@ -39,4 +39,4 @@ Na Web, no iOS e no Android, as peças vizinhas ocupam o espaço de uma peça re
 
 ## Desktop
 
-No Mac e no Windows, os blocos vão para as colunas pelo mesmo helper `masonryLayout`, a partir das alturas que eles medem, e as colunas acompanham a largura da janela. Blocos novos chegam pelos drivers de desktop do Jolt; um bloco que muda de lugar vai direto para a nova posição. Veja [Componentes de desktop](../guide/desktop-components#mmasonry).
+O host mede cada bloco e distribui os blocos entre colunas com `masonryLayout`. Mudar a largura disponível ou mover um bloco anima a nova disposição. Um bloco removido desaparece na posição anterior. Com movimento reduzido, o layout é aplicado na hora. Veja [Componentes de desktop](../guide/desktop-components#mmasonry).

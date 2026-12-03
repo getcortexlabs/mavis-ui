@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, markRaw, onBeforeUnmount, onErrorCaptured, reactive, ref } from 'vue'
 import {
+  createMotionScrollSource,
   createMotionRegion,
   createMotionSurface,
   whenMotionAvailable,
@@ -10,6 +11,7 @@ import {
   type MotionViewportOptions,
 } from '@getcortexlabs/mavis-core/experimental'
 import {
+  MAppBar,
   MBox,
   MColumn,
   MGrid,
@@ -579,8 +581,11 @@ describe('desktop region orchestration and fallbacks', () => {
 
 describe('desktop continuous values', () => {
   /** The Afterglow card: pointer input, a bound scale and a shared destination, in one region. */
-  async function afterglow() {
+  async function afterglow(
+    pointer?: NonNullable<ReturnType<typeof harness>['host']['backend']['pointerSource']>,
+  ) {
     const view = harness({ width: 400, height: 600 })
+    if (pointer) view.host.backend.pointerSource = pointer
     const calls = driver(view)
     const region = markRaw(createMotionRegion())
     const card = markRaw(createMotionSurface())
@@ -612,6 +617,50 @@ describe('desktop continuous values', () => {
     const app = await view.mount(Scene)
     return { view, calls, app, errors, availability, visible, recipe: control.recipe!, card }
   }
+
+  it('maps native pointer positions and releases the subscription at rest and unmount', async () => {
+    let send: ((point: { x: number; y: number } | null) => void) | undefined
+    const { view, app, recipe } = await afterglow(() => ({
+      subscribe(listener) {
+        send = listener
+        return () => {
+          send = undefined
+        }
+      },
+    }))
+    expect(recipe.pointer()).toMatchObject({ available: true, active: false })
+    send!({ x: 0.5, y: -0.5 })
+    expect(recipe.pointer()).toMatchObject({ execution: 'hover', x: 6, y: -4, presence: 1 })
+    view.host.setReducedMotion(true)
+    expect(send).toBeUndefined()
+    expect(recipe.pointer()).toMatchObject({ available: false, active: false, x: 0, y: 0 })
+    view.host.setReducedMotion(false)
+    expect(send).toBeTypeOf('function')
+    app.unmount()
+    expect(send).toBeUndefined()
+  })
+
+  it('condenses the app bar from its mounted screen and releases the scroll source', async () => {
+    const view = harness({ width: 400, height: 200 })
+    const source = markRaw(createMotionScrollSource())
+    const app = await view.mount(() =>
+      h(MScreen, { id: 'feed', scroll: true, motionScroll: source }, () => [
+        h(MAppBar, { id: 'bar', title: 'Feed', motionScroll: source, condenseDistance: 50 }),
+        h(MBox, { height: 600 }),
+      ]),
+    )
+    expect(source.available).toBe(true)
+    const feed = view.find('feed')
+    expect(view.find('bar').props.shadow).toBeUndefined()
+    view.host.backend.scrollTo(feed, 0, 75)
+    await view.settle()
+    expect(view.find('bar').props.shadow).toBeDefined()
+    view.host.backend.scrollTo(feed, 0, 10)
+    await view.settle()
+    expect(view.find('bar').props.shadow).toBeUndefined()
+    app.unmount()
+    expect(source.available).toBe(false)
+  })
 
   it('runs the Afterglow recipe with the pointer at rest', async () => {
     const { view, calls, errors, availability, recipe } = await afterglow()

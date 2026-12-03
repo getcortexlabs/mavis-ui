@@ -1,3 +1,4 @@
+import { useDesktopRemoval } from './collection-motion.js'
 import { computed, defineComponent, h, nextTick, ref, watch, type ShallowRef } from 'vue'
 import {
   canChoose,
@@ -491,6 +492,11 @@ export const MTreeSelect = defineComponent({
         return event.key === 'ArrowRight'
       },
     })
+    useDesktopRemoval(
+      () => visible.value.map((row) => row.node.id),
+      { kind: 'still', focus: true, enabled: () => props.animated },
+      list.list.scroller,
+    )
     watch(
       () => props.disabled,
       (value) => {

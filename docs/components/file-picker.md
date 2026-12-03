@@ -132,6 +132,8 @@ On Web, iOS and Android, a removed file can leave a fading visual copy as the re
 
 On the desktop the choose button opens the file dialog of the system, and files dropped on the field join the same selection. There is no confetti there, so `celebrate` has no effect; see [Desktop components](../guide/desktop-components#mfilepicker).
 
+Removing a file fades its row and moves the remaining files into place.
+
 ## Full example
 
 <<< @/../examples/catalog/shared/demos/FilePickerDemo.vue

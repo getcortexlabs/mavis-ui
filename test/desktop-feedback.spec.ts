@@ -215,8 +215,8 @@ describe('desktop feedback components', () => {
       type: 'tween',
       duration: progressMotion.duration,
       ease: ['easeIn', 'easeOut', 'easeIn', 'easeOut'],
+      repeat: Infinity,
     })
-    expect(cycle[0]!.transition).not.toHaveProperty('repeat')
     expect(view.log.origins).toContainEqual({ node: segment, origin: { x: 0, y: 0.5 } })
 
     // A hidden window holds the loop where it is; showing it again goes on with the same one.

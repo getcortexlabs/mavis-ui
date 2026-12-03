@@ -53,3 +53,5 @@ Na Web, no iOS e no Android, ao remover uma etapa, sua cópia visual desaparece 
 ## Desktop
 
 No desktop, cada entrada mostra a marca de status, a linha até a próxima entrada, o horário e o texto do status, com o slot padrão logo abaixo. As entradas aparecem direto: a chegada, o traço da linha e a onda da entrada atual não são animados. Veja [Componentes de desktop](../guide/desktop-components#mtimeline).
+
+Ao remover uma entrada, ela desaparece e as demais ocupam o espaço.

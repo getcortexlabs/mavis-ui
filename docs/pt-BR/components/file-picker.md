@@ -138,6 +138,8 @@ Na Web, no iOS e no Android, um arquivo removido pode deixar uma cópia visual q
 
 No desktop, o botão de escolher abre a janela de arquivos do sistema, e arquivos soltos sobre o campo entram na mesma seleção. Não há confete ali, então `celebrate` não tem efeito; veja [Componentes de desktop](../guide/desktop-components#mfilepicker).
 
+Ao remover um arquivo, sua linha desaparece e as demais ocupam o espaço.
+
 ## Exemplo completo
 
 <<< @/../examples/catalog/shared/demos/FilePickerDemo.vue

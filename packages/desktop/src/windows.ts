@@ -1,5 +1,6 @@
 import runtime from '@nativescript/windows-napi'
-import { windowsMotion } from '@rafaelaugusto/jolt/windows'
+import { windowsMotion, pointerSource } from '@rafaelaugusto/jolt/windows'
+import { registerMotion } from './motion-scroll.js'
 import { createDesktopHost, type DesktopHost } from './host.js'
 import { localImage, measureImage } from './image.js'
 import {
@@ -1149,7 +1150,8 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       }
     },
     reducedMotion: () => !settings.AnimationsEnabled,
-    motion: (node) => windowsMotion(node.native, Windows),
+    pointerSource: (node) => pointerSource(node.native),
+    motion: (node) => registerMotion(windowsMotion(node.native, Windows)),
     presented(node) {
       // The driver animates a composite transform, or one it groups with an earlier translation;
       // XAML reports the animated value of each part while a storyboard runs.

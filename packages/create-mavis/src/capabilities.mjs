@@ -9,7 +9,7 @@ export const schemaVersion = 2
 /** Baseline pins; coordinated releases update Mavis after validating source templates with matching tarballs. */
 export const versions = Object.freeze({
   mavis: '0.1.0-rc.20',
-  jolt: '0.1.0-rc.20',
+  jolt: '0.1.0-rc.21',
   vue: '3.5.44',
   nuxt: '4.6.3',
   // npm 10 stops resolving the peers of @vitejs/devtools 0.9.1, which Nuxt pulls in.

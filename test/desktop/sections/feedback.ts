@@ -180,7 +180,7 @@ export async function appkit(context: AppKitContext) {
   pass('A progress bar scales its fill to the value and moves a segment along a busy track')
 
   // The loops every renderer shares. Jolt's desktop drivers play finite tracks, so an endless
-  // repeat plays one cycle at a time: each cycle is a native keyframe animation of its own.
+  // repeat is owned by one native keyframe animation.
   const moving = !api.NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion
   const keyed = (node: NativeNode, key: string) => node.native.layer.animationForKey(`jolt.${key}`)
   const values = (animation: any) =>
@@ -193,6 +193,7 @@ export async function appkit(context: AppKitContext) {
     const far = Math.max(...values(travel))
     assert.ok(Math.abs(far - frame(busy).width * 0.84) <= 1, `to the far wall: ${far}`)
     assert.equal(Number(travel.duration), 1.6)
+    assert.ok(Number(travel.repeatCount) > 1e9, 'The native track repeats without a JS timer')
     const stretch = values(keyed(segment, 'transform.scale.x'))
     assert.ok(Math.min(...stretch) <= 0.51 && Math.max(...stretch) >= 1.49, `${stretch}`)
     assert.equal(Number(segment.native.layer.anchorPoint.x), 0, 'from its leading edge')
@@ -205,7 +206,8 @@ export async function appkit(context: AppKitContext) {
     const begun = Number(travel.beginTime)
     await delay(1800)
     const next = keyed(segment, 'transform.translation.x')
-    assert.ok(next && Number(next.beginTime) > begun, 'and the busy segment goes round again')
+    assert.ok(next && Number(next.repeatCount) > 1e9, 'The native loop survives its first pass')
+    assert.equal(Number(next.beginTime), begun, 'The same Core Animation track repeats')
   } else {
     assert.equal(keyed(segment, 'transform.translation.x'), null)
     assert.equal(Number(find('feedback-skeleton').native.layer.opacity), 1)

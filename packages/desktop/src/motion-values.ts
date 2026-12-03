@@ -7,18 +7,30 @@ import type {
   MotionSurfaceAdapter,
   MotionValueAdapter,
 } from '@getcortexlabs/mavis-core/experimental'
+import { regionNodes } from './motion-region.js'
 import type { DesktopHost } from './host.js'
 import type { DesktopMotionValues, NativeNode } from './node.js'
 
 /**
- * Continuous values without a continuous engine. The desktop drivers play finite movements only, so
- * a value holds where it is set, a follower takes its source at once, a mapping is read from its
- * source, and a binding places the view each time a source changes. Nothing moves on its own.
+ * All hosts propagate value changes to bindings. AppKit also supplies a window-owned
+ * scalar clock for finite animations and spring followers.
  */
 interface Source<T = number> {
   get(): T
   watch(listener: () => void): () => void
+  velocity?(): number
   dispose(): void
+}
+
+type NativeValue = ReturnType<NonNullable<DesktopHost['backend']['motionValue']>>
+const nativeValues = new WeakMap<MotionValueAdapter, NativeValue>()
+function nativeSource(value: NativeValue): Source {
+  return {
+    get: value.get,
+    watch: value.subscribe,
+    velocity: value.getVelocity,
+    dispose: value.dispose,
+  }
 }
 
 const bindable = new Set(['opacity', 'x', 'y', 'scale', 'scaleX', 'scaleY', 'rotate'])
@@ -122,8 +134,8 @@ function operate(operation: MotionScalarOperation, value: number, other = 0, max
   }
 }
 
-/** The continuous part of a desktop surface adapter: values that rest, and bindings that place. */
-export function restingValues(
+/** Numeric values and pointer signals owned by one desktop surface. */
+export function desktopValues(
   host: DesktopHost,
   node: NativeNode,
 ): Pick<
@@ -141,6 +153,12 @@ export function restingValues(
 > {
   return {
     motionValue(initial) {
+      const native = host.backend.motionValue?.(node, initial)
+      if (native) {
+        const handle = { get: native.get, set: native.set, dispose: native.dispose }
+        nativeValues.set(handle, native)
+        return own(handle, nativeSource(native))
+      }
       let current = initial
       const source = readable(() => current, [])
       const value: MotionValueAdapter = {
@@ -154,8 +172,62 @@ export function restingValues(
       }
       return own(value, source)
     },
-    springValue(input) {
+    springValue(input, options) {
       const parent = numeric(input)
+      const native = host.backend.motionValue?.(node, options?.initial ?? parent.get())
+      if (native) {
+        let paused = false
+        let active: ReturnType<NativeValue['springTo']> | undefined
+        const jump = () => {
+          active = undefined
+          native.set(parent.get())
+        }
+        const follow = () => {
+          if (paused) return
+          if (host.reducedMotion()) return jump()
+          if (parent.get() === native.get() && !active) return
+          const handle = native.springTo(parent.get(), options)
+          active = handle
+          void handle.finished.then(() => {
+            if (active === handle) active = undefined
+          })
+        }
+        const off = parent.watch(follow)
+        const offPreference = host.onReducedMotion(follow)
+        follow()
+        const handle: MotionSpringAdapter = {
+          get: native.get,
+          getVelocity: native.getVelocity,
+          get moving() {
+            return !paused && Boolean(active)
+          },
+          get paused() {
+            return paused
+          },
+          pause() {
+            paused = true
+            native.suspend()
+          },
+          stop() {
+            paused = true
+            active = undefined
+            native.stop()
+          },
+          resume() {
+            if (!paused) return
+            paused = false
+            native.resume()
+            follow()
+          },
+          jump,
+          dispose() {
+            off()
+            offPreference()
+            native.dispose()
+          },
+        }
+        return own(handle, nativeSource(native))
+      }
       let held: number | undefined
       let paused = false
       const read = () => held ?? parent.get()
@@ -196,16 +268,18 @@ export function restingValues(
       const parent = numeric(input)
       const other = typeof operand === 'number' ? undefined : operand && numeric(operand)
       const read = () =>
-        operate(
-          operation,
-          parent.get(),
-          other ? other.get() : (operand as number | undefined),
-          maximum,
-        )
+        operation === 'velocity'
+          ? (parent.velocity?.() ?? 0)
+          : operate(
+              operation,
+              parent.get(),
+              other ? other.get() : (operand as number | undefined),
+              maximum,
+            )
       const source = readable(read, other ? [parent, other] : [parent])
       return own({ get: read, dispose: () => source.dispose() }, source)
     },
-    readVelocity: () => 0,
+    readVelocity: (input) => numeric(input).velocity?.() ?? 0,
     map(input, from, to, options) {
       const parent = numeric(input)
       const read = () => interpolate(from, to, parent.get(), options?.clamp !== false)
@@ -240,36 +314,129 @@ export function restingValues(
         },
       }
     },
-    animateValue(value, frames) {
+    animateValue(value, frames, options) {
       const list = typeof frames === 'number' ? [frames] : frames
       const end = list.at(-1)
-      // Without a frame loop the value lands where the movement would end.
-      if (typeof end === 'number') (value as MotionValueAdapter).set(end)
+      const native = nativeValues.get(value)
+      if (
+        native &&
+        typeof end === 'number' &&
+        list.length <= 2 &&
+        options?.repeat !== Infinity &&
+        !host.reducedMotion()
+      ) {
+        if (list.length === 2 && typeof list[0] === 'number') native.set(list[0])
+        return native.animateTo(end, options)
+      }
+      if (typeof end === 'number') value.set(end)
       return { finished: Promise.resolve(true), stop() {} }
     },
-    stopValue() {},
-    pointerFollow(_region, options: MotionPointerOptions) {
-      // There is no pointer input on desktop yet: the values hold their rest, and presence is 0.
-      const rest = (axis: 'x' | 'y') => readable(() => options.rest?.[axis] ?? 0, [])
-      const x = rest('x')
-      const y = rest('y')
-      const presence = readable(() => 0, [])
+    stopValue(value) {
+      nativeValues.get(value)?.stop()
+    },
+    pointerFollow(region, options: MotionPointerOptions) {
+      const root = regionNodes.get(region)
+      let ancestor = node.parent
+      while (ancestor && ancestor !== root) ancestor = ancestor.parent
+      if (!root || !ancestor)
+        throw new TypeError('Use a separate enclosing motion region for pointer input.')
+      const input = host.backend.pointerSource?.(root)
+      const rest = { x: options.rest?.x ?? 0, y: options.rest?.y ?? 0 }
+      const values = { ...rest, presence: 0 }
+      const signal = (key: keyof typeof values) => {
+        const follower =
+          key !== 'presence' && options.spring !== false
+            ? host.backend.motionValue?.(node, values[key])
+            : undefined
+        const source = readable(() => follower?.get() ?? values[key], [])
+        const off = follower?.subscribe(source.notify)
+        return {
+          value: own({ get: source.get, dispose() {} }, source),
+          update(immediate: boolean) {
+            if (!follower) source.notify()
+            else if (immediate || options.spring === false) follower.set(values[key])
+            else follower.springTo(values[key], options.spring)
+          },
+          dispose() {
+            off?.()
+            follower?.dispose()
+            source.dispose()
+          },
+        }
+      }
+      const x = signal('x'),
+        y = signal('y'),
+        presence = signal('presence')
+      let disabled = options.disabled ?? false
+      let available = false
       let disposed = false
-      if (options.onAvailabilityChange)
+      let unsubscribe: (() => void) | undefined
+      function coordinate(axis: 'x' | 'y', point: number) {
+        if (options.axis && options.axis !== 'both' && options.axis !== axis) return rest[axis]
+        const bounds = options.range?.[axis]
+        if (options.coordinates === 'pixels') {
+          const span = axis === 'x' ? root?.frame?.width : root?.frame?.height
+          const value = (point * (span ?? 0)) / 2
+          return bounds ? Math.max(bounds[0], Math.min(bounds[1], value)) : value
+        }
+        return bounds ? bounds[0] + ((point + 1) * (bounds[1] - bounds[0])) / 2 : point
+      }
+      function move(point: { x: number; y: number } | null) {
+        const next = point
+          ? { x: coordinate('x', point.x), y: coordinate('y', point.y), presence: 1 }
+          : { ...rest, presence: 0 }
+        const previous = { ...values }
+        Object.assign(values, next)
+        if (previous.x !== next.x) x.update(!point)
+        if (previous.y !== next.y) y.update(!point)
+        if (previous.presence !== next.presence) presence.update(true)
+      }
+      const refresh = () => {
+        if (disposed) return
+        const enabled = Boolean(input && !disabled && !host.reducedMotion() && host.visible())
+        if (enabled === available) return
+        available = enabled
+        if (enabled) unsubscribe = input!.subscribe(move)
+        else {
+          unsubscribe?.()
+          unsubscribe = undefined
+          move(null)
+        }
+        options.onAvailabilityChange?.(available)
+      }
+      const offReduced = host.onReducedMotion(refresh),
+        offVisibility = host.onVisibility(refresh)
+      refresh()
+      if (!available && options.onAvailabilityChange)
         void Promise.resolve().then(() => {
-          if (!disposed) options.onAvailabilityChange?.(false)
+          if (!disposed && !available) options.onAvailabilityChange?.(false)
         })
       const pointer: MotionPointerAdapter = {
-        x: own({ get: x.get, dispose: x.dispose }, x),
-        y: own({ get: y.get, dispose: y.dispose }, y),
-        presence: own({ get: presence.get, dispose: presence.dispose }, presence),
-        available: false,
-        active: false,
-        execution: 'static',
-        update() {},
-        refresh() {},
+        x: x.value,
+        y: y.value,
+        presence: presence.value,
+        get available() {
+          return available
+        },
+        get active() {
+          return Boolean(values.presence)
+        },
+        get execution() {
+          return available ? 'hover' : 'static'
+        },
+        update(state) {
+          disabled = state.disabled
+          refresh()
+        },
+        refresh,
         dispose() {
           disposed = true
+          unsubscribe?.()
+          offReduced()
+          offVisibility()
+          x.dispose()
+          y.dispose()
+          presence.dispose()
         },
       }
       return pointer

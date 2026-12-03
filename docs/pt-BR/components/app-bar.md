@@ -52,4 +52,4 @@ const scroll = markRaw(createMotionScrollSource())
 
 ## Desktop
 
-No desktop, a barra dá à janela o nome do seu título, e a janela volta ao nome anterior quando a barra sai. `condensed` mostra o título compacto e a sombra de uma vez; `motionScroll` e `condenseDistance` são aceitos e ainda não fazem nada ali, então a barra fica expandida. Veja [Componentes de desktop](../guide/desktop-components#mappbar).
+A barra usa seu título como título da janela e restaura o anterior ao sair. Passe o mesmo `motionScroll` à barra e à tela com rolagem. Ao atingir `condenseDistance`, a barra mostra o título compacto e a sombra. Ao voltar, o título se expande. Veja [Componentes de desktop](../guide/desktop-components#mappbar).

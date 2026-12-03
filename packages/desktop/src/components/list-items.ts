@@ -1,3 +1,4 @@
+import { useDesktopRemoval } from './collection-motion.js'
 import { defineComponent, h, ref, type SlotsType, type VNode } from 'vue'
 import {
   accordionFocusTarget,
@@ -217,6 +218,7 @@ export const MTimeline = defineComponent({
   }>,
   setup(props, { attrs, slots }) {
     const { theme } = useMavisTheme()
+    const rows = useDesktopRemoval(() => props.items.map((item) => item.key), { focus: true })
     return () => {
       validateTimeline(props.items)
       if (!props.label.trim()) throw new TypeError('Timeline requires a label.')
@@ -226,6 +228,7 @@ export const MTimeline = defineComponent({
         {
           direction: 'column',
           align: 'stretch',
+          ref: rows,
           role: 'list',
           ...hostAttrs('MTimeline', { id: props.id, accessibilityLabel: props.label }, attrs),
         },
