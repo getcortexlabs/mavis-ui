@@ -242,6 +242,9 @@ const SheetLayer = defineComponent({
         safeArea: safeAreaOf(host),
         snap: [state.fullscreen ? '100%' : 'content'],
         dismissible: state.dismissible,
+        // Jolt reports a previewed back as a plain dismissal; until it names the cause, back stays
+        // one dismissal that this sheet reports and a router can claim.
+        predictiveBack: false,
         accessibility: {
           label: checkSheetName(state.title, state.accessibilityLabel),
           dismiss: state.closeLabel,
