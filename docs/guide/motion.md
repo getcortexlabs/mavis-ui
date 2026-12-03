@@ -137,7 +137,7 @@ Operands must be finite constants or live numeric values from the same surface/p
 
 On the current Web and NativeScript adapters, pausing or backgrounding a follower freezes its position. Both `follower.getVelocity()` and `follower.mul(2).velocity().get()` report zero while held. Resuming restores its momentum toward the current target. <a href="/playground/#/checks/combined-values">Try the shared combined-values example</a>.
 
-`bind` owns base channels; press remains a separate multiplier. A later `animate`, `set` or binding on the same channel takes that channel over. A drag owns translation while input is active. Prefer separate channels for concurrent effects, as in Kinetic: drag owns `x`, one follower owns `scale` plus mapped `y`/`opacity`, and entry owns `rotate`. `drag.cancel()` freezes input/release; `pause()` also disables recognition until `resume()`. Follower pause/resume and terminal disposal are the common native/Web contract; the Web-only `jump`/`stop` controls are not exposed here. Finite playback still has `stop()`.
+`bind` owns base channels; press remains a separate multiplier. A later `animate`, `set` or binding on the same channel takes that channel over. A drag owns translation while input is active. Prefer separate channels for concurrent effects, as in Kinetic: drag owns `x`, one follower owns `scale` plus mapped `y`/`opacity`, and entry owns `rotate`. `drag.cancel()` freezes input/release; `pause()` also disables recognition until `resume()`. Followers share `pause`/`resume`, `stop()` (hold the current position until `resume()`), `jump()` (settle at the source's current value) and terminal disposal on native and Web. Finite playback still has `stop()`.
 
 ### Catalog recordings
 
