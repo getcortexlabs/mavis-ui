@@ -24,6 +24,7 @@ import {
 } from '../experimental.js'
 import { sortableListProps } from './interactive-props.js'
 import { useMavisTheme } from './theme.js'
+import { useRemovalLayout } from './component-motion.js'
 import { momentStagger } from '../motion.js'
 
 export const sortableScrollProps = {
@@ -70,6 +71,18 @@ export function createSortableList(
       })
       const keys = computed(() => virtualKeys(props.modelValue, props.itemKey))
       const region = markRaw(createMotionRegion())
+      // Reordering is Jolt's reorder; an item added or removed from outside moves the rest, and a
+      // removed one fades out where it was.
+      const removal = useRemovalLayout(
+        () => (keys.value.length ? keys.value.map(choiceKey) : [':empty']),
+        {
+          focus: true,
+          exit: (next, previous) =>
+            next.length === previous.length && previous.every((key) => next.includes(key))
+              ? null
+              : true,
+        },
+      )
       const container = markRaw(createMotionSurface())
       const scroll = markRaw(createMotionScrollSource())
       const rows = new Map<
@@ -296,6 +309,7 @@ export function createSortableList(
                   {
                     ...input,
                     motionSurface: container,
+                    motionRegion: removal,
                     ...(platform === 'native'
                       ? { orientation: props.orientation, direction: props.direction }
                       : {}),

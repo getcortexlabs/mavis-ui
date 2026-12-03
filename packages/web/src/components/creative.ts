@@ -1,3 +1,4 @@
+import { placement } from '../placement.js'
 import { prefersReducedMotion } from '../reduced-reading.js'
 import {
   defineComponent,
@@ -259,7 +260,10 @@ const ui = {
 export const MColorPicker = createColorPicker(ui, 'web')
 export const MGauge = createGauge(ui, 'web')
 export const MSwipeDeck = createSwipeDeck(ui, 'web')
-export const MTransferList = createTransferList({ ...ui, reduced: prefersReducedMotion }, 'web')
+export const MTransferList = createTransferList(
+  { ...ui, ...placement, reduced: prefersReducedMotion },
+  'web',
+)
 export const MMarquee = createMarquee({ ...ui, Icon: MIcon }, 'web')
 export const { MTour, MTourTarget } = createTour(
   { ...ui, Popover: MPopover, Host: TourHost, TargetHost },

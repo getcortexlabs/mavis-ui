@@ -1,3 +1,4 @@
+import { placement } from '../../native/placement.js'
 import {
   defineComponent,
   h,
@@ -242,7 +243,10 @@ const ui = {
 export const MColorPicker = createColorPicker(ui, 'native')
 export const MGauge = createGauge(ui, 'native')
 export const MSwipeDeck = createSwipeDeck(ui, 'native')
-export const MTransferList = createTransferList({ ...ui, reduced: () => reducedMotion() }, 'native')
+export const MTransferList = createTransferList(
+  { ...ui, ...placement, reduced: () => reducedMotion() },
+  'native',
+)
 export const MMarquee = createMarquee({ ...ui, Icon: MIcon }, 'native')
 export const { MTour, MTourTarget } = createTour(
   { ...ui, Popover: MPopover, Host: TourHost, TargetHost },

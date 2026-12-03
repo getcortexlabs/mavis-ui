@@ -1,7 +1,7 @@
 import {
   layoutKeys,
-  useComponentLayout,
   useComponentLayoutWith,
+  useRemovalLayout,
   useComponentMoment,
   useComponentState,
   useComponentSelection,
@@ -693,8 +693,11 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
     props: timelineProps,
     setup(props, { attrs, slots }) {
       // Entries arrive on their own as they come into view; layout only moves those that stay,
-      // and only when entries are added, removed or reordered.
-      const layout = useComponentLayout(() => props.items.map((item) => item.key), false)
+      // and only when entries are added, removed or reordered. A removed entry fades out.
+      const layout = useRemovalLayout(
+        () => (props.items.length ? props.items.map((item) => item.key) : [':empty']),
+        { focus: true },
+      )
       return () => {
         validateTimeline(props.items)
         if (!props.label.trim()) throw new TypeError('Timeline requires a label.')

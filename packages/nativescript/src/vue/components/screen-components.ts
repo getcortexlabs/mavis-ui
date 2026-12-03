@@ -1,3 +1,4 @@
+import { MotionHost } from './MotionHost.js'
 import { reducedMotion } from '@rafaelaugusto/jolt'
 import { defineComponent, h, mergeProps, registerElement } from 'nativescript-vue'
 import { isIOS, type EventData, type View } from '@nativescript/core'
@@ -75,7 +76,7 @@ const ui = {
 }
 export const MAnimatedText = createAnimatedText(MText, MBox)
 export const { MTagInput, MAvatarGroup, MSearchBar } = createEditorControls(
-  { ...ui, Avatar: MAvatar, reduced: () => reducedMotion() },
+  { ...ui, Avatar: MAvatar, Host: MotionHost, reduced: () => reducedMotion() },
   'native',
 )
 export const MComposer = createComposer({ ...ui, reduced: () => reducedMotion() }, 'native')

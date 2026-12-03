@@ -60,6 +60,48 @@ export function componentMotion(theme: MavisTheme, kind: ComponentMotion) {
   }
 }
 /**
+ * How an item removed from a keyed collection leaves. Jolt keeps a static, inert copy where the
+ * item was and plays this exit with the layout transition while the neighbours close in; copies
+ * past the pixel budget, and every copy under reduced motion, leave at once. `still` only fades,
+ * for lists that never move a target under the pointer.
+ */
+export type RemovalMotion = 'collection' | 'still'
+export function removalMotion(theme: Readonly<MavisTheme>, kind: RemovalMotion = 'collection') {
+  const motion = theme.motion
+  validateMotion(motion)
+  return {
+    exit:
+      kind === 'still'
+        ? { opacity: 0 }
+        : { opacity: 0, scale: Math.max(0.5, 1 - (1 - motion.pressScale) * 2) },
+    maxSnapshotPixels: removalSnapshotPixels,
+  }
+}
+/** Device pixels the copies of one removal may hold: about one phone screen at 3x. */
+export const removalSnapshotPixels = 3_000_000
+
+/**
+ * A held item: its lift, the lean it takes as it travels and the spring that brings it back.
+ * Both springs follow the release recipe, so a calm theme drags calmly.
+ */
+export function dragMotion(theme: Readonly<MavisTheme>) {
+  const motion = theme.motion
+  validateMotion(motion)
+  return {
+    lift: 1 + ((1 - motion.pressScale) * 2) / 3,
+    lean: {
+      type: 'spring' as const,
+      duration: Math.round(motion.releaseDuration * 0.7),
+      bounce: Math.min(0.2, motion.releaseBounce * 0.6),
+    },
+    settle: {
+      type: 'spring' as const,
+      duration: Math.round(motion.releaseDuration * 0.62),
+      bounce: Math.min(0.12, motion.releaseBounce * 0.35),
+    },
+  }
+}
+/**
  * Expressive moments: an arrival, a confirmation, a refusal. Bounce and travel follow the theme,
  * so a calm theme stays calm. Adapters own the target and reduced motion, as for every recipe.
  */

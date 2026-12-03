@@ -38,6 +38,7 @@ import { MCheckbox } from './MCheckbox.js'
 import { MSlider } from './MSlider.js'
 import { MPopover } from './MPopover.js'
 import { ChartSight } from './ChartSight.js'
+import { useMotionRegion } from '../motion-region.js'
 const Host = defineComponent({
   inheritAttrs: false,
   props: { label: String },
@@ -151,10 +152,12 @@ const Measure = measured(false),
 const Canvas = defineComponent({
   props: advancedCanvasProps,
   setup(props, { slots }) {
+    const region = useMotionRegion(() => props.motionRegion)
     return () =>
       h(
         'div',
         {
+          ...region,
           style: {
             position: 'relative',
             height: `${props.height}px`,

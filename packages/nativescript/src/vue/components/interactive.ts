@@ -1,15 +1,16 @@
 import type { EventData, ScrollView } from '@nativescript/core'
-import { defineComponent, h, type PropType } from 'nativescript-vue'
+import { defineComponent, h, mergeProps, type PropType } from 'nativescript-vue'
 import {
   createNumberFlow,
   createSortableList,
   createSwipeActions,
   sortableScrollProps,
 } from '@getcortexlabs/mavis-core/vue'
-import type { MotionSurface } from '@getcortexlabs/mavis-core/experimental'
+import type { MotionRegion, MotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import { numberFlowFormatter } from '../../native/number-flow-format'
 import { useScrollMotion } from '../use-scroll-motion.js'
 import { useMotionSurface } from '../use-motion-surface.js'
+import { useMotionRegion } from '../use-motion-region.js'
 import { MBox, MColumn, MRow } from './layout.js'
 import { MText } from './MText.js'
 import { MIcon } from './MIcon.js'
@@ -47,11 +48,15 @@ const SortableBody = defineComponent({
   name: 'MSortableBody',
   props: {
     motionSurface: Object as PropType<MotionSurface>,
+    motionRegion: Object as PropType<MotionRegion>,
     orientation: sortableScrollProps.orientation,
     direction: sortableScrollProps.direction,
   },
   setup(props, { slots }) {
-    const motion = useMotionSurface(() => props.motionSurface)
+    const motion = mergeProps(
+      useMotionSurface(() => props.motionSurface),
+      useMotionRegion(() => props.motionRegion),
+    )
     return () =>
       props.orientation === 'horizontal'
         ? h(

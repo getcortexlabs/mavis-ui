@@ -150,6 +150,12 @@ test('a column at capacity rejects the card, which returns to its place', async 
   await page.mouse.up()
   await expect(page.locator('#kanban-result')).toHaveText('identity:making')
   const full = await order(page).textContent()
+  // Editorial glides up into the gap the first card left; pick it up where it rests.
+  await expect
+    .poll(() =>
+      page.locator('.m-kanban').evaluate((board) => board.getAnimations({ subtree: true }).length),
+    )
+    .toBe(0)
 
   await take(page, 'editorial')
   await page.mouse.move(making.x, making.y, { steps: 12 })

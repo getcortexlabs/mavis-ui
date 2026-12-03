@@ -48,6 +48,7 @@ export default defineConfig({
         '**/adoption.browser.ts',
         '**/kanban-drop.browser.ts',
         '**/kanban-transfer.browser.ts',
+        '**/collection-removals.browser.ts',
         '**/layout-motion.browser.ts',
         '**/glyph-lifetime.browser.ts',
         '**/glyph.browser.ts',
