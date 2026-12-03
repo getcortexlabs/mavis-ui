@@ -42,6 +42,7 @@ import {
   MResizablePanels,
   MImageCompare,
 } from './components/interactive.js'
+import { MListDetail } from './components/MListDetail.js'
 import {
   MCommandPalette,
   MNavigationRail,
@@ -134,6 +135,7 @@ export {
   MSortableList,
   MSwipeActions,
   MResizablePanels,
+  MListDetail,
   MImageCompare,
   MThemeProvider,
   MPlatform,
@@ -272,6 +274,7 @@ export function createMavis(options: MavisOptions = {}) {
           MSortableList,
           MSwipeActions,
           MResizablePanels,
+          MListDetail,
           MImageCompare,
           MThemeProvider,
           MPlatform,

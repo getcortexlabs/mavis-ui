@@ -6,6 +6,7 @@ import {
   MCollapsibleHeader,
   MColumn,
   MInput,
+  MListDetail,
   MMasonry,
   MPlatform,
   MRefreshControl,
@@ -18,9 +19,11 @@ import {
   mavis,
   useMavisPlatform,
   useMavisTheme,
+  type ListDetailKey,
   type NativeNode,
   type RefreshAction,
 } from '../../../packages/desktop/src/index'
+import type { ListDetailListScope } from '../../../packages/core/src/vue/list-detail'
 import type { AppKitContext, XamlContext } from './context'
 
 const tiles = [
@@ -33,6 +36,31 @@ const tiles = [
 const rows = Array.from({ length: 400 }, (_, index) => ({ id: index, name: `Row ${index}` }))
 const entries = Array.from({ length: 16 }, (_, index) => `Entry ${index + 1}`)
 const typed = 'Kept across layouts'
+const letters = ['A', 'B', 'C', 'D', 'E', 'F']
+let letterMounts = 0
+
+/** The detail of the list-detail check; it counts its mounts so a remount would show. */
+const Letter = defineComponent({
+  name: 'StructureLetter',
+  props: { letter: { type: String, required: true } },
+  setup(props) {
+    letterMounts++
+    const reply = ref('')
+    return () =>
+      h(MColumn, { padding: 'md', gap: 'sm' }, () => [
+        h(MText, { text: `Letter ${props.letter}`, variant: 'heading', as: 'h3' }),
+        h(MInput, {
+          id: 'structure-letter-reply',
+          label: 'Reply',
+          modelValue: reply.value,
+          'onUpdate:modelValue': (value: string) => {
+            reply.value = value
+          },
+        }),
+        h(MText, { id: 'structure-letter-mounts', text: `Mounted ${letterMounts}` }),
+      ])
+  },
+})
 
 const Platform = defineComponent({
   name: 'StructurePlatform',
@@ -50,6 +78,8 @@ export const Section = defineComponent({
     const narrow = ref(false)
     const note = ref('Shared file')
     const split = ref(40)
+    const opened = ref<ListDetailKey | null>(null)
+    const compact = ref(false)
     const feed = ref(entries.slice(0, 6))
     let fetched = 0
     const refresh: RefreshAction = async (context) => {
@@ -138,6 +168,48 @@ export const Section = defineComponent({
             primary: () => h(MText, { id: 'structure-primary', text: 'Folders' }),
             secondary: () => h(MText, { id: 'structure-secondary', text: 'Messages' }),
           },
+        ),
+        h(MButton, {
+          id: 'structure-list-detail-compact',
+          text: compact.value ? 'Wide mail' : 'Compact mail',
+          variant: 'secondary',
+          onClick: () => {
+            compact.value = !compact.value
+          },
+        }),
+        h(MColumn, { width: compact.value ? 360 : 640 }, () =>
+          h(
+            MListDetail,
+            {
+              id: 'structure-list-detail',
+              label: 'Mail',
+              listLabel: 'Letters',
+              detailLabel: 'Letter',
+              height: 240,
+              breakpoint: 520,
+              listWidth: 220,
+              selected: opened.value,
+              'onUpdate:selected': (key: ListDetailKey | null) => {
+                opened.value = key
+              },
+            },
+            {
+              list: ({ row, select }: ListDetailListScope) =>
+                letters.map((letter) =>
+                  h(MButton, {
+                    key: letter,
+                    id: `structure-letter-${letter}`,
+                    text: `Letter ${letter}`,
+                    variant: 'ghost',
+                    ...row(letter),
+                    onClick: () => select(letter),
+                  }),
+                ),
+              detail: ({ selected }: { selected: ListDetailKey }) =>
+                h(Letter, { letter: String(selected) }),
+              empty: () => h(MText, { id: 'structure-letter-empty', text: 'Pick a letter' }),
+            },
+          ),
         ),
         h(
           MVirtualList,
@@ -287,6 +359,49 @@ export async function appkit(context: AppKitContext) {
   assert.equal(String(handle.native.accessibilityLabel), 'List width: 50%')
   pass('The divider moves with the arrow keys and a drag, and snaps when it is let go')
 
+  const mail = find('structure-list-detail')
+  const compactMail = find('structure-list-detail-compact')
+  const [lettersPane, , letterPane] = mail.children.filter((node) => node.native)
+  const letterB = find('structure-letter-B')
+  assert.equal(lettersPane!.props.hidden, undefined)
+  assert.equal(letterPane!.props.hidden, undefined)
+  assert.equal(frame(lettersPane!).width, 220)
+  assert.ok(lettersPane!.native.isKindOfClass(api.NSScrollView.class()))
+  assert.equal(textOf(find('structure-letter-empty')), 'Pick a letter')
+  letterB.native.performClick(null)
+  await settle()
+  const replyField = find('structure-letter-reply')
+  const replyEditor = replyField.state.editor
+  replyEditor.stringValue = typed
+  replyField.state.delegate.controlTextDidChange(null)
+  host.backend.focus(letterB)
+  await settle()
+  assert.equal(host.backend.focused(), letterB)
+  compactMail.native.performClick(null)
+  await settle()
+  assert.equal(lettersPane!.props.hidden, true)
+  assert.equal(letterPane!.props.hidden, undefined)
+  const backButton = within(
+    letterPane!,
+    (node) => node.kind === 'press' && node.props.label === 'Back',
+  )
+  assert.equal(host.backend.focused(), backButton, 'The keyboard leaves the hidden list for Back')
+  assert.equal(find('structure-letter-reply'), replyField)
+  assert.equal(String(replyEditor.stringValue), typed)
+  assert.equal(textOf(find('structure-letter-mounts')), 'Mounted 1')
+  backButton.native.performClick(null)
+  await settle()
+  assert.equal(lettersPane!.props.hidden, undefined)
+  assert.equal(letterPane!.props.hidden, true)
+  assert.equal(host.backend.focused(), letterB, 'Back returns the keyboard to the row it came from')
+  compactMail.native.performClick(null)
+  await settle()
+  assert.equal(letterPane!.props.hidden, undefined)
+  assert.equal(textOf(find('structure-letter-empty')), 'Pick a letter')
+  pass(
+    'A list-detail goes from side by side to one pane with Back, keeping its detail and moving the keyboard',
+  )
+
   const list = find('structure-list')
   const realized = () => list.children[0]!.children.filter((node) => node.native)
   assert.ok(list.native.isKindOfClass(api.NSScrollView.class()))
@@ -388,6 +503,31 @@ export async function xaml(context: XamlContext) {
     handle.native.ManipulationCompleted(null, event((travel * 36.4) / 100))
     await settle()
     assert.equal(handle.props.label, 'List width: 75%')
+  })
+  await check('A list-detail keeps its detail and moves the keyboard between layouts', async () => {
+    const mail = find('structure-list-detail')
+    const [lettersPane, , letterPane] = mail.children.filter((node) => node.native)
+    const letterB = find('structure-letter-B')
+    assert.equal(Number(lettersPane!.native.Width), 220)
+    await click(letterB)
+    const replyField = find('structure-letter-reply')
+    replyField.props.onInput(typed)
+    host.backend.focus(letterB)
+    await settle()
+    await click(find('structure-list-detail-compact'))
+    assert.equal(lettersPane!.props.hidden, true)
+    const backButton = within(
+      letterPane!,
+      (node) => node.kind === 'press' && node.props.label === 'Back',
+    )
+    assert.equal(host.backend.focused(), backButton)
+    assert.equal(find('structure-letter-reply'), replyField)
+    assert.equal(String(find('structure-letter-mounts').native.Text), 'Mounted 1')
+    await click(backButton)
+    assert.equal(lettersPane!.props.hidden, undefined)
+    assert.equal(host.backend.focused(), letterB)
+    await click(find('structure-list-detail-compact'))
+    assert.equal(letterPane!.props.hidden, undefined)
   })
   await check('A virtual list keeps only the rows in view', async () => {
     const list = find('structure-list')

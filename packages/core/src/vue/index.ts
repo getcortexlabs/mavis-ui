@@ -170,6 +170,7 @@ export * from './number-flow.js'
 export * from './sortable-list.js'
 export * from './swipe-actions.js'
 export * from './partition.js'
+export * from './list-detail.js'
 
 export type { SortableListComponent } from './interactive-components.js'
 

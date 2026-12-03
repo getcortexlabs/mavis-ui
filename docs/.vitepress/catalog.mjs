@@ -45,6 +45,7 @@ export const componentCategories = [
       ['box', 'Box', 'Create another layer.', 'Crie outra camada.'],
       ['column', 'Column', 'A natural flow.', 'Conteúdo que flui.'],
       ['resizable-panels', 'ResizablePanels', 'Room to make it yours.', 'Espaço do seu jeito.'],
+      ['list-detail', 'ListDetail', 'The list and what it holds.', 'A lista e o que ela guarda.'],
       ['grid', 'Grid', 'Columns with room to grow.', 'Colunas com espaço para crescer.'],
       ['row', 'Row', 'Side by side.', 'Lado a lado.'],
       ['screen', 'Screen', 'Your starting point.', 'Seu ponto de partida.'],

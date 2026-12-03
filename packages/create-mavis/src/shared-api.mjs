@@ -33,6 +33,7 @@ export const components = [
   'MSwipeActions',
   'MNumberFlow',
   'MResizablePanels',
+  'MListDetail',
   'MImageCompare',
   'MImageViewer',
 

@@ -17,6 +17,7 @@ module.exports = (env) => {
       args[0].__TOUCH_CHECK__ = JSON.stringify(Boolean(env.touchCheck))
       args[0].__CREATIVE_CHECK__ = JSON.stringify(Boolean(env.creativeCheck))
       args[0].__ADVANCED_CHECK__ = JSON.stringify(Boolean(env.advancedCheck))
+      args[0].__LIST_DETAIL_CHECK__ = JSON.stringify(Boolean(env.listDetailCheck))
       args[0].__DASHBOARD_CHECK__ = JSON.stringify(Boolean(env.dashboardCheck))
       args[0].__SCREEN_COMPONENTS_CHECK__ = JSON.stringify(Boolean(env.screenComponentsCheck))
       args[0].__INTERACTIVE_CHECK__ = JSON.stringify(Boolean(env.interactiveCheck))

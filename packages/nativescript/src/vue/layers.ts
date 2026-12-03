@@ -23,11 +23,16 @@ export interface LayerHost {
 }
 
 const layerHost: InjectionKey<LayerHost> = Symbol('mavis.layers')
+/** Whether a modal layer covers the screen content now: its back press belongs to that layer. */
+export const screenCovered: InjectionKey<() => boolean> = Symbol('mavis.screenCovered')
 
 /** A Screen renders registered layers above its content, inside one native cell. */
 export function provideLayerHost(): LayerEntry[] {
   const layers = shallowReactive<LayerEntry[]>([])
   let next = 0
+  provide(screenCovered, () =>
+    layers.some((layer) => layer.presented.value && layer.modal !== false),
+  )
   provide(layerHost, {
     add(layer) {
       const entry = { ...layer, key: next++ }

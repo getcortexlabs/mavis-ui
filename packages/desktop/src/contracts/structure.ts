@@ -64,6 +64,27 @@ export const structureContracts: Readonly<Record<string, DesktopComponent>> = Ob
     },
     slots: ['primary', 'secondary'],
   },
+  MListDetail: {
+    props: [
+      'id',
+      'label',
+      'selected',
+      'layout',
+      'initialLayout',
+      'breakpoint',
+      'listWidth',
+      'height',
+      'grow',
+      'direction',
+      'animated',
+      'listLabel',
+      'detailLabel',
+      'backLabel',
+      'onUpdate:selected',
+      'onLayout',
+    ],
+    slots: ['list', 'detail', 'empty'],
+  },
   MVirtualList: {
     props: [
       'id',
