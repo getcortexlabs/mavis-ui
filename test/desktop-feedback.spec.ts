@@ -348,10 +348,14 @@ describe('desktop feedback components', () => {
       }),
     )
     const id = toast.show({ message: 'Moved' })!
-    // The card arrives after the queue and the layout pass; a busy machine takes a few turns more.
-    for (let turn = 0; turn < 50 && !view.host.find(`toast-${id}`); turn++) await view.settle()
+    // The card arrives after the queue and the layout pass; a busy machine takes longer.
+    for (const end = Date.now() + 3000; Date.now() < end && !view.host.find(`toast-${id}`);)
+      await wait(10)
     const card = view.find(`toast-${id}`)
     card.props.onDrag({ phase: 'start', x: 10, y: 10, dx: 0, dy: 0 })
+    // Velocity comes from the time between events: back to back, a millisecond turning over
+    // makes 30 points a flick fast enough to dismiss.
+    await wait(100)
     card.props.onDrag({ phase: 'move', x: 40, y: 10, dx: 30, dy: 0 })
     card.props.onDrag({ phase: 'end', x: 40, y: 10, dx: 30, dy: 0 })
     await view.settle()
@@ -364,7 +368,8 @@ describe('desktop feedback components', () => {
     card.props.onDrag({ phase: 'move', x: 110, y: 10, dx: 100, dy: 0 })
     card.props.onDrag({ phase: 'end', x: 110, y: 10, dx: 100, dy: 0 })
     expect(moves().at(-1)!.to).toBeGreaterThan(440)
-    for (let turn = 0; turn < 50 && view.host.find(`toast-${id}`); turn++) await view.settle()
+    for (const end = Date.now() + 3000; Date.now() < end && view.host.find(`toast-${id}`);)
+      await wait(10)
     expect(view.host.find(`toast-${id}`)).toBeUndefined()
   })
 
