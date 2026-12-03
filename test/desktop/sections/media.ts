@@ -408,11 +408,24 @@ export async function xaml(context: XamlContext) {
     },
   )
 
+  // Temporary: where the real XAML run grows by gigabytes (#480).
+  const memory = (step: string) =>
+    console.log(`media memory ${step}: ${Math.round(process.memoryUsage().rss / 1048576)} MB`)
+  memory('after the comparison')
+  await new Promise((resolve) => setTimeout(resolve, 1000))
+  memory('a second later')
   await check('The viewer opens above the screen and closes back to its picture', async () => {
     const thumbnail = labelled('Tower')
     await click(thumbnail)
+    memory('after the click')
     await settle()
+    memory('after it settles')
     const dialog = find('media-viewer-dialog')
+    const stage = dialog.children[0]?.children.find((child) => child.kind === 'scroll')
+    const picture = stage?.children.find((child) => child.kind === 'image')
+    console.log(
+      `media viewer stage ${JSON.stringify(stage?.frame)} picture ${JSON.stringify(picture?.frame)} native ${picture ? `${picture.native.Width}x${picture.native.Height}` : '-'}`,
+    )
     assert.equal(dialog.parent, host.overlay)
     const area = findLabel(host.nodes, (label) => label.startsWith('Tower, '))
     assert.ok(area, 'The picture is shown')
