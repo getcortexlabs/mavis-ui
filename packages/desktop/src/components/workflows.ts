@@ -6,7 +6,12 @@ import {
   validateSteps,
   type ChoiceValue,
 } from '@getcortexlabs/mavis-core'
-import { paginationProps, stepsProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import {
+  createTurn,
+  paginationProps,
+  stepsProps,
+  useMavisTheme,
+} from '@getcortexlabs/mavis-core/vue'
 import { useDesktopHost, useNode } from '../context.js'
 import type { DesktopHost } from '../host.js'
 import type { NativeNode } from '../node.js'
@@ -14,6 +19,7 @@ import { typography } from '../style.js'
 import { MButton } from './actions.js'
 import { ownAttrs } from './navigation.js'
 import { MIcon } from './text.js'
+import { MBox } from './layout.js'
 
 const within = (node: NativeNode | null | undefined, root: NativeNode | undefined) => {
   for (let current = node; current; current = current.parent) if (current === root) return true
@@ -176,6 +182,8 @@ export const MPagination = defineComponent({
   },
 })
 
+const Turn = createTurn({ Box: MBox })
+
 export const MSteps = defineComponent({
   name: 'MSteps',
   inheritAttrs: false,
@@ -257,21 +265,38 @@ export const MSteps = defineComponent({
                       },
                     },
                     [
-                      props.loading && current
-                        ? h(MIcon, { name: 'ellipsis', size: 'sm', tone: ink })
-                        : failed || done
-                          ? h(MIcon, {
-                              name: failed ? 'circle-alert' : 'check',
-                              size: 'sm',
-                              tone: ink,
-                            })
-                          : h('text', {
-                              text: String(index + 1),
-                              ...typography(theme.value, target, 'caption', '700'),
-                              color: colors[ink],
-                              maxLines: 1,
-                              accessibilityHidden: true,
-                            }),
+                      // A step that starts loading, completes or fails turns its mark into the next.
+                      h(
+                        Turn,
+                        {
+                          value:
+                            props.loading && current
+                              ? 'loading'
+                              : failed
+                                ? 'error'
+                                : done
+                                  ? 'complete'
+                                  : 'number',
+                        },
+                        {
+                          default: ({ value }: { value: string }) =>
+                            value === 'loading'
+                              ? h(MIcon, { name: 'ellipsis', size: 'sm', tone: ink })
+                              : value === 'error' || value === 'complete'
+                                ? h(MIcon, {
+                                    name: value === 'error' ? 'circle-alert' : 'check',
+                                    size: 'sm',
+                                    tone: ink,
+                                  })
+                                : h('text', {
+                                    text: String(index + 1),
+                                    ...typography(theme.value, target, 'caption', '700'),
+                                    color: colors[ink],
+                                    maxLines: 1,
+                                    accessibilityHidden: true,
+                                  }),
+                        },
+                      ),
                     ],
                   ),
                   last

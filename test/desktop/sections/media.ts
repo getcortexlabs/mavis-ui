@@ -276,7 +276,11 @@ export async function appkit(context: AppKitContext) {
 
   const avatar = find('media-avatar')
   const initials = avatar.children.find((child) => child.kind === 'text')!
-  assert.ok(await wait(() => initials.props.hidden === true), 'The photo replaces the initials')
+  // The initials fade under the photo as it arrives.
+  assert.ok(
+    await wait(() => Number(initials.native.layer.opacity) === 0),
+    'The photo replaces the initials',
+  )
   const face = avatar.children.find((child) => child.kind === 'image')!
   assert.ok(face.native.layer.contents)
   assert.equal(avatar.native.layer.cornerRadius, avatarSizes.lg / 2)

@@ -1,6 +1,4 @@
-import { useMotionSurface } from '../use-motion-surface.js'
 import { useComponentPaint, useElementMoment } from '../component-motion.js'
-import { useComponentContent } from '@getcortexlabs/mavis-core/vue'
 import {
   defineComponent,
   getCurrentInstance,
@@ -40,6 +38,7 @@ import {
 import { length, webAttrs } from '../style.js'
 import { MIcon } from './MIcon.js'
 import { MButton } from './MButton.js'
+import { FieldMessage } from './FieldMessage.js'
 import { inputAttrs, describedBy, type InputEditorAttributes } from '../input-attrs.js'
 import { useHydrationEdit } from '../hydration.js'
 
@@ -52,8 +51,6 @@ const Input = defineComponent({
     useButtonAction()
     const instance = getCurrentInstance()!
     const { theme } = useMavisTheme()
-    const helper = useComponentContent(() => props.error || props.helperText, false)
-    const helperMotion = useMotionSurface(() => helper)
     const decoration = inject(inputDecorationKey, undefined)
     const shrink = useLayoutShrink()
     const generatedId = `m-input-${useId()}`
@@ -462,22 +459,13 @@ const Input = defineComponent({
                 : null,
             ],
           ),
-          message
-            ? h(
-                'p',
-                {
-                  ...helperMotion,
-                  id: `${id}-message`,
-                  style: {
-                    margin: 0,
-                    fontSize: `${typography.caption.fontSize}px`,
-                    lineHeight: 1.4,
-                    color: props.error ? colors.danger : colors.muted,
-                  },
-                },
-                message,
-              )
-            : null,
+          h(FieldMessage, {
+            id: `${id}-message`,
+            text: message,
+            tone: props.error ? 'danger' : 'muted',
+            gap: 'sm',
+            style: { lineHeight: 1.4 },
+          }),
         ],
       )
     }

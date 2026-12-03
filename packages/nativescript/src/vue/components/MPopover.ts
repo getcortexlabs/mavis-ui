@@ -24,7 +24,7 @@ import {
   overlayOriginFraction,
   type PopoverCloseReason,
 } from '@getcortexlabs/mavis-core'
-import { popoverProps, useCachedActivity, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { popoverProps, popoverTriggerGlyph, useCachedActivity, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { useLayerHost } from '../layers.js'
 import { systemBackKey } from '../system-back.js'
 import { contentInsets, safeAreaOf, setModal, watchBack } from '../../native/sheet'
@@ -44,6 +44,8 @@ function createPopover(glassDial = false) {
       opened: () => true,
     },
     setup(props, { attrs, slots, emit }) {
+      const glyph = inject(popoverTriggerGlyph, undefined)
+      provide(popoverTriggerGlyph, undefined)
       const host = useLayerHost('MPopover')
       const { theme } = useMavisTheme()
       const active = useCachedActivity()
@@ -355,12 +357,12 @@ function createPopover(glassDial = false) {
           h(MButton, {
             ref: trigger,
             text: props.triggerLabel,
-            icon: props.icon,
+            icon: glyph ? undefined : props.icon,
             variant: glassDial ? 'ghost' : props.variant,
             disabled: props.disabled,
             accessibilityState: props.open ? 'expanded' : '',
             onClick: () => (props.open ? close('trigger') : emit('update:open', true)),
-          })
+          }, glyph ? { leading: glyph } : undefined)
         return h(
           'GridLayout',
           {

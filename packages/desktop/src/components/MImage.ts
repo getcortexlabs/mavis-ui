@@ -1,5 +1,5 @@
-import { defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
-import { checkPhotoZoom } from '@getcortexlabs/mavis-core'
+import { defineComponent, h, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { checkPhotoZoom, replacementMotion } from '@getcortexlabs/mavis-core'
 import {
   imageProps,
   imageRevealMotion,
@@ -28,22 +28,48 @@ export const MImage = defineComponent({
     const shrink = useLayoutShrink()
     const photo = useNode()
     const status = ref<'loading' | 'ready' | 'error'>('loading')
+    // The picture shown before a new source stays under it until the next one settles.
+    const held = shallowRef<{ key: number; source: string }>()
+    const leaving = useNode()
     let generation = 0
     let fade: DesktopPlayback | undefined
+    let away: DesktopPlayback | undefined
     // As on the other renderers, an application surface moves the photo once it can be shown.
     useMotionSurface(() => (status.value === 'ready' ? props.motionSurface : undefined), photo)
     watch(
       () => props.src,
-      (src) => {
+      (src, previous) => {
+        away?.cancel()
+        held.value =
+          status.value === 'ready' && previous?.trim() && props.reveal !== 'none'
+            ? { key: generation, source: previous }
+            : undefined
         generation++
         fade?.cancel()
         status.value = src.trim() ? 'loading' : 'error'
       },
       { flush: 'sync', immediate: true },
     )
+    const handOver = () => {
+      const outgoing = held.value
+      const node = leaving.value
+      if (!outgoing || !node || host.reducedMotion()) {
+        held.value = undefined
+        return
+      }
+      const { exit } = replacementMotion(theme.value, 'fade')
+      away = host.motion(node).animate('opacity', 0, {
+        duration: exit.transition.duration,
+        ease: theme.value.motion.ease,
+      })
+      void away.finished.then(() => {
+        if (held.value === outgoing) held.value = undefined
+      })
+    }
     onBeforeUnmount(() => {
       generation++
       fade?.cancel()
+      away?.cancel()
     })
     return () => {
       if (!Number.isFinite(props.aspectRatio) || props.aspectRatio <= 0)
@@ -57,15 +83,20 @@ export const MImage = defineComponent({
         const next = ready ? 'ready' : 'error'
         if (status.value === next) return
         status.value = next
+        const crossing = held.value !== undefined
+        handOver()
         if (!ready) {
           emit('error', src)
           return
         }
         emit('load', src)
-        // An application surface replaces the built-in reveal, as on the other renderers.
+        // An application surface replaces the built-in reveal, as on the other renderers. After a
+        // picture, the next one crosses in on the curve the previous one leaves on.
         const recipe = props.motionSurface
           ? undefined
-          : imageRevealMotion(theme.value, props.reveal)
+          : crossing
+            ? replacementMotion(theme.value, 'fade').enter
+            : imageRevealMotion(theme.value, props.reveal)
         if (recipe && photo.value)
           fade = fadeIn(host, photo.value, recipe.transition.duration, theme.value.motion.ease)
       }
@@ -94,6 +125,17 @@ export const MImage = defineComponent({
           accessibilityHidden: hidden || undefined,
         },
         [
+          held.value
+            ? h('image', {
+                key: held.value.key,
+                ref: leaving,
+                absolute: true,
+                source: held.value.source,
+                fit: props.fit,
+                radius: box.radius,
+                accessibilityHidden: true,
+              })
+            : null,
           src.trim()
             ? h('image', {
                 key: current,
@@ -107,7 +149,7 @@ export const MImage = defineComponent({
                 onError: () => settle(false),
               })
             : null,
-          status.value === 'ready'
+          status.value === 'ready' || (held.value && status.value === 'loading')
             ? null
             : h(
                 'view',

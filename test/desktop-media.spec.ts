@@ -102,9 +102,19 @@ describe('desktop media components', () => {
     picture!.props.onLoad?.({ width: 10, height: 10 })
     await view.settle()
     expect(photo.props.state).toBe('loading')
-    const [next] = images(view, photo)
+    // The picture that was shown stays under the next one, the same node, until that one settles.
+    const [held, next] = images(view, photo)
+    expect(held).toBe(picture)
+    expect(held!.props).toMatchObject({ source: 'photo.png', accessibilityHidden: true })
+    expect(view.texts()).not.toContain('Loading image')
     next!.props.onError()
     await view.settle()
+    expect(
+      view.log.animations
+        .filter((entry) => entry.node === held)
+        .map((entry) => [entry.property, entry.to]),
+    ).toContainEqual(['opacity', 0])
+    expect(images(view, photo)).toEqual([next])
     expect(photo.props).toMatchObject({ state: 'error', label: 'A lake: Image unavailable' })
     expect(view.texts()).toContain('Image unavailable')
     expect(events).toEqual(['load photo.png', 'error other.png'])
@@ -153,18 +163,33 @@ describe('desktop media components', () => {
     // With no name it is a decoration, drawn with the person icon.
     const nobody = view.find('nobody')
     expect(nobody.props.accessibilityHidden).toBe(true)
-    expect(nobody.children.some((child) => child.props.icon)).toBe(true)
+    expect(nobody.children[0]!.children.some((child) => child.props.icon)).toBe(true)
 
+    // The initials fade out as the photo arrives and back as it goes: they are never hidden.
+    const fades = () =>
+      view.log.animations
+        .filter((entry) => entry.node === initials() && entry.property === 'opacity')
+        .map((entry) => entry.to)
     const [photo] = images(view, ada)
     photo!.props.onError()
     await view.settle()
     expect(initials().props.hidden).toBeUndefined()
+    expect(fades().at(-1)).toBe(1)
     await load(view, photo!, 200, 200)
-    expect(initials().props.hidden).toBe(true)
+    expect(fades().at(-1)).toBe(0)
     expect(photo!.props).toMatchObject({ fit: 'cover', radius: avatarSizes.lg / 2 })
     src.value = 'grace.png'
     await view.settle()
-    expect(initials().props.hidden).toBeUndefined()
+    // The previous photo stays over the initials until the next source settles.
+    const [held, next] = images(view, ada)
+    expect(held).toBe(photo)
+    expect(fades().at(-1)).toBe(0)
+    await load(view, next!, 200, 200)
+    expect(images(view, ada)).toEqual([next])
+    expect(fades().at(-1)).toBe(0)
+    src.value = ''
+    await view.settle()
+    expect(fades().at(-1)).toBe(1)
   })
 
   it('overlaps a group of people and counts the ones that do not fit', async () => {

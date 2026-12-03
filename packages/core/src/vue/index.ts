@@ -11,6 +11,17 @@ export {
 } from './component-motion.js'
 export type { ComponentMomentOptions, RemovalLayoutOptions } from './component-motion.js'
 export {
+  useReplacement,
+  useFieldMessage,
+  useFadeState,
+  useHandover,
+  useTextRoll,
+  fieldMessageProps,
+  createTurn,
+  popoverTriggerGlyph,
+} from './replacement.js'
+export type { ReplacementCopy, ReplacementOptions, FieldMessageValue } from './replacement.js'
+export {
   MPlatform,
   useMavisPlatform,
   platformProps,

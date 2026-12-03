@@ -1,6 +1,11 @@
 import { useDesktopRemoval } from './collection-motion.js'
-import { defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
-import { avatarInitials, avatarSizes, componentMotion } from '@getcortexlabs/mavis-core'
+import { defineComponent, h, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import {
+  avatarInitials,
+  avatarSizes,
+  componentMotion,
+  replacementMotion,
+} from '@getcortexlabs/mavis-core'
 import { avatarGroupProps, avatarProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { useDesktopHost, useNode } from '../context.js'
 import type { DesktopPlayback, NativeNode } from '../node.js'
@@ -17,21 +22,74 @@ export const MAvatar = defineComponent({
     const { theme } = useMavisTheme()
     const host = useDesktopHost()
     const photo = useNode()
+    const letters = useNode()
+    const leaving = useNode()
     const ready = ref(false)
+    const settled = ref(false)
+    // The photo shown before a new source stays until the next one loads or fails.
+    const held = shallowRef<{ key: number; source: string }>()
     let revision = 0
     let fade: DesktopPlayback | undefined
+    let away: DesktopPlayback | undefined
+    const cross = () => {
+      const { enter } = replacementMotion(theme.value, 'fade')
+      return {
+        duration: enter.transition.duration,
+        ease: theme.value.motion.ease,
+        reducedMotion: host.reducedMotion(),
+      }
+    }
     watch(
       () => props.src,
-      () => {
+      (_, previous) => {
+        away?.cancel()
+        held.value =
+          ready.value && previous?.trim() ? { key: revision, source: previous.trim() } : undefined
         revision++
         fade?.cancel()
         ready.value = false
+        settled.value = !props.src.trim()
       },
       { flush: 'sync' },
+    )
+    // Initials and photo cross: the initials fade out as a photo arrives and back as it leaves.
+    let shown: boolean | undefined
+    watch(
+      [letters, () => !ready.value && (!held.value || settled.value)],
+      ([node, visible]) => {
+        if (!node) return
+        host
+          .motion(node)
+          .animate(
+            'opacity',
+            visible ? 1 : 0,
+            shown === undefined ? { reducedMotion: true } : cross(),
+          )
+        shown = visible
+      },
+      { flush: 'post', immediate: true },
+    )
+    watch(
+      settled,
+      (done) => {
+        const outgoing = held.value
+        const node = leaving.value
+        if (!done || !outgoing) return
+        if (!node || host.reducedMotion()) {
+          held.value = undefined
+          return
+        }
+        away = host.motion(node).animate('opacity', 0, cross())
+        void away.finished.then(() => {
+          if (held.value === outgoing) held.value = undefined
+        })
+      },
+      { flush: 'post' },
     )
     onBeforeUnmount(() => {
       revision++
       fade?.cancel()
+      away?.cancel()
     })
     return () => {
       const { colors } = theme.value
@@ -62,6 +120,7 @@ export const MAvatar = defineComponent({
           initials
             ? h('text', {
                 key: 'initials',
+                ref: letters,
                 text: initials,
                 fontSize: Math.round(size * 0.34),
                 fontWeight: '600',
@@ -71,20 +130,22 @@ export const MAvatar = defineComponent({
                 maxLines: 1,
                 alignSelf: 'center',
                 justifySelf: 'center',
-                hidden: ready.value || undefined,
                 accessibilityHidden: true,
               })
-            : h(MIcon, {
-                key: 'icon',
-                name: 'user-round',
-                size: Math.round(size * 0.46),
-                tone: 'primary',
-                native: {
-                  alignSelf: 'center',
-                  justifySelf: 'center',
-                  hidden: ready.value || undefined,
-                },
-              }),
+            : h('view', { key: 'icon', ref: letters, alignSelf: 'center', justifySelf: 'center' }, [
+                h(MIcon, { name: 'user-round', size: Math.round(size * 0.46), tone: 'primary' }),
+              ]),
+          held.value
+            ? h('image', {
+                key: held.value.key,
+                ref: leaving,
+                absolute: true,
+                source: held.value.source,
+                fit: 'cover',
+                radius,
+                accessibilityHidden: true,
+              })
+            : null,
           source
             ? h('image', {
                 key: current,
@@ -97,16 +158,14 @@ export const MAvatar = defineComponent({
                 onLoad: () => {
                   if (current !== revision || ready.value) return
                   ready.value = true
+                  settled.value = true
                   if (photo.value)
-                    fade = fadeIn(
-                      host,
-                      photo.value,
-                      componentMotion(theme.value, 'overlay').duration,
-                      theme.value.motion.ease,
-                    )
+                    fade = fadeIn(host, photo.value, cross().duration, theme.value.motion.ease)
                 },
                 onError: () => {
-                  if (current === revision) ready.value = false
+                  if (current !== revision) return
+                  ready.value = false
+                  settled.value = true
                 },
               })
             : null,

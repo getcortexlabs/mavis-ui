@@ -2366,6 +2366,7 @@ export const desktopExports = [
   'readableInk',
   'removalMotion',
   'removalSnapshotPixels',
+  'replacementMotion',
   'resolveDateInputFormat',
   'resolveDateTimeOptions',
   'resolveDimension',

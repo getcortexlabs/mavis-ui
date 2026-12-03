@@ -572,8 +572,11 @@ describe('desktop navigation components', () => {
     expect(account.props.backgroundColor).toBe(mavis.colors.primarySoft)
     expect(payment.props.borderColor).toBe(mavis.colors.danger)
     expect(done.props.disabled).toBe(true)
-    expect(account.children[0]!.props.text).toBe(iconGlyph('check'))
-    expect(payment.children[0]!.props.text).toBe(iconGlyph('circle-alert'))
+    // The mark is the live copy of a glyph that turns into the next one.
+    const mark = (step: NativeNode) =>
+      step.children[0]!.children.at(-1)!.children.map((node) => node.props.text)
+    expect(mark(account)).toEqual([iconGlyph('check')])
+    expect(mark(payment)).toEqual([iconGlyph('circle-alert')])
     const connectors = view
       .all()
       .filter((node) => node.props.height === 3 && node.kind === 'view')
@@ -585,9 +588,22 @@ describe('desktop navigation components', () => {
     payment.props.onPress()
     expect(value.value).toBe('payment')
     loading.value = true
+    await nextTick()
+    // The failed mark turns into the loading one: both glyphs are there while they cross.
+    const busy = byLabel(view, '3. Payment. Current · Needs attention')
+    expect(busy.children[0]!.children.map((copy) => copy.children[0]!.props.text)).toEqual([
+      iconGlyph('circle-alert'),
+      iconGlyph('ellipsis'),
+    ])
+    expect(
+      view.log.animations
+        .filter((entry) => entry.node === busy.children[0]!.children[1])
+        .map((entry) => entry.property),
+    ).toEqual(expect.arrayContaining(['opacity', 'rotate', 'scaleX']))
     await view.settle()
+    expect(mark(busy)).toEqual([iconGlyph('ellipsis')])
     expect(byLabel(view, '1. Account. Complete').props.disabled).toBe(true)
-    expect(byLabel(view, '3. Payment. Current · Needs attention').props.busy).toBe(true)
+    expect(busy.props.busy).toBe(true)
     byLabel(view, '1. Account. Complete').props.onPress()
     expect(value.value).toBe('payment')
   })

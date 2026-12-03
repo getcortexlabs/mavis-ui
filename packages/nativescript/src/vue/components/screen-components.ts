@@ -83,6 +83,7 @@ export const { MTagInput, MAvatarGroup, MSearchBar } = createEditorControls(
 export const MComposer = createComposer({ ...ui, reduced: () => reducedMotion() }, 'native')
 export const MSpeedDial = createSpeedDial({
   ...ui,
+  Icon: MIcon,
   GlassPopover: MGlassDialPopover,
   useGlass: useChromeGlass,
 })

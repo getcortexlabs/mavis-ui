@@ -20,6 +20,7 @@ import {
 import { MColumn } from './layout.js'
 import { MText } from './MText.js'
 import { MIcon } from './MIcon.js'
+import { FieldMessage } from './FieldMessage.js'
 import { MSheet } from './MSheet.js'
 import { ArrivingContent } from './ArrivingContent.js'
 import { useComponentPaint } from '../component-motion.js'
@@ -227,14 +228,12 @@ export const MSelect = defineComponent({
                 ]),
               ],
             ),
-            message
-              ? h(MText, {
-                  id: `${id}-message`,
-                  text: message,
-                  variant: 'caption',
-                  tone: props.error ? 'danger' : 'muted',
-                })
-              : null,
+            h(FieldMessage, {
+              id: `${id}-message`,
+              text: message,
+              tone: props.error ? 'danger' : 'muted',
+              gap: 'sm',
+            }),
             h(
               MSheet,
               {

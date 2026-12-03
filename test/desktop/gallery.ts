@@ -28,6 +28,7 @@ import { Section as MotionSection } from './sections/motion'
 import { Section as NavigationSection } from './sections/navigation'
 import { Section as OverlaysSection } from './sections/overlays'
 import { Section as RegionSection } from './sections/regions'
+import { Section as ReplacedSection } from './sections/replaced'
 import { Section as StructureSection } from './sections/structure'
 
 export const brand = defineTheme({
@@ -362,6 +363,7 @@ export const Gallery = defineComponent({
           h(ListsSection),
           h(DatesSection),
           h(ChartsSection),
+          h(ReplacedSection),
           h(MotionSection),
           h(RegionSection),
           h(MThemeProvider, { theme: brand }, () =>

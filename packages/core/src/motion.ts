@@ -211,6 +211,64 @@ export function badgePulse() {
   }
 }
 
+/**
+ * Content replaced in place: a field message, a summary panel, a photo or placeholder, a glyph.
+ * The outgoing copy leaves while the incoming one arrives, so the two cross. Adapters own reduced
+ * motion: travel and turns settle at once, as for every recipe.
+ */
+export type ReplacementMotion = 'message' | 'panel' | 'fade' | 'turn'
+export function replacementMotion(theme: Readonly<MavisTheme>, kind: ReplacementMotion) {
+  const motion = theme.motion
+  validateMotion(motion)
+  const enter = { type: 'tween' as const, duration: motion.enterDuration, ease: motion.ease }
+  const exit = { type: 'tween' as const, duration: motion.exitDuration, ease: motion.ease }
+  switch (kind) {
+    case 'message':
+      return {
+        enter: {
+          keyframes: { opacity: [0, 1], y: [motion.enterOffset / 2, 0] },
+          transition: enter,
+        },
+        exit: { keyframes: { opacity: 0 }, transition: exit },
+        rest: { opacity: 1, y: 0 },
+      }
+    case 'panel':
+      return {
+        enter: {
+          keyframes: { opacity: [0.65, 1], y: [3, 0] },
+          transition: componentMotion(theme as MavisTheme, 'overlay'),
+        },
+        exit: { keyframes: { opacity: 0, y: 3 }, transition: exit },
+        rest: { opacity: 1, y: 0 },
+      }
+    case 'fade': {
+      // Both copies share one curve so they cross halfway.
+      const cross = { ...enter, duration: motion.enterDuration * 1.5 }
+      return {
+        enter: { keyframes: { opacity: [0, 1] }, transition: cross },
+        exit: { keyframes: { opacity: 0 }, transition: cross },
+        rest: { opacity: 1 },
+      }
+    }
+    case 'turn':
+      return {
+        enter: {
+          keyframes: { opacity: [0, 1], rotate: [-90, 0], scale: [0.5, 1] },
+          transition: {
+            type: 'spring' as const,
+            duration: motion.releaseDuration,
+            bounce: Math.min(0.3, motion.releaseBounce),
+          },
+        },
+        exit: {
+          keyframes: { opacity: 0, rotate: 90, scale: 0.5 },
+          transition: { ...exit, duration: motion.exitDuration * 1.5 },
+        },
+        rest: { opacity: 1, rotate: 0, scale: 1 },
+      }
+  }
+}
+
 /** Delay for the nth sibling of one arrival. Bounded: a long list never waits for its tail. */
 export function momentStagger(theme: Readonly<MavisTheme>, index: number, limit = 6) {
   if (!Number.isFinite(index) || index < 0) return 0

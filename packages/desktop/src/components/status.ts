@@ -13,6 +13,7 @@ import {
   skeletonCycle,
   skeletonPulse,
   skeletonWave,
+  resolveRadius,
 } from '@getcortexlabs/mavis-core'
 import type { MotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import {
@@ -24,11 +25,13 @@ import {
   skeletonProps,
   useButtonAction,
   useChipMark,
+  useHandover,
   useLayoutShrink,
   useMavisTheme,
   useMomentPresence,
   useMotionLoop,
   useProgressFill,
+  useReplacement,
 } from '@getcortexlabs/mavis-core/vue'
 import { useDesktopHost, useNode } from '../context.js'
 import { leadingEdge, useMotionSurface } from '../motion.js'
@@ -38,6 +41,17 @@ import { MColumn } from './layout.js'
 import { MIcon } from './text.js'
 import { useReducedMotion } from './status-motion.js'
 import { useWindowVisible } from './motion-support.js'
+
+/** One copy of a badge's count: its own node, so the outgoing and incoming counts move apart. */
+const CountText = defineComponent({
+  inheritAttrs: false,
+  props: { surface: { type: Object as PropType<MotionSurface>, required: true } },
+  setup(props, { attrs }) {
+    const node = useNode()
+    useMotionSurface(() => props.surface, node)
+    return () => h('text', { ...attrs, ref: node })
+  },
+})
 
 export const MBadge = defineComponent({
   name: 'MBadge',
@@ -56,6 +70,8 @@ export const MBadge = defineComponent({
       badgePulse,
       () => !shown.value,
     )
+    // A changed count rolls: the previous one leaves as the next one rises into its place.
+    const counts = useReplacement(() => String(props.text), { motion: 'message' })
     const node = useNode()
     const halo = useNode()
     useMotionSurface(() => presence.surface, node)
@@ -101,17 +117,26 @@ export const MBadge = defineComponent({
               backgroundColor: colors.backgroundColor,
             },
             [
-              h('text', {
-                text: String(props.text),
-                fontSize: small ? 11 : 13,
-                fontWeight: '600',
-                fontFamily: familyOf(theme.value, target),
-                lineHeight: 1.4,
-                color: colors.color,
-                textAlign: 'center',
-                shrink: 1,
-                accessibilityHidden: named || undefined,
-              }),
+              h(
+                'view',
+                { layout: 'layers', shrink: 1 },
+                counts.value.map((copy) =>
+                  h(CountText, {
+                    key: copy.key,
+                    surface: copy.surface,
+                    text: copy.value,
+                    fontSize: small ? 11 : 13,
+                    fontWeight: '600',
+                    fontFamily: familyOf(theme.value, target),
+                    lineHeight: 1.4,
+                    color: colors.color,
+                    textAlign: 'center',
+                    shrink: 1,
+                    absolute: copy.leaving || undefined,
+                    accessibilityHidden: named || copy.leaving || undefined,
+                  }),
+                ),
+              ),
             ],
           ),
         ],
@@ -346,11 +371,23 @@ export const MSkeleton = defineComponent({
     host.afterLayout(() => {
       placed.value = true
     })
+    // The placeholder stays over the arriving content, out of the layout, and fades as it lands.
+    const fading = ref(false)
+    const ghost = useNode()
+    const handover = useHandover(() => {
+      fading.value = false
+    })
+    useMotionSurface(() => (fading.value ? handover : undefined), ghost)
     watch(
       () => props.loading,
       (loading, before) => {
-        if (before && !loading) handed.value = true
-        else if (loading) handed.value = false
+        if (before && !loading) {
+          handed.value = true
+          fading.value = Boolean(slots.default) && !reduced.value
+        } else if (loading) {
+          handed.value = false
+          fading.value = false
+        }
       },
     )
     const node = useNode()
@@ -384,16 +421,19 @@ export const MSkeleton = defineComponent({
     return () => {
       if (!props.loading)
         return slots.default
-          ? h(
-              Arrival,
-              {
-                animated: handed.value,
-                index: props.index,
-                grow: props.grow,
-                shrink: props.shrink,
-              },
-              slots,
-            )
+          ? h('view', { layout: 'layers', grow: props.grow ?? 0, shrink: props.shrink ?? 0 }, [
+              h(Arrival, { animated: handed.value, index: props.index }, slots),
+              fading.value
+                ? h('view', {
+                    ref: ghost,
+                    absolute: true,
+                    radius: resolveRadius(theme.value, props.radius),
+                    backgroundColor: theme.value.colors.border,
+                    passthrough: true,
+                    accessibilityHidden: true,
+                  })
+                : null,
+            ])
           : null
       const { colors } = theme.value
       const stretch = props.width === undefined || props.width === 'auto'

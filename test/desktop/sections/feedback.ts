@@ -144,10 +144,12 @@ export async function appkit(context: AppKitContext) {
   const badge = find('feedback-badge')
   const pill = own(badge).at(-1)!
   assert.equal(hex(pill.native.layer.backgroundColor), mavis.colors.primarySoft)
-  assert.equal(textOf(own(pill)[0]!), '3')
-  assert.equal(fontOf(own(pill)[0]!).pointSize, 13)
+  // The count is a copy in a layer of its own, where a changed count rolls into the next.
+  const count = own(own(pill)[0]!)[0]!
+  assert.equal(textOf(count), '3')
+  assert.equal(fontOf(count).pointSize, 13)
   assert.ok(frame(badge).width < 60, 'A badge is as wide as its text, not its row')
-  assert.equal(fontOf(own(own(find('feedback-badge-small')).at(-1)!)[0]!).pointSize, 11)
+  assert.equal(fontOf(own(own(own(find('feedback-badge-small')).at(-1)!)[0]!)[0]!).pointSize, 11)
   const live = find('feedback-badge-live')
   assert.equal(String(live.native.accessibilityLabel), 'Live now')
   assert.equal(Number(own(live)[0]!.native.layer.borderWidth), 2)
@@ -325,7 +327,7 @@ export async function xaml(context: XamlContext) {
     const badge = find('feedback-badge')
     const pill = own(badge).at(-1)!
     assert.deepEqual(colour(pill.state.decoration.Background), channels(mavis.colors.primarySoft))
-    assert.equal(String(own(pill)[0]!.native.Text), '3')
+    assert.equal(String(own(own(pill)[0]!)[0]!.native.Text), '3')
     assert.ok(badge.applied!.width < 60)
     const ring = own(find('feedback-badge-live'))[0]!
     assert.equal(Number(ring.state.decoration.BorderThickness.Left), 2)

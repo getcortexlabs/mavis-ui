@@ -15,12 +15,12 @@ import {
   type IconName,
   type MavisTheme,
 } from '@getcortexlabs/mavis-core'
-import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { fieldMessageProps, useFieldMessage, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { useDesktopHost, useNode } from '../context.js'
 import type { DesktopHost } from '../host.js'
 import type { KeyEvent, NativeNode } from '../node.js'
 import { familyOf, typography, type DesktopTarget } from '../style.js'
-import { MIcon } from './text.js'
+import { MIcon, MText } from './text.js'
 
 /** A width of the contract as a host length: auto leaves it to the layout. */
 export function widthOf(value: unknown) {
@@ -68,20 +68,47 @@ export function fieldLabel(theme: MavisTheme, target: DesktopTarget, text: strin
   })
 }
 
-export function fieldMessage(
-  theme: MavisTheme,
-  target: DesktopTarget,
-  text: string | undefined,
-  error = false,
-) {
-  return text
-    ? h('text', {
-        text,
-        ...typography(theme, target, 'caption'),
-        color: error ? theme.colors.danger : theme.colors.muted,
-        accessibilityHidden: true,
-      })
-    : null
+/**
+ * A field's helper, error or description. A changed text crosses into the next and a message that
+ * goes fades before its space closes. The desktop does not ease height: the space opens and closes
+ * with the layout, as for MReveal. A leaving copy is never read, so the new text is, at once.
+ */
+export const FieldMessage = defineComponent({
+  name: 'MavisFieldMessage',
+  inheritAttrs: false,
+  props: { ...fieldMessageProps, accessibilityHidden: Boolean },
+  setup(props) {
+    const copies = useFieldMessage(props)
+    return () => {
+      if (!copies.value.length) return null
+      const live = copies.value.some((copy) => !copy.leaving)
+      return h(
+        'view',
+        { direction: 'column', align: 'stretch' },
+        copies.value.map((copy) =>
+          h(MText, {
+            key: copy.key,
+            text: copy.value.text,
+            variant: props.variant,
+            tone: copy.value.tone,
+            motionSurface: copy.surface,
+            accessibilityHidden: props.accessibilityHidden || copy.leaving || undefined,
+            // Over the next message it takes no room; alone, it keeps its place until it has gone.
+            native: copy.leaving && live ? { absolute: true } : undefined,
+          }),
+        ),
+      )
+    }
+  },
+})
+
+/** The message under a field: the field itself carries the text as its help. */
+export function fieldMessage(text: string | undefined, error = false) {
+  return h(FieldMessage, {
+    text: text ?? '',
+    tone: error ? 'danger' : 'muted',
+    accessibilityHidden: true,
+  })
 }
 
 /** The surface a list opens on, above the screen. */
@@ -499,7 +526,7 @@ export const FieldEditor = defineComponent({
               slots.trailing?.(),
             ],
           ),
-          fieldMessage(theme.value, target, message, error),
+          fieldMessage(message, error),
         ],
       )
     }

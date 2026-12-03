@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, h, provide, ref, type PropType } from 'vue'
 import {
   choiceKey,
   uniqueActions,
@@ -10,11 +10,18 @@ import {
   type PopoverCloseReason,
   type SpeedDialAction,
 } from '@getcortexlabs/mavis-core'
-import { menuProps, speedDialProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import {
+  createTurn,
+  menuProps,
+  popoverTriggerGlyph,
+  speedDialProps,
+  useMavisTheme,
+} from '@getcortexlabs/mavis-core/vue'
 import { useDesktopHost } from '../context.js'
 import { typography } from '../style.js'
 import { MIcon } from './text.js'
 import { MPopover } from './MPopover.js'
+import { MBox } from './layout.js'
 
 /** One action of a menu: a row that lights up under the pointer and takes the keyboard. */
 const MenuRow = defineComponent({
@@ -150,6 +157,8 @@ export const MMenu = defineComponent({
   },
 })
 
+const Turn = createTurn({ Box: MBox })
+
 /** On the desktop a speed dial is a button that opens a menu of its actions. */
 export const MSpeedDial = defineComponent({
   name: 'MSpeedDial',
@@ -161,6 +170,17 @@ export const MSpeedDial = defineComponent({
     close: (_reason: string) => true,
   },
   setup(props, { attrs, emit }) {
+    // The trigger's plus turns into the close mark and back.
+    provide(popoverTriggerGlyph, () =>
+      h(
+        Turn,
+        { value: props.open ? 'x' : props.icon },
+        {
+          default: ({ value }: { value: IconName }) =>
+            h(MIcon, { name: value, size: 'md', tone: 'onPrimary' }),
+        },
+      ),
+    )
     return () =>
       h(
         MPopover,

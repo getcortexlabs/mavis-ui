@@ -1,7 +1,7 @@
 import type { SharedNavigationEntry, SharedPhotoDismissal } from '../shared-navigation-entry.js'
 import { markRaw, nextTick, onDeactivated, onScopeDispose, watch } from '@vue/runtime-core'
 import { createMotionSurface, type MotionBlur, type MotionPlayback } from '../experimental.js'
-import { componentMotion } from '../motion.js'
+import { componentMotion, replacementMotion } from '../motion.js'
 import type { MavisTheme } from '../theme/types.js'
 import { useMavisTheme } from './theme.js'
 
@@ -83,13 +83,23 @@ export function imageRevealMotion(theme: Readonly<MavisTheme>, reveal: ImageReve
 /**
  * The reveal of an MImage. It plays whenever a decoded image binds the surface: on first load and
  * after a new source decodes. With `blur`, a renderer that blurs content (the Web filter) also
- * sharpens the photo; native material blur is tinted and is not used.
+ * sharpens the photo; native material blur is tinted and is not used. While `crossing` reports a
+ * previous picture still on screen, a new one fades in over it instead, as the handover fades out.
  */
-export function useImageReveal(reveal: () => ImageReveal, blur: boolean) {
+export function useImageReveal(
+  reveal: () => ImageReveal,
+  blur: boolean,
+  crossing: () => boolean = () => false,
+) {
   const { theme } = useMavisTheme()
   const surface = markRaw(createMotionSurface())
   onScopeDispose(
     surface.use((owner) => {
+      if (crossing() && reveal() !== 'none') {
+        const { enter } = replacementMotion(theme.value, 'fade')
+        const playback = owner.animate(enter.keyframes, enter.transition)
+        return () => playback.stop()
+      }
       const recipe = imageRevealMotion(theme.value, reveal())
       if (!recipe) {
         owner.set({ opacity: 1, scale: 1 })

@@ -1,6 +1,6 @@
-import { defineComponent, h, onBeforeUnmount, shallowRef, watch } from 'vue'
+import { defineComponent, h, inject, onBeforeUnmount, provide, shallowRef, watch } from 'vue'
 import { resolveSpace, type PopoverCloseReason } from '@getcortexlabs/mavis-core'
-import { popoverProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { popoverProps, popoverTriggerGlyph, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { useDesktopHost, useNode } from '../context.js'
 import type { KeyEvent, NativeNode } from '../node.js'
 import { hostAttrs } from '../style.js'
@@ -22,6 +22,8 @@ export const MPopover = defineComponent({
     opened: () => true,
   },
   setup(props, { attrs, slots, emit }) {
+    const glyph = inject(popoverTriggerGlyph, undefined)
+    provide(popoverTriggerGlyph, undefined)
     const { theme } = useMavisTheme()
     const host = useDesktopHost()
     const wrapper = useNode()
@@ -151,24 +153,28 @@ export const MPopover = defineComponent({
         [
           anchorSlot
             ? anchorSlot()
-            : h(MButton, {
-                text: props.triggerLabel,
-                icon: props.icon,
-                variant: props.variant,
-                disabled: props.disabled,
-                onClick: () => (props.open ? close('trigger') : open()),
-                native: {
-                  onKey: (event: KeyEvent) => {
-                    if (event.key !== 'ArrowDown' || event.mod || event.alt || props.open)
-                      return false
-                    open()
-                    return true
+            : h(
+                MButton,
+                {
+                  text: props.triggerLabel,
+                  icon: glyph ? undefined : props.icon,
+                  variant: props.variant,
+                  disabled: props.disabled,
+                  onClick: () => (props.open ? close('trigger') : open()),
+                  native: {
+                    onKey: (event: KeyEvent) => {
+                      if (event.key !== 'ArrowDown' || event.mod || event.alt || props.open)
+                        return false
+                      open()
+                      return true
+                    },
+                    onContext: menu
+                      ? (at: { x: number; y: number }) => open(trigger(), at)
+                      : undefined,
                   },
-                  onContext: menu
-                    ? (at: { x: number; y: number }) => open(trigger(), at)
-                    : undefined,
                 },
-              }),
+                glyph ? { leading: glyph } : undefined,
+              ),
           h(
             Anchored,
             {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defineComponent, h, ref, type Ref } from 'vue'
+import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
 import {
   MBadge,
   MButton,
@@ -38,9 +38,16 @@ describe('desktop feedback components', () => {
   it('draws a badge from its tone and size, names it, and fades it out when hidden', async () => {
     const view = harness()
     const visible = ref(true)
+    const amount = ref(3)
     await view.mount(() =>
       h(MScreen, () => [
-        h(MBadge, { id: 'count', text: 3, tone: 'danger', size: 'sm', visible: visible.value }),
+        h(MBadge, {
+          id: 'count',
+          text: amount.value,
+          tone: 'danger',
+          size: 'sm',
+          visible: visible.value,
+        }),
         h(MBadge, { id: 'named', text: '99+', tone: 'primary', accessibilityLabel: '120 unread' }),
         h(MBadge, { id: 'pulsing', text: 'Live', pulse: true, appear: true }),
       ]),
@@ -53,7 +60,8 @@ describe('desktop feedback components', () => {
       paddingX: 8,
       backgroundColor: mavis.colors.elevated,
     })
-    expect(pill.children[0]!.props).toMatchObject({
+    // The count sits in a layer of its own, where a changed count rolls into the next one.
+    expect(pill.children[0]!.children[0]!.props).toMatchObject({
       text: '3',
       fontSize: 11,
       color: mavis.colors.danger,
@@ -63,7 +71,7 @@ describe('desktop feedback components', () => {
 
     const named = view.find('named')
     expect(named.props).toMatchObject({ role: 'img', label: '120 unread' })
-    expect(named.children.at(-1)!.children[0]!.props.accessibilityHidden).toBe(true)
+    expect(named.children.at(-1)!.children[0]!.children[0]!.props.accessibilityHidden).toBe(true)
     expect(named.children.at(-1)!.props.backgroundColor).toBe(mavis.colors.primarySoft)
 
     const pulsing = view.find('pulsing')
@@ -74,6 +82,18 @@ describe('desktop feedback components', () => {
     // The ring grows and fades around its centre, as on the other renderers.
     expect(moved(halo)).toEqual(expect.arrayContaining(['opacity', 'scaleX', 'scaleY']))
     expect(moved(pulsing)).toContain('opacity')
+
+    amount.value = 4
+    // The harness drivers finish at once: read the copies on the frame the count changes.
+    await nextTick()
+    const counts = pill.children[0]!.children
+    expect(counts.map((node) => [node.props.text, node.props.absolute])).toEqual([
+      ['3', true],
+      ['4', undefined],
+    ])
+    // The outgoing count fades while the next one rises into place.
+    expect(moved(counts[0]!)).toContain('opacity')
+    expect(moved(counts[1]!)).toEqual(expect.arrayContaining(['opacity', 'y']))
 
     visible.value = false
     await view.settle()

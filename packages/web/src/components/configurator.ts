@@ -6,6 +6,7 @@ import { MInput } from './MInput.js'
 import { MChip } from './MChip.js'
 import { MCheckbox } from './MCheckbox.js'
 import { MSheet } from './MSheet.js'
+import { FieldMessage } from './FieldMessage.js'
 import { MBox, MColumn, MRow } from './layout.js'
 
 export const { MNumberInput, MMultiSelect } = createConfiguratorControls(
@@ -19,6 +20,7 @@ export const { MNumberInput, MMultiSelect } = createConfiguratorControls(
     Chip: MChip,
     Checkbox: MCheckbox,
     Sheet: MSheet,
+    FieldMessage,
     focusTrigger: (component) =>
       (component as { $el?: HTMLElement } | undefined)?.$el?.focus({ preventScroll: true }),
     reduced: prefersReducedMotion,

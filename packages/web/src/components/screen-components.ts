@@ -94,6 +94,7 @@ export const { MTagInput, MAvatarGroup, MSearchBar } = createEditorControls(
 export const MComposer = createComposer({ ...ui, reduced: prefersReducedMotion }, 'web')
 export const MSpeedDial = createSpeedDial({
   ...ui,
+  Icon: MIcon,
   GlassPopover: MGlassDialPopover,
   useGlass: useChromeGlass,
 })

@@ -3,6 +3,7 @@ import { MBox, MColumn, MRow } from './layout.js'
 import { MIcon } from './MIcon.js'
 import { MText } from './MText.js'
 import { MButton } from './MButton.js'
+import { FieldMessage } from './FieldMessage.js'
 
 /** Restore only a focus lost because pagination removed/disabled its own action. */
 function preserveFocus(root: unknown) {
@@ -38,6 +39,7 @@ export const { MFormGroup, MFormErrors, MSteps, MPagination } = createWorkflows(
     Button: MButton,
     Box: MBox,
     Icon: MIcon,
+    FieldMessage,
     preserveFocus,
     holdsFocus,
   },

@@ -1,16 +1,30 @@
 import { useMotionSurface } from '../use-motion-surface.js'
 import { useMotionEnvironment } from '../motion-environment.js'
 import { badgePulse, fontFamily } from '@getcortexlabs/mavis-core'
-import { defineComponent, h, mergeProps, shallowRef, watch } from 'vue'
+import { defineComponent, h, markRaw, mergeProps, shallowRef, watch } from 'vue'
 import {
   badgeProps,
   useMavisTheme,
   useMomentPresence,
   useMotionLoop,
+  useTextRoll,
   viewAttrs,
 } from '@getcortexlabs/mavis-core/vue'
 import { badgeColors } from '@getcortexlabs/mavis-core'
+import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import { webAttrs } from '../style.js'
+import { MText } from './MText.js'
+
+const inherit = {
+  fontFamily: 'inherit',
+  fontSize: 'inherit',
+  fontWeight: 'inherit',
+  letterSpacing: 'inherit',
+  lineHeight: 'inherit',
+  color: 'inherit',
+  textAlign: 'inherit',
+  whiteSpace: 'inherit',
+} as const
 
 export const MBadge = defineComponent({
   name: 'MBadge',
@@ -33,6 +47,12 @@ export const MBadge = defineComponent({
       () => props.text,
       () => presence.play('bump'),
       { flush: 'post' },
+    )
+    // The count rolls under the bump; the label and the visible text change at once.
+    const count = markRaw(createMotionSurface())
+    useTextRoll(
+      () => count,
+      () => props.text,
     )
     return () =>
       presence.present.value
@@ -63,12 +83,15 @@ export const MBadge = defineComponent({
                 whiteSpace: 'normal',
               },
             }),
-            props.pulse
-              ? [
-                  h('span', { ...halo, class: 'm-badge-ring', 'aria-hidden': 'true' }),
-                  String(props.text),
-                ]
-              : String(props.text),
+            [
+              props.pulse ? h('span', { ...halo, class: 'm-badge-ring', 'aria-hidden': 'true' }) : null,
+              h(MText, {
+                as: 'span',
+                text: String(props.text),
+                motionSurface: count,
+                style: inherit,
+              }),
+            ],
           )
         : null
   },

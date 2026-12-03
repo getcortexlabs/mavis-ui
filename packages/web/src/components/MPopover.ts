@@ -3,6 +3,8 @@ import { pivot, useOverlayTransition } from '../overlay-motion.js'
 import {
   defineComponent,
   h,
+  provide,
+  inject,
   mergeProps,
   nextTick,
   onBeforeUnmount,
@@ -16,7 +18,7 @@ import {
   useId,
   watch,
 } from 'vue'
-import { popoverProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { popoverProps, popoverTriggerGlyph, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { placePopover, resolveSpace, type PopoverCloseReason } from '@getcortexlabs/mavis-core'
 import { MButton } from './MButton.js'
 
@@ -32,6 +34,8 @@ function createPopover(glassDial = false) {
       opened: () => true,
     },
     setup(props, { attrs, slots, emit }) {
+      const glyph = inject(popoverTriggerGlyph, undefined)
+      provide(popoverTriggerGlyph, undefined)
       const { theme } = useMavisTheme()
       const presentation = useOverlayTransition({
         grows: () => true,
@@ -249,7 +253,7 @@ function createPopover(glassDial = false) {
           h(MButton, {
             ref: trigger,
             text: props.triggerLabel,
-            icon: props.icon,
+            icon: glyph ? undefined : props.icon,
             variant: glassDial ? 'ghost' : props.variant,
             disabled: props.disabled,
             'aria-haspopup': props.role,
@@ -262,7 +266,7 @@ function createPopover(glassDial = false) {
                 emit('update:open', true)
               }
             },
-          })
+          }, glyph ? { leading: glyph } : undefined)
         return h(
           'span',
           mergeProps(
