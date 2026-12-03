@@ -25,6 +25,8 @@ Os componentes, o motor de layout e o host AppKit vêm do pacote de desktop; `sr
 
 O MReveal usa o driver público `@rafaelaugusto/jolt/appkit` para aparecer gradualmente e assentar no lugar com o Core Animation. Ocultar o conteúdo ou remover a view interrompe a animação. Com Reduzir Movimento ativado, o conteúdo aparece com a opacidade final.
 
+O mesmo driver move a `motionRegion` de um componente de layout. A Mavis conhece cada quadro que calcula, então os filhos com chave deslizam de onde estavam, os novos aparecem com fade, um removido some no lugar antes de a view sair, e as superfícies que aparecem juntas na janela chegam uma depois da outra. A verificação da galeria lê essas trilhas e a opacidade apresentada direto das camadas. [Regiões](./desktop-components#regioes) mostra o que cada método de região faz no desktop.
+
 `npm run package --prefix examples/appkit` gera `examples/appkit/artifacts/Mavis AppKit.app`, incluindo Node, JavaScript do Vue/Directory/Jolt, runtime NativeScript e licenças. O app inicia sem Edge, npm, Node instalado ou servidor de preview. O empacotador restaura links do framework omitidos pelo npm e verifica a assinatura ad hoc. Developer ID, configuração de hardened runtime, notarização e distribuição pública ficam para uma etapa própria.
 
 O runtime fixado é `@nativescript/macos-node-api@0.5.0-beta.0`. Seu binário arm64 declara macOS 13.3 como mínimo. Ainda não há aceite nessa versão mínima, em Intel ou Windows. A PR [#105](https://github.com/NativeScript/runtimes/pull/105) serve como referência; este build usa o pacote publicado.
