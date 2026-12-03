@@ -143,7 +143,7 @@ export const MDataTable = createDataTable(
     Input: MInput,
     Select: MSelect,
     cellFocus,
-    trigger: ({ id, hintId, onActivate }, content) =>
+    trigger: ({ id, label, empty, hintId, onActivate }, content) =>
       h(
         'button',
         {
@@ -151,6 +151,7 @@ export const MDataTable = createDataTable(
           type: 'button',
           class: 'm-data-table-cell-trigger',
           'data-cell': id,
+          'aria-label': empty ? label : undefined,
           'aria-describedby': hintId,
           onClick: onActivate,
           onKeydown: (event: KeyboardEvent) => {

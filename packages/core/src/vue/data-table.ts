@@ -88,7 +88,10 @@ export function createDataTable(
         if (!props.disabled && !props.loading)
           emit('update:selected', selectPage(props.selected, page, checked))
       }
-      /** The outcome of an edit is text first; motion only decorates it. */
+      /**
+       * The outcome of an edit is text first; motion only decorates it. It sits below the rows so
+       * a message of any length never moves the field that is being edited.
+       */
       function editStatus() {
         if (!editing.enabled()) return null
         return [
@@ -243,7 +246,6 @@ export function createDataTable(
                       class: 'm-data-table-tally',
                     })
                   : null,
-                editStatus(),
               ]),
               slots.actions?.(),
             ]),
@@ -268,6 +270,7 @@ export function createDataTable(
                   : null,
               ],
             ),
+            editStatus(),
             slots.footer?.(),
           ],
         )

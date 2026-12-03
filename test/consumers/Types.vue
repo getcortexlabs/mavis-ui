@@ -16,6 +16,11 @@ import {
 
 import { MPopover, MMenu, MAppBar, MTabBar, MTimePicker, MVirtualList } from 'mavis-renderer'
 const collectionItems = ref([{ id: 1, title: 'One' }])
+const saveTitle = async (change: {
+  item: { id: number; title: string }
+  value: string | number | null
+}) =>
+  change.item.title && change.value ? { status: 'saved' as const } : { status: 'failed' as const }
 const timeValue = ref<string | null>('09:30')
 const timeControl = ref<InstanceType<typeof MTimePicker>>()
 timeControl.value?.focus()
@@ -172,6 +177,12 @@ fileInput.value?.picker
   <MDataTable :items="collectionItems" :columns="[{ key: 'title', label: 'Title' }]" label="Data">
     <template #cell="{ item }"><MText :text="item.title" /></template>
   </MDataTable>
+  <MDataTable
+    :items="collectionItems"
+    :columns="[{ key: 'title', label: 'Title', editor: { type: 'text', maxLength: 40 } }]"
+    :commitCell="saveTitle"
+    label="Editable data"
+  />
   <MCarousel :items="collectionItems" label="Slides"
     ><template #default="{ item }"
       ><MText :text="item.title" />

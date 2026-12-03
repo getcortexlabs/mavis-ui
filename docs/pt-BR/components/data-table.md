@@ -31,11 +31,67 @@ Incluído no Mavis 0.1.0-alpha.11 para Vue + Vite, Nuxt e NativeScript iOS/Andro
 | `disabled / loading`                  | `boolean`                                | `false`         | Bloqueiam edição; loading apresenta indicador.                                               |
 | `selectionLabel`                      | `(count) => string`                      | `—`             | Texto com a quantidade de linhas selecionadas, ao lado do título de uma tabela selecionável. |
 
-A tabela recebe os dados da página atual. Ordenação, filtros, requisições e paginação pertencem ao app; use MPagination no slot footer. Os slots cell e cell:chave recebem item, itemKey, column, value e index; actions e empty também estão disponíveis. Web usa tabela HTML com cabeçalhos e aria-sort; no nativo, as colunas têm rolagem horizontal e cada célula mantém o título da coluna. Chaves numéricas e strings são distintas. Não é uma grade editável nem uma lista virtualizada: pagine conjuntos grandes.
+A tabela recebe os dados da página atual. Ordenação, filtros, requisições e paginação pertencem ao app; use MPagination no slot footer. Os slots cell e cell:chave recebem item, itemKey, column, value e index; actions e empty também estão disponíveis. Web usa tabela HTML com cabeçalhos e aria-sort; no nativo, as colunas têm rolagem horizontal e cada célula mantém o título da coluna. Chaves numéricas e strings são distintas. As células podem virar editáveis coluna a coluna (veja [Edição de células](#edicao-de-celulas)); não é uma planilha nem uma lista virtualizada: pagine conjuntos grandes.
 
 As linhas mantêm a identidade, então uma nova ordenação leva cada linha ao seu lugar em vez de redesenhar a tabela. A seta de ordenação gira com uma mola quando a direção muda e surge com um pequeno salto na coluna que acabou de virar a chave; `aria-sort` e o nome do botão mudam na hora. Na Web, o fundo da linha selecionada aparece aos poucos, e a contagem de `selectionLabel` dá um leve pulo a cada mudança. A contagem é texto comum, não uma região viva: os checkboxes já informam cada mudança. Com movimento reduzido, todos os estados continuam e o movimento sai.
 
 <<< @/../examples/catalog/shared/demos/DataTableDemo.vue
+
+## Edição de células
+
+Dê um `editor` à coluna e uma função `commitCell` à tabela. A tabela guarda o rascunho de uma célula por vez, identificado pela chave da linha e pela chave da coluna; as linhas continuam sendo do app. `commitCell` salva o valor, atualiza as linhas e responde o que aconteceu.
+
+<a href="/playground/#/showcase/orders" target="_blank" rel="noopener">Abrir a tela de pedidos editável ↗</a>
+
+<<< @/../examples/catalog/shared/pages/Orders.vue#columns
+
+<<< @/../examples/catalog/shared/pages/Orders.vue#commit
+
+| Editor   | Opções                                  | O rascunho é                                  |
+| -------- | --------------------------------------- | --------------------------------------------- |
+| `text`   | `multiline`, `maxLength`, `placeholder` | o texto, como foi digitado                    |
+| `number` | `min`, `max`, `step`, `locale`          | texto lido como no MNumberInput; vazio é null |
+| `choice` | `options` (como no MSelect)             | o valor escolhido; escolher já salva          |
+
+Todo editor também aceita `value(item)` (de onde a edição parte; por padrão, o campo com o nome da chave da coluna, e não o `value` de exibição), `readonly(item)` (a célula daquela linha continua só texto) e `validate(value, item)` (uma mensagem recusa o rascunho antes de chamar `commitCell`).
+
+`commitCell(change)` recebe `item`, `itemKey`, `column`, `value`, `previous` (o que a célula mostrava quando a edição começou), `current` (o que a linha tem agora) e `signal`. Ela devolve, ou resolve para:
+
+| Resultado                         | A tabela                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| `{ status: 'saved' }`             | fecha o editor e mostra as suas linhas; atualize-as antes de responder         |
+| `{ status: 'rejected', message }` | mantém o rascunho num campo inválido, com a mensagem                           |
+| `{ status: 'failed', message? }`  | mantém o rascunho e mostra a mensagem (ou `failedLabel`) com Tentar e Cancelar |
+| qualquer outra coisa, ou um erro  | conta como falha, nunca como salvo                                             |
+
+### Teclado e toque
+
+| Tecla ou gesto           | Onde                        | O que faz                                                            |
+| ------------------------ | --------------------------- | -------------------------------------------------------------------- |
+| Enter, Espaço, F2, toque | uma célula editável         | abre o editor                                                        |
+| Enter (tecla de retorno) | um campo de texto ou número | salva; o teclado volta para a célula                                 |
+| Mod+Enter                | um campo de várias linhas   | salva; Enter quebra a linha                                          |
+| Tab, Shift+Tab           | um editor (Web)             | salva e vai para a célula editável seguinte ou anterior, sem abri-la |
+| Esc                      | um editor                   | cancela; com um salvamento em andamento, aborta o `signal`           |
+
+As teclas que um método de entrada está compondo pertencem a ele: Enter e Tab durante a composição não salvam nem mudam de célula. A seleção do texto e as setas dentro do campo continuam como são. Os botões Salvar e Cancelar ficam ao lado do campo, para o ponteiro e para telas de toque.
+
+### O que acontece com o rascunho
+
+- **Uma célula por vez.** Abrir outra célula fecha um editor intocado; um editor com mudanças, com rascunho recusado ou salvando continua aberto, e o teclado volta para ele.
+- **Sem salvamento duplicado.** Durante o salvamento o campo fica somente leitura, e Enter, Tab e Salvar não fazem nada.
+- **Ordenação e filtro.** O rascunho segue a chave da linha, não a posição. Na Web, o campo mantém o teclado e a seleção do texto depois que a linha muda de lugar.
+- **Atualizações de fora.** Quando o valor da célula em edição muda nas suas linhas, um editor intocado acompanha; um rascunho com mudanças fica e mostra `changedLabel: <novo valor>`, e `commitCell` recebe `previous` e `current` para você decidir.
+- **Linhas e colunas que saem.** Se a linha sai (filtro, troca de página, exclusão) ou a coluna perde o editor, o rascunho é descartado, o `signal` do salvamento pendente é abortado e a resposta dele é ignorada. O teclado vai para a mesma coluna na linha que ocupou o lugar, ou para a tabela.
+- **Cancelar durante o salvamento.** O `signal` é abortado e a tabela espera a sua resposta: `saved` quer dizer que a gravação chegou, então a célula mostra o valor; qualquer outra resposta descarta o rascunho. Cancelar nunca finge desfazer uma gravação que já aconteceu.
+- **Desmontagem.** Salvamentos pendentes são abortados e as respostas, ignoradas.
+- Seleção, ordenação e paginação não mudam com a edição. Com `disabled` ou `loading`, as células mostram os valores sem o botão de edição, e um editor aberto não salva.
+
+Uma célula editável é um botão com o nome do valor e a descrição de `editLabel`; o editor tem o nome da coluna e da linha (`Total, Pedido 1041`), informa rascunho inválido e fica somente leitura enquanto salva (na Web, a célula fica com `aria-busy`). Uma linha de status ao lado do título diz `savingLabel`, `savedLabel` ou o motivo de o salvamento não ter dado certo (`role="status"` na Web, região viva educada no Android). Colunas sem editor, e tabelas sem nenhuma coluna editável, continuam como antes.
+
+Um sinal de confirmação surge ao lado do valor salvo, e um alerta balança ao lado de um rascunho recusado. O campo e a célula com foco nunca se movem nem mudam de escala, o texto do resultado já está lá antes do movimento, e o movimento reduzido o dispensa.
+
+Esta primeira entrega edita uma célula de uma página limitada. Seleção em massa, faixas copiadas, fórmulas, sincronização offline e linhas virtualizadas ficam de fora. No iOS e no Android, Tab e Esc de um teclado físico não têm função; a tecla de retorno salva os campos de uma linha e os botões fazem o resto.
 
 ## Desktop
 

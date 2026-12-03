@@ -381,6 +381,8 @@ export interface CellEditUi {
       hint: string
       /** The element that says the cell can be edited; Web describes the trigger with it. */
       hintId: string
+      /** The cell shows no value, so the label (the column) names the trigger. */
+      empty: boolean
       onActivate: () => void
     },
     content: VNodeChild[],
@@ -443,7 +445,8 @@ export function renderEditableCell(
     return ui.trigger(
       {
         id,
-        label: String(cell.value ?? '—'),
+        label: cell.value == null || cell.value === '' ? column.label : String(cell.value),
+        empty: cell.value == null || cell.value === '',
         hint: props.editLabel,
         hintId: `${base}-edit-hint`,
         onActivate: () => editing.start(itemKey, column.key),
@@ -532,6 +535,7 @@ export function renderEditableCell(
         failed
           ? h(ui.Button, {
               text: props.retryLabel,
+              accessibilityLabel: props.retryLabel,
               icon: 'rotate-ccw',
               size: 'sm',
               variant: 'secondary',
