@@ -159,7 +159,10 @@ const VirtualList = defineComponent({
       held = false
       scrolled()
     }
-    /** A far row is realized at its estimate, then aligned again as its neighbours are measured. */
+    /**
+     * A row brought into view by key is realized at its estimate, then aligned again as the rows
+     * around it are measured, until the user scrolls.
+     */
     function align(): boolean {
       if (!model || !pending) return false
       const index = model.indexOf(pending.key)
@@ -168,9 +171,12 @@ const VirtualList = defineComponent({
         return false
       }
       const target = model.align(index, pending.align, props.height)
-      const done = model.measured(pending.key) && Math.abs(target - logical()) < 0.5
-      if (done || --pending.passes <= 0) pending = undefined
-      if (!done) place(target)
+      if (Math.abs(target - logical()) < 0.5) return true
+      if (--pending.passes < 0) {
+        pending = undefined
+        return false
+      }
+      place(target)
       return true
     }
     function heightOf(element: HTMLElement) {
@@ -186,23 +192,23 @@ const VirtualList = defineComponent({
       let changed = false
       for (const [key, height] of heights) changed = model.measure(key, height) || changed
       if (!changed) return align()
+      geometry.value++
       if (!align()) place(model.restore(anchor, keys.value.map(choiceKey), props.height))
       return true
     }
     /** Rows mounted by a render are measured before the browser paints them. */
     function measureFresh() {
       if (!model || !active) return
-      for (let pass = 0; pass < alignPasses && (fresh.size || pending); pass++) {
+      for (let pass = 0; pass < alignPasses && fresh.size; pass++) {
         const rows = [...fresh].filter((element) => element.isConnected)
         fresh.clear()
         for (const element of rows) waiting.add(element)
-        const changed = apply(
+        apply(
           rows.flatMap((element) => {
             const key = elementKeys.get(element)
             return key === undefined ? [] : [[key, heightOf(element)] as const]
           }),
         )
-        if (!changed && !fresh.size) break
       }
       observeLater()
     }
@@ -223,6 +229,7 @@ const VirtualList = defineComponent({
       model.invalidate()
       for (const [key, element] of rowElements)
         if (element.isConnected) model.measure(key, heightOf(element))
+      geometry.value++
       if (!align()) place(model.restore(anchor, keys.value.map(choiceKey), props.height))
     }
     function connect() {

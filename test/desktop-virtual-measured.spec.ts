@@ -17,6 +17,8 @@ async function measuredList(size = { width: 800, height: 600 }, count = 10_000) 
   const data = ref(feed(count))
   const shown = ref(true)
   const list = ref<VirtualListHandle>()
+  // Text added to the first row without changing the items.
+  const extra = ref('')
   await view.mount(() =>
     h(MScreen, () =>
       h(KeepAlive, () =>
@@ -33,7 +35,10 @@ async function measuredList(size = { width: 800, height: 600 }, count = 10_000) 
                 height: 300,
                 overscan: 1,
               },
-              { default: ({ item }: { item: Entry }) => h(MText, { text: item.text }) },
+              {
+                default: ({ item }: { item: Entry }) =>
+                  h(MText, { text: item.id === 'm-0' ? item.text + extra.value : item.text }),
+              },
             )
           : h(MText, { text: 'Elsewhere' }),
       ),
@@ -52,7 +57,7 @@ async function measuredList(size = { width: 800, height: 600 }, count = 10_000) 
       .sort((a, b) => a.frame!.y - b.frame!.y)[0]!
     return { text: textOf(row).split(' ').slice(0, 2).join(' '), at: row.frame!.y - top() }
   }
-  return { view, data, shown, list, scroller, rows, first, top }
+  return { view, data, extra, shown, list, scroller, rows, first, top }
 }
 
 describe('measured desktop virtual list', () => {
@@ -87,7 +92,7 @@ describe('measured desktop virtual list', () => {
   })
 
   it('lands a far key at the start, centre or end once its neighbours are measured', async () => {
-    const { view, list, rows, top } = await measuredList()
+    const { view, extra, list, rows, top } = await measuredList()
     const row = (id: string) =>
       rows().find((node) => String(node.children[0]!.props.text).startsWith(`m ${id} `))!
     expect(list.value!.scrollToKey('m-7000', { align: 'end' })).toBe(true)
@@ -103,6 +108,12 @@ describe('measured desktop virtual list', () => {
     list.value!.scrollToIndex(9999)
     await view.settle()
     expect(row('9999')).toBeTruthy()
+    // A row that grows while its key is still being aligned pushes the rows below it down.
+    list.value!.scrollToIndex(0)
+    await view.settle()
+    extra.value = 'word '.repeat(400)
+    await view.settle()
+    expect(row('1').frame!.y).toBe(row('0').frame!.y + row('0').frame!.height)
     expect(list.value!.scrollToKey('gone')).toBe(false)
     expect(() => list.value!.scrollToKey('m-1', { align: 'top' as 'start' })).toThrow(/align/)
   })

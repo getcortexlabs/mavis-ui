@@ -185,7 +185,9 @@ export class VirtualRows {
   /** Every row visible at a logical offset, with how far its top is from the viewport's. */
   anchor(offset: number, height: number): VirtualAnchor | undefined {
     if (!this.#keys.length) return
-    const first = this.indexAt(Math.max(0, offset))
+    let first = this.indexAt(Math.max(0, offset))
+    // Scroll positions are rounded to device pixels: a row showing less than a pixel is gone.
+    if (first + 1 < this.#keys.length && this.top(first + 1) - offset < 1) first++
     const rows: { key: string; delta: number }[] = []
     for (let index = first; index < this.#keys.length; index++) {
       const top = this.top(index)

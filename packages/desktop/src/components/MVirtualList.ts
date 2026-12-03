@@ -126,7 +126,10 @@ const VirtualList = defineComponent({
       geometry.value++
       scrollTo(target)
     }
-    /** A far row is realized at its estimate, then aligned again as its neighbours are measured. */
+    /**
+     * A row brought into view by key is realized at its estimate, then aligned again as the rows
+     * around it are measured, until the user scrolls.
+     */
     function align(): boolean {
       if (!model || !pending) return false
       const index = model.indexOf(pending.key)
@@ -135,9 +138,12 @@ const VirtualList = defineComponent({
         return false
       }
       const target = model.align(index, pending.align, props.height)
-      const done = model.measured(pending.key) && Math.abs(target - logical()) < 0.5
-      if (done || --pending.passes <= 0) pending = undefined
-      if (!done) place(target)
+      if (Math.abs(target - logical()) < 0.5) return true
+      if (--pending.passes < 0) {
+        pending = undefined
+        return false
+      }
+      place(target)
       return true
     }
     /** After each layout the rows report the height their content took at the list's width. */
@@ -154,6 +160,7 @@ const VirtualList = defineComponent({
       for (const [key, row] of realized)
         if (row.frame && row.native) changed = model.measure(key, row.frame.height) || changed
       if (!changed) return void align()
+      geometry.value++
       if (!align()) place(model.restore(anchor, keys.value.map(choiceKey), props.height))
     }
     function connect() {
