@@ -94,7 +94,15 @@ export type { AlertTone } from './alert.js'
 
 export { validateAccordion, toggleAccordion, accordionFocusTarget } from './accordion.js'
 export type { AccordionItem, AccordionPanelProps } from './accordion.js'
-export { validateSegments, segmentedFocusTarget, segmentedMotion } from './segmented.js'
+export {
+  validateSegments,
+  segmentedFocusTarget,
+  segmentedMotion,
+  segmentedColumns,
+  segmentedTracks,
+  segmentGap,
+  segmentWords,
+} from './segmented.js'
 export type { SegmentedOption } from './segmented.js'
 
 export { checkChipLabels, chipColors, type ChipTone } from './chip.js'

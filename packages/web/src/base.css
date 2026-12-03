@@ -1151,6 +1151,28 @@ html:has(.m-sheet[open]) {
   cursor: pointer;
   touch-action: pan-y;
 }
+.m-segmented-sizers {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.m-segmented-sizer {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: min-content;
+  padding: 10px 8px;
+  border: 2px solid transparent;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
 .m-segmented-option:focus-visible {
   outline: 2px solid var(--m-focus);
   outline-offset: -2px;

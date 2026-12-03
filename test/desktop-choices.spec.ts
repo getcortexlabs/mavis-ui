@@ -239,6 +239,75 @@ describe('desktop choices', () => {
     ).rejects.toThrow('non-empty label')
   })
 
+  it('flows segments that do not fit one row onto even rows, measuring the words of the labels', async () => {
+    const view = harness({ width: 300, height: 400 })
+    const filter = ref<string | number | null>('all')
+    const wrap = ref(true)
+    const options = ref([
+      { value: 'all', label: 'All · 1' },
+      { value: 'running', label: 'In progress · 0' },
+      { value: 'failed', label: 'Failed · 0' },
+      { value: 'closed', label: 'Closed · 1' },
+    ])
+    await view.mount(() =>
+      h(MScreen, () =>
+        h(MSegmentedControl, {
+          id: 'filter',
+          label: 'Filter',
+          wrap: wrap.value,
+          options: options.value,
+          ...model(filter),
+        }),
+      ),
+    )
+    await view.settle()
+    const control = view.find('filter')
+    // The harness draws a character half as wide as the font: "progress" needs 64 + 16 points,
+    // so four segments of 70 points cannot hold it and three of 94 can: two rows of two.
+    expect(control.props).toMatchObject({ layout: 'grid', columns: 2 })
+    const rows = () => presses(control).map((segment) => segment.frame!.y)
+    expect(new Set(rows()).size).toBe(2)
+    const widths = presses(control).map((segment) => segment.frame!.width)
+    expect(new Set(widths).size).toBe(1)
+    const words = control.children.find((child) => child.props.absolute)!
+    expect(words.props).toMatchObject({ passthrough: true, opacity: 0, accessibilityHidden: true })
+    expect(words.children.map((word) => word.props.text)).toEqual([
+      'All',
+      '·',
+      '1',
+      'In',
+      'progress',
+      '0',
+      'Failed',
+      'Closed',
+    ])
+    // Five segments become a row of three and a row of two that shares the whole width.
+    options.value = [...options.value, { value: 'paused', label: 'Paused · 2' }]
+    await view.settle()
+    await view.settle()
+    expect(control.props.columns).toBe(6)
+    expect(presses(control).map((segment) => segment.props.span)).toEqual([2, 2, 2, 3, 3])
+    const [first, , , fourth] = presses(control)
+    expect(fourth!.frame!.width).toBeGreaterThan(first!.frame!.width)
+    // Segments that fit share one row; without wrap, they keep one row whatever they hold.
+    options.value = options.value.slice(0, 2).map((option) => ({ ...option, label: 'Go' }))
+    await view.settle()
+    await view.settle()
+    expect(control.props.columns).toBe(2)
+    expect(new Set(rows()).size).toBe(1)
+    options.value = [
+      { value: 'all', label: 'All · 1' },
+      { value: 'running', label: 'In progress · 0' },
+      { value: 'failed', label: 'Failed · 0' },
+      { value: 'closed', label: 'Closed · 1' },
+    ]
+    wrap.value = false
+    await view.settle()
+    await view.settle()
+    expect(control.props.columns).toBe(4)
+    expect(control.children.some((child) => child.props.absolute)).toBe(false)
+  })
+
   it('moves a slider by keys and by dragging, on its steps and inside its limits', async () => {
     const view = harness()
     const volume = ref(40)
@@ -291,6 +360,10 @@ describe('desktop choices', () => {
     expect(marks!.children).toHaveLength(11)
     expect(rail!.children[0]!.props.width).toBe('100%')
     expect(rail!.children[1]!.frame).toMatchObject({ x: 780, width: 20 })
+    // A click on the track moves the thumb there, without a drag.
+    slider.props.onTap({ x: 10 + (800 - 20) * 0.29, y: 14 })
+    await view.settle()
+    expect(volume.value).toBe(30)
   })
 
   it('keeps the ends of a range in order and refuses changes when read only', async () => {
@@ -333,11 +406,28 @@ describe('desktop choices', () => {
     upper!.props.onDrag({ phase: 'move', x: 10, y: 10, dx: -(width - 20), dy: 0 })
     await view.settle()
     expect(price.value).toEqual([60, 60])
+    // A click on the track moves the nearer end there: below both ends, the lower one; above,
+    // the upper; between them, the closer.
+    const tap = (ratio: number) =>
+      range.children[1]!.props.onTap({ x: 10 + (width - 20) * ratio, y: 14 })
+    tap(0.2)
+    await view.settle()
+    expect(price.value).toEqual([20, 60])
+    tap(0.9)
+    await view.settle()
+    expect(price.value).toEqual([20, 90])
+    tap(0.7)
+    await view.settle()
+    expect(price.value).toEqual([20, 70])
+    tap(0.3)
+    await view.settle()
+    expect(price.value).toEqual([30, 70])
     locked.value = true
     await view.settle()
     expect(lower!.props.onKey(key('Home'))).toBe(true)
+    tap(0.5)
     await view.settle()
-    expect(price.value).toEqual([60, 60])
+    expect(price.value).toEqual([30, 70])
     await expect(
       harness().mount(() => h(MRangeSlider, { label: 'Bad', modelValue: [5, 1] })),
     ).rejects.toThrow('ordered pair')

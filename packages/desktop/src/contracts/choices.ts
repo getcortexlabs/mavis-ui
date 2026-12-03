@@ -47,7 +47,7 @@ export const choicesContracts: Readonly<Record<string, DesktopComponent>> = Obje
     ],
   },
   MSegmentedControl: {
-    props: [...sized, 'options', 'modelValue', 'label', 'disabled', 'onUpdate:modelValue'],
+    props: [...sized, 'options', 'modelValue', 'label', 'disabled', 'wrap', 'onUpdate:modelValue'],
   },
   MSlider: { props: slider },
   MRangeSlider: { props: [...slider, 'lowerLabel', 'upperLabel', 'readonly'] },

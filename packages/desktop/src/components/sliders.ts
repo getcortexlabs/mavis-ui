@@ -36,6 +36,13 @@ function stepAt(x: number, width: number, steps: number) {
   return Math.round(Math.min(1, Math.max(0, ratio)) * steps)
 }
 
+/** The end of a range that a tap on its track moves: the nearer one, or the one it is beyond. */
+export function nearerEnd(ends: readonly [number, number], step: number): 0 | 1 {
+  if (step <= ends[0]) return 0
+  if (step >= ends[1]) return 1
+  return step - ends[0] <= ends[1] - step ? 0 : 1
+}
+
 const percent = (index: number, steps: number) => `${(index / steps) * 100}%` as const
 
 /** A bar across the track: the whole of it, the chosen part, or the marks of its steps. */
@@ -132,6 +139,11 @@ export const MSlider = defineComponent({
             if (props.disabled || !width || event.phase === 'end' || event.phase === 'cancel')
               return
             set(stepAt(event.x, width, steps))
+          },
+          // A click on the track moves the thumb there, without a drag.
+          onTap: (at: { x: number }) => {
+            const width = node.value?.frame?.width
+            if (!props.disabled && width) set(stepAt(at.x, width, steps))
           },
         },
         [
@@ -262,6 +274,13 @@ export const MRangeSlider = defineComponent({
               layout: 'layers',
               height: 28,
               opacity: props.disabled ? 0.45 : 1,
+              // A click on the track moves the nearer end there; a click on a thumb stays its own.
+              onTap: (at: { x: number }) => {
+                const width = area.value?.frame?.width
+                if (!width) return
+                const step = stepAt(at.x, width, steps)
+                set(nearerEnd(ends, step), step)
+              },
             },
             [
               bar('track', 0, steps, steps, colors.border),

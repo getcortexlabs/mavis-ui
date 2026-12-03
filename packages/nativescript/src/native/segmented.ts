@@ -5,6 +5,8 @@ import { elasticSelection, type MavisTheme } from '@getcortexlabs/mavis-core'
 interface SegmentBounds {
   key: string
   x: number
+  /** The top of the segment when the segments flow onto more than one row. */
+  y?: number
   width: number
   height: number
 }
@@ -44,6 +46,7 @@ export function attachSegmentedIndicator(
     const changed =
       !previous ||
       next.x !== previous.x ||
+      next.y !== previous.y ||
       next.width !== previous.width ||
       next.height !== previous.height
     if (changed || suspended || reducedMotion()) {
@@ -60,7 +63,12 @@ export function attachSegmentedIndicator(
           times: [...transition.times],
           haptic: 'light',
         })
-      } else set(indicator, { x: next.x, scaleX: next.width / 100 })
+      } else
+        set(indicator, {
+          x: next.x,
+          ...(next.y === undefined ? {} : { y: next.y }),
+          scaleX: next.width / 100,
+        })
     }
     previous = next
     animateNext = false

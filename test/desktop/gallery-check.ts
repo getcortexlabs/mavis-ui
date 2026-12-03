@@ -461,6 +461,45 @@ export async function run(options: { output: string; window: boolean }) {
   assert.equal(host.root.children.at(-1), layer)
   pass('The overlay sits above the screen and takes the pointer only where it has content')
 
+  // An offscreen window does not route the mouse, so this does what NSWindow does for the
+  // views: the view under the press receives it, and the events after it until the release.
+  // The recognizers of a drag need a window on screen; sections drive them through their target.
+  let pressed: any
+  const mouse: AppKitContext['mouse'] = (node, type, at) => {
+    const tall = Number(host.window.contentView.frame.size.height)
+    let box = host.frameInWindow(node)
+    if (type === 'down' && (box.y < 0 || box.y + box.height > tall)) {
+      let scroller = node.parent
+      while (scroller && scroller.kind !== 'scroll') scroller = scroller.parent
+      assert.ok(scroller, 'A node out of the window is inside a scroll')
+      const offset = host.backend.scrollOffset(scroller)
+      host.backend.scrollTo(scroller, offset.x, offset.y + box.y - 120)
+      box = host.frameInWindow(node)
+    }
+    const point = { x: box.x + at.x, y: tall - (box.y + at.y) }
+    const kind = {
+      down: api.NSEventType.LeftMouseDown,
+      dragged: api.NSEventType.LeftMouseDragged,
+      up: api.NSEventType.LeftMouseUp,
+    }[type]
+    const event =
+      api.NSEvent.mouseEventWithTypeLocationModifierFlagsTimestampWindowNumberContextEventNumberClickCountPressure(
+        kind,
+        point,
+        0,
+        api.NSProcessInfo.processInfo.systemUptime,
+        host.window.windowNumber,
+        null,
+        0,
+        1,
+        1,
+      )
+    if (type === 'down') pressed = host.window.contentView.hitTest(point)
+    assert.ok(pressed, 'A view is under the pointer')
+    pressed[{ down: 'mouseDown', dragged: 'mouseDragged', up: 'mouseUp' }[type]](event)
+    if (type === 'up') pressed = undefined
+    return box
+  }
   const context: AppKitContext = {
     api,
     assert,
@@ -473,6 +512,7 @@ export async function run(options: { output: string; window: boolean }) {
     settle,
     delay,
     pass,
+    mouse,
   }
   const families = [
     structure,

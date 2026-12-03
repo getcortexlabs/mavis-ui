@@ -186,8 +186,20 @@ const paint = [
   'hollow',
   'gradient',
 ]
-/** Pointer behaviour a view or a pressable can declare. */
-const pointer = ['tooltip', 'cursor', 'onHover', 'onDrag', 'onContext', 'onDrop', 'onDropHover']
+/**
+ * Pointer behaviour a view or a pressable can declare. `onTap` reports a primary press that ends
+ * where it began, with the point in the coordinates of the node: a track jumps to that point.
+ */
+const pointer = [
+  'tooltip',
+  'cursor',
+  'onHover',
+  'onDrag',
+  'onTap',
+  'onContext',
+  'onDrop',
+  'onDropHover',
+]
 const view = [...layout, ...semantics, ...paint, ...pointer]
 const font = ['fontSize', 'fontWeight', 'fontFamily', 'lineHeight', 'color']
 

@@ -20,6 +20,16 @@ export interface AppKitContext {
   delay(milliseconds: number): Promise<void>
   /** Records a group of assertions that held. */
   pass(name: string): void
+  /**
+   * Sends a left mouse event at a point of a node, in its coordinates, to the view under it, as
+   * NSWindow would; the window is scrolled to the node first. Returns the frame of the node in
+   * the window at that moment.
+   */
+  mouse(
+    node: NativeNode,
+    type: 'down' | 'dragged' | 'up',
+    at: { x: number; y: number },
+  ): { x: number; y: number; width: number; height: number }
 }
 
 /** The same for real XAML elements, on a Windows machine or against the model in `winrt.ts`. */
