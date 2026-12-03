@@ -268,6 +268,23 @@ export async function xaml(context: XamlContext) {
     await click(select)
     await settle()
     assert.equal(find('fields-select-list').parent, host.overlay)
+    // Temporary: what XAML says about the option that should have the keyboard (#480).
+    const option = [...host.nodes].find((node) => node.props.label === 'Cherry')
+    if (option) {
+      const native = option.native
+      const read = (name: string) => {
+        try {
+          return String(native[name])
+        } catch (error) {
+          return `throws ${String(error)}`
+        }
+      }
+      console.log(
+        `select option kind=${option.kind} loaded=${read('IsLoaded')} tabStop=${read('IsTabStop')} enabled=${read('IsEnabled')} visibility=${read('Visibility')} focused=${host.backend.focused()?.props.label}`,
+      )
+      await settle()
+      console.log(`select option after a settle: focused=${host.backend.focused()?.props.label}`)
+    }
     assert.equal(host.backend.focused()?.props.label, 'Cherry')
     const down = { Key: 40, Handled: false }
     host.root.native.PreviewKeyDown(null, down)
