@@ -1,0 +1,330 @@
+import {
+  Application,
+  Button,
+  Frame,
+  GestureTypes,
+  Label,
+  ListView,
+  TextField,
+  Utils,
+  View,
+  isIOS,
+  knownFolders,
+} from '@nativescript/core'
+
+// Direct NativeScript events and native list geometry, not OS touch replay.
+const samples: { name: string; value: unknown; valid: boolean }[] = []
+const failures: string[] = []
+const startedAt = new Date().toISOString()
+let active = 'startup'
+let deadline = Date.now() + 15_000
+let done = false
+function save() {
+  knownFolders
+    .documents()
+    .getFile('virtual-feed-check.json')
+    .writeTextSync(
+      JSON.stringify(
+        { startedAt, platform: isIOS ? 'ios' : 'android', active, done, samples, failures },
+        null,
+        2,
+      ),
+    )
+}
+export function recordError(error: unknown) {
+  failures.push(`${active}: ${String((error as Error)?.stack ?? error)}`)
+  save()
+}
+function record(name: string, value: unknown, valid: boolean) {
+  samples.push({ name: `${active}: ${name}`, value, valid })
+  if (!valid) failures.push(`${active}: ${name}`)
+  save()
+}
+async function wait(ms: number) {
+  if (Date.now() > deadline) throw new Error('Case exceeded its deadline')
+  await new Promise<void>((resolve) => setTimeout(resolve, ms))
+}
+async function until(predicate: () => boolean, name: string, timeout = 6000) {
+  const end = Math.min(deadline, Date.now() + timeout)
+  while (Date.now() < end) {
+    if (predicate()) return
+    await wait(50)
+  }
+  throw new Error(`Timed out: ${name}; state=${text('virtual-feed-state')}`)
+}
+function views(root: View | undefined = Frame.topmost()?.currentPage): View[] {
+  if (!root) return []
+  const result = [root]
+  root.eachChildView((child) => {
+    result.push(...views(child))
+    return true
+  })
+  return result
+}
+const find = (id: string) => views().find((view) => view.id === id)
+function required(id: string) {
+  const view = find(id)
+  if (!view) throw new Error(`Missing view ${id}`)
+  return view
+}
+const text = (id: string) => (find(id) as Label | undefined)?.text ?? ''
+function tap(id: string) {
+  const view = required(id)
+  const taps = view.getGestureObservers(GestureTypes.tap) ?? []
+  if (!(view instanceof Button) && taps.length)
+    for (const tap of taps)
+      tap.callback.call(tap.context, { eventName: 'tap', object: view } as never)
+  else view.notify({ eventName: 'tap', object: view })
+}
+const list = () => required('virtual-feed') as ListView & { measuredHeights?: Map<string, number> }
+
+/** The first row on screen, its distance from the list's top and the rows that exist. */
+function snapshot() {
+  const view = list()
+  const native = view.nativeViewProtected
+  const items = view.items as { id: number }[]
+  const rows: { key: number; top: number; height: number }[] = []
+  if (isIOS) {
+    const paths = native.indexPathsForVisibleRows
+    for (let index = 0; index < Number(paths?.count ?? 0); index++) {
+      const path = paths.objectAtIndex(index)
+      const rect = native.rectForRowAtIndexPath(path)
+      rows.push({
+        key: items[Number(path.row)]!.id,
+        top: Number(rect.origin.y - native.contentOffset.y),
+        height: Number(rect.size.height),
+      })
+    }
+  } else {
+    const density = Utils.layout.getDisplayDensity()
+    const first = Number(native.getFirstVisiblePosition())
+    for (let index = 0; index < Number(native.getChildCount()); index++) {
+      const child = native.getChildAt(index)
+      rows.push({
+        key: items[first + index]?.id ?? Number.NaN,
+        top: Number(child.getTop()) / density,
+        height: Number(child.getHeight()) / density,
+      })
+    }
+  }
+  const visible = rows.filter((row) => row.top + row.height > 0.5)
+  return {
+    key: visible[0]?.key,
+    top: Math.round(visible[0]?.top ?? 0),
+    visible: visible.length,
+    realized: views(view).filter((child) => /^feed-row-/.test(child.id ?? '')).length,
+    cached: view.measuredHeights?.size ?? 0,
+    heights: new Set(visible.map((row) => Math.round(row.height))).size,
+    // Each row starts where the one above it ends.
+    stacked: visible.every(
+      (row, index) =>
+        !index || Math.abs(row.top - visible[index - 1]!.top - visible[index - 1]!.height) < 1,
+    ),
+  }
+}
+const near = (a: number, b: number, tolerance = 1) => Math.abs(a - b) <= tolerance
+/** Scrolls by a number of DIPs as a user's drag would, through the native view. */
+function scrollBy(delta: number) {
+  const native = list().nativeViewProtected
+  if (isIOS) {
+    const offset = native.contentOffset
+    native.setContentOffsetAnimated(CGPointMake(offset.x, offset.y + delta), false)
+  } else native.scrollListBy(Math.round(delta * Utils.layout.getDisplayDensity()))
+}
+
+async function open() {
+  const { router } = require('./router') as typeof import('./router')
+  await router.replace('/checks/virtual-feed')
+  await until(() => !!find('virtual-feed')?.isLoaded, 'feed loaded', 12_000)
+  await until(() => snapshot().visible > 0, 'first rows')
+  const start = snapshot()
+  record('starts at the first post with rows of different heights', start, start.key === 0)
+  record('realizes only the rows around the viewport', start, start.realized <= start.visible + 8)
+}
+async function jumps() {
+  for (const align of ['start', 'center', 'end'] as const) {
+    tap(`feed-jump-${align}`)
+    await until(
+      () => views(list()).some((view) => view.id === 'feed-row-7777'),
+      `row 7777 ${align}`,
+    )
+    await wait(700)
+    const native = list().nativeViewProtected
+    const at = snapshot()
+    let edge = Number.NaN
+    if (isIOS) {
+      const index = (list().items as { id: number }[]).findIndex((item) => item.id === 7777)
+      const rect = native.rectForRowAtIndexPath(NSIndexPath.indexPathForRowInSection(index, 0))
+      const top = Number(rect.origin.y - native.contentOffset.y)
+      const height = Number(native.bounds.size.height)
+      edge =
+        align === 'start'
+          ? top
+          : align === 'end'
+            ? top + Number(rect.size.height) - height
+            : top + Number(rect.size.height) / 2 - height / 2
+    } else {
+      const density = Utils.layout.getDisplayDensity()
+      const index = (list().items as { id: number }[]).findIndex((item) => item.id === 7777)
+      const child = native.getChildAt(index - Number(native.getFirstVisiblePosition()))
+      const top = Number(child?.getTop() ?? Number.NaN) / density
+      const size = Number(child?.getHeight() ?? Number.NaN) / density
+      const height = Number(native.getHeight()) / density
+      edge =
+        align === 'start'
+          ? top
+          : align === 'end'
+            ? top + size - height
+            : top + size / 2 - height / 2
+    }
+    record(`scrollToKey aligns 7777 at the ${align}`, { edge, at }, near(edge, 0, 2))
+  }
+  const before = snapshot()
+  tap('feed-jump-missing')
+  await wait(300)
+  record(
+    'a missing key is refused and does not scroll',
+    { state: text('virtual-feed-state'), before, after: snapshot() },
+    text('virtual-feed-state').includes('-99999:start:false') && snapshot().key === before.key,
+  )
+}
+async function anchoring() {
+  tap('feed-jump-start')
+  await until(() => snapshot().key === 7777, 'reading row 7777')
+  await wait(500)
+  scrollBy(37)
+  await wait(500)
+  const reading = snapshot()
+  record('reads 7777 with part of it scrolled away', reading, reading.key === 7777)
+  for (const action of ['prepend', 'remove-top', 'reorder-top', 'rapid', 'filter']) {
+    tap(`feed-${action}`)
+    await wait(action === 'rapid' ? 1200 : 700)
+    const after = snapshot()
+    record(
+      `${action} above keeps the row being read and its offset`,
+      { reading, after },
+      after.key === reading.key && near(after.top, reading.top, 2),
+    )
+  }
+  for (const toggle of ['feed-large', 'feed-narrow', 'feed-large', 'feed-narrow']) {
+    const before = snapshot()
+    tap(toggle)
+    await wait(900)
+    const after = snapshot()
+    record(
+      `${toggle} keeps the row being read`,
+      { before, after },
+      after.key === before.key && near(after.top, before.top, 2) && after.stacked,
+    )
+  }
+  const before = snapshot()
+  tap('feed-remove-anchor')
+  await wait(800)
+  const after = snapshot()
+  record(
+    'removing the row being read keeps a neighbour in its place',
+    { before, after },
+    after.key !== 7777 && after.key !== undefined && after.stacked,
+  )
+}
+async function drafts() {
+  tap('feed-reset')
+  await wait(600)
+  tap('feed-jump-start')
+  await until(() => !!find('feed-expand-7778'), 'row 7778')
+  tap('feed-expand-7778')
+  await until(() => !!find('feed-reply-7778'), 'reply field')
+  const field = views(required('feed-reply-7778')).find((view) => view instanceof TextField) as
+    TextField | undefined
+  if (!field) throw new Error('Missing reply TextField')
+  field.text = 'kept by key'
+  field.notify({ eventName: 'textChange', object: field, value: 'kept by key' } as never)
+  await until(() => text('virtual-feed-state').endsWith('|kept by key'), 'draft in the page')
+  field.dismissSoftInput()
+  // Far away, row 7778's view is recycled for other posts; the draft stays in the page by key.
+  for (let step = 0; step < 10; step++) {
+    scrollBy(2000)
+    await wait(40)
+  }
+  await wait(600)
+  record('row 7778 is no longer realized', snapshot(), !find('feed-row-7778'))
+  tap('feed-jump-start')
+  await until(() => !!find('feed-reply-7778'), 'reply field again')
+  const again = views(required('feed-reply-7778')).find((view) => view instanceof TextField) as
+    TextField | undefined
+  record(
+    'the draft returns with its key in a recycled row',
+    again?.text,
+    again?.text === 'kept by key',
+  )
+  const others = views(list()).filter(
+    (view) => /^feed-reply-/.test(view.id ?? '') && view.id !== 'feed-reply-7778',
+  )
+  record(
+    'no other row shows the draft',
+    others.map((view) => view.id),
+    !others.length,
+  )
+}
+async function bounds() {
+  tap('feed-reset')
+  await wait(600)
+  for (let step = 0; step < 40; step++) {
+    scrollBy(400)
+    await wait(40)
+  }
+  await wait(600)
+  const far = snapshot()
+  record('fast scrolling keeps realized rows bounded', far, far.realized <= far.visible + 8)
+  record('heights are cached for at most the rows seen', far, far.cached <= 400)
+  const rest = snapshot()
+  await wait(1000)
+  record('a resting list does not move', { rest, after: snapshot() }, snapshot().top === rest.top)
+}
+async function lifecycle() {
+  tap('feed-hide')
+  await until(() => !find('virtual-feed'), 'list removed')
+  record(
+    'hiding the list removes its rows',
+    views().filter((view) => /^feed-row-/.test(view.id ?? '')).length,
+    !views().some((view) => /^feed-row-/.test(view.id ?? '')),
+  )
+  tap('feed-hide')
+  await until(() => !!find('virtual-feed')?.isLoaded, 'list shown again')
+  await until(() => snapshot().visible > 0, 'rows shown again')
+  record('the list comes back at the first post', snapshot(), snapshot().key === 0)
+  Application.notify({ eventName: Application.suspendEvent, object: Application } as never)
+  Application.notify({ eventName: Application.resumeEvent, object: Application } as never)
+  await wait(400)
+  record('suspend and resume keep the reading position', snapshot(), snapshot().key === 0)
+}
+
+async function run() {
+  for (const [name, check] of [
+    ['open', open],
+    ['scroll to key', jumps],
+    ['anchoring', anchoring],
+    ['drafts', drafts],
+    ['bounds', bounds],
+    ['lifecycle', lifecycle],
+  ] as const) {
+    active = name
+    deadline = Date.now() + 60_000
+    save()
+    try {
+      await check()
+    } catch (error) {
+      recordError(error)
+    }
+  }
+}
+// Let NativeScript-Vue finish mounting its initial Frame before navigating it.
+setTimeout(() => {
+  void run()
+    .catch(recordError)
+    .finally(() => {
+      done = true
+      active = 'complete'
+      save()
+    })
+}, 0)

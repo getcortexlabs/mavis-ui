@@ -33,6 +33,10 @@ Linhas, colunas, caixas e grades seguem as regras dos [renderizadores Web e mobi
 
 A janela pode ser redimensionada à vontade. O layout roda de novo para a nova largura e as views nativas mantêm a identidade, então um editor com foco conserva o texto e a seleção.
 
+### MVirtualList
+
+Só as linhas visíveis, mais o `overscan`, existem como views nativas, identificadas pela chave do item. Com `rowHeight` fixo, cada linha é recortada nessa altura. Com `rowHeight="auto"` e um `estimatedRowHeight`, a linha fica com a altura que o layout dá ao seu conteúdo na largura da lista, e essa altura fica guardada pela chave. Inserir, remover ou reordenar linhas acima da que você está lendo, uma linha acima dela crescer ou uma nova largura da janela mantêm essa linha e o deslocamento dela no lugar; enquanto você rola, as alturas novas movem as linhas e a posição de rolagem é corrigida quando você para. `scrollToKey(key, { align })` chega a uma linha que nunca apareceu e a deixa no início (`start`), no centro (`center`) ou no fim (`end`) depois que as vizinhas são medidas. `animated` e `motionScroll` são aceitos e ainda não têm efeito.
+
 ## Atributos só do desktop
 
 | Atributo     | Em       | O que faz                                                                                 | Por que só aqui                                                                                                                                   |

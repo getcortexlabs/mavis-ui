@@ -37,7 +37,7 @@ import type { SharedEntrySignal } from '@getcortexlabs/mavis-core/experimental'
 import { resolveListTarget } from '@rafaelaugusto/jolt/shared-navigation'
 import { findSharedTag } from '../shared-tag.js'
 import { MText } from './MText.js'
-import { MavisListView } from '../../native/measured-list'
+import { mavisListView, type MavisListView } from '../../native/measured-list'
 
 declare const NSIndexPath: { indexPathForRowInSection(row: number, section: number): unknown }
 
@@ -80,7 +80,7 @@ function nextFrame(signal: SharedEntrySignal, remaining: number) {
 const scrollPositions: Record<VirtualAlign, number> = { start: 1, center: 2, end: 3 }
 
 // Core owns placement/recycling. Vue owns the contents, with no independent items watcher.
-registerElement('MavisVirtualList', () => MavisListView, { viewFlags: 8 })
+registerElement('MavisVirtualList', mavisListView, { viewFlags: 8 })
 
 const VirtualList = defineComponent({
   name: 'MVirtualList',
