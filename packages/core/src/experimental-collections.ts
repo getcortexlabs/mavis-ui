@@ -30,6 +30,10 @@ export interface MotionHeaderOptions<T = MotionSurface> {
   onRefresh?: (context: MotionRefreshContext) => void | Promise<void>
   onRefreshError?: (error: unknown) => void
   refreshThreshold?: number
+  /** Native: `false` hides Jolt's pull ring for a component that draws its own. */
+  refreshIndicator?: boolean
+  /** Native: spoken when a refresh starts, succeeds or fails. */
+  refreshAnnouncements?: { started?: string; succeeded?: string; failed?: string }
 }
 export interface MotionHeader extends MotionBinding {
   readonly ready: boolean

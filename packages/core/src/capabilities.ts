@@ -176,9 +176,9 @@ export const targetCapabilities = {
     publishedJoltRelease: '0.1.0-rc.19',
     features: {
       gradient: ['web', 'ios', 'android'],
-      loadingEffects: ['web', 'ios'],
+      loadingEffects: ['web', 'ios', 'android'],
       textEffects: ['web', 'ios', 'android'],
-      circularVisibility: ['web', 'ios'],
+      circularVisibility: ['web', 'ios', 'android'],
       retainedScrollHeader: ['web', 'ios', 'android'],
       retainedReorder: ['web', 'ios', 'android'],
       gravity: ['web', 'ios', 'android'],

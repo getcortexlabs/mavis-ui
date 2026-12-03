@@ -50,7 +50,7 @@ type UI = {
   Image: Component
   Button: Component
   Icon: Component
-  /** Renderer loader ring; omitted where Jolt has no loader (Android). */
+  /** Renderer loader ring; omitted where the renderer has none. */
   Loader?: Component
   /** The renderer's reduced-motion reading; rows skip their arrival under it. */
   reduced?: () => boolean
@@ -271,6 +271,18 @@ export function createScrollComponents(ui: UI, platform: 'web' | 'native') {
               onRefresh: props.refresh ? refresh : undefined,
               onRefreshError: () => {},
               refreshThreshold: props.threshold,
+              refreshIndicator: !props.refreshMode,
+              refreshAnnouncements: {
+                get started() {
+                  return props.refreshingLabel
+                },
+                get succeeded() {
+                  return props.successLabel
+                },
+                get failed() {
+                  return props.errorLabel
+                },
+              },
             })
             control = owned
             ready.value = true
@@ -584,7 +596,7 @@ export function createScrollComponents(ui: UI, platform: 'web' | 'native') {
                                 shrink: 1,
                                 ...(platform === 'web'
                                   ? { role: 'status', 'aria-live': 'polite' }
-                                  : { accessibilityLiveRegion: 'polite' }),
+                                  : {}),
                               }),
                             ],
                           },

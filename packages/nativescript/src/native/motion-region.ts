@@ -1,11 +1,5 @@
-import { Application, ScrollView, type View } from '@nativescript/core'
-import {
-  animate,
-  animateLayout,
-  motionScope,
-  reducedMotion,
-  onReducedMotion,
-} from '@rafaelaugusto/jolt'
+import type { View } from '@nativescript/core'
+import { animateLayout, motionScope, reducedMotion, onReducedMotion } from '@rafaelaugusto/jolt'
 import { sharedLayout } from '@rafaelaugusto/jolt/shared-layout'
 import {
   bindMotionRegion,
@@ -45,147 +39,6 @@ function inside(view: View, container: View) {
   for (let current: View | undefined = view; current; current = current.parent as View | undefined)
     if (current === container) return true
   return false
-}
-
-/** Native observation is event-driven geometry; Jolt remains the only playback clock. */
-function viewportEnter(
-  container: View,
-  surfaces: readonly MotionSurfaceAdapter[],
-  options: Parameters<MotionRegionAdapter['viewportEnter']>[1],
-) {
-  const targets = surfaces.map(resolve)
-  let root: View = options.root ? nativeScrollElement(options.root) : container
-  if (!options.root) {
-    for (
-      let parent = container.parent as View | undefined;
-      parent;
-      parent = parent.parent as View | undefined
-    )
-      if (parent instanceof ScrollView) {
-        root = parent
-        break
-      }
-  }
-  const states = targets.map((target, index) => ({
-    target,
-    index,
-    visible: false,
-    completed: false,
-    animation: undefined as ReturnType<typeof animate> | undefined,
-  }))
-  let disposed = false,
-    disabled = options.disabled ?? false,
-    observing = false
-  const stop = (state: (typeof states)[number]) => {
-    const handle = state.animation
-    state.animation = undefined
-    if (handle) {
-      handle.progress = 1
-      handle.stop()
-    }
-  }
-  const detach = () => {
-    if (!observing) return
-    observing = false
-    root.off('scroll', refresh)
-    root.off('layoutChanged', refresh)
-    for (const state of states) state.target.off('layoutChanged', refresh)
-  }
-  const refresh = () => {
-    if (disposed || disabled || Application.suspended || reducedMotion()) {
-      for (const state of states) {
-        stop(state)
-        state.visible = false
-      }
-      return
-    }
-    const size = root.getActualSize(),
-      margin = options.margin ?? 0
-    for (const state of states) {
-      if (!state.target.isLoaded || (options.once !== false && state.completed)) continue
-      const point = state.target.getLocationRelativeTo(root),
-        bounds = state.target.getActualSize()
-      const area = bounds.width * bounds.height
-      const overlap = point
-        ? Math.max(
-            0,
-            Math.min(point.x + bounds.width, size.width + margin) - Math.max(point.x, -margin),
-          ) *
-          Math.max(
-            0,
-            Math.min(point.y + bounds.height, size.height + margin) - Math.max(point.y, -margin),
-          )
-        : 0
-      const visible = area > 0 && overlap > 0 && overlap / area >= (options.threshold ?? 0)
-      if (!visible) stop(state)
-      if (visible && !state.visible && !state.animation) {
-        const animation = animate(state.target, options.frames ?? { opacity: [0, 1], y: [20, 0] }, {
-          ...(options.transition?.type === 'gravity'
-            ? options.transition
-            : { duration: 450, ...options.transition }),
-          delay: (options.transition?.delay ?? 0) + state.index * (options.stagger ?? 70),
-        })
-        state.animation = animation
-        void animation.finished.then((completed) => {
-          if (disposed || state.animation !== animation) return
-          state.animation = undefined
-          if (completed) state.completed = true
-          if (
-            options.once !== false &&
-            states.every((entry) => entry.completed || !entry.target.isLoaded)
-          )
-            detach()
-        })
-      }
-      state.visible = visible
-    }
-  }
-  const attach = () => {
-    if (
-      observing ||
-      disposed ||
-      disabled ||
-      (options.once !== false && states.every((state) => state.completed))
-    )
-      return
-    observing = true
-    root.on('scroll', refresh)
-    root.on('layoutChanged', refresh)
-    for (const state of states) state.target.on('layoutChanged', refresh)
-  }
-  const preference = onReducedMotion(() => {
-    attach()
-    refresh()
-  })
-  Application.on(Application.suspendEvent, refresh)
-  Application.on(Application.resumeEvent, refresh)
-  attach()
-  refresh()
-  return {
-    execution: 'native-layout' as const,
-    get pending() {
-      return states.filter((state) => state.animation).length
-    },
-    get completed() {
-      return states.filter((state) => state.completed).length
-    },
-    update(state: { disabled: boolean }) {
-      disabled = state.disabled
-      if (disabled) detach()
-      else attach()
-      refresh()
-    },
-    refresh,
-    dispose() {
-      if (disposed) return
-      disposed = true
-      detach()
-      preference()
-      Application.off(Application.suspendEvent, refresh)
-      Application.off(Application.resumeEvent, refresh)
-      for (const state of states) stop(state)
-    },
-  }
 }
 
 export function attachNativeMotionRegion(reference: MotionRegion, target: View) {
@@ -271,8 +124,47 @@ export function attachNativeMotionRegion(reference: MotionRegion, target: View) 
     },
     kind: 'native',
     viewportEnter(surfaces, options) {
-      surfaces.forEach(resolveChild)
-      return viewportEnter(target, surfaces, options)
+      // Under reduced motion no entrance plays, as on the Web.
+      let disabled = options.disabled ?? false
+      const entrance = scope.viewportEnter(
+        surfaces.map(resolveChild),
+        options.frames ?? { opacity: [0, 1], y: [20, 0] },
+        {
+          transition: {
+            ...(options.transition?.type === 'gravity'
+              ? options.transition
+              : { duration: 450, ...options.transition }),
+            stagger: options.stagger ?? 70,
+          },
+          root: options.root && nativeScrollElement(options.root),
+          once: options.once,
+          amount: options.threshold,
+          margin: options.margin,
+          disabled: disabled || reducedMotion(),
+        },
+      )
+      const sync = () => {
+        if (!entrance.disposed) entrance.update({ disabled: disabled || reducedMotion() })
+      }
+      const offPreference = onReducedMotion(sync)
+      return {
+        execution: 'native-layout' as const,
+        get pending() {
+          return entrance.pending
+        },
+        get completed() {
+          return entrance.completed
+        },
+        update(state) {
+          disabled = state.disabled
+          sync()
+        },
+        refresh: () => entrance.refresh(),
+        dispose() {
+          offPreference()
+          scope.release(entrance)
+        },
+      }
     },
     sharedLayout(options) {
       const control = sharedLayout(target, options)

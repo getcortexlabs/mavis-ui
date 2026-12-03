@@ -910,6 +910,30 @@ for (const [name, ui, tags] of [
       ).toThrow(/interactive Mavis/)
     })
 
+    it.runIf(isNative)('draws the Button loading indicator on Android', () => {
+      const root = mount({
+        render: () =>
+          h(ui.MButton, {
+            text: 'Save',
+            loading: true,
+            loadingText: 'Saving',
+            loadingIndicator: 'dots',
+          }),
+      })
+      const decorations: TestNode[] = []
+      const visit = (current: TestNode) => {
+        if (
+          current.tag === 'MavisBox' &&
+          current.props.accessible === false &&
+          current.props.isUserInteractionEnabled === false
+        )
+          decorations.push(current)
+        current.children.forEach(visit)
+      }
+      visit(root)
+      expect(decorations).toHaveLength(1)
+    })
+
     it('isolates application Toast queues and disposes them with the owning app', async () => {
       const queues: ReturnType<typeof useToast>[] = []
       const callers = ref(true)
