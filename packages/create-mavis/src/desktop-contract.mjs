@@ -960,6 +960,7 @@ export const desktopComponents = {
   },
   MSpeedDial: {
     props: [
+      'material',
       'id',
       'label',
       'open',
@@ -972,6 +973,9 @@ export const desktopComponents = {
       'onSelect',
       'onClose',
     ],
+    inert: {
+      material: 'Desktop uses the solid theme surface.',
+    },
   },
   MCheckbox: {
     props: [
@@ -1394,6 +1398,7 @@ export const desktopComponents = {
   },
   MAppBar: {
     props: [
+      'material',
       'id',
       'title',
       'subtitle',
@@ -1406,10 +1411,14 @@ export const desktopComponents = {
       'onBack',
       'onError',
     ],
+    inert: {
+      material: 'Desktop uses the solid theme surface.',
+    },
     slots: ['leading', 'actions'],
   },
   MTabBar: {
     props: [
+      'material',
       'id',
       'label',
       'modelValue',
@@ -1420,6 +1429,7 @@ export const desktopComponents = {
       'onError',
     ],
     inert: {
+      material: 'Desktop uses the solid theme surface.',
       safeArea: 'A window has no viewport inset of its own; MScreen keeps the host insets.',
     },
   },

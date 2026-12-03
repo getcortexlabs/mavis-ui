@@ -1,3 +1,4 @@
+vi.mock('@rafaelaugusto/jolt/glass', () => ({ GlassView: class {}, GlassContainer: class {} }))
 // Native effect implementations are exercised by device probes, not this fake renderer.
 vi.mock('@rafaelaugusto/jolt/sensors', () => ({ sensor: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/testing', () => ({ replaySensor: vi.fn() }))

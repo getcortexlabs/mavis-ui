@@ -19,12 +19,13 @@ Available in Mavis 0.1.0-rc.12 for Vue + Vite, Nuxt and NativeScript. Keep the M
 />
 ```
 
-| Prop                           | Type                        | Default                      | Contract                                                 |
-| ------------------------------ | --------------------------- | ---------------------------- | -------------------------------------------------------- |
-| `label / actions`              | string / SpeedDialAction[]  | required                     | Visible trigger and named actions.                       |
-| `open`                         | boolean                     | false                        | Controlled via v-model:open.                             |
-| `direction`                    | up or down                  | up                           | Preferred opening direction.                             |
-| `disabled / icon / closeLabel` | boolean / IconName / string | false / plus / Close actions | Trigger availability, artwork and explicit close action. |
+| Prop                           | Type                        | Default                      | Contract                                                                                                           |
+| ------------------------------ | --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `material`                     | `solid / glass`             | theme                        | Sets the material for this component. See [Bar and speed dial material](../guide/platform-motion#chrome-material). |
+| `label / actions`              | string / SpeedDialAction[]  | required                     | Visible trigger and named actions.                                                                                 |
+| `open`                         | boolean                     | false                        | Controlled via v-model:open.                                                                                       |
+| `direction`                    | up or down                  | up                           | Preferred opening direction.                                                                                       |
+| `disabled / icon / closeLabel` | boolean / IconName / string | false / plus / Close actions | Trigger availability, artwork and explicit close action.                                                           |
 
 A controlled quick-action launcher using the existing Popover lifecycle. Actions have unique value, label, optional icon and disabled. Selection emits select(value, action) and requests closing. The application owns the action itself. Jolt animates the panel and sequential action entry; keyboard and focus behavior remain with Popover. Escape, outside dismissal and native back preserve the existing overlay rules. Direction chooses upward/downward preferred placement; Web fits the viewport. Native presentation uses the existing popover layer.
 

@@ -1,6 +1,7 @@
 import {
   Application,
   Button,
+  File,
   Frame,
   GestureTypes,
   Label,
@@ -10,6 +11,7 @@ import {
   View,
   isIOS,
   knownFolders,
+  path,
 } from '@nativescript/core'
 
 // Direct NativeScript events and native list geometry, not OS touch replay.
@@ -132,9 +134,13 @@ function scrollBy(delta: number) {
   } else native.scrollListBy(Math.round(delta * Utils.layout.getDisplayDensity()))
 }
 
+declare const __VIRTUAL_FEED_READER__: boolean
+
 async function open() {
   const { router } = require('./router') as typeof import('./router')
-  await router.replace('/checks/virtual-feed')
+  await router.replace(
+    __VIRTUAL_FEED_READER__ ? '/checks/virtual-feed/reader' : '/checks/virtual-feed',
+  )
   await until(() => !!find('virtual-feed')?.isLoaded, 'feed loaded', 12_000)
   await until(() => snapshot().visible > 0, 'first rows')
   const start = snapshot()
@@ -301,6 +307,62 @@ async function lifecycle() {
 }
 
 async function run() {
+  if (__VIRTUAL_FEED_READER__) {
+    await open()
+    // Wait for the first picture to settle before jumping to the reader fixture.
+    await until(() => text('virtual-feed-state').split('|')[2] !== '0', 'initial picture')
+    await wait(400)
+    tap('reader-jump')
+    await until(() => snapshot().key === 7777, 'reader start')
+    await wait(500)
+    tap('reader-prepend')
+    await wait(600)
+    const anchor = snapshot()
+    record('assistive fixture is anchored after prepending', anchor, anchor.key === 7777)
+    if (File.exists(path.join(knownFolders.documents().path, 'virtual-feed-keyboard'))) {
+      deadline = Date.now() + 60000
+      tap('reader-edit')
+      await until(() => snapshot().key === 7778, 'editable row at top')
+      await wait(500)
+      tap('feed-expand-7778')
+      const editor = () =>
+        views(list()).find(
+          (view): view is TextField =>
+            view instanceof TextField &&
+            view.accessibilityLabel === 'Reply to 7778' &&
+            view.isLoaded &&
+            (isIOS ? !!view.ios?.window : !!view.android?.isShown()),
+        )
+      await until(() => !!editor()?.getActualSize().height, 'visible keyed editor')
+      const field = editor()!
+      if (isIOS) {
+        field.focus()
+        await until(() => !!field.ios?.isFirstResponder, 'native editor focus')
+      }
+      const position = field.getLocationOnScreen()
+      const size = field.getActualSize()
+      const scale = isIOS ? 1 : Utils.layout.getDisplayDensity()
+      record(
+        'ready for keyboard input',
+        {
+          label: field.accessibilityLabel,
+          x: Math.round((position.x + size.width / 2) * scale),
+          y: Math.round((position.y + size.height / 2) * scale),
+        },
+        size.height > 0 && size.width > 0,
+      )
+      await until(() => text('virtual-feed-state').endsWith('|Reply427'), 'keyboard input', 35000)
+      tap('reader-prepend')
+      await wait(500)
+      record(
+        'keyboard draft stays with post 7778 after another prepend',
+        editor()?.text,
+        editor()?.text === 'Reply427',
+      )
+    }
+    return
+  }
+
   for (const [name, check] of [
     ['open', open],
     ['scroll to key', jumps],

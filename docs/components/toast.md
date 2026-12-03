@@ -71,11 +71,11 @@ Messages appear in insertion order, one at a time. The next enters after the cur
 
 The timer preserves remaining time when paused. It waits while a Sheet is open and while the app/document is in the background. On Web, hovering or focusing the toast also pauses it; Escape closes it when focus is inside. Closing a focused Web notice returns focus to its still-mounted opener. It never takes focus just to announce a message.
 
-Native notices keep their close control reachable and allow long copy to scroll. Native entry uses Jolt and follows its reduced-motion policy; Web uses CSS with reduced-motion support. When a native screen reader is active at entry, automatic dismissal pauses so the notice can be closed manually. This is basic behavior, not a comprehensive assistive-technology audit.
+Native notices keep their close control reachable and allow long copy to scroll. Notices respect reduced motion on entry and dismissal. When a native screen reader is active at entry, automatic dismissal pauses so the notice can be closed manually. This is basic behavior, not a comprehensive assistive-technology audit.
 
 For local queues, unmounting the host clears its queue. Native page unload during navigation also clears it, including pages retained by a router; calls while that page is away are ignored and returning accepts fresh messages. NativeScript also unloads views when the app enters the background; that case keeps the paused queue until the page loads again. A destroyed Vue scope rejects later asynchronous calls. Replacing the host's controller releases the previous queue. Use the application scope for delivery across routes.
 
-Use `duration: 0` when the message must remain available. Keep important validation or instructions in the screen as well: a toast is transient feedback, not the only record of an error. Actions such as Undo, promise helpers, swipe dismissal, custom templates and operating-system notifications are outside this version.
+Use `duration: 0` when the message must remain available. Keep important validation or instructions in the screen as well: a toast is transient feedback, not the only record of an error. Actions such as Undo, promise helpers, custom templates and operating-system notifications are outside this version.
 
 ## Motion
 

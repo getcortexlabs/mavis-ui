@@ -7,15 +7,15 @@ description: Movimento compartilhado com Jolt, ciclo de vida e uma animação ex
 
 Button, Card/ListItem interativos e Reveal executam as mesmas definições com **Jolt** no NativeScript e na Web. As telas compartilhadas mantêm suas propriedades e eventos. Os templates da RC.19 fixam o Jolt RC.19 para todos os renderizadores. As entradas Web do Jolt e a referência de superfície abaixo continuam experimentais.
 
-Depois de atualizar para este checkout, reinstale as dependências e recompile os apps nativos. Se o app usa o plugin opcional `@rafaelaugusto/jolt-native`, alinhe-o ao RC.19. Na Web, uma mola pausada, oculta ou interrompida passa a informar velocidade zero, inclusive nos valores derivados por `velocity()`; ao retomar, preserva o impulso armazenado. A atualização da dependência não expõe as novas relações entre gestos nem as APIs de CollectionView do Jolt através do Mavis.
+Depois de atualizar para este checkout, reinstale as dependências e recompile os apps nativos. Se o app usa o plugin opcional `@rafaelaugusto/jolt-native`, alinhe-o ao RC.19. Na Web, uma mola pausada, oculta ou interrompida passa a informar velocidade zero, inclusive nos valores derivados por `velocity()`; ao retomar, preserva o impulso armazenado. Use `relateMotionGestures` para coordenar reconhecedores de gestos.
 
-O pacote Web agora exige Jolt como peer dependency. Um consumidor de navegador instala Vue e Jolt, sem NativeScript nem SDKs nativos. A Mavis importa apenas `@rafaelaugusto/jolt/web` e `/web/vue`. Apps nativos precisam de um novo build após atualizar o Jolt.
+O pacote Web agora exige Jolt como peer dependency. Um consumidor de navegador instala Vue e Jolt, sem NativeScript nem SDKs nativos. O renderizador Web usa as entradas de navegador. O inspetor e os auxiliares de teste usam `/web/inspector` e `/web/testing`. Apps nativos precisam de um novo build após atualizar o Jolt.
 
 ## Movimento publicado nos componentes
 
 O Atlas demonstra o movimento dos componentes **incluído na RC.12**. As mudanças usam Jolt RC.11.1 e os tempos de `theme.motion`, preservando valores controlados e eventos. Os dezoito novos componentes de telas, criação e dashboards estão incluídos nesta versão.
 
-| Família                                           | Apresentação na RC.12                                                                                  |
+| Família                                           | Apresentação na RC.12                                                                                    |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Carousel                                          | Arraste horizontal contínuo, soltura considerando velocidade e retorno ao slide aceito                   |
 | Tabs, SegmentedControl, TabBar, NavigationRail    | Indicadores móveis e animação de largura do rail                                                         |
@@ -120,7 +120,7 @@ Cada superfície tem seu contexto Jolt na Web. Valores, bindings e press usam **
 
 ### Valores combinados com Jolt RC.16
 
-A RC.14 experimental acrescenta `add`, `sub`, `mul`, `div`, `min`, `max`, `clamp`, `abs`, `sin`, `cos`, `velocity` e `getVelocity` aos valores numéricos Web e NativeScript. A geração dessas expressões para Swift segue separada na [#354](https://github.com/getcortexlabs/mavis-ui/issues/354).
+A RC.14 experimental acrescenta `add`, `sub`, `mul`, `div`, `min`, `max`, `clamp`, `abs`, `sin`, `cos`, `velocity` e `getVelocity` aos valores numéricos Web e NativeScript.
 
 ```ts
 const stop = surface.use((motion) => {

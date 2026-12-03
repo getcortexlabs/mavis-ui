@@ -16,6 +16,10 @@ import { useMavisTheme } from './theme.js'
 import { componentMotion, momentStagger } from '../motion.js'
 
 export function createSpeedDial(ui: {
+  GlassPopover: Component
+  useGlass: (
+    material: () => import('../theme/types.js').ChromeMaterial | undefined,
+  ) => () => boolean
   Popover: Component
   Column: Component
   Box: Component
@@ -71,9 +75,34 @@ export function createSpeedDial(ui: {
       close: (_reason: string) => true,
     },
     setup(props, { attrs, emit }) {
+      const glass = ui.useGlass(() => props.material)
+      const actionButton = (action: SpeedDialAction) =>
+        h(ui.Button, {
+          key: `${typeof action.value}:${action.value}`,
+          text: action.label,
+          icon: action.icon,
+          variant: 'ghost',
+          disabled: props.disabled || action.disabled,
+          onClick: () => {
+            if (!props.disabled && !action.disabled) {
+              emit('select', action.value, action)
+              emit('update:open', false)
+            }
+          },
+        })
+      const closeButton = () =>
+        h(ui.Button, {
+          text: props.closeLabel,
+          variant: 'ghost',
+          size: 'sm',
+          onClick: () => {
+            emit('update:open', false)
+            emit('close', 'action')
+          },
+        })
       return () =>
         h(
-          ui.Popover,
+          glass() ? ui.GlassPopover : ui.Popover,
           mergeProps(attrs, {
             id: props.id,
             label: props.label,
@@ -90,49 +119,31 @@ export function createSpeedDial(ui: {
           }),
           {
             default: () =>
-              h(
-                ui.Column,
-                { gap: 'xs' },
-                {
-                  default: () => [
-                    ...uniqueActions(props.actions).map((action, index) =>
-                      h(
-                        Action,
-                        {
-                          key: `${typeof action.value}:${action.value}`,
-                          index,
-                          count: props.actions.length,
-                          direction: props.direction,
-                        },
-                        {
-                          default: () =>
-                            h(ui.Button, {
-                              text: action.label,
-                              icon: action.icon,
-                              variant: 'ghost',
-                              disabled: props.disabled || action.disabled,
-                              onClick: () => {
-                                if (!props.disabled && !action.disabled) {
-                                  emit('select', action.value, action)
-                                  emit('update:open', false)
-                                }
-                              },
-                            }),
-                        },
-                      ),
-                    ),
-                    h(ui.Button, {
-                      text: props.closeLabel,
-                      variant: 'ghost',
-                      size: 'sm',
-                      onClick: () => {
-                        emit('update:open', false)
-                        emit('close', 'action')
-                      },
-                    }),
-                  ],
-                },
-              ),
+              glass()
+                ? [...uniqueActions(props.actions).map(actionButton), closeButton()]
+                : h(
+                    ui.Column,
+                    { gap: 'xs' },
+                    {
+                      default: () => [
+                        ...uniqueActions(props.actions).map((action, index) =>
+                          h(
+                            Action,
+                            {
+                              key: `${typeof action.value}:${action.value}`,
+                              index,
+                              count: props.actions.length,
+                              direction: props.direction,
+                            },
+                            {
+                              default: () => actionButton(action),
+                            },
+                          ),
+                        ),
+                        closeButton(),
+                      ],
+                    },
+                  ),
           },
         )
     },

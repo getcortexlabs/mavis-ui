@@ -22,6 +22,18 @@ function contrast(a: string, b: string) {
 }
 
 describe('themes', () => {
+  it('inherits chrome material and allows a derived theme to restore solid bars', () => {
+    const glass = defineTheme({ name: 'field', chromeMaterial: 'glass' })
+    expect(mavis.chromeMaterial).toBe('solid')
+    expect(defineTheme({ name: 'field-dark' }, glass).chromeMaterial).toBe('glass')
+    expect(defineTheme({ name: 'plain', chromeMaterial: 'solid' }, glass).chromeMaterial).toBe(
+      'solid',
+    )
+    expect(() => defineTheme({ name: 'invalid', chromeMaterial: 'blur' as never })).toThrow(
+      /chromeMaterial/,
+    )
+  })
+
   it('derives nested tokens without changing an existing theme', () => {
     const custom = defineTheme(
       { name: 'studio', colors: { primary: '#7C3AED' }, typography: { title: { fontSize: 36 } } },

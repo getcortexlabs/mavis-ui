@@ -71,11 +71,11 @@ Os avisos aparecem na ordem de inserção, um por vez. O próximo entra depois q
 
 A pausa preserva o tempo restante. O relógio aguarda enquanto uma Sheet está aberta ou o app/documento está em segundo plano. Na Web, passar o ponteiro ou manter o foco no aviso também pausa; Escape fecha quando o foco está dentro dele. Fechar um aviso Web focado devolve o foco ao acionador, se ele ainda estiver montado. A entrada nunca toma o foco apenas para anunciar uma mensagem.
 
-No nativo, o botão de fechar permanece acessível e textos longos podem rolar. A entrada usa Jolt e segue sua política de movimento reduzido; a Web usa CSS com suporte a movimento reduzido. Quando um leitor de tela nativo está ativo na entrada, o fechamento automático pausa para permitir leitura e fechamento manual. É comportamento básico, não uma auditoria completa de tecnologia assistiva.
+No nativo, o botão de fechar permanece acessível e textos longos podem rolar. O aviso respeita a preferência por movimento reduzido ao entrar e ao sair. Quando um leitor de tela nativo está ativo na entrada, o fechamento automático pausa para permitir leitura e fechamento manual. É comportamento básico, não uma auditoria completa de tecnologia assistiva.
 
 Para filas locais, desmontar o host limpa sua fila. O unload durante a navegação nativa também limpa, inclusive quando o router retém a página; chamadas enquanto ela está fora da tela são ignoradas e o retorno aceita novos avisos. O NativeScript também descarrega views quando o app vai para segundo plano; nesse caso, a fila permanece pausada até a página carregar novamente. Um escopo Vue destruído rejeita chamadas assíncronas tardias. Trocar o controller do host libera a fila anterior. Use o escopo de aplicação para entregar avisos entre rotas.
 
-Use `duration: 0` quando a mensagem precisar continuar disponível. Mantenha validações ou orientações importantes na própria tela: o toast é feedback passageiro, não o único registro de um erro. Ações como Desfazer, helpers de promises, swipe, templates livres e notificações do sistema operacional estão fora desta versão.
+Use `duration: 0` quando a mensagem precisar continuar disponível. Mantenha validações ou orientações importantes na própria tela: o toast é feedback passageiro, não o único registro de um erro. Ações como Desfazer, helpers de promises, templates livres e notificações do sistema operacional estão fora desta versão.
 
 ## Movimento
 

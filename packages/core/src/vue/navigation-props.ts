@@ -25,7 +25,12 @@ export const menuProps = {
   ...popoverProps,
   items: { type: Array as PropType<readonly MenuItem[]>, required: true as const },
 }
+export const chromeMaterialProp = {
+  type: String as PropType<import('../theme/types.js').ChromeMaterial>,
+  validator: (value: string) => value === 'solid' || value === 'glass',
+}
 export const appBarProps = {
+  material: chromeMaterialProp,
   id: inputProps.id,
   title: { type: String, required: true as const },
   subtitle: String,
@@ -41,6 +46,7 @@ export const appBarProps = {
   condenseDistance: { type: Number, default: 64 },
 }
 export const tabBarProps = {
+  material: chromeMaterialProp,
   id: inputProps.id,
   label: { type: String, required: true as const },
   modelValue: { type: [String, Number] as PropType<ChoiceValue | null>, default: null },

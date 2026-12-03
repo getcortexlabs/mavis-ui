@@ -1,3 +1,4 @@
+import { ChromeGlass, useChromeGlass } from './ChromeGlass.js'
 import { createMenu, createNavigationControls } from '@getcortexlabs/mavis-core/vue'
 import { MPopover } from './MPopover.js'
 import { MRow, MColumn, MBox } from './layout.js'
@@ -10,6 +11,8 @@ import { MenuItemMotion } from './MenuItemMotion.js'
 
 export const { MAppBar, MTabBar } = createNavigationControls(
   {
+    Glass: ChromeGlass,
+    useGlass: useChromeGlass,
     Box: MBox,
     Row: MRow,
     Column: MColumn,

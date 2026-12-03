@@ -122,7 +122,11 @@ export function defineTheme(options: ThemeOptions, base: MavisTheme = foundation
   for (const component of [components.button, components.input]) {
     if (component.fontFamily) component.fontFamily = freezeFamily(component.fontFamily)
   }
+  const chromeMaterial = options.chromeMaterial ?? base.chromeMaterial ?? 'solid'
+  if (chromeMaterial !== 'solid' && chromeMaterial !== 'glass')
+    throw new TypeError('chromeMaterial must be solid or glass.')
   const theme: MavisTheme = {
+    chromeMaterial,
     name: options.name,
     appearance: options.appearance ?? base.appearance,
     colors: Object.freeze({ ...base.colors, ...options.colors }),

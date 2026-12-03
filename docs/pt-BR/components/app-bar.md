@@ -14,16 +14,17 @@ Disponível no Mavis alpha.11 para Vue Web e NativeScript. Mantenha core e rende
 <MAppBar title="Library" back><template #actions>…</template></MAppBar>
 ```
 
-| Propriedade        | Tipo                   | Padrão     | Descrição                                                                    |
-| ------------------ | ---------------------- | ---------- | ---------------------------------------------------------------------------- |
-| `title`            | `string`               | `required` | Título da tela.                                                              |
-| `subtitle`         | `string`               | `—`        | Texto complementar.                                                          |
-| `back`             | `boolean`              | `false`    | Mostra ação de voltar.                                                       |
-| `backLabel`        | `string`               | `Back`     | Nome acessível da ação.                                                      |
-| `navigateBack`     | `() => void / Promise` | `—`        | Substitui o voltar do adaptador instalado.                                   |
-| `condensed`        | `boolean`              | `—`        | Estado compacto controlado pelo app. Sem ele, a barra fica estática.         |
-| `motionScroll`     | `MotionScrollSource`   | `—`        | Compacta conforme a rolagem de uma Screen; tem prioridade sobre `condensed`. |
-| `condenseDistance` | `number`               | `64`       | Distância de rolagem, em px/DIP, até a barra ficar compacta.                 |
+| Propriedade        | Tipo                   | Padrão     | Descrição                                                                                                         |
+| ------------------ | ---------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| `material`         | `solid / glass`        | tema       | Define o material deste componente. Veja [Material das barras e ações](../guide/platform-motion#chrome-material). |
+| `title`            | `string`               | `required` | Título da tela.                                                                                                   |
+| `subtitle`         | `string`               | `—`        | Texto complementar.                                                                                               |
+| `back`             | `boolean`              | `false`    | Mostra ação de voltar.                                                                                            |
+| `backLabel`        | `string`               | `Back`     | Nome acessível da ação.                                                                                           |
+| `navigateBack`     | `() => void / Promise` | `—`        | Substitui o voltar do adaptador instalado.                                                                        |
+| `condensed`        | `boolean`              | `—`        | Estado compacto controlado pelo app. Sem ele, a barra fica estática.                                              |
+| `motionScroll`     | `MotionScrollSource`   | `—`        | Compacta conforme a rolagem de uma Screen; tem prioridade sobre `condensed`.                                      |
+| `condenseDistance` | `number`               | `64`       | Distância de rolagem, em px/DIP, até a barra ficar compacta.                                                      |
 
 Cabeçalho com slots `leading` e `actions`. A ação de voltar aguarda a navegação do app e emite `back` ao concluir ou `error` se falhar. Configure `createRouterNavigation` uma vez para Vue Router, Nuxt ou vue-router-ns, ou passe `navigateBack`. O componente não cria Page, roteador, posição fixa nem duplica a área segura; no nativo ela pertence ao MScreen. Posicione o cabeçalho fora da área de rolagem, ou use a receita existente de cabeçalho retido, quando precisar mantê-lo visível. O título quebra linha para acomodar texto ampliado.
 

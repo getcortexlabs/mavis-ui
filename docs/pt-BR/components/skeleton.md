@@ -63,7 +63,7 @@ A cor usa `theme.colors.border` nos temas Mavis e Midnight. Escolha dimensões p
 
 O Jolt anima a opacidade em ciclos de 1,6 segundo. Ocultar a aba na Web ou pôr o app em segundo plano pausa o ciclo. Desativar a animação ou ativar movimento reduzido restaura a opacidade total. Ao descarregar a view nativa, a animação e os listeners são liberados.
 
-Use um número limitado de placeholders; sair do viewport por rolagem não desmonta o componente nem interrompe sua animação. Grandes listas exigem estratégia de virtualização do app. Não há shimmer, gradiente em movimento ou scheduler global.
+Use um número limitado de placeholders; sair do viewport por rolagem não desmonta o componente nem interrompe sua animação. Grandes listas exigem estratégia de virtualização do app.
 
 ## Troca pelo conteúdo
 

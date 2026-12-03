@@ -119,6 +119,7 @@ export const overlaysContracts: Readonly<Record<string, DesktopComponent>> = Obj
   MTourTarget: { props: ['name'], slots: ['default'] },
   MSpeedDial: {
     props: [
+      'material',
       'id',
       'label',
       'open',
@@ -131,5 +132,6 @@ export const overlaysContracts: Readonly<Record<string, DesktopComponent>> = Obj
       'onSelect',
       'onClose',
     ],
+    inert: { material: 'Desktop uses the solid theme surface.' },
   },
 })

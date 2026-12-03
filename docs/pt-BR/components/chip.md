@@ -64,7 +64,7 @@ Use Row com wrap para grupos. O texto pode quebrar dentro da largura disponível
 
 Na Web, seleção usa botão com `aria-pressed`; remoção é outro botão. Tab visita cada ação habilitada, Enter/Espaço ativam e o foco de teclado fica visível. No nativo, compõe Row, Text e Icon com papel de botão e estados selecionado/desabilitado; desabilitado tem precedência no estado único do NativeScript. A fala depende das configurações da plataforma.
 
-Press usa Jolt no nativo e CSS na Web, respeitando movimento reduzido. O feedback nativo é removido no unload e reinstalado no load.
+O chip responde visualmente ao toque e respeita a preferência por movimento reduzido.
 
 Ao selecionar um chip, o check entra com uma pequena mola. Ao desmarcar, ele encolhe e some antes de ficar oculto; um chip com ícone próprio traz esse ícone de volta com o mesmo salto. O espaço da marca fica sempre reservado, então uma fileira de filtros não se reorganiza quando uma escolha muda. A seleção nunca espera a animação: `aria-pressed` e o estado selecionado mudam na hora.
 

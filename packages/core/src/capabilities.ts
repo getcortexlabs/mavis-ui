@@ -460,7 +460,16 @@ export const themeContract = {
     letterSpacing: 'em',
     pressScale: 'multiplier',
   },
-  tokens: ['colors', 'space', 'radius', 'typography', 'components', 'elevation', 'motion'],
+  tokens: [
+    'chromeMaterial',
+    'colors',
+    'space',
+    'radius',
+    'typography',
+    'components',
+    'elevation',
+    'motion',
+  ],
   fontFamily: ['system', 'shared-family-name', 'platform-family-record'],
   ownership: 'application-or-controlled-scope',
 } as const

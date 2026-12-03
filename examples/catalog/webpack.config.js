@@ -28,6 +28,8 @@ module.exports = (env) => {
       args[0].__GRID_CHECK__ = JSON.stringify(Boolean(env.gridCheck))
       args[0].__PLATFORM_CHECK__ = JSON.stringify(Boolean(env.platformCheck))
       args[0].__JOLT15_CHECK__ = JSON.stringify(Boolean(env.jolt15Check))
+      args[0].__CHROME_CHECK__ = JSON.stringify(Boolean(env.chromeCheck))
+      args[0].__VIRTUAL_FEED_READER__ = JSON.stringify(env.virtualFeedCheck === 'reader')
       args[0].__VIRTUAL_FEED_CHECK__ = JSON.stringify(Boolean(env.virtualFeedCheck))
       args[0].__EFFECTS_CHECK__ = JSON.stringify(Boolean(env.effectsCheck))
       args[0].__VISUAL_CHECK__ = JSON.stringify(Boolean(env.visualCheck))
