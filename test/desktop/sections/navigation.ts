@@ -250,9 +250,14 @@ export async function appkit(context: AppKitContext) {
   await settle()
   assert.equal(host.backend.focused(), overview, 'Home moves to the first tab')
   assert.ok(find('nav-panel-overview'))
+  assert.equal(Number(overview.native.accessibilityValue), 1, 'The selected tab reports it')
   activity.native.performClick(null)
   await settle()
   assert.ok(find('nav-panel-activity'))
+  assert.deepEqual(
+    [overview, activity].map((tab) => Number(tab.native.accessibilityValue)),
+    [0, 1],
+  )
   assert.equal(panelOf(find('nav-panel-overview')).native.hidden, true)
   assert.equal(panelOf(find('nav-panel-activity')).native.hidden, false)
   pass('Tabs are one tab stop that the arrow keys move, and a visited panel stays, hidden')

@@ -130,6 +130,7 @@ export const MTabs = defineComponent({
                     focusable: roving.stop.value === key ? undefined : false,
                     focusColor: colors.primary,
                     role: 'tab',
+                    state: current ? 'checked' : 'unchecked',
                     label: tab.label,
                     onPress: () => request(tab),
                     onKey: (event: KeyEvent) => roving.onKey(key, event),

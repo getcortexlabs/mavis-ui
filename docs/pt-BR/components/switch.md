@@ -70,4 +70,4 @@ O mesmo arquivo roda no catálogo NativeScript e na prévia Web.
 
 ## Desktop
 
-No desktop, o switch é desenhado com as cores do tema, não o switch do sistema, e um clique ou a barra de espaço liga e desliga enquanto o botão desliza pelo trilho. Arrastar o botão não faz nada, e nenhum dos dois sistemas informa ainda à tecnologia assistiva se ele está ligado; veja [Componentes de desktop](../guide/desktop-components#mswitch).
+No desktop, o switch é desenhado com as cores do tema, não o switch do sistema, e um clique ou a barra de espaço liga e desliga enquanto o botão desliza pelo trilho. Arrastar o botão não faz nada. O Mac lê como um switch ligado ou desligado; o Windows ainda não informa o estado ([#489](https://github.com/getcortexlabs/mavis-ui/issues/489)); veja [Componentes de desktop](../guide/desktop-components#mswitch).

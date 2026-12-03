@@ -42,6 +42,25 @@ const inputs = (node: NativeNode): NativeNode[] =>
   node.children.flatMap((child) => [...(child.kind === 'input' ? [child] : []), ...inputs(child)])
 
 describe('desktop choices', () => {
+  it('names a mixed checkbox with its state on Windows, which does not report it', async () => {
+    const view = harness({ width: 800, height: 600 }, 'windows')
+    await view.mount(() =>
+      h(MScreen, () =>
+        h(MCheckbox, {
+          id: 'terms',
+          label: 'Accept',
+          indeterminateLabel: 'Some selected',
+          modelValue: false,
+          indeterminate: true,
+        }),
+      ),
+    )
+    expect(view.find('terms').props).toMatchObject({
+      state: 'mixed',
+      label: 'Accept, Some selected',
+    })
+  })
+
   it('toggles a checkbox through v-model and clears its mixed state first', async () => {
     const view = harness()
     const checked = ref(false)
@@ -65,10 +84,11 @@ describe('desktop choices', () => {
     )
     const box = view.find('terms')
     expect(box.kind).toBe('press')
+    // The Mac reads the mixed state from the control, so the name stays the label.
     expect(box.props).toMatchObject({
       role: 'checkbox',
       state: 'mixed',
-      label: 'Accept, Some selected',
+      label: 'Accept',
       focusColor: mavis.colors.primary,
     })
     expect(view.texts()).toEqual(['Accept', 'You can change it later'])

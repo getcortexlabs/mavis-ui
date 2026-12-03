@@ -70,4 +70,4 @@ The same file runs in the NativeScript catalog and Web preview.
 
 ## Desktop
 
-On the desktop the switch is drawn with the colours of the theme, not the switch of the system, and a click or Space turns it on or off while the thumb slides along its track. Dragging the thumb does nothing, and neither host reports the on state to assistive technology yet; see [Desktop components](../guide/desktop-components#mswitch).
+On the desktop the switch is drawn with the colours of the theme, not the switch of the system, and a click or Space turns it on or off while the thumb slides along its track. Dragging the thumb does nothing. The Mac reads it as a switch that is on or off; Windows does not report the state yet ([#489](https://github.com/getcortexlabs/mavis-ui/issues/489)); see [Desktop components](../guide/desktop-components#mswitch).

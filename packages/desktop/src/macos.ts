@@ -77,6 +77,10 @@ const roles: Record<string, string> = {
   dialog: 'AXGroup',
 }
 
+/** The value VoiceOver reads for a control that is on, off or partly on. */
+const checkValues: Record<string, number> = { checked: 1, unchecked: 0, mixed: 2 }
+const checkRoles = new Set(['checkbox', 'switch', 'radio', 'tab'])
+
 const contentTypes: Record<string, string> = {
   username: 'NSTextContentTypeUsername',
   password: 'NSTextContentTypePassword',
@@ -848,14 +852,30 @@ export function createHost(options: MacHostOptions = {}): MacHost {
       if (value === 'none' || value === 'presentation') view.accessibilityElement = false
       else if (role) {
         view.accessibilityRole = role
+        view.accessibilitySubrole = value === 'switch' ? 'AXSwitch' : null
         view.accessibilityElement = true
+        if (node.props.state !== undefined) reportState(node)
       }
     } else if (key === 'heading') {
       if (value) view.accessibilityRole = 'AXHeading'
     } else if (key === 'hidden') view.hidden = Boolean(value)
-    else if (key === 'state') return true
+    else if (key === 'state') reportState(node)
     else return false
     return true
+  }
+
+  function reportState(node: NativeNode) {
+    const view = node.native
+    const role = String(node.props.role)
+    const state = String(node.props.state)
+    const checked = checkValues[state]
+    if (role === 'button') {
+      // A button that stays pressed is read as a toggle, as Safari reads aria-pressed.
+      view.accessibilityRole = checked === undefined ? roles.button : 'AXCheckBox'
+      view.accessibilitySubrole = checked === undefined ? null : 'AXToggle'
+    }
+    if (role === 'button' || checkRoles.has(role)) view.accessibilityValue = checked ?? null
+    view.accessibilitySelected = state === 'selected' || state === 'current'
   }
 
   /** Tooltip, cursor and the listeners that need something installed on the view. */

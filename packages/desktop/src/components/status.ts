@@ -200,6 +200,7 @@ export const MChip = defineComponent({
                   focusColor: palette[props.tone],
                   disabled: props.disabled || undefined,
                   role: 'button',
+                  state: props.modelValue ? 'checked' : 'unchecked',
                   label: props.label,
                   onPress: () => {
                     if (!props.disabled) emit('update:modelValue', !props.modelValue)

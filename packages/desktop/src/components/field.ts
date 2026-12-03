@@ -187,6 +187,7 @@ export function optionRow(
       focusable: options.focusable === false ? false : undefined,
       focusColor: colors.primary,
       role: options.role,
+      state: options.selected ? 'checked' : 'unchecked',
       label: options.label,
       onPress: options.onPress,
     },

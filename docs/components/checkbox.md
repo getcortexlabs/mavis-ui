@@ -76,4 +76,4 @@ This file runs in both catalogs and the preview. The app derives select-all and 
 
 ## Desktop
 
-On the desktop the checkbox is a button drawn with the colours of the theme, not the checkbox of the system. A click or Space toggles it, and a mixed box becomes checked first, as on the Web. Neither host reports the checked state to assistive technology yet; see [Desktop components](../guide/desktop-components#mcheckbox).
+On the desktop the checkbox is a button drawn with the colours of the theme, not the checkbox of the system. A click or Space toggles it, and a mixed box becomes checked first, as on the Web. The Mac reports the checked or mixed state to VoiceOver as the value of a checkbox. Windows does not report it yet ([#489](https://github.com/getcortexlabs/mavis-ui/issues/489)), so there a mixed box carries `indeterminateLabel` in its name; see [Desktop components](../guide/desktop-components#mcheckbox).
