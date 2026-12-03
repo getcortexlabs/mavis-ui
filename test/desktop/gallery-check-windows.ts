@@ -27,6 +27,7 @@ import * as media from './sections/media'
 import * as motion from './sections/motion'
 import * as navigation from './sections/navigation'
 import * as overlays from './sections/overlays'
+import * as regions from './sections/regions'
 import * as structure from './sections/structure'
 
 const assert: typeof strict = quietAssert()
@@ -441,6 +442,7 @@ export async function run(options: { output: string; runtime: any; capture: stri
     dates,
     charts,
     motion,
+    regions,
   ]
   for (const family of families) {
     console.log(
