@@ -91,12 +91,17 @@ describe('Windows backend against a model of the XAML objects', () => {
   it('gives the keyboard to an element XAML has not loaded yet once it loads', async () => {
     const { host, find } = await gallery()
     const target = find('scope-first')
+    const field = find('scope-field')
     target.native.IsLoaded = false
     host.backend.focus(target)
     expect(host.backend.focused()).toBe(target)
     expect(focusedElement()).not.toBe(target.native)
+    // A focus event XAML queued for another element earlier arrives before the load.
+    field.state.editor.GotFocus()
+    expect(host.backend.focused()).toBe(field)
     target.native.IsLoaded = true
     target.native.Loaded()
+    expect(host.backend.focused()).toBe(target)
     expect(focusedElement()).toBe(target.native)
     expect(target.native.Loaded).toBe(null)
   })

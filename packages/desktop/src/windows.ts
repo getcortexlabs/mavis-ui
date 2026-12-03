@@ -211,6 +211,8 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   let closed = false
   let timer: ReturnType<typeof setInterval> | undefined
   let focusedNode: NativeNode | null = null
+  // Asked for before XAML loaded it; a late focus event of another element does not cancel it.
+  let pendingFocus: NativeNode | null = null
   let keyFilter: ((event: KeyEvent) => boolean | void) | undefined
   const stale = new Set<NativeNode>()
   // XAML children are addressed by position, so each parent keeps the order it gave them.
@@ -1073,6 +1075,7 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
     reducedMotion: () => !settings.AnimationsEnabled,
     motion: (node) => windowsMotion(node.native, Windows),
     focus(node) {
+      pendingFocus = null
       if (node) {
         const target = node.state?.editor ?? node.native
         // XAML reports the focus it gave after this turn; the next key may arrive before that.
@@ -1081,9 +1084,12 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
           // An element added in this turn is not loaded yet, and XAML refuses to focus it until
           // it is: the focus waits for it.
           focusedNode = node
+          pendingFocus = node
           target.Loaded = () => {
             target.Loaded = null
-            if (!closed && focusedNode === node) target.Focus(Xaml.FocusState.Programmatic)
+            if (closed || pendingFocus !== node) return
+            pendingFocus = null
+            if (target.Focus(Xaml.FocusState.Programmatic)) focusedNode = node
           }
         }
       } else {
