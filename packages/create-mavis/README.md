@@ -27,6 +27,7 @@ Use `--capabilities` to list supported frameworks, platforms and examples.
 - Existing directories are never merged or overwritten.
 - `--install` runs the chosen package manager after creating the project. It must already be available on PATH. A failed install preserves the source for retry.
 - `--doctor` checks a generated project's Node, package-manager and native prerequisites without installing tools.
+- `--ota init|baseline|publish|serve` sets up signed over-the-air updates for the NativeScript app: the SDK, a manifest key kept outside the project, keys and releases in Orbit, a release check against the store binary's native side, and `ota-ns serve` for local tests. [Over-the-air updates](https://mavis-ui.getcortexlabs.com/guide/ota-updates).
 - `mavis.config.json` records the resolved choices and dependency versions.
 
 Node.js 22.16+ is required. Native projects also need the NativeScript CLI and the platform SDK. iOS requires macOS and Xcode. A shared project keeps native dependencies separate from its Web workspace so each renderer loads the correct Vue runtime.

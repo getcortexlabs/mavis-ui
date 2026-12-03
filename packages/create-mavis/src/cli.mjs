@@ -8,6 +8,7 @@ import { planTarget, applyTarget } from './add-target.mjs'
 import { planDesktop, applyDesktop, DesktopAdoptionError } from './add-desktop.mjs'
 import { checkPortability } from './portability.mjs'
 import { doctor } from './doctor.mjs'
+import { OtaError, otaBaseline, otaInit, otaPublish, otaServe } from './ota.mjs'
 import {
   atLeast,
   checkPackageManager,
@@ -70,6 +71,17 @@ const help = `Create Mavis — Web, Native (iOS/Android), Mac and Windows
   --install / --no-install     Install dependencies now or later
   --dry-run                    Show the complete file plan without writing
   --doctor                     Check a generated project's prerequisites
+  --ota init|baseline|publish|serve
+                               Signed over-the-air updates for the NativeScript app:
+    init                       SDK, ota-ns, build hook, manifest key outside the repo,
+                               keys in Orbit, ota.config.json and the startup check.
+                               --orbit URL --workspace ID, or --local for ota-ns serve.
+                               Optional --app-id, --key-id, --keys DIR
+    baseline --platform P      After a store build: record its native fingerprint
+    publish --platform P       Prepare, refuse native drift, pack, verify, upload.
+                               --channel NAME [--rollout PERCENT] assigns it;
+                               --dry-run stops before the upload. Needs ORBIT_TOKEN
+    serve --platform P         Serve the newest packed release to a --local build
   --version, -v                Show the creator version
   --help, -h                   Show this help
 
@@ -121,6 +133,19 @@ try {
       'no-install': { type: 'boolean' },
       'dry-run': { type: 'boolean' },
       doctor: { type: 'boolean' },
+      ota: { type: 'string' },
+      orbit: { type: 'string' },
+      workspace: { type: 'string' },
+      'app-id': { type: 'string' },
+      'key-id': { type: 'string' },
+      keys: { type: 'string' },
+      local: { type: 'boolean' },
+      platform: { type: 'string' },
+      channel: { type: 'string' },
+      rollout: { type: 'string' },
+      'release-id': { type: 'string' },
+      port: { type: 'string' },
+      mode: { type: 'string' },
       version: { type: 'boolean', short: 'v' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -399,6 +424,76 @@ try {
       )
     }
     if (result.diagnostics.length) process.exitCode = 1
+  } else if (values.ota) {
+    const commands = { init: otaInit, baseline: otaBaseline, publish: otaPublish, serve: otaServe }
+    const command = commands[values.ota]
+    if (!command) throw new Error('--ota takes init, baseline, publish or serve.')
+    const whole = (flag) => {
+      const value = values[flag]
+      if (value === undefined) return undefined
+      if (!/^\d+$/.test(value)) throw new Error(`--${flag} takes a whole number.`)
+      return Number(value)
+    }
+    try {
+      const result = await command({
+        orbit: values.orbit,
+        workspace: values.workspace,
+        token: process.env.ORBIT_TOKEN,
+        appId: values['app-id'],
+        keyId: values['key-id'],
+        keys: values.keys,
+        local: values.local,
+        install: !values['no-install'],
+        platform: values.platform,
+        channel: values.channel,
+        rollout: whole('rollout'),
+        releaseId: values['release-id'],
+        port: whole('port'),
+        mode: values.mode,
+        dryRun: values['dry-run'],
+        inherit: !values.json,
+      })
+      if (values.json) console.log(JSON.stringify({ ok: true, ...result }, null, 2))
+      else if (values.ota === 'init') {
+        for (const file of result.files) console.log(`  ~ ${file}`)
+        console.log(
+          `Manifest key ${result.keyCreated ? 'created' : 'kept'} in ${result.keys}. Keep it out of the repository; CI reads it from a secret.`,
+        )
+        if (result.deliveryKeys.length)
+          console.log(`The app trusts Orbit's delivery keys: ${result.deliveryKeys.join(', ')}.`)
+        if (!result.entry)
+          console.log(`Import ${result.module} from the app entry so updates start with the app.`)
+        ui.note(
+          [
+            'ns build ios --release   (and android)',
+            'npx @getcortexlabs/create-mavis --ota baseline --platform ios',
+            'Rebuild once so the store binary embeds the recorded contract.',
+          ].join('\n'),
+          'Next',
+        )
+      } else if (values.ota === 'baseline')
+        console.log(`Baseline ${result.baseline}\nRuntime contract ${result.runtimeContract}`)
+      else if (values.ota === 'publish') {
+        console.log(`Packed and verified ${result.releaseId}: ${result.zip}`)
+        if (result.uploaded)
+          console.log(
+            result.channel
+              ? `Uploaded and assigned to ${result.channel.channel} at ${result.channel.percentage}%.`
+              : 'Uploaded to Orbit. Pass --channel to deliver it, or roll it out from Mobile updates.',
+          )
+        else
+          console.log(
+            result.local
+              ? `Serve it to a --local build with --ota serve --platform ${result.platform}.`
+              : 'Dry run: nothing was uploaded.',
+          )
+      } else if (values['dry-run']) console.log(`ota-ns ${result.args.join(' ')}`)
+      if (result.code) process.exitCode = result.code
+    } catch (error) {
+      if (!(error instanceof OtaError) || !values.json) throw error
+      console.log(JSON.stringify({ ok: false, error: error.message }, null, 2))
+      process.exitCode = 1
+    }
   } else if (values.doctor) {
     const results = await doctor()
     for (const item of results) console.log(`${item.ok ? '✓' : '—'} ${item.name}: ${item.detail}`)

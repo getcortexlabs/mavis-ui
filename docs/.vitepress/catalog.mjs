@@ -293,8 +293,9 @@ export const componentUpdates = Object.fromEntries(
   ].map((id) => [id, 'updated']),
 )
 // The same for guide pages, by the last segment of their path.
-export const upcomingGuides = []
+export const upcomingGuides = ['ota-updates']
 export const guideUpdates = {
+  'ota-updates': 'new',
   'native-desktop': 'updated',
   'desktop-components': 'new',
   'macos-appkit': 'updated',
