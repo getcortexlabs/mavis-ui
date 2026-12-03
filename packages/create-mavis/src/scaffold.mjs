@@ -192,6 +192,8 @@ export async function projectFiles(options) {
         ...yarnBuilds(false),
         ...yarnVue,
         ...(preset.packageManager !== 'pnpm' ? { workspaces: ['apps/web'] } : {}),
+        // npm reads overrides only at the workspace root.
+        ...(preset.web === 'nuxt' ? { overrides: { '@vitejs/devtools': v.viteDevtools } } : {}),
         scripts: {
           'dev:web': commands.run('dev', 'apps/web'),
           'build:web': commands.run(preset.rendering === 'ssg' ? 'generate' : 'build', 'apps/web'),
