@@ -73,14 +73,19 @@ export const MListDetail = defineComponent({
         const pane = list.value
         if (!pane?.native || pane.props.hidden) return undefined
         const top = host.frameInWindow(pane).y
-        let best: { key: ListDetailKey; y: number } | undefined
+        // The first row that starts in view; a row cut at the top is the fallback.
+        let whole: { key: ListDetailKey; y: number } | undefined
+        let cut: { key: ListDetailKey; y: number } | undefined
         for (const [key, value] of state.rowEntries()) {
           const node = nodeOf(value)
           if (!node?.frame?.height) continue
           const frame = host.frameInWindow(node)
-          if (frame.y + frame.height > top + 1 && (!best || frame.y < best.y))
-            best = { key, y: frame.y }
+          if (frame.y + frame.height <= top + 1) continue
+          if (frame.y >= top - 1) {
+            if (!whole || frame.y < whole.y) whole = { key, y: frame.y }
+          } else if (!cut || frame.y > cut.y) cut = { key, y: frame.y }
         }
+        const best = whole ?? cut
         return best && { key: best.key, offset: best.y - top }
       },
       restore(anchor) {

@@ -21,6 +21,7 @@ const router = createRouter({
     { path: '/checks/adoption', component: () => import('./AdoptionCheck.vue') },
     { path: '/checks/portable/:view?', component: () => import('./PlatformMotionHost.vue') },
     { path: '/checks/navigation', component: () => import('./NavigationCheck.vue') },
+    { path: '/checks/list-detail-route/:id?', component: () => import('./ListDetailRoute.vue') },
     { path: '/checks/reduced-motion', component: () => import('./ReducedMotionCheck.vue') },
     { path: '/checks/header-reduced', component: () => import('./HeaderReducedCheck.vue') },
     { path: '/checks/preference-race', component: () => import('./PreferenceRaceCheck.vue') },
@@ -89,7 +90,9 @@ router.afterEach(async () => {
   document.title = router.currentRoute.value.path.startsWith('/showcase')
     ? 'Showcase · Mavis UI'
     : 'Componentes · Mavis UI'
-  if (!router.currentRoute.value.path.startsWith('/checks/portable'))
+  const path = router.currentRoute.value.path
+  // These checks move focus themselves when their route changes.
+  if (!path.startsWith('/checks/portable') && !path.startsWith('/checks/list-detail-route'))
     document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
 })
 router.isReady().then(async () => {

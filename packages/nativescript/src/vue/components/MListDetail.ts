@@ -192,12 +192,14 @@ export const MListDetail = defineComponent({
       },
       anchor() {
         if (!list?.isLoaded) return undefined
+        let cut: { key: string; offset: number } | undefined
         for (const row of rows()) {
           const top = row.getLocationRelativeTo(list)?.y
-          if (top !== undefined && top + row.getActualSize().height > 1)
-            return { key: row[marker]!, offset: top }
+          if (top === undefined || top + row.getActualSize().height <= 1) continue
+          if (top >= -1) return { key: row[marker]!, offset: top }
+          cut ??= { key: row[marker]!, offset: top }
         }
-        return undefined
+        return cut
       },
       restore(anchor) {
         const view = list

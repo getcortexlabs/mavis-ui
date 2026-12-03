@@ -18,6 +18,7 @@ export const catalogRoutes = [
     component: () => import('./pages/ScreenComponentsCheck.vue'),
   },
   { path: '/checks/interactive', component: () => import('./pages/InteractiveCheck.vue') },
+  { path: '/checks/list-detail', component: () => import('./pages/ListDetailCheck.vue') },
   { path: '/showcase/atlas', component: () => import('./pages/Atlas.vue') },
   { path: '/checks/wayfinding', component: () => import('./pages/WayfindingCheck.vue') },
   { path: '/checks/discovery', component: () => import('./pages/DiscoveryCheck.vue') },

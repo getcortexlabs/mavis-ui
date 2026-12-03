@@ -28,6 +28,7 @@ export const messages: readonly (readonly [string, string])[] = [
   ['Abra espaço com um gesto.', 'Make room with a gesture.'],
   ['Números em movimento.', 'Numbers with momentum.'],
   ['Espaço do seu jeito.', 'Room to make it yours.'],
+  ['A lista e o que ela guarda.', 'The list and what it holds.'],
   ['Duas perspectivas, um quadro.', 'Two perspectives, one frame.'],
 
   ['Seu próximo passo, à mão.', 'Your next move, within reach.'],

@@ -117,12 +117,17 @@ export const MListDetail = defineComponent({
         const pane = list.value
         if (!pane?.isConnected) return undefined
         const top = pane.getBoundingClientRect().top
+        // The first row that starts in view: a row cut at the top changes height when the list
+        // reflows, so anchoring it would drift.
+        let cut: { key: string; offset: number } | undefined
         for (const row of pane.querySelectorAll<HTMLElement>('[data-mavis-focus-key]')) {
           const box = row.getBoundingClientRect()
-          if (box.height && box.bottom > top + 1)
-            return { key: row.getAttribute('data-mavis-focus-key')!, offset: box.top - top }
+          if (!box.height || box.bottom <= top + 1) continue
+          const found = { key: row.getAttribute('data-mavis-focus-key')!, offset: box.top - top }
+          if (box.top >= top - 1) return found
+          cut ??= found
         }
-        return undefined
+        return cut
       },
       restore(anchor) {
         const pane = list.value

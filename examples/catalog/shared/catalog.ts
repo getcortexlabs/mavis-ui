@@ -37,6 +37,7 @@ const SortableListDemo = defineAsyncComponent(() => import('./demos/SortableList
 const SwipeActionsDemo = defineAsyncComponent(() => import('./demos/SwipeActionsDemo.vue'))
 const NumberFlowDemo = defineAsyncComponent(() => import('./demos/NumberFlowDemo.vue'))
 const ResizablePanelsDemo = defineAsyncComponent(() => import('./demos/ResizablePanelsDemo.vue'))
+const ListDetailDemo = defineAsyncComponent(() => import('./demos/ListDetailDemo.vue'))
 const ImageCompareDemo = defineAsyncComponent(() => import('./demos/ImageCompareDemo.vue'))
 const CommandPaletteDemo = defineAsyncComponent(() => import('./demos/CommandPaletteDemo.vue'))
 const NavigationRailDemo = defineAsyncComponent(() => import('./demos/NavigationRailDemo.vue'))
@@ -328,6 +329,13 @@ export const components = [
     tag: 'm-resizable-panels',
     description: 'Espaço do seu jeito.',
     demo: ResizablePanelsDemo,
+  },
+  {
+    id: 'list-detail',
+    name: 'ListDetail',
+    tag: 'm-list-detail',
+    description: 'A lista e o que ela guarda.',
+    demo: ListDetailDemo,
   },
   {
     id: 'image-compare',
@@ -884,6 +892,7 @@ export const componentGroups = [
     ids: [
       'accordion',
       'empty-state',
+      'list-detail',
       'list-item',
       'separator',
       'stack',
