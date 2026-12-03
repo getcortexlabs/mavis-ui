@@ -69,6 +69,7 @@ export const structureContracts: Readonly<Record<string, DesktopComponent>> = Ob
       'items',
       'itemKey',
       'rowHeight',
+      'estimatedRowHeight',
       'height',
       'overscan',
       'initialIndex',
@@ -82,7 +83,7 @@ export const structureContracts: Readonly<Record<string, DesktopComponent>> = Ob
       motionScroll: 'Scroll-linked motion has no desktop driver yet (#472).',
     },
     slots: ['default', 'empty'],
-    handle: ['scrollToIndex', 'realizeKey'],
+    handle: ['scrollToIndex', 'scrollToKey', 'realizeKey'],
   },
   MCollapsibleHeader: {
     props: [

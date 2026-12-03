@@ -2,6 +2,7 @@ import type { SharedReturnContext } from './shared-navigation-entry.js'
 import { choiceKey, type ChoiceValue } from './choice.js'
 import type { IconName } from './icon.js'
 import { linkDestination, type LinkNavigate } from './link.js'
+import type { VirtualScrollOptions } from './virtual-rows.js'
 
 export interface MenuAction {
   value: ChoiceValue
@@ -43,6 +44,11 @@ export interface VirtualItemSlot<T = unknown> {
 }
 export interface VirtualListHandle {
   scrollToIndex(index: number): void
+  /**
+   * Brings the row of a key into view, realizing it first when it is far away. Returns false,
+   * and does not scroll, when no item has that key.
+   */
+  scrollToKey(key: ChoiceValue, options?: VirtualScrollOptions): boolean
   /** Locate the current virtual row by key and wait for its tagged surface to settle. */
   realizeKey(context: SharedReturnContext): Promise<boolean>
 }

@@ -5,6 +5,7 @@ import type { PopoverPlacement } from '../popover.js'
 import type { HourCycle, LocalTime, TimeLocale } from '../time.js'
 import { buttonProps, inputProps, spacingProp } from './props.js'
 import type { MotionScrollSource } from '../experimental.js'
+import type { VirtualRowHeight } from '../virtual-rows.js'
 
 export const popoverProps = {
   id: inputProps.id,
@@ -87,7 +88,10 @@ export const virtualListProps = {
   label: { type: String, required: true as const },
   items: { type: Array as PropType<readonly unknown[]>, required: true as const },
   itemKey: { type: [String, Function] as PropType<VirtualItemKey>, default: 'id' },
-  rowHeight: { type: Number, required: true as const },
+  /** A fixed row height, or `auto` for rows measured from their content. */
+  rowHeight: { type: [Number, String] as PropType<VirtualRowHeight>, required: true as const },
+  /** What an `auto` row counts as until it has been measured. */
+  estimatedRowHeight: { type: Number, default: undefined },
   height: { type: Number, required: true as const },
   overscan: { type: Number, default: 3 },
   initialIndex: { type: Number, default: 0 },

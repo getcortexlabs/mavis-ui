@@ -129,6 +129,7 @@ export * from './time.js'
 export * from './popover.js'
 export * from './overlay-motion.js'
 export * from './collections.js'
+export * from './virtual-rows.js'
 
 export { defineNavigationTransition } from './navigation-transition.js'
 export type { NavigationTransition } from './navigation-transition.js'
