@@ -59,59 +59,75 @@ test('indeterminate motion remains contained, pauses and respects reduced motion
   await page.getByRole('switch', { name: 'Progresso indeterminado' }).click()
   const track = page.locator('#progress-example'),
     fill = track.locator('.m-progress-fill')
-  await expect(fill).toHaveCSS('animation-name', 'm-progress-travel')
+  const bounds = () =>
+    fill.evaluate((el) => {
+      const segment = el.getBoundingClientRect(),
+        track = el.parentElement!.getBoundingClientRect()
+      return {
+        left: segment.left - track.left,
+        right: track.right - segment.right,
+        ratio: segment.width / track.width,
+      }
+    })
   for (const width of [320, 700]) {
     await page.setViewportSize({ width, height: 1000 })
-    // Freeze the actual CSS animation at both ends and midway through a cycle.
-    const samples = await fill.evaluate((el) => {
-      const animation = el.getAnimations()[0]!
-      animation.pause()
-      return [0, 400, 800, 1200, 1600].map((time) => {
-        animation.currentTime = time
+    // The loop starts over for the new width; read one cycle of it, every 20 ms.
+    await expect.poll(async () => (await bounds()).left).toBeGreaterThan(5)
+    const samples = await fill.evaluate(async (el) => {
+      const values: { left: number; right: number; ratio: number }[] = []
+      for (let i = 0; i < 90; i++) {
         const segment = el.getBoundingClientRect(),
           track = el.parentElement!.getBoundingClientRect()
-        return {
+        values.push({
           left: segment.left - track.left,
           right: track.right - segment.right,
           ratio: segment.width / track.width,
-        }
-      })
+        })
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      }
+      return values
     })
     for (const sample of samples) {
       expect(sample.left).toBeGreaterThanOrEqual(-1)
       expect(sample.right).toBeGreaterThanOrEqual(-1)
     }
     // The segment squashes against each wall and stretches as it crosses the middle.
-    expect(samples.map((sample) => Number(sample.ratio.toFixed(2)))).toEqual([
-      0.16, 0.48, 0.16, 0.48, 0.16,
-    ])
-    expect(samples[0]!.left).toBeLessThanOrEqual(1)
-    expect(samples[2]!.right).toBeLessThanOrEqual(1)
-    expect(Math.abs(samples[1]!.left - samples[1]!.right)).toBeLessThanOrEqual(1)
+    const ratios = samples.map((sample) => sample.ratio)
+    expect(Math.min(...ratios)).toBeLessThan(0.22)
+    expect(Math.max(...ratios)).toBeGreaterThan(0.44)
+    expect(Math.max(...ratios)).toBeLessThanOrEqual(0.481)
+    expect(Math.min(...samples.map((sample) => sample.left))).toBeLessThan(width * 0.1)
+    expect(Math.min(...samples.map((sample) => sample.right))).toBeLessThan(width * 0.1)
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(fill).toHaveCSS('animation-name', 'none')
-  const bounds = await fill.evaluate((el) => {
-    const segment = el.getBoundingClientRect(),
-      track = el.parentElement!.getBoundingClientRect()
-    return { left: segment.left - track.left, right: track.right - segment.right }
-  })
-  expect(Math.abs(bounds.left - bounds.right)).toBeLessThanOrEqual(1)
+  await expect
+    .poll(async () => {
+      const { left, right } = await bounds()
+      return Math.abs(left - right)
+    })
+    .toBeLessThanOrEqual(1)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect.poll(async () => (await bounds()).left).not.toBe((await bounds()).left)
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true })
     document.dispatchEvent(new Event('visibilitychange'))
   })
-  await expect(fill).toHaveCSS('animation-play-state', 'paused')
+  await page.waitForTimeout(100)
+  const held = (await bounds()).left
+  await page.waitForTimeout(300)
+  expect((await bounds()).left).toBe(held)
   await page.evaluate(() => {
     delete (document as unknown as { hidden?: boolean }).hidden
     document.dispatchEvent(new Event('visibilitychange'))
   })
-  await expect(fill).toHaveCSS('animation-play-state', 'running')
+  // It goes on from where it was held: a running clock would land anywhere in the track.
+  expect(Math.abs((await bounds()).left - held)).toBeLessThan(60)
+  await expect.poll(async () => (await bounds()).left).not.toBe(held)
   await page.getByRole('button', { name: 'Ocultar indicador' }).click()
   await expect(track).toHaveCount(0)
   await page.getByRole('button', { name: 'Mostrar indicador' }).click()
-  await expect(track.locator('.m-progress-fill')).toHaveCSS('animation-name', 'm-progress-travel')
+  const again = (await bounds()).left
+  await expect.poll(async () => (await bounds()).left).not.toBe(again)
 })
 
 test('Alert separates actions, controlled dismissal and opt-in live messages', async ({ page }) => {

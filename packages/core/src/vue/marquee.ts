@@ -53,42 +53,37 @@ export function createMarquee(
           requested.value && !environment.value.reduced && !failed.value && props.items.length > 0,
       )
       const running = computed(() => moving.value && !props.paused && !environment.value.paused)
-      let playback: MotionControlledPlayback | undefined,
-        generation = 0
+      let playback: MotionControlledPlayback | undefined
       function stop() {
-        generation++
         playback?.stop()
         playback = undefined
       }
-      function cycle(progress = 0) {
+      /** One endless playback: Jolt repeats the strip's travel until it is stopped. */
+      function start() {
         if (!available.value || !moving.value) return
-        const token = generation,
-          start = Date.now()
         const [from, to] = props.direction === 'left' ? [0, -distance.value] : [-distance.value, 0]
-        playback = surface.animate(
+        const current = surface.animate(
           { x: [from, to] },
-          { type: 'tween', duration: (distance.value / props.speed) * 1000, ease: 'linear' },
+          {
+            type: 'tween',
+            duration: (distance.value / props.speed) * 1000,
+            ease: 'linear',
+            repeat: Infinity,
+          },
         )
-        if (progress > 0) playback.progress = progress
-        if (!running.value) playback.pause()
-        else if (playback.paused) playback.resume()
-        void playback.finished.then((completed) => {
-          if (token !== generation || !completed) return
-          // A disabled backend can finish immediately. Do not spin a microtask loop.
-          if (Date.now() - start < 16) {
-            failed.value = true
-            return
-          }
-          cycle()
+        playback = current
+        if (!running.value) current.pause()
+        // An endless loop completes only on a backend that cannot loop: the strip stays still.
+        void current.finished.then((completed) => {
+          if (completed && playback === current) failed.value = true
         })
       }
       function rebuild() {
         // Cloning or wrapping items changes the transform origin. Refresh Jolt's
         // geometry after Vue patches, before stopping or starting its playback.
         if (available.value) surface.refresh()
-        const progress = playback?.progress ?? 0
         stop()
-        if (moving.value) cycle(progress)
+        if (moving.value) start()
         else if (surface.available) surface.set({ x: 0 })
       }
       onScopeDispose(
@@ -108,12 +103,16 @@ export function createMarquee(
           requested.value = value
         },
       )
+      watch(() => [distance.value, props.speed, props.direction, moving.value], rebuild, {
+        flush: 'post',
+      })
+      // A wider viewport renders more copies; the loop keeps its place and rereads the geometry.
       watch(
-        () => [distance.value, props.speed, props.direction, moving.value, environment.value.width],
-        rebuild,
-        {
-          flush: 'post',
+        () => environment.value.width,
+        () => {
+          if (available.value) surface.refresh()
         },
+        { flush: 'post' },
       )
       watch(running, (run) => {
         if (!available.value || !playback) return

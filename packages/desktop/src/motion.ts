@@ -11,7 +11,13 @@ import {
 import { pressMotion, type MavisTheme } from '@getcortexlabs/mavis-core'
 import type { RevealHost } from '@getcortexlabs/mavis-core/vue'
 import type { DesktopHost } from './host.js'
-import type { DesktopMotionValues, DesktopPlayback, DesktopTransition, NativeNode } from './node.js'
+import type {
+  DesktopEase,
+  DesktopMotionValues,
+  DesktopPlayback,
+  DesktopTransition,
+  NativeNode,
+} from './node.js'
 import { useDesktopHost } from './context.js'
 import { restingValues } from './motion-values.js'
 
@@ -42,13 +48,22 @@ export function desktopTransition(
   reducedMotion: boolean,
 ): DesktopTransition {
   const { delay, velocity } = options
+  const repeats =
+    options.type === 'gravity'
+      ? {}
+      : {
+          repeat: options.repeat,
+          repeatType: options.repeatType,
+          repeatDelay: options.repeatDelay,
+        }
   const transition: DesktopTransition =
     options.type === 'spring'
-      ? { type: 'spring', duration: options.duration, bounce: options.bounce, velocity }
+      ? { type: 'spring', duration: options.duration, bounce: options.bounce, velocity, ...repeats }
       : {
           type: 'tween',
           duration: options.duration ?? 240,
           ease: options.type === 'gravity' ? undefined : options.ease,
+          ...repeats,
         }
   if (!reducedMotion) transition.delay = delay
   transition.reducedMotion = reducedMotion
@@ -56,6 +71,130 @@ export function desktopTransition(
   return Object.fromEntries(
     Object.entries(transition).filter(([, value]) => value !== undefined),
   ) as DesktopTransition
+}
+
+/** A desktop playback a motion surface can pause, resume and stop as one. */
+interface SurfacePlayback extends MotionPlayback {
+  readonly paused: boolean
+  pause(): void
+  play(): void
+}
+
+const mirrored: Record<DesktopEase, DesktopEase> = {
+  linear: 'linear',
+  easeIn: 'easeOut',
+  easeOut: 'easeIn',
+  easeInOut: 'easeInOut',
+}
+
+function backwards(transition: DesktopTransition): DesktopTransition {
+  const { ease } = transition
+  if (ease === undefined) return transition
+  return {
+    ...transition,
+    ease:
+      typeof ease === 'string' ? mirrored[ease] : [...ease].reverse().map((one) => mirrored[one]),
+  }
+}
+
+/**
+ * Jolt's desktop drivers play finite tracks: a repeat there is a count up to 1000, laid out as one
+ * native keyframe list. An endless repeat plays one cycle at a time instead, under one handle:
+ * the first after `delay`, each later one after holding the end for `repeatDelay`, every other one
+ * backwards for `reverse`, as Jolt lays out its own loops. It ends only when stopped, or when a
+ * cycle is interrupted; a cycle that cannot play over time (reduced motion) stops the loop where
+ * it is, without completing.
+ */
+function endless(
+  start: (
+    values: Record<string, readonly number[]>,
+    transition: DesktopTransition,
+  ) => DesktopPlayback,
+  frames: Record<string, readonly number[]>,
+  transition: DesktopTransition,
+  reduced: () => boolean,
+): SurfacePlayback & { readonly duration: number; progress: number } {
+  const { repeat: _repeat, repeatType, repeatDelay = 0, delay, ...cycle } = transition
+  for (const [key, values] of Object.entries(frames))
+    if (values.length < 2)
+      throw new TypeError(
+        `Desktop motion repeats keyframes endlessly: give "${key}" its start and end.`,
+      )
+  let current: DesktopPlayback | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let cycles = 0
+  let holding = false
+  let held = false
+  let stopped = false
+  let ended: Record<string, readonly number[]> = frames
+  let settle!: (completed: boolean) => void
+  const finished = new Promise<boolean>((resolve) => (settle = resolve))
+  function end(completed: boolean) {
+    if (stopped) return
+    stopped = true
+    clearTimeout(timer)
+    current?.cancel()
+    current = undefined
+    settle(completed)
+  }
+  function advance() {
+    let values: Record<string, readonly number[]>
+    let options: DesktopTransition
+    if (cycles > 0 && repeatDelay > 0 && !holding) {
+      holding = true
+      values = Object.fromEntries(
+        Object.entries(ended).map(([key, list]) => [key, [list.at(-1)!, list.at(-1)!]]),
+      )
+      options = { type: 'tween', duration: repeatDelay, ease: 'linear', reducedMotion: false }
+    } else {
+      holding = false
+      const backward = repeatType === 'reverse' && cycles % 2 === 1
+      values = backward
+        ? Object.fromEntries(
+            Object.entries(frames).map(([key, list]) => [key, [...list].reverse()]),
+          )
+        : frames
+      options = backward ? backwards(cycle) : { ...cycle }
+      if (cycles === 0 && delay) options.delay = delay
+      ended = values
+      cycles++
+    }
+    // A cycle that settles before the next turn played nothing over time: looping it would spin.
+    let turned = false
+    clearTimeout(timer)
+    timer = setTimeout(() => (turned = true), 0)
+    const playback = (current = start(values, options))
+    if (held) playback.pause()
+    void playback.finished.then((completed) => {
+      if (stopped || current !== playback) return
+      clearTimeout(timer)
+      if (!completed) end(false)
+      else if (turned && !reduced()) advance()
+    })
+  }
+  advance()
+  return {
+    finished,
+    stop: () => end(false),
+    get paused() {
+      return held
+    },
+    pause() {
+      held = true
+      current?.pause()
+    },
+    play() {
+      held = false
+      current?.play()
+    },
+    duration: Infinity,
+    get progress(): number {
+      throw new RangeError('Progress requires a finite animation.')
+    },
+    set progress(_value: number) {
+      throw new RangeError('Progress requires a finite animation.')
+    },
+  }
 }
 
 /**
@@ -68,21 +207,40 @@ export function surfaceAdapter(host: DesktopHost, node: NativeNode): MotionSurfa
     values: MotionFrames | MotionPoseValues,
     options: MotionOptions,
     immediate: boolean,
-  ): MotionPlayback {
-    const grouped: DesktopMotionValues = {}
+  ): SurfacePlayback {
+    const grouped: Record<string, readonly number[]> = {}
     for (const [key, value] of Object.entries(values)) {
       if (!channels.has(key)) continue
       const frames = (Array.isArray(value) ? value : [value]).filter(
         (frame): frame is number => typeof frame === 'number',
       )
-      if (frames.length)
-        grouped[key as keyof DesktopMotionValues] = frames.length > 1 ? frames : frames[0]
+      if (frames.length) grouped[key] = frames
     }
-    if (!Object.keys(grouped).length) return { finished: Promise.resolve(true), stop() {} }
-    const playback: DesktopPlayback = host
-      .motion(node)
-      .animate(grouped, desktopTransition(options, immediate || host.reducedMotion()))
-    return sharedPlayback(playback)
+    const single = (list: readonly number[]) => (list.length > 1 ? list : list[0]!)
+    const play = (frames: Record<string, readonly number[]>, transition: DesktopTransition) =>
+      host
+        .motion(node)
+        .animate(
+          Object.fromEntries(
+            Object.entries(frames).map(([key, list]) => [key, single(list)]),
+          ) as DesktopMotionValues,
+          transition,
+        )
+    const reduced = immediate || host.reducedMotion()
+    const transition = desktopTransition(options, reduced)
+    if (!Object.keys(grouped).length) return still()
+    if (transition.repeat === Infinity)
+      return endless(play, grouped, transition, () => host.reducedMotion())
+    const playback = play(grouped, transition)
+    return {
+      finished: playback.finished,
+      stop: () => playback.cancel(),
+      get paused() {
+        return playback.paused
+      },
+      pause: () => playback.pause(),
+      play: () => playback.play(),
+    }
   }
   const adapter: MotionSurfaceAdapter = {
     animate: (values, options = {}) => run(values, options, false),
@@ -91,6 +249,17 @@ export function surfaceAdapter(host: DesktopHost, node: NativeNode): MotionSurfa
   }
   surfaceNodes.set(adapter, node)
   return adapter
+}
+
+/** A playback with nothing to move: complete at once. */
+function still(): SurfacePlayback {
+  return {
+    finished: Promise.resolve(true),
+    stop() {},
+    paused: false,
+    pause() {},
+    play() {},
+  }
 }
 
 /** The middle of the leading edge: a fill grows from where it starts. */

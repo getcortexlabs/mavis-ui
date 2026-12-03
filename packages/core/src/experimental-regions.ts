@@ -38,7 +38,7 @@ import {
   type MotionBinding,
   type MotionReadable,
   type MotionChannelFrames,
-  type MotionOptions,
+  type MotionOnce,
   type MotionSpringOptions,
   type MotionScrollSource,
   type MotionScrollAdapter,
@@ -79,7 +79,7 @@ export type MotionPointerAdapter = Omit<MotionPointer, 'disposed' | 'x' | 'y' | 
 }
 export interface MotionViewportOptions {
   frames?: MotionChannelFrames
-  transition?: MotionOptions
+  transition?: MotionOnce
   stagger?: number
   root?: MotionScrollSource
   /** CSS pixels/DIPs; positive expands the observed viewport. */
@@ -115,11 +115,11 @@ export interface MotionSharedPlayback {
   stop(): void
 }
 export interface MotionSharedOptions {
-  transition?: Exclude<MotionOptions, { type: 'gravity' }>
+  transition?: Exclude<MotionOnce, { type: 'gravity' }>
   layoutTimeout?: number
 }
 export interface MotionLayoutOptions {
-  transition?: Exclude<MotionOptions, { type: 'gravity' }>
+  transition?: Exclude<MotionOnce, { type: 'gravity' }>
   size?: 'scale' | false
   enter?: boolean
   /** Removed direct children leave as static copies. Disabled by default; never for recycled rows. */
@@ -172,7 +172,7 @@ export interface MotionSharedLayout extends MotionBinding {
   /** Host mutation is synchronous; Jolt waits for renderer layout. */
   transition(
     change: () => void,
-    options?: Exclude<MotionOptions, { type: 'gravity' }>,
+    options?: Exclude<MotionOnce, { type: 'gravity' }>,
   ): MotionSharedPlayback
   cancel(): void
 }

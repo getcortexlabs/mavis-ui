@@ -175,8 +175,42 @@ export async function appkit(context: AppKitContext) {
   const scale = Number(fill.native.layer.valueForKeyPath('transform.scale.x'))
   assert.ok(Math.abs(scale - 0.4) < 0.01, `The fill is scaled to the value: ${scale}`)
   const busy = find('feedback-progress-busy')
-  assert.ok(Math.abs(frame(own(busy)[0]!).width - frame(busy).width * 0.32) <= 1)
+  const segment = own(busy)[0]!
+  assert.ok(Math.abs(frame(segment).width - frame(busy).width * 0.32) <= 1)
   pass('A progress bar scales its fill to the value and moves a segment along a busy track')
+
+  // The loops every renderer shares. Jolt's desktop drivers play finite tracks, so an endless
+  // repeat plays one cycle at a time: each cycle is a native keyframe animation of its own.
+  const moving = !api.NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion
+  const keyed = (node: NativeNode, key: string) => node.native.layer.animationForKey(`jolt.${key}`)
+  const values = (animation: any) =>
+    Array.from({ length: Number(animation.values.count) }, (_, index) =>
+      Number(animation.values.objectAtIndex(index)),
+    )
+  if (moving) {
+    const travel = keyed(segment, 'transform.translation.x')
+    assert.ok(travel, 'The busy segment travels')
+    const far = Math.max(...values(travel))
+    assert.ok(Math.abs(far - frame(busy).width * 0.84) <= 1, `to the far wall: ${far}`)
+    assert.equal(Number(travel.duration), 1.6)
+    const stretch = values(keyed(segment, 'transform.scale.x'))
+    assert.ok(Math.min(...stretch) <= 0.51 && Math.max(...stretch) >= 1.49, `${stretch}`)
+    assert.equal(Number(segment.native.layer.anchorPoint.x), 0, 'from its leading edge')
+    const pulse = keyed(find('feedback-skeleton'), 'opacity')
+    assert.ok(pulse, 'A skeleton pulses')
+    assert.ok(Math.abs(Math.min(...values(pulse)) - 0.45) < 0.01)
+    const ring = own(find('feedback-badge-live'))[0]!
+    const swell = keyed(ring, 'transform.scale.y')
+    assert.ok(swell && Math.max(...values(swell)) >= 1.69, 'A live badge sends out a ring')
+    const begun = Number(travel.beginTime)
+    await delay(1800)
+    const next = keyed(segment, 'transform.translation.x')
+    assert.ok(next && Number(next.beginTime) > begun, 'and the busy segment goes round again')
+  } else {
+    assert.equal(keyed(segment, 'transform.translation.x'), null)
+    assert.equal(Number(find('feedback-skeleton').native.layer.opacity), 1)
+  }
+  pass('A busy segment, a skeleton pulse and a badge ring loop, one native cycle after another')
 
   const skeleton = find('feedback-skeleton')
   assert.equal(Boolean(skeleton.native.accessibilityHidden), true)

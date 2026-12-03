@@ -1,16 +1,31 @@
-import { defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { progressProps, useMavisTheme, useProgressCompletion } from '@getcortexlabs/mavis-core/vue'
+import {
+  defineComponent,
+  h,
+  mergeProps,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue'
+import {
+  progressProps,
+  useMavisTheme,
+  useMotionLoop,
+  useProgressCompletion,
+} from '@getcortexlabs/mavis-core/vue'
 import {
   progressSizes,
   progressMotion,
   progressState,
-  progressTravel,
+  progressLoop,
   progressFollow,
   checkProgressLabels,
 } from '@getcortexlabs/mavis-core'
 import { useConnectedMotion } from '../connected-motion.js'
 import { useMotionContext } from '../motion-context.js'
-import { useMotionAllowed } from '../motion-environment.js'
+import { useMotionAllowed, useMotionEnvironment } from '../motion-environment.js'
+import { useMotionSurface } from '../use-motion-surface.js'
 import { MBox } from './layout.js'
 
 const DeterminateFill = defineComponent({
@@ -47,7 +62,48 @@ const DeterminateFill = defineComponent({
           backgroundColor: props.color,
           borderRadius: 'inherit',
           transformOrigin: '0px 0px',
-          animation: 'none',
+        },
+      })
+  },
+})
+
+/** The busy segment: the shared endless loop, scaled from its leading edge, in track pixels. */
+const IndeterminateFill = defineComponent({
+  props: { color: String },
+  setup(props) {
+    const element = shallowRef<HTMLElement>()
+    const width = ref(0)
+    const environment = useMotionEnvironment(element)
+    const travel = useMotionLoop(
+      () => !environment.reduced && width.value > 0,
+      () => progressLoop(width.value),
+      () => environment.paused,
+    )
+    const motion = useMotionSurface(() => travel)
+    let observer: ResizeObserver | undefined
+    onMounted(() => {
+      const track = element.value?.parentElement
+      if (!track) return
+      const measure = () => {
+        width.value = track.clientWidth
+      }
+      observer = new ResizeObserver(measure)
+      observer.observe(track)
+      measure()
+    })
+    onBeforeUnmount(() => observer?.disconnect())
+    return () =>
+      h('div', {
+        ...motion,
+        ref: element,
+        class: 'm-progress-fill',
+        'aria-hidden': 'true',
+        style: {
+          width: `${progressMotion.segment * 100}%`,
+          height: '100%',
+          borderRadius: 'inherit',
+          backgroundColor: props.color,
+          transformOrigin: '0px 0px',
         },
       })
   },
@@ -59,7 +115,6 @@ export const MProgress = defineComponent({
   props: progressProps,
   setup(props, { attrs }) {
     const { theme } = useMavisTheme()
-    const hidden = ref(false)
     const allowed = useMotionAllowed()
     const completion = useProgressCompletion(
       () => !props.indeterminate && progressState(props.value, props.max).ratio >= 1,
@@ -72,23 +127,9 @@ export const MProgress = defineComponent({
         },
       },
     )
-    function visibility() {
-      hidden.value = document.hidden
-    }
-    onMounted(() => {
-      if (typeof document === 'undefined') return
-      visibility()
-      document.addEventListener('visibilitychange', visibility)
-    })
-    onBeforeUnmount(() => {
-      if (typeof document !== 'undefined')
-        document.removeEventListener('visibilitychange', visibility)
-    })
-    const percent = (fraction: number) => `${(fraction / progressMotion.segment) * 100}%`
     return () => {
       checkProgressLabels(props.label, props.indeterminateLabel)
       const reading = progressState(props.value, props.max)
-      const travel = progressTravel()
       return h(
         MBox,
         mergeProps(
@@ -113,33 +154,14 @@ export const MProgress = defineComponent({
             'aria-valuenow': props.indeterminate ? undefined : reading.value,
             'aria-valuetext': props.indeterminate ? props.indeterminateLabel : reading.text,
             'data-indeterminate': props.indeterminate,
-            style: {
-              '--m-progress-duration': `${progressMotion.duration}ms`,
-              '--m-progress-travel': percent(travel.end),
-              '--m-progress-middle': percent(travel.middle),
-              '--m-progress-rest': percent(travel.rest),
-              '--m-progress-squash': progressMotion.squash,
-              '--m-progress-stretch': progressMotion.stretch,
-              overflow: 'hidden',
-            },
+            style: { overflow: 'hidden' },
           },
         ),
         {
           default: () =>
             !props.indeterminate
               ? h(DeterminateFill, { ratio: reading.ratio, color: theme.value.colors[props.tone] })
-              : h('div', {
-                  class: 'm-progress-fill',
-                  'aria-hidden': 'true',
-                  style: {
-                    width: `${progressMotion.segment * 100}%`,
-                    height: '100%',
-                    borderRadius: 'inherit',
-                    backgroundColor: theme.value.colors[props.tone],
-                    transformOrigin: '0 50%',
-                    animationPlayState: hidden.value ? 'paused' : 'running',
-                  },
-                }),
+              : h(IndeterminateFill, { color: theme.value.colors[props.tone] }),
         },
       )
     }

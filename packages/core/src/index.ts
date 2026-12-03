@@ -7,6 +7,10 @@ export {
   componentMotion,
   momentMotion,
   momentStagger,
+  skeletonCycle,
+  skeletonPulse,
+  skeletonWave,
+  badgePulse,
 } from './motion.js'
 export type { ComponentMotion, MomentMotion } from './motion.js'
 export type {
@@ -80,6 +84,7 @@ export {
   progressMotion,
   progressState,
   progressTravel,
+  progressLoop,
   progressFollow,
   checkProgressLabels,
 } from './progress.js'

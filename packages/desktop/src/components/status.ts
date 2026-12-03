@@ -1,13 +1,18 @@
 import { computed, defineComponent, h, onBeforeUnmount, ref, watch, type PropType } from 'vue'
 import {
   badgeColors,
+  badgePulse,
   checkChipLabels,
   checkProgressLabels,
   chipColors,
+  progressLoop,
   progressMotion,
   progressSizes,
   progressState,
   resolveIconSize,
+  skeletonCycle,
+  skeletonPulse,
+  skeletonWave,
 } from '@getcortexlabs/mavis-core'
 import type { MotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import {
@@ -32,6 +37,7 @@ import { MButton } from './actions.js'
 import { MColumn } from './layout.js'
 import { MIcon } from './text.js'
 import { useReducedMotion } from './status-motion.js'
+import { useWindowVisible } from './motion-support.js'
 
 export const MBadge = defineComponent({
   name: 'MBadge',
@@ -39,17 +45,16 @@ export const MBadge = defineComponent({
   props: badgeProps,
   setup(props, { attrs }) {
     const { theme } = useMavisTheme()
-    const { target } = useDesktopHost().backend
+    const host = useDesktopHost()
+    const { target } = host.backend
     const shrink = useLayoutShrink()
     const reduced = useReducedMotion()
+    const shown = useWindowVisible(host)
     const presence = useMomentPresence(() => props.visible, { appear: () => props.appear })
     const ring = useMotionLoop(
       () => props.pulse && props.visible && !reduced.value,
-      () => ({
-        frames: { scale: [1, 1.35], opacity: [0.55, 0] },
-        options: { type: 'tween', duration: 1800, ease: 'easeOut' },
-        rest: { scale: 1, opacity: 0 },
-      }),
+      badgePulse,
+      () => !shown.value,
     )
     const node = useNode()
     const halo = useNode()
@@ -240,6 +245,7 @@ export const MProgress = defineComponent({
     const host = useDesktopHost()
     const shrink = useLayoutShrink()
     const reduced = useReducedMotion()
+    const shown = useWindowVisible(host)
     const reading = computed(() => progressState(props.value, props.max))
     const track = useNode()
     const fillNode = useNode()
@@ -251,19 +257,14 @@ export const MProgress = defineComponent({
     })
     onBeforeUnmount(stop)
     const fill = useProgressFill(() => reading.value.ratio)
+    // The busy segment is the loop every renderer shares; reduced motion holds it in the middle.
     const travel = useMotionLoop(
       () => props.indeterminate && !reduced.value && width.value > 0,
-      () => {
-        const distance = width.value * (1 - progressMotion.segment)
-        return {
-          frames: { x: [0, distance, 0] },
-          options: { type: 'tween', duration: progressMotion.duration, ease: 'easeInOut' },
-          rest: { x: 0 },
-        }
-      },
+      () => progressLoop(width.value),
+      () => !shown.value,
     )
     useMotionSurface(() => (props.indeterminate ? undefined : fill), fillNode, leadingEdge)
-    useMotionSurface(() => (props.indeterminate ? travel : undefined), segment)
+    useMotionSurface(() => (props.indeterminate ? travel : undefined), segment, leadingEdge)
     return () => {
       checkProgressLabels(props.label, props.indeterminateLabel)
       const { colors } = theme.value
@@ -291,8 +292,7 @@ export const MProgress = defineComponent({
                 key: 'segment',
                 ref: segment,
                 width: `${progressMotion.segment * 100}%`,
-                // Reduced motion keeps the segment still, in the middle of the track.
-                justifySelf: reduced.value ? 'center' : 'start',
+                justifySelf: 'start',
                 radius: 999,
                 backgroundColor: colors[props.tone],
                 accessibilityHidden: true,
@@ -330,7 +330,6 @@ const ArrivalBox = defineComponent({
   },
 })
 const Arrival = createArrival({ Box: ArrivalBox, Column: MColumn })
-const cycle = 1600
 
 export const MSkeleton = defineComponent({
   name: 'MSkeleton',
@@ -341,6 +340,7 @@ export const MSkeleton = defineComponent({
     const host = useDesktopHost()
     const shrink = useLayoutShrink()
     const reduced = useReducedMotion()
+    const shown = useWindowVisible(host)
     const handed = ref(false)
     const placed = ref(false)
     host.afterLayout(() => {
@@ -358,34 +358,26 @@ export const MSkeleton = defineComponent({
     // Windows does not clip a view to its corners yet, so a sweep would show past a round shape.
     const sweeps = () => props.effect === 'shimmer' && host.backend.target === 'macos'
     const running = () => props.animated && props.loading && !reduced.value && placed.value
+    // The same pulse as the other renderers; every wave placeholder keeps one clock.
     const pulse = useMotionLoop(
       () => running() && !sweeps(),
-      () => {
-        let delay = 0
-        if (props.effect === 'wave' && node.value) {
-          // Every placeholder keeps one clock; the wave runs down and across the window.
-          const at = host.frameInWindow(node.value)
-          const distance = at.y * 0.9 + at.x * 0.35
-          delay = cycle - ((((Date.now() - distance) % cycle) + cycle) % cycle)
-          if (delay > cycle - 50) delay = 0
-        }
-        return {
-          frames: { opacity: [1, 0.45, 1] },
-          options: { type: 'tween', duration: cycle, ease: 'easeInOut', delay },
-          rest: { opacity: 1 },
-        }
-      },
+      () =>
+        skeletonPulse(
+          props.effect === 'wave' && node.value ? skeletonWave(host.frameInWindow(node.value)) : 0,
+        ),
+      () => !shown.value,
     )
     const shimmer = useMotionLoop(
       () => running() && sweeps(),
       () => {
         const width = node.value?.frame?.width ?? 0
         return {
-          frames: { x: [-width * 0.4, width], opacity: 1 },
-          options: { type: 'tween', duration: cycle, ease: 'easeInOut' },
+          frames: { x: [-width * 0.4, width], opacity: [1, 1] },
+          options: { type: 'tween', duration: skeletonCycle, ease: 'easeInOut' },
           rest: { opacity: 0 },
         }
       },
+      () => !shown.value,
     )
     useMotionSurface(() => (sweeps() ? undefined : pulse), node)
     useMotionSurface(() => (sweeps() ? shimmer : undefined), band)

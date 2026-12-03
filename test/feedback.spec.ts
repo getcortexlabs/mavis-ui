@@ -2,8 +2,12 @@
 vi.mock('@rafaelaugusto/jolt/web/vue', () => ({
   useWebMotion: () => ({ transition: {}, use: () => () => {} }),
 }))
+const surfaces = vi.hoisted(() => [] as (() => unknown)[])
 vi.mock('../packages/nativescript/src/vue/use-motion-surface.ts', () => ({
-  useMotionSurface: () => ({ allowsActivation: () => true }),
+  useMotionSurface: (surface: () => unknown) => {
+    surfaces.push(surface)
+    return { allowsActivation: () => true }
+  },
 }))
 vi.mock('../packages/nativescript/src/vue/use-motion-region.ts', () => ({
   useMotionRegion: () => ({}),
@@ -29,7 +33,11 @@ import { renderToString } from '@vue/server-renderer'
 import type { View } from '@nativescript/core'
 import { progressState, checkProgressLabels } from '../packages/core/src/progress.js'
 import { checkAlertLabels } from '../packages/core/src/alert.js'
-import { attachProgressMotion } from '../packages/nativescript/src/native/progress.js'
+import {
+  bindMotionSurface,
+  type MotionSurface,
+  type MotionSurfaceAdapter,
+} from '../packages/core/src/experimental.js'
 import { MProgress as NativeProgress } from '../packages/nativescript/src/vue/components/MProgress.js'
 import { MAlert as NativeAlert } from '../packages/nativescript/src/vue/components/MAlert.js'
 import { MProgress as WebProgress } from '../packages/web/src/components/MProgress.js'
@@ -142,90 +150,87 @@ describe('Progress readings', () => {
   })
 })
 
-describe('Native Progress motion ownership', () => {
-  it('uses the current track width, ignores unchanged layout and releases every subscription', () => {
-    const track = view(),
-      fill = view()
-    const motion = attachProgressMotion(track as unknown as View, fill as unknown as View, true)
-    disposers.push(motion.dispose)
-    expect(state.animate).not.toHaveBeenCalled()
-    vi.runOnlyPendingTimers()
-    expect(state.animate).toHaveBeenLastCalledWith(
-      fill,
-      { x: [0, 52, 168, 52, 0], scaleX: [0.5, 1.5, 0.5, 1.5, 0.5] },
-      expect.objectContaining({ repeat: Infinity }),
-    )
+type Played = {
+  kind: 'animate' | 'set'
+  values: Record<string, unknown>
+  options?: Record<string, unknown>
+  paused: boolean
+  stopped: boolean
+}
+/** A driver that keeps every playback running until it is stopped. */
+function driver(surface: MotionSurface) {
+  const played: Played[] = []
+  const handle = (entry: Played) => ({
+    finished: new Promise<boolean>(() => {}),
+    stop: () => void (entry.stopped = true),
+    get paused() {
+      return entry.paused
+    },
+    pause: () => void (entry.paused = true),
+    play: () => void (entry.paused = false),
+  })
+  const record = (kind: Played['kind'], values: object, options?: object) => {
+    const entry = {
+      kind,
+      values: values as Record<string, unknown>,
+      options: options as Record<string, unknown> | undefined,
+      paused: false,
+      stopped: false,
+    }
+    played.push(entry)
+    return handle(entry)
+  }
+  const adapter = {
+    animate: (values: object, options: object) => record('animate', values, options),
+    set: (values: object) => record('set', values),
+  } as unknown as MotionSurfaceAdapter
+  disposers.push(bindMotionSurface(surface, adapter))
+  return played
+}
+
+describe('Native Progress loop', () => {
+  it('travels the measured track as one endless loop that holds in the background', async () => {
+    surfaces.length = 0
+    const root = mount(() => h(NativeProgress, { label: 'Download', indeterminate: true }))
+    const travel = surfaces.at(-1)!() as MotionSurface
+    const played = driver(travel)
+    expect(played).toEqual([expect.objectContaining({ kind: 'set', values: { x: 0, scaleX: 1 } })])
+    const track = view()
+    const box = all(root).find((el) => el.tag === 'MavisBox')!
+    fire(box, 'onLoaded', { object: track })
+    await nextTick()
+    expect(played.at(-1)).toMatchObject({
+      kind: 'animate',
+      values: { x: [0, 52, 168, 52, 0], scaleX: [0.5, 1.5, 0.5, 1.5, 0.5] },
+      options: { repeat: Infinity, ease: ['easeIn', 'easeOut', 'easeIn', 'easeOut'] },
+    })
+    const loop = played.at(-1)!
+    event('suspend')
+    await nextTick()
+    expect(loop).toMatchObject({ paused: true, stopped: false })
+    event('resume')
+    await nextTick()
+    expect(loop).toMatchObject({ paused: false, stopped: false })
     for (const fn of track.listeners) fn()
-    vi.runOnlyPendingTimers()
-    expect(state.animate).toHaveBeenCalledTimes(1)
+    await nextTick()
+    expect(played.at(-1)).toBe(loop)
     track.width = 400
     for (const fn of track.listeners) fn()
-    vi.runOnlyPendingTimers()
-    expect(state.motions[0]!.stop).toHaveBeenCalledOnce()
-    expect(state.animate).toHaveBeenLastCalledWith(
-      fill,
-      { x: [0, 104, 336, 104, 0], scaleX: [0.5, 1.5, 0.5, 1.5, 0.5] },
-      expect.anything(),
-    )
-    motion.dispose()
-    motion.dispose()
-    expect(state.motions[1]!.stop).toHaveBeenCalledOnce()
+    await nextTick()
+    expect(loop.stopped).toBe(true)
+    expect(played.at(-1)!.values).toMatchObject({ x: [0, 104, 336, 104, 0] })
+    reduce(true)
+    await nextTick()
+    expect(played.at(-1)).toMatchObject({ kind: 'set', values: { x: 136, scaleX: 1 } })
+    reduce(false)
+    await nextTick()
+    expect(played.at(-1)).toMatchObject({ kind: 'animate', options: { repeat: Infinity } })
+    fire(box, 'onUnloaded')
     expect(track.listeners.size).toBe(0)
-    expect(state.reducedListeners.size).toBe(0)
     expect([...state.events.values()].every((set) => set.size === 0)).toBe(true)
-    event('resume')
-    motion.update(true)
-    vi.runOnlyPendingTimers()
-    expect(state.animate).toHaveBeenCalledTimes(2)
-  })
-  it('stays static for reduced motion, background, known values and zero-width tracks', () => {
-    const track = view(),
-      fill = view()
-    track.width = 0
-    const motion = attachProgressMotion(track as unknown as View, fill as unknown as View, true)
-    disposers.push(motion.dispose)
-    vi.runOnlyPendingTimers()
-    expect(state.animate).not.toHaveBeenCalled()
-    track.width = 200
-    reduce(true)
-    expect(state.set).toHaveBeenLastCalledWith(fill, { x: 68, scaleX: 1 })
-    expect(state.animate).not.toHaveBeenCalled()
-    reduce(false)
-    expect(state.animate).toHaveBeenCalledTimes(1)
-    event('suspend')
-    expect(state.motions[0]!.stop).toHaveBeenCalledOnce()
-    reduce(true)
-    reduce(false)
-    expect(state.animate).toHaveBeenCalledTimes(1)
-    event('resume')
-    vi.runOnlyPendingTimers()
-    expect(state.animate).toHaveBeenCalledTimes(2)
-    motion.update(false)
-    vi.runOnlyPendingTimers()
-    expect(state.motions[1]!.stop).toHaveBeenCalledOnce()
-    expect(state.set).toHaveBeenLastCalledWith(fill, { x: 0 })
-  })
-  it('waits for both views, cancels pending motion on unload and reconnects retained views', () => {
-    const indeterminate = ref(true)
-    const root = mount(() =>
-      h(NativeProgress, { label: 'Download', indeterminate: indeterminate.value }),
-    )
-    const boxes = all(root).filter((el) => el.tag === 'MavisBox')
-    fire(boxes[1]!, 'onLoaded', { object: view() })
-    vi.runOnlyPendingTimers()
-    expect(state.animate).not.toHaveBeenCalled()
-    fire(boxes[0]!, 'onLoaded', { object: view() })
-    fire(boxes[0]!, 'onUnloaded')
-    fire(boxes[1]!, 'onUnloaded')
-    vi.runOnlyPendingTimers()
-    expect(state.animate).not.toHaveBeenCalled()
-    fire(boxes[0]!, 'onLoaded', { object: view() })
-    fire(boxes[1]!, 'onLoaded', { object: view() })
-    vi.runOnlyPendingTimers()
-    expect(state.animate).toHaveBeenCalledTimes(1)
-    apps.pop()!.unmount()
-    expect(state.motions[0]!.stop).toHaveBeenCalledOnce()
-    expect(vi.getTimerCount()).toBe(0)
+    expect(state.reducedListeners.size).toBe(0)
+    await nextTick()
+    expect(played.at(-1)!.paused).toBe(true)
   })
 })
 

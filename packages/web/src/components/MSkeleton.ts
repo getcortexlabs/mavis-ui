@@ -1,10 +1,16 @@
-import { defineComponent, h, mergeProps, nextTick, onMounted, ref, watch } from 'vue'
-import { createArrival, skeletonProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { defineComponent, h, mergeProps, ref, shallowRef, watch } from 'vue'
+import { skeletonPulse, skeletonWave } from '@getcortexlabs/mavis-core'
+import {
+  createArrival,
+  skeletonProps,
+  useMavisTheme,
+  useMotionLoop,
+} from '@getcortexlabs/mavis-core/vue'
+import { useMotionEnvironment } from '../motion-environment.js'
 import { MBox, MColumn } from './layout.js'
 import { LoadingDecoration } from './LoadingDecoration.js'
 
 const Arrival = createArrival({ Box: MBox, Column: MColumn })
-const cycle = 1600
 
 export const MSkeleton = defineComponent({
   name: 'MSkeleton',
@@ -12,20 +18,23 @@ export const MSkeleton = defineComponent({
   props: skeletonProps,
   setup(props, { attrs, slots }) {
     const { theme } = useMavisTheme()
-    const hidden = ref(false)
-    const phase = ref<string>()
     const handed = ref(false)
-    let element: HTMLElement | undefined
-    function visibility() {
-      hidden.value = document.hidden
+    const element = shallowRef<HTMLElement>()
+    const environment = useMotionEnvironment(element)
+    /** Every wave placeholder keeps one clock; the wave runs down and across the page. */
+    function wave() {
+      const target = element.value
+      if (props.effect !== 'wave' || !target?.isConnected) return 0
+      const view = target.ownerDocument.defaultView!
+      const bounds = target.getBoundingClientRect()
+      return skeletonWave({ x: bounds.left + view.scrollX, y: bounds.top + view.scrollY })
     }
-    function synchronize() {
-      if (!element?.isConnected) return
-      const view = element.ownerDocument.defaultView!
-      const bounds = element.getBoundingClientRect()
-      const distance = (bounds.top + view.scrollY) * 0.9 + (bounds.left + view.scrollX) * 0.35
-      phase.value = `${-((((Date.now() - distance) % cycle) + cycle) % cycle)}ms`
-    }
+    // The same pulse as the other renderers, through the region's Jolt runtime.
+    const pulse = useMotionLoop(
+      () => props.effect !== 'shimmer' && props.animated && props.loading && !environment.reduced,
+      () => skeletonPulse(wave()),
+      () => environment.paused,
+    )
     watch(
       () => props.loading,
       (loading, before) => {
@@ -33,26 +42,6 @@ export const MSkeleton = defineComponent({
         else if (loading) handed.value = false
       },
     )
-    onMounted(() => {
-      watch(
-        () => props.effect !== 'shimmer' && props.animated && props.loading,
-        (pulse, _, onCleanup) => {
-          if (!pulse) return
-          visibility()
-          document.addEventListener('visibilitychange', visibility)
-          onCleanup(() => document.removeEventListener('visibilitychange', visibility))
-        },
-        { immediate: true },
-      )
-      watch(
-        () => props.effect === 'wave' && props.animated && props.loading,
-        (wave) => {
-          if (wave) void nextTick(synchronize)
-          else phase.value = undefined
-        },
-        { immediate: true },
-      )
-    })
     return () => {
       const stretch = props.width === undefined || props.width === 'auto'
       if (!props.loading)
@@ -69,8 +58,9 @@ export const MSkeleton = defineComponent({
               slots,
             )
           : null
+      const shimmer = props.effect === 'shimmer'
       return h(
-        props.effect === 'shimmer' ? LoadingDecoration : MBox,
+        shimmer ? LoadingDecoration : MBox,
         mergeProps({ style: { alignSelf: stretch ? 'stretch' : 'flex-start' } }, attrs, {
           id: props.id,
           width: props.width,
@@ -80,22 +70,18 @@ export const MSkeleton = defineComponent({
           shrink: props.shrink,
           backgroundColor: theme.value.colors.border,
           class: 'm-skeleton',
-          'data-animated': props.effect !== 'shimmer' && props.animated,
+          'data-animated': !shimmer && props.animated,
           'data-effect': props.effect,
-          ...(props.effect === 'shimmer' ? { kind: 'shimmer', animated: props.animated } : {}),
-          style: {
-            animationPlayState: hidden.value ? 'paused' : 'running',
-            animationDelay: phase.value,
-            pointerEvents: 'none',
-          },
+          ...(shimmer ? { kind: 'shimmer', animated: props.animated } : { motionSurface: pulse }),
+          style: { pointerEvents: 'none' },
           accessibilityHidden: true,
           tabindex: undefined,
           inert: true,
           onVnodeMounted: (vnode: { el: unknown }) => {
-            element = vnode.el as HTMLElement
+            element.value = vnode.el as HTMLElement
           },
           onVnodeBeforeUnmount: () => {
-            element = undefined
+            element.value = undefined
           },
         }),
       )

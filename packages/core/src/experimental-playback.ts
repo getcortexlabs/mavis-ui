@@ -1,6 +1,7 @@
 import type {
   MotionPlayback,
   MotionChannelFrames,
+  MotionOnce,
   MotionOptions,
   MotionSurface,
   MotionSurfaceAdapter,
@@ -8,7 +9,12 @@ import type {
   MotionBinding,
 } from './experimental.js'
 
-/** Controls share the engine clock. resume() continues; it never restarts playback. */
+/**
+ * Controls share the engine clock. resume() continues; it never restarts playback. A repeat is one
+ * playback: pause, resume and stop act on the whole loop. An endless one (`repeat: Infinity`) has
+ * an infinite `duration`, reading or setting its `progress` throws, and `finished` resolves
+ * `false` once it is stopped.
+ */
 export interface MotionControlledPlayback extends MotionPlayback {
   readonly paused: boolean
   readonly duration: number
@@ -41,7 +47,7 @@ export type MotionStateDefinitions<K extends string = string> = Record<
   string,
   Partial<Record<K, MotionValues>>
 >
-export type MotionStateTransition = MotionOptions & { targets?: Record<string, MotionOptions> }
+export type MotionStateTransition = MotionOnce & { targets?: Record<string, MotionOnce> }
 export interface MotionStates<S extends string = string> extends MotionBinding {
   readonly current: S | undefined
   readonly settled: S | undefined

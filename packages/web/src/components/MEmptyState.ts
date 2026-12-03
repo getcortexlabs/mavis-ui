@@ -26,7 +26,8 @@ export const MEmptyState = defineComponent({
     const motion = useEmptyStateMotion({
       title: () => props.title,
       animated: () => props.animated,
-      running: () => !environment.reduced && !environment.paused,
+      running: () => !environment.reduced,
+      paused: () => environment.paused,
       appear: !getCurrentInstance()?.vnode.el,
     })
     return () => {

@@ -1,10 +1,12 @@
 import { useMotionSurface } from '../use-motion-surface.js'
-import { fontFamily } from '@getcortexlabs/mavis-core'
-import { defineComponent, h, mergeProps, watch } from 'vue'
+import { useMotionEnvironment } from '../motion-environment.js'
+import { badgePulse, fontFamily } from '@getcortexlabs/mavis-core'
+import { defineComponent, h, mergeProps, shallowRef, watch } from 'vue'
 import {
   badgeProps,
   useMavisTheme,
   useMomentPresence,
+  useMotionLoop,
   viewAttrs,
 } from '@getcortexlabs/mavis-core/vue'
 import { badgeColors } from '@getcortexlabs/mavis-core'
@@ -18,6 +20,15 @@ export const MBadge = defineComponent({
     const { theme } = useMavisTheme()
     const presence = useMomentPresence(() => props.visible, { appear: () => props.appear })
     const motion = useMotionSurface(() => presence.surface)
+    const element = shallowRef<HTMLElement>()
+    const environment = useMotionEnvironment(element)
+    // The same ring as the other renderers, through the region's Jolt runtime.
+    const ring = useMotionLoop(
+      () => props.pulse && props.visible && !environment.reduced,
+      badgePulse,
+      () => environment.paused,
+    )
+    const halo = useMotionSurface(() => (props.pulse ? ring : undefined))
     watch(
       () => props.text,
       () => presence.play('bump'),
@@ -29,6 +40,7 @@ export const MBadge = defineComponent({
             'span',
             mergeProps(webAttrs({ ...attrs, ...viewAttrs(props) }), {
               ...motion,
+              ref: element,
               class: 'm-badge',
               role: props.accessibilityLabel ? 'img' : undefined,
               'data-pulse': props.pulse || undefined,
@@ -51,7 +63,12 @@ export const MBadge = defineComponent({
                 whiteSpace: 'normal',
               },
             }),
-            String(props.text),
+            props.pulse
+              ? [
+                  h('span', { ...halo, class: 'm-badge-ring', 'aria-hidden': 'true' }),
+                  String(props.text),
+                ]
+              : String(props.text),
           )
         : null
   },
