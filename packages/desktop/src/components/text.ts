@@ -1,5 +1,5 @@
 import { defineComponent, h } from 'vue'
-import { iconGlyph, nonNegative, resolveIconSize } from '@getcortexlabs/mavis-core'
+import { iconGlyph, nonNegative, resolveIconSize, textLines } from '@getcortexlabs/mavis-core'
 import {
   iconProps,
   inlineContent,
@@ -24,14 +24,14 @@ export const MText = defineComponent({
     const node = useNode()
     useMotionSurface(() => props.motionSurface, node)
     return () => {
-      const { maxLines, selectable, ...rest } = attrs
+      const { selectable, ...rest } = attrs
       const runs =
         props.text !== undefined ? [{ text: props.text }] : inlineContent(slots.default?.())
       const styled = runs.some((run) => run.weight || run.tone || run.strong || run.italic)
       for (const run of runs)
         if (run.tone && !(run.tone in theme.value.colors))
           throw new RangeError(`Unknown text tone: ${run.tone}`)
-      const lines = maxLines === undefined ? 0 : nonNegative(Number(maxLines), 'maxLines')
+      const lines = props.maxLines === undefined ? 0 : textLines(props.maxLines)
       return h('text', {
         ref: node,
         text: runs.map((run) => run.text).join(''),

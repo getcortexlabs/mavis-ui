@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MThemeProvider, MText, MSpan, MCard } from '@getcortexlabs/mavis-web'
+import { MThemeProvider, MText, MSpan, MCard, MGrid } from '@getcortexlabs/mavis-web'
 import { mavis, midnight } from '@getcortexlabs/mavis-core'
 import { MChip as NativeChip, MEmptyState as NativeEmptyState } from '@getcortexlabs/mavis/vue'
 import { MChip, MEmptyState } from '@getcortexlabs/mavis-web'
@@ -91,6 +91,11 @@ nativeTemplate.value?.blur()
   <MThemeProvider :theme="mavis" :darkTheme="midnight" appearance="system">
     <MText weight="500">One <MSpan emphasis="strong" tone="primary">word</MSpan>.</MText>
     <MCard elevation="sm" />
+    <MText text="Clamped" :maxLines="2" />
+    <MGrid :columns="3">
+      <MCard :columnSpan="2" />
+    </MGrid>
+    <MInput label="Search" modelValue="" @escape="() => undefined" />
   </MThemeProvider>
   <m-theme-provider :theme="mavis"
     ><m-text><m-span emphasis="em">Global</m-span></m-text></m-theme-provider

@@ -54,6 +54,8 @@ The panel lives inside the page, above the Screen content, and is driven by [Jol
 
 On iOS, the scrim covers the whole window and the panel's surface reaches the bottom edge. Its content stays above the home indicator and clear of the notch in landscape; the spacing follows rotation while the sheet is open. This also applies inside a scrolling Screen.
 
+On Android 14 and later, in an app whose manifest sets `android:enableOnBackInvokedCallback="true"`, the panel follows the system back gesture before it commits: it moves toward its closed position as the finger travels and returns if the gesture is cancelled. A completed gesture and the back key both report `back`. The handle's Dismiss accessibility action reports `swipe`, like the drag it stands for. A sheet with `dismissible` set to `false` shows no preview and stays open. Apps created with `create-mavis` set the manifest flag.
+
 Core's Frame navigation honors the cancelled back event. A router that owns the Android back press, such as vue-router-ns, asks a claimant first:
 
 ```ts

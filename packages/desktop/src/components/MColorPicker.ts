@@ -275,6 +275,7 @@ export const MColorPicker = defineComponent({
                   disabled: blocked() || undefined,
                   focusColor: colors.primary,
                   role: 'radio',
+                  state: selected ? 'checked' : 'unchecked',
                   label: hex,
                   onPress: () => choose(value),
                 },

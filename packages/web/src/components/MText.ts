@@ -6,7 +6,7 @@ import {
   useLayoutShrink,
   viewAttrs,
 } from '@getcortexlabs/mavis-core/vue'
-import { fontFamily, nonNegative, validateWeight } from '@getcortexlabs/mavis-core'
+import { fontFamily, nonNegative, textLines, validateWeight } from '@getcortexlabs/mavis-core'
 import { webAttrs } from '../style.js'
 import { useMotionSurface } from '../use-motion-surface.js'
 
@@ -44,6 +44,14 @@ export const MText = defineComponent({
               textAlign: `var(--m-text-align, ${props.align})`,
               whiteSpace: `var(--m-text-wrap, ${props.wrap ? 'normal' : 'nowrap'})`,
               overflowWrap: 'anywhere',
+              ...(props.maxLines !== undefined && props.wrap
+                ? {
+                    display: '-webkit-box',
+                    WebkitBoxOrient: 'vertical',
+                    WebkitLineClamp: textLines(props.maxLines),
+                    overflow: 'hidden',
+                  }
+                : {}),
               flexGrow: nonNegative(props.grow, 'grow'),
               flexShrink: nonNegative(props.shrink ?? shrink.value, 'shrink'),
               minWidth: 0,

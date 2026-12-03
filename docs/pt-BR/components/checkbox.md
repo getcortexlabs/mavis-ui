@@ -77,4 +77,4 @@ O arquivo roda nos dois catálogos e na prévia. O app deriva selecionar todos e
 
 ## Desktop
 
-No desktop, o checkbox é um botão desenhado com as cores do tema, não o checkbox do sistema. Um clique ou a barra de espaço alterna o valor, e um checkbox misto passa primeiro a marcado, como na Web. Nenhum dos dois sistemas informa ainda à tecnologia assistiva se ele está marcado; veja [Componentes de desktop](../guide/desktop-components#mcheckbox).
+No desktop, o checkbox é um botão desenhado com as cores do tema, não o checkbox do sistema. Um clique ou a barra de espaço alterna o valor, e um checkbox misto passa primeiro a marcado, como na Web. O Mac informa ao VoiceOver o estado marcado ou misto como valor do checkbox. O Windows ainda não informa ([#489](https://github.com/getcortexlabs/mavis-ui/issues/489)), então lá um checkbox misto leva o `indeterminateLabel` no nome; veja [Componentes de desktop](../guide/desktop-components#mcheckbox).

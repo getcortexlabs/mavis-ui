@@ -29,7 +29,7 @@ import type { DesktopPlayback, Gradient } from '../node.js'
 import { MCard, MButton } from './actions.js'
 import { MColumn, MRow } from './layout.js'
 import { MText } from './text.js'
-import { ownAttrs, poseDelay, useReducedMotion } from './motion-support.js'
+import { ownAttrs, useReducedMotion, useWindowVisible } from './motion-support.js'
 
 /** Items scroll past in a loop that stops on hover, on request and under reduced motion. */
 export const MMarquee = defineComponent({
@@ -41,6 +41,7 @@ export const MMarquee = defineComponent({
     const { theme } = useMavisTheme()
     const host = useDesktopHost()
     const reduced = useReducedMotion(host)
+    const visible = useWindowVisible(host)
     const viewport = useNode()
     const track = useNode()
     const requested = ref(props.autoplay)
@@ -57,12 +58,11 @@ export const MMarquee = defineComponent({
     const moving = computed(
       () => requested.value && !reduced.value && !failed.value && props.items.length > 0,
     )
-    const running = computed(() => moving.value && !props.paused && !hovered.value)
+    const running = computed(() => moving.value && !props.paused && !hovered.value && visible.value)
     const copies = computed(() =>
       moving.value ? Math.max(2, Math.ceil(width.value / Math.max(1, distance.value)) + 1) : 1,
     )
     let playback: DesktopPlayback | undefined
-    let timer: ReturnType<typeof setTimeout> | undefined
     let progress = 0
     let started = 0
     let generation = 0
@@ -70,7 +70,6 @@ export const MMarquee = defineComponent({
     /** Stops where the strip is, keeping how far through the loop it was. */
     function halt() {
       generation++
-      clearTimeout(timer)
       if (!playback) return
       progress = Math.min(1, progress + (Date.now() - started) / cycle())
       playback.cancel()
@@ -106,7 +105,7 @@ export const MMarquee = defineComponent({
       if (progress > 0 && progress < 0.98) return go()
       progress = 0
       motion.animate('x', from, { reducedMotion: true })
-      timer = setTimeout(go, poseDelay)
+      go()
     }
     function restart() {
       halt()
@@ -441,12 +440,15 @@ export const MParticleField = defineComponent({
     const { theme } = useMavisTheme()
     const host = useDesktopHost()
     const reduced = useReducedMotion(host)
+    const visible = useWindowVisible(host)
     const field = useNode()
     const particles = shallowRef<Particle[]>([])
     const source = () => particles.value
     let ticker: ReturnType<typeof setInterval> | undefined
     let ending: ReturnType<typeof setTimeout> | undefined
     let emitting = false
+    // A burst cut short by hiding the window is not played again when it shows.
+    let spent = false
     let carry = 0
     let serial = 0
     function clear() {
@@ -491,15 +493,21 @@ export const MParticleField = defineComponent({
     }
     function start() {
       clear()
-      if (!props.active || reduced.value || host.closed) return
+      if (!props.active || reduced.value || host.closed || !visible.value || spent) return
       emitting = true
       ticker = setInterval(step, emission)
       if (props.duration !== undefined)
         ending = setTimeout(() => {
           emitting = false
+          spent = true
         }, props.duration)
     }
     onMounted(start)
+    watch(visible, (shown) => {
+      if (shown) return start()
+      if (emitting && props.duration !== undefined) spent = true
+      clear()
+    })
     watch(
       [
         () => props.active,
@@ -512,7 +520,10 @@ export const MParticleField = defineComponent({
         () => props.shape,
         () => props.colors,
       ],
-      start,
+      () => {
+        spent = false
+        start()
+      },
       { deep: true },
     )
     onBeforeUnmount(clear)
@@ -554,11 +565,14 @@ export const MGradientBackground = defineComponent({
     const { theme } = useMavisTheme()
     const host = useDesktopHost()
     const reduced = useReducedMotion(host)
+    const visible = useWindowVisible(host)
     const node = useNode()
     // The turning angle goes straight to the host node, so the content is not rendered again.
     let shift = 0
     let timer: ReturnType<typeof setInterval> | undefined
-    const running = computed(() => props.active && props.animated && !reduced.value)
+    const running = computed(
+      () => props.active && props.animated && !reduced.value && visible.value,
+    )
     const paint = (): Gradient => ({
       colors: [...effectColors(props.colors)],
       angle: dashboardNumber(props.angle, -36000, 36000, 'angle') + shift,
@@ -570,7 +584,9 @@ export const MGradientBackground = defineComponent({
     function update() {
       stop()
       const target = node.value
-      if (shift && target) {
+      // Hidden, it keeps its angle and turns on from there once the window shows.
+      if (!visible.value) return
+      if (shift && target && !running.value) {
         shift = 0
         const previous = target.props.gradient
         target.props.gradient = paint()

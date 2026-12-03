@@ -1,5 +1,6 @@
 import {
   fontFamily,
+  gridSpan,
   nonNegative,
   resolveDimension,
   resolveRadius,
@@ -107,7 +108,7 @@ export function hostAttrs(
       if (!roles.has(String(value)))
         throw new RangeError(`${component} does not know the role "${String(value)}" on desktop.`)
       host.role = value
-    } else if (key === 'columnSpan') host.span = Number(value)
+    } else if (key === 'columnSpan') host.span = gridSpan(value, Number.MAX_SAFE_INTEGER)
     else if (key === 'native') Object.assign(host, value)
     else throw new Error(`${component} does not take ${key} on desktop.`)
   }

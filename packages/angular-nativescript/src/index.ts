@@ -192,6 +192,7 @@ export class MText extends NativeComponentDirective {
   @Input() tone!: MTextProps['tone']
   @Input() align!: MTextProps['align']
   @Input() wrap!: MTextProps['wrap']
+  @Input() maxLines!: MTextProps['maxLines']
 }
 
 const MButtonElement = angularElement('MButton')

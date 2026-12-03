@@ -11,10 +11,10 @@ import {
 import * as desktop from '../packages/desktop/src/index'
 
 /** Attributes the desktop hosts add to a published contract. */
+// Kept to the desktop on purpose; the reasons are in the desktop components guide.
 const desktopOnly: Record<string, string[]> = {
-  MText: ['maxLines', 'selectable'],
+  MText: ['selectable'],
   MButton: ['shortcut'],
-  MInput: ['onEscape'],
 }
 const published: Record<string, Record<string, unknown>> = {
   ...componentProps,

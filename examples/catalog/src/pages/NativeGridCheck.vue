@@ -8,12 +8,15 @@ const date = ref<CivilDate | null>('2026-11-03')
 const width = ref(360)
 const order = ref([1, 2, 3])
 const drafts = ref<Record<number, string>>({ 1: '', 2: '', 3: '' })
+const long =
+  'A long paragraph that keeps going well past the width of the screen, so that it needs many lines to be read in full, which is what a line limit is for.'
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 function find(id: string, root: View | undefined = Frame.topmost()?.currentPage): View | undefined {
   if (!root || root.id === id) return root
   let result: View | undefined
+  // A Page visits its action bar after its content even when told to stop.
   root.eachChildView((child) => {
-    result = find(id, child)
+    result ??= find(id, child)
     return !result
   })
   return result
@@ -22,7 +25,7 @@ function action(root: View | undefined = Frame.topmost()?.currentPage): View | u
   if (!root || root.accessibilityLabel === 'Escolher data: Data local') return root
   let result: View | undefined
   root.eachChildView((child) => {
-    result = action(child)
+    result ??= action(child)
     return !result
   })
   return result
@@ -83,6 +86,31 @@ onMounted(async () => {
       [fixed.getLocationOnScreen(), last.getLocationOnScreen()],
       Math.abs(fixed.getLocationOnScreen().y - last.getLocationOnScreen().y) < 1 &&
         last.getLocationOnScreen().x > fixed.getLocationOnScreen().x,
+    )
+    const spanGrid = find('span-grid')!
+    const cell = (id: string) => find(id)!.parent as View
+    const at = (id: string) => cell(id).getLocationRelativeTo(spanGrid)
+    const across = (id: string) => cell(id).getActualSize().width
+    check(
+      'a child spans two of three columns',
+      { wide: across('span-wide'), narrow: across('span-narrow') },
+      across('span-wide') > across('span-narrow') * 1.8,
+    )
+    check(
+      'a span that does not fit starts the next row',
+      { wide: at('span-wide'), wider: at('span-wider'), narrow: at('span-narrow') },
+      at('span-wider').y > at('span-wide').y &&
+        Math.abs(at('span-wider').x - at('span-wide').x) < 1 &&
+        across('span-wider') > across('span-wide') &&
+        at('span-narrow').y > at('span-wider').y,
+    )
+    const height = (id: string) => find(id)!.getActualSize().height
+    check(
+      'maxLines clamps the label',
+      { one: height('clamp-one'), two: height('clamp-two'), free: height('clamp-free') },
+      height('clamp-one') < height('clamp-two') &&
+        height('clamp-two') < height('clamp-one') * 2.5 &&
+        height('clamp-two') < height('clamp-free'),
     )
     const dateEditor = find('native-date') as TextField
     check('localized civil date', dateEditor.text, dateEditor.text === '03/11/2026')
@@ -163,6 +191,14 @@ onMounted(async () => {
         <m-text id="grid-fixed-1">First</m-text>
         <m-text id="grid-fixed-2">Second</m-text>
       </m-grid>
+      <m-grid id="span-grid" :columns="3" :width="360" gap="sm">
+        <m-text id="span-wide" :columnSpan="2">Wide</m-text>
+        <m-text id="span-wider" :columnSpan="3">Wider</m-text>
+        <m-text id="span-narrow">Narrow</m-text>
+      </m-grid>
+      <m-text id="clamp-one" :maxLines="1">{{ long }}</m-text>
+      <m-text id="clamp-two" :maxLines="2">{{ long }}</m-text>
+      <m-text id="clamp-free">{{ long }}</m-text>
     </m-column>
   </m-screen>
 </template>

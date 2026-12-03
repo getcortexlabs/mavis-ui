@@ -33,31 +33,31 @@ Register the components through the [alpha installation guide](../guide/foundati
 
 ## API
 
-| Prop | Type | Default | Purpose |
-| --- | --- | --- | --- |
-| `modelValue / v-model` | string | `''` | Full text, without trimming or numeric conversion. |
-| `label` | string | required | Visible label and editor name. |
-| `floatingLabel` | boolean | `false` | The label rests inside the empty field and rises into its border on focus or once there is text. The placeholder shows only while the label is raised. |
-| `placeholder` | string | `''` | Hint inside an empty editor. |
-| `helperText` | string | `''` | Help below the editor. |
-| `error` | string | `''` | Nonempty messages replace help and mark the field invalid. |
-| `type` | text \| email \| password \| tel \| url \| search | `text` | Editing purpose and keyboard hint. Web email/URL fields also participate in browser constraint validation. |
-| `name / autocomplete / form` | string | unset | Web only: submitted field name, autofill hint and owning form ID. |
-| `required` | boolean | `false` | Web only: participates in the browser's required-field validation. |
-| `inputmode` | none \| text \| decimal \| numeric \| tel \| search \| email \| url | unset | Web only: virtual keyboard hint, without changing the value's type. |
-| `disabled` | boolean | `false` | Prevents editing, focus and interaction. |
-| `readonly` | boolean | `false` | Prevents editing while retaining the displayed value. |
-| `multiline` | boolean | `false` | Allows newlines; requires `type="text"`. |
-| `rows` | number | `3` | Positive integer; approximate minimum height for multiline fields. |
-| `maxLength` | number | unlimited | Integer from 0 to 2147483647; limits user edits in UTF-16 code units. |
-| `autocapitalize` | none \| sentences \| words \| characters | `sentences` for text/search; `none` otherwise | Keyboard capitalization hint. |
-| `autocorrect` | boolean | `true` for text/search; `false` otherwise | Correction and Web spelling hint. |
-| `returnKey` | done \| next \| go \| search \| send | `done` | Keyboard action hint for a single-line editor. |
-| `icon / trailingIcon` | `IconName` | `—` | Decorative Lucide icons inside the editor box, muted or `danger` while `error` is set; the editor padding makes room for them. |
-| `trailingAction` | `InputAction` (`{ icon, label, disabled? }`) | unset | Named icon button inside the field; emits `action`. Cannot be combined with `trailingIcon`. |
-| `width / grow / shrink` | dimension / number | auto / 0 / context | Size the whole field, including label and message. |
-| `id` | string | generated on Web | Identifies the editor. |
-| `accessibilityHidden` | boolean | unset | Hides the whole field; do not hide usable controls. |
+| Prop                         | Type                                                                | Default                                       | Purpose                                                                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `modelValue / v-model`       | string                                                              | `''`                                          | Full text, without trimming or numeric conversion.                                                                                                     |
+| `label`                      | string                                                              | required                                      | Visible label and editor name.                                                                                                                         |
+| `floatingLabel`              | boolean                                                             | `false`                                       | The label rests inside the empty field and rises into its border on focus or once there is text. The placeholder shows only while the label is raised. |
+| `placeholder`                | string                                                              | `''`                                          | Hint inside an empty editor.                                                                                                                           |
+| `helperText`                 | string                                                              | `''`                                          | Help below the editor.                                                                                                                                 |
+| `error`                      | string                                                              | `''`                                          | Nonempty messages replace help and mark the field invalid.                                                                                             |
+| `type`                       | text \| email \| password \| tel \| url \| search                   | `text`                                        | Editing purpose and keyboard hint. Web email/URL fields also participate in browser constraint validation.                                             |
+| `name / autocomplete / form` | string                                                              | unset                                         | Web only: submitted field name, autofill hint and owning form ID.                                                                                      |
+| `required`                   | boolean                                                             | `false`                                       | Web only: participates in the browser's required-field validation.                                                                                     |
+| `inputmode`                  | none \| text \| decimal \| numeric \| tel \| search \| email \| url | unset                                         | Web only: virtual keyboard hint, without changing the value's type.                                                                                    |
+| `disabled`                   | boolean                                                             | `false`                                       | Prevents editing, focus and interaction.                                                                                                               |
+| `readonly`                   | boolean                                                             | `false`                                       | Prevents editing while retaining the displayed value.                                                                                                  |
+| `multiline`                  | boolean                                                             | `false`                                       | Allows newlines; requires `type="text"`.                                                                                                               |
+| `rows`                       | number                                                              | `3`                                           | Positive integer; approximate minimum height for multiline fields.                                                                                     |
+| `maxLength`                  | number                                                              | unlimited                                     | Integer from 0 to 2147483647; limits user edits in UTF-16 code units.                                                                                  |
+| `autocapitalize`             | none \| sentences \| words \| characters                            | `sentences` for text/search; `none` otherwise | Keyboard capitalization hint.                                                                                                                          |
+| `autocorrect`                | boolean                                                             | `true` for text/search; `false` otherwise     | Correction and Web spelling hint.                                                                                                                      |
+| `returnKey`                  | done \| next \| go \| search \| send                                | `done`                                        | Keyboard action hint for a single-line editor.                                                                                                         |
+| `icon / trailingIcon`        | `IconName`                                                          | `—`                                           | Decorative Lucide icons inside the editor box, muted or `danger` while `error` is set; the editor padding makes room for them.                         |
+| `trailingAction`             | `InputAction` (`{ icon, label, disabled? }`)                        | unset                                         | Named icon button inside the field; emits `action`. Cannot be combined with `trailingIcon`.                                                            |
+| `width / grow / shrink`      | dimension / number                                                  | auto / 0 / context                            | Size the whole field, including label and message.                                                                                                     |
+| `id`                         | string                                                              | generated on Web                              | Identifies the editor.                                                                                                                                 |
+| `accessibilityHidden`        | boolean                                                             | unset                                         | Hides the whole field; do not hide usable controls.                                                                                                    |
 
 `class`, `style` and other undeclared attributes apply to the outer container. On the Web, `aria-*` attributes and editing listeners (`input`, `beforeinput`, `change`, `invalid`, keyboard and composition events) go to the editor. Caller listeners run before Mavis's listeners; `@keydown.prevent` can cancel its Enter action. `@focus` and `@blur` remain component events without a DOM payload. Use `v-model` for the value and the declared props for editor configuration.
 
@@ -65,12 +65,13 @@ Additional `aria-describedby` IDs are combined with the helper/error ID and dedu
 
 ## Events and focus
 
-| Event | Payload | When |
-| --- | --- | --- |
-| `update:modelValue` | string | User edits, including intermediate IME composition text. |
-| `focus / blur` | none | Editing focus changes. |
-| `action` | none | The enabled trailing action is activated. |
-| `submit` | string | A single-line keyboard action, outside active composition. |
+| Event               | Payload | When                                                                                                             |
+| ------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `update:modelValue` | string  | User edits, including intermediate IME composition text.                                                         |
+| `focus / blur`      | none    | Editing focus changes.                                                                                           |
+| `action`            | none    | The enabled trailing action is activated.                                                                        |
+| `submit`            | string  | A single-line keyboard action, outside active composition.                                                       |
+| `escape`            | none    | Escape pressed in the editor, outside active composition. On the Web and the desktop; phones have no Escape key. |
 
 A component ref exposes `focus()` and `blur()`. Use the portable `InputHandle`, `ref<InstanceType<typeof MInput>>()` with a renderer import, or Vue's inferred `useTemplateRef('field')` for a matching template ref. All three expose the same two methods on NativeScript and Web, without editor access or casts. `submit` leaves focus in place: the consumer decides whether to focus another field, blur or save. In multiline mode Enter inserts a newline and never submits. Keyboard labels are hints; the keyboard and OS decide their appearance and availability, particularly on phone keypads.
 
@@ -94,7 +95,10 @@ const visible = ref(false)
     :type="visible ? 'text' : 'password'"
     autocapitalize="none"
     :autocorrect="false"
-    :trailingAction="{ icon: visible ? 'eye-off' : 'eye', label: visible ? 'Hide password' : 'Show password' }"
+    :trailingAction="{
+      icon: visible ? 'eye-off' : 'eye',
+      label: visible ? 'Hide password' : 'Show password',
+    }"
     @action="visible = !visible"
   />
 </template>
@@ -165,6 +169,5 @@ The same source runs in the NativeScript catalog and Web preview, with both them
 ## Customization
 
 The theme provides component defaults and Web CSS custom properties. See [Typography and customization](../guide/typography) for tokens, supported overrides and precedence.
-
 
 Alpha.9 introduced `focusAction()` on MInput refs to focus an enabled trailing action without focusing the editor. This is used by the embedded calendar action in DatePicker; `InputHandle` retains its basic focus/blur contract, and `InputActionHandle` includes the action method.

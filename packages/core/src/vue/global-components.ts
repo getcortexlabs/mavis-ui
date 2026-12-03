@@ -31,6 +31,10 @@ type SheetEvents = {
 
 /** Template props come from the same declarations used by both renderers. */
 declare module '@vue/runtime-core' {
+  /** Any component placed in an MGrid may take more than one of its columns. */
+  export interface AllowedComponentProps {
+    columnSpan?: number
+  }
   export interface GlobalComponents {
     MTreeSelect: DefineComponent<
       ComponentProps['MTreeSelect'] & {

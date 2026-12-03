@@ -87,4 +87,4 @@ NativeScript draws the themed circle above a native button input surface. Androi
 
 ## Desktop
 
-On the desktop each option is a button drawn with the colours of the theme, and the group is a single Tab stop: the arrow keys, Home and End select the next option that is available. Neither host tells assistive technology which option is selected yet; see [Desktop components](../guide/desktop-components#mradiogroup).
+On the desktop each option is a button drawn with the colours of the theme, and the group is a single Tab stop: the arrow keys, Home and End select the next option that is available. The Mac reports the chosen option to VoiceOver; Windows does not yet ([#489](https://github.com/getcortexlabs/mavis-ui/issues/489)); see [Desktop components](../guide/desktop-components#mradiogroup).

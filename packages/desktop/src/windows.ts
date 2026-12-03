@@ -797,9 +797,15 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   }
   canvas.PreviewKeyDown = keyDown
   canvas.PreviewKeyUp = keyUp
+  let visibility = () => {}
+  // Hiding or showing the window changes which window is active; visibility is read once that has
+  // happened.
+  const activation = () => setTimeout(() => !closed && visibility())
+  window.on('activate', activation)
   // A modifier released while another window has the keyboard never reports its key up.
   window.on('deactivate', () => {
     held.control = held.shift = held.alt = false
+    activation()
   })
 
   let resized = () => {}
@@ -853,9 +859,11 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
         }
         view.GotFocus = () => {
           focusedNode = node
+          node.props.onFocus?.()
         }
         view.LostFocus = () => {
           if (focusedNode === node) focusedNode = null
+          node.props.onBlur?.()
         }
         node.native = view
       } else if (kind === 'scroll') {
@@ -1049,6 +1057,11 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       node.state = undefined
     },
     viewport: () => ({ width: canvas.ActualWidth || width, height: canvas.ActualHeight || height }),
+    // The XAML host reports only whether it is shown; a minimized window still counts (#490).
+    visible: () => !closed && window.visible,
+    onVisibility(listener) {
+      visibility = listener
+    },
     insets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
     onResize(listener) {
       resized = listener

@@ -36,4 +36,4 @@ The first time the calendar is on screen, the days light up in a wave across the
 
 ## Desktop
 
-On desktop the calendar is one control: the arrow keys move a day or a week at a time and announce the day, Return selects it, and the pointer shows the day in a tooltip. Days that cannot be chosen are skipped, the data list keeps every day reachable as a button, and the calendar fades in once instead of lighting up in a wave; see [Desktop components](../guide/desktop-components#mheatmap).
+On desktop the calendar is one control: the arrow keys move a day or a week at a time and announce the day, Return selects it, moving the focus elsewhere clears the day the keys reached, and the pointer shows the day in a tooltip. Days that cannot be chosen are skipped, the data list keeps every day reachable as a button, and the calendar fades in once instead of lighting up in a wave; see [Desktop components](../guide/desktop-components#mheatmap).

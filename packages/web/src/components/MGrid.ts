@@ -1,6 +1,17 @@
 import { useMotionRegion } from '../motion-region.js'
-import { defineComponent, h, mergeProps, provide, shallowRef, watch } from 'vue'
-import { gridColumns, resolveSpace } from '@getcortexlabs/mavis-core'
+import {
+  Fragment,
+  cloneVNode,
+  createVNode,
+  defineComponent,
+  h,
+  mergeProps,
+  provide,
+  shallowRef,
+  watch,
+  type VNode,
+} from 'vue'
+import { gridColumns, gridSpan, resolveSpace } from '@getcortexlabs/mavis-core'
 import {
   gridProps,
   layoutDirection,
@@ -46,6 +57,21 @@ export const MGrid = defineComponent({
     return () => {
       const gap = resolveSpace(theme.value, props.gap ?? 'none')
       const columns = gridColumns(props.columns, props.minColumnWidth, gap, width.value)
+      const spanned = (nodes: VNode[]): VNode[] =>
+        nodes.map((child) => {
+          if (child.type === Fragment && Array.isArray(child.children)) {
+            const inner = child.children as VNode[]
+            const next = spanned(inner)
+            return next.every((node, index) => node === inner[index])
+              ? child
+              : createVNode(Fragment, { key: child.key ?? undefined }, next)
+          }
+          if (child.props?.columnSpan == null) return child
+          return cloneVNode(child, {
+            columnSpan: undefined,
+            style: { gridColumn: `span ${gridSpan(child.props.columnSpan, columns)}` },
+          })
+        })
       return h(
         'div',
         mergeProps(
@@ -62,7 +88,7 @@ export const MGrid = defineComponent({
           },
           webAttrs({ ...attrs, ...viewAttrs(props) }),
         ),
-        slots.default?.(),
+        spanned(slots.default?.() ?? []),
       )
     }
   },

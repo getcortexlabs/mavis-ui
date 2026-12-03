@@ -47,7 +47,12 @@ export function librarySidebar(prefix, pt) {
     .find((group) => group.text === (pt ? 'Movimento' : 'Motion'))
     .items.push(
       guideLink(prefix, pt, 'motion', pt ? 'Receitas de movimento' : 'Motion recipes'),
-      link('Regions & interactions', 'Regiões e interações', '/guide/motion-regions'),
+      guideLink(
+        prefix,
+        pt,
+        'motion-regions',
+        pt ? 'Regiões e interações' : 'Regions & interactions',
+      ),
       link('Paths, depth & shadows', 'Trajetórias e profundidade', '/guide/motion-depth'),
       link(
         'Reordering',

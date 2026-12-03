@@ -78,9 +78,9 @@ Afterglow's card follows the pointer inside the region and leans while `presence
 
 ## Viewport entrances
 
-Call `region.viewportEnter(surfaces, options)` once all surfaces and an optional `MScreen` scroll source are available. The group is an ordered list of 1–64 distinct identities. Options are `frames`, `transition`, `stagger` in milliseconds, `root`, `margin` in CSS pixels/DIPs, `threshold`, `once` and `disabled`. Positive margin expands the observed viewport. `stagger` delays the surfaces that enter together, in the order they arrive, so a surface that scrolls in on its own enters at once; on the Web it still follows each surface's place in the group until [rafaelaugustos/jolt#576](https://github.com/rafaelaugustos/jolt/issues/576). Replace the group by disposing its controller and creating another.
+Call `region.viewportEnter(surfaces, options)` once all surfaces and an optional `MScreen` scroll source are available. The group is an ordered list of 1–64 distinct identities. Options are `frames`, `transition`, `stagger` in milliseconds, `root`, `margin` in CSS pixels/DIPs, `threshold`, `once` and `disabled`. Positive margin expands the observed viewport. `stagger` delays the surfaces that enter together, in the order they arrive, so a surface that scrolls in on its own enters at once, on the Web and on NativeScript. Replace the group by disposing its controller and creating another.
 
-Web uses Jolt's IntersectionObserver integration; NativeScript observes scroll/layout events and asks Jolt to play the same recipe. Content is never hidden during SSR or while waiting for observation. No observer means readable static content. Leaving cancels a pending entrance; `once: false` rearms on reentry. Cleanup settles only the controller's remaining channels. This opt-in recipe does not change `MReveal` or its controlled `show`, focus and inert behavior.
+Web uses Jolt's IntersectionObserver integration; NativeScript observes scroll/layout events and asks Jolt to play the same recipe. Without `root` or a scroll source, the Web measures entrances against the browser viewport and NativeScript against the page's topmost view, which covers the same screen. Content is never hidden during SSR or while waiting for observation. No observer means readable static content. Leaving cancels a pending entrance; `once: false` rearms on reentry. Cleanup settles only the controller's remaining channels. This opt-in recipe does not change `MReveal` or its controlled `show`, focus and inert behavior.
 
 ## Shared identities
 
@@ -111,11 +111,14 @@ Jolt RC.7 understands the modal top-layer boundary. `MSelect` and `MSheet` can t
 Declare one enclosing motion region and give each animated surface a stable reference. The scene takes finite numeric keyframes for transform and opacity, writable numbers created on those surfaces, and groups with offsets in milliseconds. A value can also drive a color binding. Pause the scene and set `progress` from 0 to 1 to inspect either endpoint, then rewind or resume. A later write owns its individual channel. Disposal of a participant or region stops the scene and releases its registrations. Jolt owns the clock on Web and NativeScript. With reduced motion enabled, spatial tracks settle at their destination. Scrubbing still updates opacity and the numeric value driving the decoration.
 
 ```ts
-const scene = region.seekableTimeline([
-  { target: cover, keyframes: { x: [-36, 36] }, transition: { duration: 1600 } },
-  { value: tint, keyframes: [0, 1], transition: { duration: 1600 } },
-  { at: 400, steps: [{ target: stamp, keyframes: { opacity: [0.4, 1] } }] },
-], { paused: true })
+const scene = region.seekableTimeline(
+  [
+    { target: cover, keyframes: { x: [-36, 36] }, transition: { duration: 1600 } },
+    { value: tint, keyframes: [0, 1], transition: { duration: 1600 } },
+    { at: 400, steps: [{ target: stamp, keyframes: { opacity: [0.4, 1] } }] },
+  ],
+  { paused: true },
+)
 
 scene.progress = 1
 scene.progress = 0

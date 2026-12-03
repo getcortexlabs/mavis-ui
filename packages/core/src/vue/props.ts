@@ -363,6 +363,7 @@ export const inputEmits = {
   focus: () => true,
   blur: () => true,
   submit: (value: string) => typeof value === 'string',
+  escape: () => true,
 }
 export const iconProps = {
   id: viewProps.id,

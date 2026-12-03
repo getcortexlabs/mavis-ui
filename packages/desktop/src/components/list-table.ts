@@ -126,6 +126,12 @@ export const MDataTable = defineComponent({
                   'press',
                   {
                     role: 'checkbox',
+                    state:
+                      total > 0 && total === enabled.value.length
+                        ? 'checked'
+                        : total > 0
+                          ? 'mixed'
+                          : 'unchecked',
                     label: props.selectAllLabel,
                     paddingX: 6,
                     paddingY: 6,
@@ -293,6 +299,7 @@ export const MDataTable = defineComponent({
                         else checks.delete(id)
                       },
                       role: 'checkbox',
+                      state: selected ? 'checked' : 'unchecked',
                       label: `${props.selectLabel} ${props.rowLabel?.(item) ?? String(key)}`,
                       paddingX: 6,
                       paddingY: 6,

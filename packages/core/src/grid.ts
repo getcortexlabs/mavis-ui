@@ -17,3 +17,12 @@ export function gridColumns(
   const fit = Math.max(1, Math.floor((Math.max(0, width) + gap) / (minColumnWidth + gap)))
   return columns === undefined ? fit : Math.min(columns, fit)
 }
+
+/** The columns a grid child spans: a positive whole number, at most the columns there are. */
+export function gridSpan(value: unknown, columns: number): number {
+  if (value === undefined || value === null) return 1
+  const span = Number(value)
+  if (!Number.isSafeInteger(span) || span < 1)
+    throw new RangeError('columnSpan must be a positive integer.')
+  return Math.min(span, columns)
+}

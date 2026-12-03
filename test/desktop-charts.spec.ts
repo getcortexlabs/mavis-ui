@@ -5,6 +5,7 @@ import {
   MDonutChart,
   MGauge,
   MHeatmap,
+  MScreen,
   MSparkline,
   mavis,
   type ChoiceValue,
@@ -186,6 +187,36 @@ describe('desktop charts', () => {
     await view.settle()
     expect(chosen.value).toBe('2026-03-10')
     expect(view.find('heat-2026-03-10').props.borderWidth).toBe(2)
+  })
+
+  it('drops the keyboard cursor and its tooltip when the focus leaves a chart or heatmap', async () => {
+    const view = harness()
+    await view.mount(() =>
+      h(MScreen, () => [
+        h(MChart, { id: 'chart', label: 'Activity', categories, series, animated: false }),
+        h(MHeatmap, {
+          id: 'heat',
+          label: 'Practice',
+          start: '2026-03-02',
+          end: '2026-03-15',
+          animated: false,
+          values: [{ date: '2026-03-02', value: 4 }],
+        }),
+      ]),
+    )
+    const plot = view.find('chart-plot')
+    const grid = view.find('heat-grid')
+    key(plot, 'ArrowRight')
+    key(grid, 'ArrowDown')
+    await view.settle()
+    expect(view.host.find('chart-tooltip')).toBeDefined()
+    expect(view.host.find('heat-tooltip')).toBeDefined()
+    plot.props.onBlur()
+    grid.props.onBlur()
+    await view.settle()
+    expect(view.host.find('chart-tooltip')).toBeUndefined()
+    expect(view.host.find('heat-tooltip')).toBeUndefined()
+    expect(grid.props.label).toBe('Practice')
   })
 
   it('fills a gauge to its value in the colour of its zone', async () => {

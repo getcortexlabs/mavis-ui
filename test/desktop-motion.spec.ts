@@ -150,9 +150,6 @@ describe('desktop motion family', () => {
     expect(moves()).toEqual([
       ['opacity', 0],
       ['y', -offset],
-    ])
-    await wait(60)
-    expect(moves().slice(2)).toEqual([
       ['opacity', 1],
       ['y', 0],
     ])
@@ -185,20 +182,22 @@ describe('desktop motion family', () => {
     )
     await wait(60)
     const track = view.find('strip-track')
-    const moving = () => calls.filter((call) => call.node === track && !call.instant)
-    expect(moving().map((call) => call.to)).toEqual([-220])
+    // The strip starts on mount and starts over once the first layout gives it more copies.
+    const live = () =>
+      calls.filter((call) => call.node === track && !call.instant && !call.cancelled)
+    expect(live().map((call) => call.to)).toEqual([-220])
     expect(track.props.width).toBeGreaterThanOrEqual(440)
     expect(view.find('strip').props).toMatchObject({ label: 'Reminders', role: 'group' })
     view.find('strip-viewport').props.onHover(true)
     await view.settle()
-    expect(moving()[0]!.cancelled).toBe(true)
+    expect(live()).toHaveLength(0)
     view.find('strip-viewport').props.onHover(false)
     await view.settle()
-    expect(moving().length).toBe(2)
+    expect(live()).toHaveLength(1)
     view.find('strip-toggle').props.onPress()
     await view.settle()
     expect(paused.value).toBe(true)
-    expect(moving()[1]!.cancelled).toBe(true)
+    expect(live()).toHaveLength(0)
     view.host.setReducedMotion(true)
     await view.settle()
     expect(view.find('strip-track').props.wrap).toBe(true)
@@ -279,6 +278,83 @@ describe('desktop motion family', () => {
     active.value = false
     await view.settle()
     expect(sparks()).toHaveLength(0)
+    await wait(300)
+    expect(sparks()).toHaveLength(0)
+  })
+
+  it('stops the marquee, particles and gradient while the window is hidden', async () => {
+    const view = harness()
+    const calls = endless(view)
+    await view.mount(() =>
+      h(MScreen, () => [
+        h(MMarquee, {
+          id: 'strip',
+          label: 'Reminders',
+          items: [
+            { id: 1, label: 'Water' },
+            { id: 2, label: 'Stretch' },
+          ],
+          autoplay: true,
+          itemWidth: 100,
+          gap: 10,
+        }),
+        h(MParticleField, { id: 'field', active: true, density: 20, lifetime: 400, height: 120 }),
+        h(MGradientBackground, {
+          id: 'glow',
+          colors: ['#112233', '#445566'],
+          angle: 90,
+          active: true,
+          duration: 1000,
+          height: 60,
+        }),
+      ]),
+    )
+    await wait(260)
+    const track = view.find('strip-track')
+    const live = () =>
+      calls.filter((call) => call.node === track && !call.instant && !call.cancelled)
+    const field = view.find('field')
+    const sparks = () => field.children.filter((child) => child.kind === 'view')
+    const glow = view.find('glow')
+    expect(live()).toHaveLength(1)
+    expect(sparks().length).toBeGreaterThan(0)
+    expect(glow.props.gradient.angle).toBeGreaterThan(90)
+    const started = calls.length
+    await view.visible(false)
+    const angle = glow.props.gradient.angle
+    expect(live()).toHaveLength(0)
+    expect(sparks()).toHaveLength(0)
+    await wait(260)
+    expect(calls.slice(started).filter((call) => call.node === track && !call.instant)).toEqual([])
+    expect(sparks()).toHaveLength(0)
+    expect(glow.props.gradient.angle).toBe(angle)
+    await view.visible(true)
+    await wait(260)
+    expect(live()).toHaveLength(1)
+    expect(sparks().length).toBeGreaterThan(0)
+    expect(glow.props.gradient.angle).toBeGreaterThan(angle)
+  })
+
+  it('does not play a particle burst again when the window shows', async () => {
+    const view = harness()
+    await view.mount(() =>
+      h(MScreen, () =>
+        h(MParticleField, {
+          id: 'field',
+          active: true,
+          density: 20,
+          lifetime: 200,
+          duration: 1000,
+          height: 120,
+        }),
+      ),
+    )
+    await wait(300)
+    const field = view.find('field')
+    const sparks = () => field.children.filter((child) => child.kind === 'view')
+    expect(sparks().length).toBeGreaterThan(0)
+    await view.visible(false)
+    await view.visible(true)
     await wait(300)
     expect(sparks()).toHaveLength(0)
   })

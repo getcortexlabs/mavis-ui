@@ -54,6 +54,8 @@ O painel fica dentro da página, acima do conteúdo da Screen, movido pelo [bott
 
 No iOS, o fundo escurecido cobre toda a janela e a superfície do painel chega à borda inferior. O conteúdo fica acima do indicador de início e fora do recorte da câmera em paisagem; os espaçamentos acompanham a rotação com a sheet aberta. Isso também vale dentro de uma Screen com rolagem.
 
+No Android 14 em diante, num app cujo manifest define `android:enableOnBackInvokedCallback="true"`, o painel acompanha o gesto de voltar do sistema antes de confirmar: desce em direção à posição fechada enquanto o dedo avança e volta se o gesto for cancelado. O gesto concluído e a tecla de voltar informam `back`. A ação de acessibilidade Dismiss da alça informa `swipe`, como o arrasto que ela representa. Uma sheet com `dismissible` em `false` não mostra a prévia e continua aberta. Apps criados com `create-mavis` já definem o flag no manifest.
+
 A navegação por Frame do Core respeita o evento de voltar cancelado. Um router que controla o voltar do Android, como o vue-router-ns, consulta um reivindicante primeiro:
 
 ```ts

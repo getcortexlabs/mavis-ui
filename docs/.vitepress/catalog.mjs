@@ -204,6 +204,9 @@ export const componentCategories = [
 // listed as upcoming. Clear both lists when a release is published.
 // Components whose pages gained a Desktop section in the next release.
 export const upcomingComponents = [
+  'text',
+  'grid',
+  'input',
   'stack',
   'separator',
   'masonry',
@@ -295,6 +298,7 @@ export const upcomingGuides = [
   'create',
   'adopt-platforms',
   'motion',
+  'motion-regions',
 ]
 export const guideUpdates = {
   'native-desktop': 'updated',
@@ -304,6 +308,7 @@ export const guideUpdates = {
   'adopt-platforms': 'updated',
   typography: 'updated',
   motion: 'updated',
+  'motion-regions': 'updated',
 }
 const statusText = (status, pt) =>
   status === 'new'

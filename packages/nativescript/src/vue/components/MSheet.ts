@@ -22,7 +22,12 @@ import {
   type Ref,
   type VNodeChild,
 } from 'nativescript-vue'
-import { bottomSheet, GestureSurface, type BottomSheet } from '@rafaelaugusto/jolt/bottom-sheet'
+import {
+  bottomSheet,
+  GestureSurface,
+  type BottomSheet,
+  type SheetChangeCause,
+} from '@rafaelaugusto/jolt/bottom-sheet'
 import {
   sheetProps,
   sheetEmits,
@@ -61,6 +66,15 @@ import { attachMotionGesture } from '@getcortexlabs/mavis-core/experimental'
 import { relateNativeGestures } from '../../native/gesture-relate'
 
 registerElement('MavisSheetPanel', () => GestureSurface, { viewFlags: 4 })
+
+// The handle's Dismiss action stands for the drag, so it reports the same reason.
+const closeReasons: Record<SheetChangeCause, SheetCloseReason> = {
+  drag: 'swipe',
+  accessibility: 'swipe',
+  backdrop: 'backdrop',
+  back: 'back',
+  program: 'program',
+}
 
 type SheetState = ExtractPropTypes<typeof sheetProps>
 type Element<T extends View = View> = { nativeView: T }
@@ -242,16 +256,13 @@ const SheetLayer = defineComponent({
         safeArea: safeAreaOf(host),
         snap: [state.fullscreen ? '100%' : 'content'],
         dismissible: state.dismissible,
-        // Jolt reports a previewed back as a plain dismissal; until it names the cause, back stays
-        // one dismissal that this sheet reports and a router can claim.
-        predictiveBack: false,
         accessibility: {
           label: checkSheetName(state.title, state.accessibilityLabel),
           dismiss: state.closeLabel,
         },
-        onChange(point) {
+        onChange(point, cause) {
           if (point === null) {
-            if (!requested) bridge.dismissed(pending ?? 'swipe')
+            if (!requested) bridge.dismissed(pending ?? closeReasons[cause])
             pending = undefined
             opened = false
             return
@@ -364,9 +375,6 @@ const SheetLayer = defineComponent({
           backgroundColor: '#000000',
           accessible: false,
           accessibilityHidden: true,
-          onTap: () => {
-            if (state.dismissible) pending = 'backdrop'
-          },
         }),
         h(
           'MavisSheetPanel',

@@ -5,7 +5,7 @@ import {
   inlineContent,
   useLayoutShrink,
 } from '@getcortexlabs/mavis-core/vue'
-import { fontFamily, nonNegative, validateWeight } from '@getcortexlabs/mavis-core'
+import { fontFamily, nonNegative, textLines, validateWeight } from '@getcortexlabs/mavis-core'
 import { isAndroid } from '@nativescript/core'
 import { MavisLabel } from '../../native/label'
 import { useNativeViewAttrs } from '../accessibility.js'
@@ -42,6 +42,9 @@ export const MText = defineComponent({
             text,
             ...(formatted ? {} : { formattedText: null }),
             textWrap: props.wrap,
+            ...(props.maxLines !== undefined && props.wrap
+              ? { maxLines: textLines(props.maxLines) }
+              : {}),
             iosAccessibilityAdjustsFontSize: true,
             dynamicTypeStyle: props.variant,
             accessible: true,

@@ -54,6 +54,7 @@ export const Section = defineComponent({
     const amount = ref<number | null>(2)
     const stars = ref(3)
     const code = ref('')
+    const codeLeft = ref(0)
     const form = useFormController([{ field: 'name', message: 'Enter a name' }])
     const bind = <T>(value: { value: T }) => ({
       modelValue: value.value,
@@ -121,7 +122,13 @@ export const Section = defineComponent({
           ...bind(amount),
         }),
         h(MRating, { id: 'choice-stars', label: 'Gallery rating', ...bind(stars) }),
-        h(MPinInput, { id: 'choice-code', label: 'Gallery code', length: 4, ...bind(code) }),
+        h(MPinInput, {
+          id: 'choice-code',
+          label: 'Gallery code',
+          length: 4,
+          ...bind(code),
+          onBlur: () => codeLeft.value++,
+        }),
         h(MFormErrors, { id: 'choice-errors', form, title: 'Gallery review' }),
         h(
           MFormGroup,
@@ -141,6 +148,7 @@ export const Section = defineComponent({
             `amount:${amount.value}`,
             `stars:${stars.value}`,
             `code:${code.value}`,
+            `left:${codeLeft.value}`,
           ].join(' '),
         }),
       ])
@@ -188,28 +196,35 @@ export async function appkit(context: AppKitContext) {
       translationInView: () => ({ x: dx, y: 0 }),
     })
 
+  const value = (node: NativeNode) => Number(node.native.accessibilityValue)
   const agree = find('choice-agree')
   assert.equal(String(agree.native.accessibilityRole), 'AXCheckBox')
   assert.equal(String(agree.native.accessibilityLabel), 'Gallery terms')
+  assert.equal(value(agree), 0)
   agree.native.performClick(null)
   await waitFor('agree:true')
+  assert.equal(value(agree), 1, 'A checked box reports its value')
   assert.deepEqual(fill(agree.children[0]!), rgb(mavis.colors.primary))
   const mixed = find('choice-all')
-  assert.equal(String(mixed.native.accessibilityLabel), 'Gallery all, Partially selected')
+  assert.equal(String(mixed.native.accessibilityLabel), 'Gallery all')
+  assert.equal(value(mixed), 2, 'A mixed box reports it as its value')
   host.backend.focus(mixed)
   assert.equal(host.backend.focused(), mixed)
   host.window.sendEvent(keyEvent(49, ' '))
   await waitFor('all:true')
-  assert.equal(String(mixed.native.accessibilityLabel), 'Gallery all')
+  assert.equal(value(mixed), 1)
   const wifi = find('choice-wifi')
   const track = wifi.children[1]!
+  assert.equal(String(wifi.native.accessibilitySubrole), 'AXSwitch')
+  assert.equal(value(wifi), 0)
   assert.deepEqual(fill(track), rgb(mavis.colors.muted))
   wifi.native.performClick(null)
   await waitFor('wifi:true')
+  assert.equal(value(wifi), 1, 'A switch that is on reports it')
   await delay(400)
   assert.deepEqual(fill(track), rgb(mavis.colors.primary))
   assert.equal(frame(track.children[0]!).x, 24, 'The thumb rests at the end of its track')
-  pass('Checkboxes and switches toggle on a click and on Space, in the colours of the theme')
+  pass('Checkboxes and switches toggle on a click and on Space and report their state')
 
   const free = labelled('Gallery free')
   const team = labelled('Gallery team')
@@ -224,6 +239,7 @@ export async function appkit(context: AppKitContext) {
   press(free, 125)
   await waitFor('plan:pro')
   await settle()
+  assert.deepEqual([free, team, pro].map(value), [0, 0, 1], 'The chosen option reports it')
   assert.equal(host.backend.focused(), pro, 'The keyboard follows the choice')
   assert.equal(Boolean(pro.native.refusesFirstResponder), false)
   assert.equal(Boolean(free.native.refusesFirstResponder), true)
@@ -233,6 +249,7 @@ export async function appkit(context: AppKitContext) {
   await waitFor('period:month')
   await settle()
   assert.deepEqual(fill(labelled('Month')), rgb(mavis.colors.primarySoft))
+  assert.deepEqual([value(labelled('Day')), value(labelled('Month'))], [0, 1])
   const segments = find('choice-period').children.map((child) => frame(child).width)
   assert.ok(
     Math.max(...segments) - Math.min(...segments) <= 1,
@@ -287,6 +304,11 @@ export async function appkit(context: AppKitContext) {
     cells.map((cell) => Boolean(cell.state.editor.enabled)),
     [true, false, false, false],
   )
+  host.backend.focus(cells[0]!)
+  await settle()
+  assert.equal(host.backend.focused(), cells[0])
+  host.backend.focus(null)
+  await waitFor('left:1')
   cells[0]!.state.editor.stringValue = '12 34'
   cells[0]!.state.delegate.controlTextDidChange(null)
   await waitFor('code:1234')
@@ -303,7 +325,8 @@ export async function appkit(context: AppKitContext) {
   await settle()
   assert.equal(host.backend.focused(), cells[2])
   host.backend.focus(null)
-  pass('A code takes one digit per editor and a pasted code fills them')
+  await waitFor('left:2')
+  pass('A code takes one digit per editor, a pasted code fills them and leaving it is a blur')
 
   assert.equal(String(find('choice-errors').native.accessibilityRole), 'AXGroup')
   labelled('Gallery name: Enter a name').native.performClick(null)

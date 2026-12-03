@@ -1110,6 +1110,12 @@ export const references: Record<string, ComponentReference> = {
         'Largura mínima desejada por coluna, em pixels CSS ou DIPs.',
       ),
       prop('gap', 'Spacing', 'none', 'Espaçamento horizontal e vertical por token.'),
+      prop(
+        'columnSpan',
+        'number (no filho)',
+        '1',
+        'Quantas colunas um filho ocupa; o que não cabe no resto da linha começa a próxima.',
+      ),
     ],
     behavior:
       'Colunas iguais por largura disponível, preservando os filhos. Uma coluna no SSR quando não há columns.',
@@ -2366,6 +2372,12 @@ const saved = () => toast.show({
         description:
           'Ação do teclado em um campo de uma linha; não encerra o foco automaticamente.',
       },
+      {
+        name: 'escape',
+        payload: 'nenhum',
+        description:
+          'Esc pressionado no editor, fora de uma composição. Na Web e no desktop; celulares não têm a tecla.',
+      },
     ],
     behavior:
       'Uma ref expõe focus() e blur(), com InputHandle, InstanceType ou useTemplateRef. Na Web, atributos ARIA e eventos de edição chegam ao editor; class/style ficam no contêiner. Sem @submit no Input, Enter segue o formulário HTML. Com @submit, o handler assume a ação. O modelo controla o reset: trate @reset.prevent no formulário. Validação da aplicação e persistência pertencem ao app. Não formate o v-model a cada tecla: isso pode interromper composição e seleção. No nativo, readonly não abre o teclado; seleção/cópia dependem da plataforma. Use dentro de Screen com scroll para acompanhar o teclado. O foco faz crescer um contorno, a ajuda e o erro chegam abaixo do campo, e um erro novo balança o campo uma vez quando ele não está sendo editado; o texto nunca anima.',
@@ -2575,6 +2587,12 @@ const saved = () => toast.show({
       ),
       prop('align', 'left | center | right', 'left', 'Alinhamento do texto.'),
       prop('wrap', 'boolean', 'true', 'Permite quebra de linha.'),
+      prop(
+        'maxLines',
+        'number',
+        'sem limite',
+        'Limita o texto quebrado a esse número de linhas e termina a última com reticências.',
+      ),
       prop('text', 'string', 'slot', 'Alternativa ao conteúdo de texto entre as tags.'),
       prop('grow / shrink', 'number', '0 / contexto', 'Distribuição de espaço no layout pai.'),
     ],

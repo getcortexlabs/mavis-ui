@@ -113,8 +113,9 @@ interface FakeSheet {
     snap: unknown[]
     dismissible?: boolean
     accessibility?: { label?: string; dismiss?: string }
-    onChange?: (point: unknown) => void
-    onDismiss?: () => void
+    predictiveBack?: unknown
+    onChange?: (point: unknown, cause: string) => void
+    onDismiss?: (cause: string) => void
   }
   isOpen: boolean
   disposed: boolean
@@ -134,13 +135,13 @@ vi.mock('@rafaelaugusto/jolt/bottom-sheet', () => ({
       disposed: false,
       open() {
         sheet.isOpen = true
-        options.onChange?.(options.snap[0])
+        options.onChange?.(options.snap[0], 'program')
       },
       dismiss() {
         if (!sheet.isOpen) return
         sheet.isOpen = false
-        options.onChange?.(null)
-        options.onDismiss?.()
+        options.onChange?.(null, 'program')
+        options.onDismiss?.('program')
       },
       dispose() {
         sheet.disposed = true
@@ -447,6 +448,48 @@ for (const [name, ui, tags] of [
       await nextTick()
       expect(editor(root) === before).toBe(true)
       if (isNative) expect(find(root, 'GridLayout').props.columns).toBe('*')
+    })
+    it('clamps text, spans grid columns and reports Escape from the editor', () => {
+      const escape = vi.fn()
+      const root = mount({
+        render: () => [
+          h(ui.MText, { id: 'clamped', text: 'A long line', maxLines: 2 }),
+          h(ui.MGrid, { columns: 3 }, () => [
+            h(ui.MCard, { id: 'wide', columnSpan: 2 }),
+            h(ui.MCard, { id: 'wider', columnSpan: 3 }),
+            h(ui.MCard, { id: 'narrow' }),
+          ]),
+          h(ui.MInput, { label: 'Search', onEscape: escape }),
+        ],
+      })
+      const all = (el: TestNode): TestNode[] => [el, ...el.children.flatMap(all)]
+      const byId = (id: string) => all(root).find((el) => el.props.id === id)!
+      const clamped = byId('clamped')
+      if (isNative) expect(clamped.props.maxLines).toBe(2)
+      else expect(style(clamped)).toMatchObject({ WebkitLineClamp: 2, overflow: 'hidden' })
+      for (const id of ['wide', 'wider', 'narrow'])
+        expect(byId(id).props.columnSpan, `${id} keeps columnSpan to the grid`).toBeUndefined()
+      if (isNative) {
+        // A child that does not fit in what is left of the row starts the next one.
+        const cells = find(root, 'GridLayout').children.map((cell) => cell.props)
+        expect(cells.map(({ col, row, colSpan }) => ({ col, row, colSpan }))).toEqual([
+          { col: 0, row: 0, colSpan: 3 },
+          { col: 0, row: 2, colSpan: 5 },
+          { col: 0, row: 4, colSpan: undefined },
+        ])
+        expect(find(root, 'GridLayout').props.rows).toBe('auto,0,auto,0,auto')
+      } else {
+        expect(style(byId('wide')).gridColumn).toBe('span 2')
+        expect(style(byId('wider')).gridColumn).toBe('span 3')
+        expect(style(byId('narrow')).gridColumn).toBeUndefined()
+        const field = find(root, 'input')
+        fire(field, 'onKeydown', { key: 'Escape', isComposing: true })
+        fire(field, 'onKeydown', { key: 'Escape' })
+        expect(escape).toHaveBeenCalledOnce()
+      }
+      expect(() => mount({ render: () => h(ui.MText, { text: 'No lines', maxLines: 0 }) })).toThrow(
+        /maxLines must be a positive integer/,
+      )
     })
     it('applies scoped typography and component defaults with explicit root styles last', async () => {
       const local = defineTheme({
@@ -2538,18 +2581,9 @@ for (const [name, ui, tags] of [
       await settle()
       if (isNative) {
         const sheet = sheets.created.at(-1)!
-        const backdrop = (node: TestNode): TestNode | undefined => {
-          if (node.props.backgroundColor === '#000000') return node
-          for (const child of node.children) {
-            const found = backdrop(child)
-            if (found) return found
-          }
-          return undefined
-        }
-        fire(backdrop(root)!, 'onTap')
         sheet.isOpen = false
-        sheet.options.onChange?.(null)
-        sheet.options.onDismiss?.()
+        sheet.options.onChange?.(null, 'backdrop')
+        sheet.options.onDismiss?.('backdrop')
       } else {
         const dialog = find(root, 'dialog')
         fire(dialog, 'onPointerdown', { target: dialog, currentTarget: dialog })
@@ -2564,9 +2598,10 @@ for (const [name, ui, tags] of [
       await settle()
       if (isNative) {
         const sheet = sheets.created.at(-1)!
+        expect(sheet.options.predictiveBack).toBeUndefined()
         sheet.isOpen = false
-        sheet.options.onChange?.(null)
-        sheet.options.onDismiss?.()
+        sheet.options.onChange?.(null, 'drag')
+        sheet.options.onDismiss?.('drag')
         expect(close).toHaveBeenLastCalledWith('swipe')
       } else {
         const preventDefault = vi.fn()
@@ -2576,6 +2611,23 @@ for (const [name, ui, tags] of [
       }
       expect(open.value).toBe(false)
       await settle()
+
+      if (isNative) {
+        for (const [cause, reason] of [
+          ['back', 'back'],
+          ['accessibility', 'swipe'],
+        ] as const) {
+          open.value = true
+          await settle()
+          const sheet = sheets.created.at(-1)!
+          sheet.isOpen = false
+          sheet.options.onChange?.(null, cause)
+          sheet.options.onDismiss?.(cause)
+          expect(close).toHaveBeenLastCalledWith(reason)
+          expect(open.value).toBe(false)
+          await settle()
+        }
+      }
 
       open.value = true
       await settle()
@@ -2596,7 +2648,7 @@ for (const [name, ui, tags] of [
         expect(preventDefault).toHaveBeenCalled()
       }
       expect(open.value).toBe(true)
-      expect(close).toHaveBeenCalledTimes(4)
+      expect(close).toHaveBeenCalledTimes(isNative ? 6 : 4)
     })
 
     it('requires an accessible name for a sheet', () => {

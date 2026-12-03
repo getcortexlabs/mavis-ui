@@ -249,6 +249,7 @@ export async function xaml(context: XamlContext) {
     assert.equal(confetti(host), before)
   })
   await check('A gradient and a particle field run until they are stopped', async () => {
+    assert.equal(host.visible(), true, 'A window that is shown can be seen')
     const fill = find('motion-gradient').state.decoration.Background
     assert.equal(Number(fill.GradientStops.Size), 3)
     await click(find('motion-effects'))

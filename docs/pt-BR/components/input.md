@@ -33,31 +33,31 @@ Registre os componentes pelo [guia de instalação da alpha](../guide/foundation
 
 ## API
 
-| Prop | Tipo | Padrão | Função |
-| --- | --- | --- | --- |
-| `modelValue / v-model` | string | `''` | Texto completo, sem trim nem conversão numérica. |
-| `label` | string | obrigatório | Rótulo visível e nome do editor. |
-| `floatingLabel` | boolean | `false` | O rótulo fica dentro do campo vazio e sobe para a borda ao receber foco ou quando há texto. O placeholder só aparece com o rótulo no alto. |
-| `placeholder` | string | `''` | Dica dentro do editor vazio. |
-| `helperText` | string | `''` | Ajuda abaixo do editor. |
-| `error` | string | `''` | Uma mensagem não vazia substitui a ajuda e marca o campo como inválido. |
-| `type` | text \| email \| password \| tel \| url \| search | `text` | Finalidade da edição e sugestão de teclado. Na Web, email/URL também participam da validação do navegador. |
-| `name / autocomplete / form` | string | não definido | Somente Web: nome no envio, sugestão de preenchimento e ID do formulário associado. |
-| `required` | boolean | `false` | Somente Web: participa da validação de campo obrigatório do navegador. |
-| `inputmode` | none \| text \| decimal \| numeric \| tel \| search \| email \| url | não definido | Somente Web: sugestão de teclado virtual, sem mudar o tipo do valor. |
-| `disabled` | boolean | `false` | Impede edição, foco e interação. |
-| `readonly` | boolean | `false` | Impede edição e preserva o valor exibido. |
-| `multiline` | boolean | `false` | Permite novas linhas; exige `type="text"`. |
-| `rows` | number | `3` | Inteiro positivo; altura mínima aproximada do campo multilinha. |
-| `maxLength` | number | sem limite | Inteiro de 0 a 2147483647; limita edições em unidades UTF-16. |
-| `autocapitalize` | none \| sentences \| words \| characters | `sentences` em text/search; `none` nos demais | Sugestão de capitalização ao teclado. |
-| `autocorrect` | boolean | `true` em text/search; `false` nos demais | Sugestão de correção e de verificação ortográfica na Web. |
-| `returnKey` | done \| next \| go \| search \| send | `done` | Sugestão da ação do teclado de uma linha. |
-| `icon / trailingIcon` | `IconName` | `—` | Ícones Lucide decorativos dentro da caixa do editor, em tom muted ou `danger` com `error`; o padding do editor abre espaço para eles. |
-| `trailingAction` | `InputAction` (`{ icon, label, disabled? }`) | não definido | Botão com nome acessível dentro do campo; emite `action`. Não pode ser combinado com `trailingIcon`. |
-| `width / grow / shrink` | dimension / number | auto / 0 / contexto | Dimensionam o campo completo, incluindo rótulo e mensagem. |
-| `id` | string | gerado na Web | Identifica o editor. |
-| `accessibilityHidden` | boolean | não definido | Esconde o campo completo; não esconda controles utilizáveis. |
+| Prop                         | Tipo                                                                | Padrão                                        | Função                                                                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `modelValue / v-model`       | string                                                              | `''`                                          | Texto completo, sem trim nem conversão numérica.                                                                                           |
+| `label`                      | string                                                              | obrigatório                                   | Rótulo visível e nome do editor.                                                                                                           |
+| `floatingLabel`              | boolean                                                             | `false`                                       | O rótulo fica dentro do campo vazio e sobe para a borda ao receber foco ou quando há texto. O placeholder só aparece com o rótulo no alto. |
+| `placeholder`                | string                                                              | `''`                                          | Dica dentro do editor vazio.                                                                                                               |
+| `helperText`                 | string                                                              | `''`                                          | Ajuda abaixo do editor.                                                                                                                    |
+| `error`                      | string                                                              | `''`                                          | Uma mensagem não vazia substitui a ajuda e marca o campo como inválido.                                                                    |
+| `type`                       | text \| email \| password \| tel \| url \| search                   | `text`                                        | Finalidade da edição e sugestão de teclado. Na Web, email/URL também participam da validação do navegador.                                 |
+| `name / autocomplete / form` | string                                                              | não definido                                  | Somente Web: nome no envio, sugestão de preenchimento e ID do formulário associado.                                                        |
+| `required`                   | boolean                                                             | `false`                                       | Somente Web: participa da validação de campo obrigatório do navegador.                                                                     |
+| `inputmode`                  | none \| text \| decimal \| numeric \| tel \| search \| email \| url | não definido                                  | Somente Web: sugestão de teclado virtual, sem mudar o tipo do valor.                                                                       |
+| `disabled`                   | boolean                                                             | `false`                                       | Impede edição, foco e interação.                                                                                                           |
+| `readonly`                   | boolean                                                             | `false`                                       | Impede edição e preserva o valor exibido.                                                                                                  |
+| `multiline`                  | boolean                                                             | `false`                                       | Permite novas linhas; exige `type="text"`.                                                                                                 |
+| `rows`                       | number                                                              | `3`                                           | Inteiro positivo; altura mínima aproximada do campo multilinha.                                                                            |
+| `maxLength`                  | number                                                              | sem limite                                    | Inteiro de 0 a 2147483647; limita edições em unidades UTF-16.                                                                              |
+| `autocapitalize`             | none \| sentences \| words \| characters                            | `sentences` em text/search; `none` nos demais | Sugestão de capitalização ao teclado.                                                                                                      |
+| `autocorrect`                | boolean                                                             | `true` em text/search; `false` nos demais     | Sugestão de correção e de verificação ortográfica na Web.                                                                                  |
+| `returnKey`                  | done \| next \| go \| search \| send                                | `done`                                        | Sugestão da ação do teclado de uma linha.                                                                                                  |
+| `icon / trailingIcon`        | `IconName`                                                          | `—`                                           | Ícones Lucide decorativos dentro da caixa do editor, em tom muted ou `danger` com `error`; o padding do editor abre espaço para eles.      |
+| `trailingAction`             | `InputAction` (`{ icon, label, disabled? }`)                        | não definido                                  | Botão com nome acessível dentro do campo; emite `action`. Não pode ser combinado com `trailingIcon`.                                       |
+| `width / grow / shrink`      | dimension / number                                                  | auto / 0 / contexto                           | Dimensionam o campo completo, incluindo rótulo e mensagem.                                                                                 |
+| `id`                         | string                                                              | gerado na Web                                 | Identifica o editor.                                                                                                                       |
+| `accessibilityHidden`        | boolean                                                             | não definido                                  | Esconde o campo completo; não esconda controles utilizáveis.                                                                               |
 
 `class`, `style` e os demais atributos não declarados se aplicam ao contêiner externo. Na Web, atributos `aria-*` e listeners de edição (`input`, `beforeinput`, `change`, `invalid`, teclado e composição) vão para o editor. Os listeners do consumidor rodam antes dos internos; `@keydown.prevent` pode cancelar a ação de Enter. `@focus` e `@blur` continuam eventos do componente, sem evento DOM no payload. Use `v-model` para o valor e as props declaradas para configurar o editor.
 
@@ -65,12 +65,13 @@ IDs adicionais de `aria-describedby` são combinados com o ID da ajuda/erro, sem
 
 ## Eventos e foco
 
-| Evento | Payload | Quando |
-| --- | --- | --- |
-| `update:modelValue` | string | Edições do usuário, incluindo texto intermediário de composição do IME. |
-| `focus / blur` | nenhum | Mudança do foco de edição. |
-| `action` | nenhum | A ação final habilitada é ativada. |
-| `submit` | string | Ação do teclado de uma linha, fora de uma composição ativa. |
+| Evento              | Payload | Quando                                                                                                   |
+| ------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `update:modelValue` | string  | Edições do usuário, incluindo texto intermediário de composição do IME.                                  |
+| `focus / blur`      | nenhum  | Mudança do foco de edição.                                                                               |
+| `action`            | nenhum  | A ação final habilitada é ativada.                                                                       |
+| `submit`            | string  | Ação do teclado de uma linha, fora de uma composição ativa.                                              |
+| `escape`            | nenhum  | Esc pressionado no editor, fora de uma composição ativa. Na Web e no desktop; celulares não têm a tecla. |
 
 Uma ref do componente expõe `focus()` e `blur()`. Use o `InputHandle` portável, `ref<InstanceType<typeof MInput>>()` com o import do renderizador, ou `useTemplateRef('field')` com inferência do Vue para a ref correspondente no template. As três formas expõem os mesmos dois métodos no NativeScript e na Web, sem casts ou acesso ao editor interno. `submit` mantém o foco: o consumidor decide se move para outro campo, remove o foco ou salva. No modo multilinha, Enter insere uma nova linha e nunca envia. Os rótulos do teclado são sugestões; teclado e sistema decidem aparência e disponibilidade, especialmente em teclados de telefone.
 
@@ -94,7 +95,10 @@ const visible = ref(false)
     :type="visible ? 'text' : 'password'"
     autocapitalize="none"
     :autocorrect="false"
-    :trailingAction="{ icon: visible ? 'eye-off' : 'eye', label: visible ? 'Ocultar senha' : 'Mostrar senha' }"
+    :trailingAction="{
+      icon: visible ? 'eye-off' : 'eye',
+      label: visible ? 'Ocultar senha' : 'Mostrar senha',
+    }"
     @action="visible = !visible"
   />
 </template>
@@ -117,7 +121,14 @@ const submittedEmail = ref('')
 
 <template>
   <form @submit.prevent="submittedEmail = email" @reset.prevent="email = ''">
-    <MInput v-model="email" label="E-mail" name="email" type="email" autocomplete="email" required />
+    <MInput
+      v-model="email"
+      label="E-mail"
+      name="email"
+      type="email"
+      autocomplete="email"
+      required
+    />
     <MButton type="submit">Salvar localmente</MButton>
     <MButton type="reset">Limpar</MButton>
   </form>
@@ -165,6 +176,5 @@ O mesmo código funciona no catálogo NativeScript e na prévia Web, com os dois
 ## Personalização
 
 O tema oferece padrões por componente e variáveis CSS para a Web. Veja [Tipografia e personalização](../guide/typography) para os tokens, pontos de ajuste e precedência.
-
 
 A alpha.11 adiciona `focusAction()` nas refs de MInput para focar uma ação final habilitada sem focar o editor. DatePicker usa esse método para o calendário interno. `InputHandle` mantém focus/blur; `InputActionHandle` também inclui o método da ação.

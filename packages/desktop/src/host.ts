@@ -46,6 +46,9 @@ export interface DesktopHost extends NativeHost {
   reducedMotion(): boolean
   setReducedMotion(value: boolean | null): void
   onReducedMotion(listener: () => void): () => void
+  /** Whether the window can be seen, for work that is wasted behind other windows. */
+  visible(): boolean
+  onVisibility(listener: () => void): () => void
   show(): void
   close(): void
   stop(): void
@@ -76,6 +79,11 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
   const pending: (() => void)[] = []
   const layoutListeners = new Set<() => void>()
   const motionListeners = new Set<() => void>()
+  const visibilityListeners = new Set<() => void>()
+  const visibilityChanged = () => {
+    for (const listener of visibilityListeners) listener()
+  }
+  backend.onVisibility(visibilityChanged)
   let closed = false
   let scheduled = false
   let reduced: boolean | null = null
@@ -323,9 +331,15 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
       motionListeners.add(listener)
       return () => motionListeners.delete(listener)
     },
+    visible: () => !closed && backend.visible(),
+    onVisibility(listener) {
+      visibilityListeners.add(listener)
+      return () => visibilityListeners.delete(listener)
+    },
     show() {
       backend.show()
       layout()
+      visibilityChanged()
     },
     close() {
       backend.close()

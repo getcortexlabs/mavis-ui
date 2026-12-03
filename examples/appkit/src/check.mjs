@@ -20,7 +20,7 @@ export async function checkDirectory({
     arch: process.arch,
     node: process.version,
     runtime: '0.5.0-beta.0',
-    jolt: '0.1.0-rc.19',
+    jolt: '0.1.0-rc.20',
     checks: [],
     input: hostOnly
       ? 'Native control actions/editor; not UI acceptance'
@@ -250,6 +250,15 @@ export async function checkDirectory({
   assert.equal(host.nodes.has(shown), false)
   if (interrupted) assert.equal(await interrupted.finished, false)
   record('navigation releases native views, delegates and reveal playback')
+  if (!hostOnly) {
+    host.window.miniaturize(null)
+    for (let attempt = 0; attempt < 80 && host.visible(); attempt++) await tick()
+    assert.equal(host.visible(), false, 'A minimized window cannot be seen')
+    host.window.deminiaturize(null)
+    for (let attempt = 0; attempt < 80 && !host.visible(); attempt++) await tick()
+    assert.equal(host.visible(), true, 'A restored window can be seen again')
+    record('minimizing the window hides it from the host and restoring it shows it')
+  }
   host.window.performClose(null)
   assert.equal(host.closed, true)
   assert.equal(host.nodes.size, 0)

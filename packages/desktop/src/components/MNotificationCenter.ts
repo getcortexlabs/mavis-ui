@@ -51,6 +51,7 @@ export const MNotificationCenter = defineComponent({
         size: 'sm',
         variant: props.filter === value ? 'secondary' : 'ghost',
         disabled: props.disabled,
+        native: { state: props.filter === value ? 'checked' : 'unchecked' },
         onClick: () => {
           if (!props.disabled) emit('update:filter', value)
         },

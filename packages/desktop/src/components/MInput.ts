@@ -39,7 +39,7 @@ export const MInput = defineComponent({
     })
     return () => {
       validateInput(props)
-      const { onEscape, ...rest } = attrs
+      const rest = attrs
       const { colors } = theme.value
       const tokens = theme.value.components.input
       const fontSize = tokens.fontSize ?? theme.value.typography.body.fontSize
@@ -115,7 +115,7 @@ export const MInput = defineComponent({
                 grow: 1,
                 onInput: (value: string) => emit('update:modelValue', value),
                 onSubmit: (value: string) => emit('submit', value),
-                onEscape,
+                onEscape: () => emit('escape'),
                 onFocus: () => {
                   focused.value = true
                   emit('focus')
