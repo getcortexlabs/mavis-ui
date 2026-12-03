@@ -169,7 +169,7 @@ const nativeFoundation = {
 export const targetCapabilities = {
   version: 1,
   source: 'repository',
-  publishedBaseline: '0.1.0-rc.19',
+  publishedBaseline: '0.1.0-rc.20',
   developmentMotion: {
     availability: 'published',
     joltCommit: null,
@@ -209,7 +209,7 @@ export const targetCapabilities = {
         streaming: 'unverified',
         rsc: 'unsupported',
       },
-      motion: { engine: 'jolt', minimum: '0.1.0-rc.19', start: 'client-mount' },
+      motion: { engine: 'jolt', minimum: '0.1.0-rc.20', start: 'client-mount' },
       ssr: {
         availability: '0.1.0-alpha.5',
         host: 'nuxt',

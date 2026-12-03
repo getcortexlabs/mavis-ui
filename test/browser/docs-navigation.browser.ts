@@ -32,23 +32,22 @@ for (const pt of [false, true]) {
     const guides = sidebar.locator('.VPSidebarItem.level-0').filter({
       has: page.locator('.catalog-category', { hasText: pt ? 'Comece aqui' : 'Start here' }),
     })
-    await expect(guides.locator('.catalog-status.new')).toHaveText([
-      pt ? 'Novo' : 'New',
-      pt ? 'Novo' : 'New',
+    await expect(guides.locator('.catalog-status.new')).toHaveText([pt ? 'Novo' : 'New'])
+    await expect(guides.locator('.catalog-status.updated')).toHaveText([
+      pt ? 'Atualizado' : 'Updated',
     ])
-    await expect(guides.locator('.catalog-status.updated')).toHaveCount(4)
     await expect(
       guides
         .locator('.VPSidebarItem.level-1')
-        .filter({ hasText: pt ? 'Componentes de desktop' : 'Desktop components' })
+        .filter({ hasText: pt ? 'Atualizações pela rede' : 'Over-the-air updates' })
         .locator('.catalog-status'),
-    ).toHaveAttribute('title', guideStatus('desktop-components', pt)!.description)
+    ).toHaveAttribute('title', guideStatus('ota-updates', pt)!.description)
     await expect(
       sidebar
         .locator('.VPSidebarItem.level-1')
         .filter({ hasText: pt ? 'Tipografia' : 'Typography' })
-        .locator('.catalog-status.updated'),
-    ).toHaveText(pt ? 'Atualizado' : 'Updated')
+        .locator('.catalog-status'),
+    ).toHaveCount('typography' in guideUpdates ? 1 : 0)
     await expect(sidebar.locator('.catalog-status')).toHaveCount(
       Object.keys(guideUpdates).length + Object.keys(componentUpdates).length,
     )
@@ -70,11 +69,6 @@ for (const pt of [false, true]) {
       )
       await expect(page.locator('.component-preview iframe')).toBeVisible()
     }
-    await page.goto(`${docsOrigin}${prefix}/components/masonry`)
-    await expect(page.locator('.doc-masthead .catalog-status.updated')).toHaveAttribute(
-      'title',
-      pt ? `Atualizado · Mavis ${releaseVersion}` : `Updated · Mavis ${releaseVersion}`,
-    )
     await page.goto(`${docsOrigin}${prefix}/components/popover`)
     await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(
       'popover' in componentUpdates ? 1 : 0,

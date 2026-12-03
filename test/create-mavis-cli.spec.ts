@@ -150,8 +150,11 @@ describe('creator package managers', () => {
       const installed = installProject(plan, { signal: controller.signal })
       const result = installed.catch((error: Error) => error)
       try {
-        await vi.waitFor(async () =>
-          expect(await readFile(join(cwd, 'install.txt'), 'utf8')).toBe(plan.destination),
+        // The fake manager is a Node process; on a busy machine it starts after the default 1 s.
+        await vi.waitFor(
+          async () =>
+            expect(await readFile(join(cwd, 'install.txt'), 'utf8')).toBe(plan.destination),
+          { timeout: 10000 },
         )
       } finally {
         controller.abort()

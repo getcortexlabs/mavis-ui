@@ -8,13 +8,13 @@ outline: deep
 A CLI cria apps independentes com **AppKit no macOS** e **XAML Islands no Windows**, pelos runtimes Node-API publicados pelo NativeScript. O Vue executa as telas e o estado compartilhados; o `@getcortexlabs/mavis-desktop` renderiza controles nativos. O app empacotado não usa WebView nem servidor de desenvolvimento.
 
 ::: info Disponibilidade
-Esses presets experimentais estão disponíveis em `@getcortexlabs/create-mavis@0.1.0-rc.19`, em que os hosts gerados usam o pacote `@getcortexlabs/mavis-desktop` descrito aqui. Hosts da RC.18 ou anterior levam uma cópia própria de doze componentes. `--capabilities --json` informa os presets e sua cobertura de componentes.
+Esses presets experimentais estão disponíveis em `@getcortexlabs/create-mavis@0.1.0-rc.20`, em que os hosts gerados usam o pacote `@getcortexlabs/mavis-desktop` descrito aqui. Hosts da RC.18 ou anterior levam uma cópia própria de doze componentes. `--capabilities --json` informa os presets e sua cobertura de componentes.
 :::
 
 ## Criar e executar
 
 ```sh
-npx @getcortexlabs/create-mavis@0.1.0-rc.19 studio --targets macos,windows --example directory --no-install
+npx @getcortexlabs/create-mavis@0.1.0-rc.20 studio --targets macos,windows --example directory --no-install
 cd studio
 npm run install:apps
 npm run macos       # no macOS

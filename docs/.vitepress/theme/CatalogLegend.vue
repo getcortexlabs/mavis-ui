@@ -8,8 +8,8 @@ const { lang } = useData()
   <p class="catalog-legend">
     {{
       lang === 'pt-BR'
-        ? `A Mavis ${releaseVersion} leva 99 componentes aos hosts de desktop para Mac e Windows, pelo novo pacote mavis-desktop, e passa a usar o Jolt RC.19. Novo e Atualizado marcam o que muda na próxima versão.`
-        : `Mavis ${releaseVersion} brings 99 components to the Mac and Windows desktop hosts through the new mavis-desktop package, and moves to Jolt RC.19. New and Updated mark what the next release changes.`
+        ? `A Mavis ${releaseVersion} traz ao criador as atualizações pela rede: JavaScript, CSS e assets assinados para o app NativeScript, publicados pelo Orbit. Novo e Atualizado marcam o que muda nesta versão.`
+        : `Mavis ${releaseVersion} adds over-the-air updates to the creator: signed JavaScript, CSS and assets for the NativeScript app, published through Orbit. New and Updated mark what this release changes.`
     }}
   </p>
 </template>
