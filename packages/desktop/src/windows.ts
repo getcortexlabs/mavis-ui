@@ -798,8 +798,8 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   canvas.PreviewKeyDown = keyDown
   canvas.PreviewKeyUp = keyUp
   let visibility = () => {}
-  // Minimizing or restoring the window changes which window is active; the size it ends at is
-  // read once that has happened.
+  // Hiding or showing the window changes which window is active; visibility is read once that has
+  // happened.
   const activation = () => setTimeout(() => !closed && visibility())
   window.on('activate', activation)
   // A modifier released while another window has the keyboard never reports its key up.
@@ -1057,12 +1057,8 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       node.state = undefined
     },
     viewport: () => ({ width: canvas.ActualWidth || width, height: canvas.ActualHeight || height }),
-    visible() {
-      if (closed || !window.visible) return false
-      // A minimized window keeps its visible style and has an empty client area.
-      const client = native.getWindowSize(window.hwnd) as { width: number; height: number } | null
-      return Boolean(client && client.width > 0 && client.height > 0)
-    },
+    // The XAML host reports only whether it is shown; a minimized window still counts (#490).
+    visible: () => !closed && window.visible,
     onVisibility(listener) {
       visibility = listener
     },

@@ -18,6 +18,7 @@
   export let tone: MTextProps['tone'] = undefined
   export let align: MTextProps['align'] = undefined
   export let wrap: MTextProps['wrap'] = undefined
+  export let maxLines: MTextProps['maxLines'] = undefined
   export let theme: MavisThemeScope | undefined = undefined
   const inherited = getContext<{ scope: MavisThemeScope } | undefined>(themeContext)
   const dispatch = createEventDispatcher<{ click: void; error: unknown; valueChange: string; submit: string; focus: void; blur: void; action: void }>()
@@ -33,4 +34,4 @@
   onDestroy(() => element?.nativeView.disposeMavis())
 </script>
 
-<mavistext bind:this={element} mavisTheme={theme ?? inherited?.scope} mavisEvents={events} mavisProps={{ motionSurface, weight, id, accessibilityLabel, accessibilityHidden, grow, shrink, text, as, variant, tone, align, wrap }}><slot /></mavistext>
+<mavistext bind:this={element} mavisTheme={theme ?? inherited?.scope} mavisEvents={events} mavisProps={{ motionSurface, weight, id, accessibilityLabel, accessibilityHidden, grow, shrink, text, as, variant, tone, align, wrap, maxLines }}><slot /></mavistext>

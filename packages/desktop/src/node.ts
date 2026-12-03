@@ -257,7 +257,7 @@ export interface Backend {
   systemAppearance(): 'light' | 'dark'
   onSystemAppearance(listener: (appearance: 'light' | 'dark') => void): () => void
   reducedMotion(): boolean
-  /** Whether the window can be seen: false while it is minimized, hidden or covered. */
+  /** Whether the window can be seen: false while it is hidden, and on the Mac also while it is minimized or covered. */
   visible(): boolean
   /** Called when the window may have been hidden or shown. */
   onVisibility(listener: () => void): void

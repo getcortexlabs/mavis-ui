@@ -89,7 +89,7 @@ describe('Windows backend against a model of the XAML objects', () => {
     ])
   })
 
-  it('reports the focus leaving a pressable and the window being minimized', async () => {
+  it('reports the focus leaving a pressable and the window being hidden', async () => {
     const host = createHost({ title: 'Focus', width: 400, height: 300, fonts: 'C:/app/fonts' })
     const events: string[] = []
     const app = createDesktopApp(
@@ -115,16 +115,13 @@ describe('Windows backend against a model of the XAML objects', () => {
     let changes = 0
     host.onVisibility(() => changes++)
     expect(host.visible()).toBe(true)
-    XamlWindow.current.minimize()
-    await settle()
-    expect(host.visible()).toBe(false)
-    XamlWindow.current.restore()
-    await settle()
-    expect(host.visible()).toBe(true)
     XamlWindow.current.hide()
     await settle()
     expect(host.visible()).toBe(false)
-    expect(changes).toBe(3)
+    XamlWindow.current.show()
+    await settle()
+    expect(host.visible()).toBe(true)
+    expect(changes).toBe(2)
     host.close()
     expect(host.visible()).toBe(false)
   })

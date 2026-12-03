@@ -30,4 +30,4 @@ Estático por padrão, inclusive no SSR. Active inicia o movimento de ângulo do
 
 ## Desktop
 
-A caixa pinta um gradiente linear nativo; com `active`, um temporizador gira o ângulo dez vezes por segundo até `active` desligar, o movimento ser reduzido ou a caixa sair da tela. Com a janela minimizada ou coberta, o ângulo para e volta a girar dali quando ela aparece. Veja [Componentes de desktop](../guide/desktop-components#mgradientbackground).
+A caixa pinta um gradiente linear nativo; com `active`, um temporizador gira o ângulo dez vezes por segundo até `active` desligar, o movimento ser reduzido ou a caixa sair da tela. Com a janela minimizada ou coberta no Mac, ou escondida no Windows, o ângulo para e volta a girar dali quando ela aparece. Veja [Componentes de desktop](../guide/desktop-components#mgradientbackground).

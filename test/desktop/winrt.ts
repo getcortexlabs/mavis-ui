@@ -512,7 +512,6 @@ export class XamlWindow {
   emit(event: string) {
     for (const handler of this.handlers[event] ?? []) handler()
   }
-  minimized = false
   get visible() {
     return this.shown
   }
@@ -523,14 +522,6 @@ export class XamlWindow {
   hide() {
     this.shown = false
     this.emit('deactivate')
-  }
-  minimize() {
-    this.minimized = true
-    this.emit('deactivate')
-  }
-  restore() {
-    this.minimized = false
-    this.emit('activate')
   }
   close() {
     this.emit('closed')
@@ -559,10 +550,9 @@ export default {
       if (hwnd !== XamlWindow.current.hwnd) throw new Error('Not a window')
       XamlWindow.current.title = title
     },
-    getWindowSize(hwnd: number) {
-      if (hwnd !== XamlWindow.current.hwnd) throw new Error('Not a window')
-      const window = XamlWindow.current
-      return window.minimized ? { width: 0, height: 0 } : window.size
+    // The runtime answers this only for windows made with createWindow, never for the XAML host.
+    getWindowSize() {
+      throw new Error('getWindowSize: hwnd argument is not a window handle')
     },
   },
   toPromise: <T>(operation: Promise<T>) => operation,

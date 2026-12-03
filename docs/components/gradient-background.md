@@ -30,4 +30,4 @@ Static by default, including SSR. Setting active starts Jolt angle motion. Palet
 
 ## Desktop
 
-The box paints a native linear gradient; with `active`, a timer turns its angle ten times a second until `active` turns off, motion is reduced or the box is removed. While the window is minimized or covered, the angle holds and turns on from there once it shows. See [Desktop components](../guide/desktop-components#mgradientbackground).
+The box paints a native linear gradient; with `active`, a timer turns its angle ten times a second until `active` turns off, motion is reduced or the box is removed. While the window is minimized or covered on the Mac, or hidden on Windows, the angle holds and turns on from there once it shows. See [Desktop components](../guide/desktop-components#mgradientbackground).
