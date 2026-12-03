@@ -67,6 +67,13 @@ if (!windows) {
   objc.import('AppKit')
   objc.import('QuartzCore')
 }
+if (windows) {
+  // A run that ends without its report says why, with the stack and the memory it had.
+  const memory = () => `${Math.round(process.memoryUsage().rss / 1048576)} MB`
+  process.on('uncaughtException', (error) => console.error('Uncaught:', error?.stack ?? error))
+  process.on('unhandledRejection', (error) => console.error('Unhandled:', error?.stack ?? error))
+  process.on('exit', (code) => console.error(`Exit ${code} at ${memory()}`))
+}
 const { run } = await import(pathToFileURL(resolve(output, 'main.mjs')).href)
 const report = await run(
   windows

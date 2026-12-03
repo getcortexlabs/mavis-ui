@@ -315,7 +315,11 @@ export async function xaml(context: XamlContext) {
     await delay(400)
     const card = notices(host.overlay)[0]!
     assert.ok(card, 'The notification is above the screen')
-    assert.equal(card.applied!.width, 440)
+    assert.equal(
+      card.applied!.width,
+      440,
+      `card ${card.applied!.width} in ${card.parent?.applied?.width} (${card.parent?.kind}), viewport ${host.backend.viewport().width}`,
+    )
     await click(labelled('Close notification'))
     await delay(400)
     assert.equal(notices(host.overlay).length, 0)

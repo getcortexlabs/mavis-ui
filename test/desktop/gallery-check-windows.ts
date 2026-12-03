@@ -435,7 +435,19 @@ export async function run(options: { output: string; runtime: any; capture: stri
     charts,
     motion,
   ]
-  for (const family of families) await family.xaml(context)
+  for (const family of families) {
+    console.log(
+      `XAML family ${families.indexOf(family) + 1}/${families.length}, ${Math.round(process.memoryUsage().rss / 1048576)} MB`,
+    )
+    try {
+      await family.xaml(context)
+    } catch (error) {
+      failures.push(
+        `family ${families.indexOf(family) + 1}: ${error instanceof Error ? error.message : String(error)}`,
+      )
+      console.error(`XAML family failed\n${error instanceof Error ? error.stack : error}`)
+    }
+  }
   let light = ''
   let dark = ''
   await check('The window is drawn in the light theme', async () => {

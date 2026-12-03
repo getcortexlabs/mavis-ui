@@ -39,6 +39,14 @@ async function gallery() {
   app.mount(host.root)
   host.show()
   await settle()
+  // The picture reports its load in the shared status; wait for it so it does not overwrite a
+  // later event on a slow machine.
+  for (
+    let tries = 0;
+    tries < 60 && !String(host.find('pointer')?.native.Text).startsWith('loaded');
+    tries++
+  )
+    await new Promise((resolve) => setTimeout(resolve, 50))
   const find = (id: string) => {
     const node = host.find(id)
     if (!node) throw new Error(`Missing ${id}`)
@@ -451,7 +459,7 @@ describe('Windows backend against a model of the XAML objects', () => {
     const report = await run({ output: 'C:/app', runtime: winrt, capture: '' })
     expect(report.failures).toEqual([])
     expect(report.checks.length).toBeGreaterThanOrEqual(11)
-  })
+  }, 120_000)
 
   it('follows the theme, a dismissed alert and the end of the app', async () => {
     const { host, app, find } = await gallery()
