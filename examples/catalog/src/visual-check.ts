@@ -239,6 +239,30 @@ async function run() {
   )
   configure({ reducedMotion: 'user' })
   const { router } = await import('./router')
+  void router.replace('/showcase/afterglow')
+  await waitFor(() => !!find('afterglow-stop-2')?.getActualSize().height, 'Afterglow timeline')
+  await delay(800)
+  const page = views().find((view): view is ScrollView => view instanceof ScrollView)!
+  page.scrollToVerticalOffset(0, false)
+  await delay(600)
+  const stop = find('afterglow-stop-2')!
+  const alpha = (): number =>
+    isIOS
+      ? (stop.nativeViewProtected.layer.presentationLayer() ?? stop.nativeViewProtected.layer)
+          .opacity
+      : stop.nativeViewProtected.getAlpha()
+  page.scrollToVerticalOffset(
+    stop.getLocationOnScreen().y - page.getLocationOnScreen().y - 64,
+    false,
+  )
+  await delay(120)
+  const entering = alpha()
+  await delay(1200)
+  record(
+    'region entrance plays through Jolt when a card scrolls in',
+    { entering, settled: alpha() },
+    entering < 0.99 && alpha() > 0.99,
+  )
   void router.replace('/components/sheet')
   await waitFor(() => !!find('sheet-demo-open')?.isLoaded, 'Sheet example')
   await showTarget('sheet-demo-open')
