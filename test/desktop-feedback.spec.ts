@@ -353,6 +353,9 @@ describe('desktop feedback components', () => {
       await wait(10)
     const card = view.find(`toast-${id}`)
     card.props.onDrag({ phase: 'start', x: 10, y: 10, dx: 0, dy: 0 })
+    // Velocity comes from the time between events: back to back, a millisecond turning over
+    // makes 30 points a flick fast enough to dismiss.
+    await wait(100)
     card.props.onDrag({ phase: 'move', x: 40, y: 10, dx: 30, dy: 0 })
     card.props.onDrag({ phase: 'end', x: 40, y: 10, dx: 30, dy: 0 })
     await view.settle()
