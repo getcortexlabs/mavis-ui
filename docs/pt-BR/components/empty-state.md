@@ -60,3 +60,5 @@ O estado vazio chega em etapas: a arte dá um pop, depois título, descrição e
 <<< @/../examples/catalog/shared/demos/EmptyStateDemo.vue
 
 </details>
+
+Na Web e no NativeScript, a ilustração leva 3,6 segundos para subir e voltar à posição inicial. Use `:animated="false"` para mantê-la em repouso.

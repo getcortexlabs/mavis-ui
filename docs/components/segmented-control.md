@@ -37,6 +37,7 @@ Declare `period` as `ref<ChoiceValue | null>('week')` in your component. Import 
 | `modelValue`               | `ChoiceValue \| null`        | `null`               | Selected string or finite number.                           |
 | `label`                    | `string`                     | required             | Nonempty accessible group name; no automatic visible label. |
 | `disabled`                 | `boolean`                    | `false`              | Disables the group.                                         |
+| `wrap` | `boolean` | `false` | Allows multiple rows when the options need more width. |
 | `width / grow / shrink`    | dimension / number / number  | `auto / 0 / context` | Layout participation.                                       |
 | `id / accessibilityHidden` | string / boolean             | — / false            | Identifier and accessibility exclusion.                     |
 
@@ -66,6 +67,8 @@ On iOS with Core 9.1.3, disabled choices block taps but the native accessibility
 <<< @/../examples/catalog/shared/demos/SegmentedDemo.vue
 
 </details>
+
+Set `wrap` when long labels need more room, including inside a sheet. The control measures the widest word and adds rows as its container narrows. Four options can form two rows of two. Each row fills the width, the marker follows the selected option across rows, and keyboard navigation keeps the original option order. The default is a single row.
 
 ## Desktop
 

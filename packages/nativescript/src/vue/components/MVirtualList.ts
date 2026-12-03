@@ -37,6 +37,7 @@ import type { SharedEntrySignal } from '@getcortexlabs/mavis-core/experimental'
 import { resolveListTarget } from '@rafaelaugusto/jolt/shared-navigation'
 import { findSharedTag } from '../shared-tag.js'
 import { MText } from './MText.js'
+import { measuredChanges } from '../../native/measured-changes.js'
 import { mavisListView, type MavisListView } from '../../native/measured-list'
 
 declare const NSIndexPath: { indexPathForRowInSection(row: number, section: number): unknown }
@@ -169,6 +170,12 @@ const VirtualList = defineComponent({
       controller = listChanges(view, {
         key: (item) => choiceKey(key(item)),
         rowHeight: props.rowHeight,
+        ...(measured() && {
+          adapter: measuredChanges(view, (items) => {
+            rendered = items
+            view.items = [...items]
+          }),
+        }),
         move: componentMotion(theme.value, 'layout'),
         enter: true,
         exit: 'fadeOut',
@@ -301,10 +308,15 @@ const VirtualList = defineComponent({
       () => props.items.map((item) => ({ item, key: key(item) })),
       () => {
         virtualKeys(props.items, props.itemKey)
-        rendered = [...props.items]
-        if (measured()) trackContents(rendered)
-        if (controller && !controller.disposed) controller.update(rendered)
-        else if (list.value) list.value.items = [...rendered]
+        const next = [...props.items]
+        if (measured()) trackContents(next)
+        if (controller && !controller.disposed) {
+          if (!measured()) rendered = next
+          controller.update(next)
+        } else {
+          rendered = next
+          if (list.value) list.value.items = next
+        }
       },
       { flush: 'pre' },
     )

@@ -61,7 +61,7 @@ The color uses `theme.colors.border` in Mavis and Midnight. Choose dimensions cl
 
 ## Motion and lifecycle
 
-The pulse changes only opacity over a 1.6-second cycle: Jolt on NativeScript and CSS on Web. `animated=false` or reduced motion keeps opacity at 1 with no loop. NativeScript stops motion in the background and releases animations and listeners on unload/unmount; retained pages can restart when loaded again. Web pauses in a hidden tab and removes its listener on unmount.
+The pulse runs a 1.6-second opacity cycle through Jolt. A hidden Web tab or a backgrounded native app pauses it. Disabling animation or enabling reduced motion restores full opacity. Unloading the native view releases the playback and listeners.
 
 Use a limited number of placeholders; scrolling out of the viewport does not unmount the component or stop its animation. Large lists need the app's virtualization strategy. There is no shimmer, moving gradient or global scheduler.
 

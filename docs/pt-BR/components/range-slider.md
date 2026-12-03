@@ -32,4 +32,4 @@ Na Web, o marcador que você arrasta ou ajusta pelo teclado cresce, e um balão 
 
 ## Desktop
 
-No desktop, cada ponta tem seu próprio botão, desenhado com as cores do tema: arraste ou use as setas, Page Up, Page Down, Home e End, e as pontas nunca se cruzam. `showValue` mostra cada valor como dica do seu botão, e um clique no trilho sem arrastar não move nada; veja [Componentes de desktop](../guide/desktop-components#mrangeslider).
+Clique no trilho para mover a ponta mais próxima até aquele passo. No desktop, as duas pontas também respondem ao arraste e ao teclado, preservando a ordem do intervalo. Use `showValue` para mostrar o valor em uma dica. [Componentes de desktop](../guide/desktop-components#mrangeslider).

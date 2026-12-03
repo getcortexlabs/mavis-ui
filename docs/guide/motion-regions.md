@@ -82,6 +82,10 @@ Call `region.viewportEnter(surfaces, options)` once all surfaces and an optional
 
 Web uses Jolt's IntersectionObserver integration; NativeScript observes scroll/layout events and asks Jolt to play the same recipe. The Mac and Windows hosts judge entrances from their own layout frames, after each layout and when an `MScreen` scrolls (see [Regions on desktop](./desktop-components#regions)). Without `root` or a scroll source, the Web measures entrances against the browser viewport and NativeScript against the page's topmost view, which covers the same screen. Content is never hidden during SSR or while waiting for observation. No observer means readable static content. Leaving cancels a pending entrance; `once: false` rearms on reentry. Cleanup settles only the controller's remaining channels. This opt-in recipe does not change `MReveal` or its controlled `show`, focus and inert behavior.
 
+## Exiting collection items
+
+In collections using `animateLayout`, data and focus update as soon as the key leaves. A visual copy can finish the exit without receiving clicks, focus or screen reader input. On Web, Jolt skips the copy for rows containing form controls, SVG or CSS-generated content. Removal is also immediate when the capture exceeds Jolt’s pixel budget. [Web capture limits](https://github.com/rafaelaugustos/jolt/issues/612).
+
 ## Shared identities
 
 `region.sharedLayout()` owns a transition group. `attach(surface, 'edition')` registers an explicit identity, follows that surface's replacement, and returns a detach function. Call `transition(() => { expanded.value = true })` to capture before the host's synchronous state change. Jolt waits for Vue/native layout; the host still owns state, navigation, focus and dismissal. The returned handle supports cancellation and a `finished` result (`completed`, `cancelled`, or `unavailable`, with a reason).

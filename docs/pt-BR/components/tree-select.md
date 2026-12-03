@@ -35,6 +35,8 @@ Novas linhas se acomodam nas posições finais com Jolt, uma após a outra, desc
 
 <<< @/../examples/catalog/shared/demos/TreeSelectDemo.vue
 
+Na Web, no iOS e no Android, as linhas de um ramo recolhido podem desaparecer gradualmente no mesmo lugar. As opções restantes ficam paradas durante a saída para preservar o alvo do mouse ou do toque.
+
 ## Desktop
 
 No desktop, a árvore abre numa lista abaixo do campo, com uma busca e um botão ao lado de cada galho; as setas para a direita e para a esquerda abrem e fecham um galho pelo teclado. Os galhos abrem sem animação, então `animated` não tem efeito ali; veja [Componentes de desktop](../guide/desktop-components#mtreeselect).

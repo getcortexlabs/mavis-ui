@@ -113,3 +113,21 @@ const indicator = marker.scrollLinked(listSource, { x: [0, 96] }, { range: [0, 2
 ## Desktop
 
 On the Mac and Windows hosts only the rows in view, plus `overscan`, exist as native views. Each row keeps its identity by key while the list scrolls, a row whose control has the keyboard stays until the focus leaves it, and `scrollToIndex` and `scrollToKey` move the native scroll view. With `rowHeight="auto"` a row takes the height Mavis's layout gives its content, and the row you are reading stays in place through changes above it and a new width, as on the Web. `animated` and `motionScroll` are accepted with no effect yet: rows are placed at once. See [Desktop components](../guide/desktop-components#mvirtuallist).
+
+In the 10,000-post catalog, after the jump and scroll sequence, the iPhone 15 Pro simulator (iOS 17.5) retained eight row views and 53 cached heights. The Android emulator (API 36) retained six row views. These counts describe this fixture and viewport. The 26 checks per platform include alignment of an unvisited row, ten consecutive prepends and preservation of a draft across recycling.
+
+## Recordings
+
+The same feed has 10,000 posts. Jump to a distant post, prepend rows and resize the content while watching the first visible post.
+
+**Web**
+
+<video controls playsinline preload="none" aria-label="Web" src="/media/virtual-feed-web-en.mp4" style="width:100%;max-width:900px"></video>
+
+**iOS Simulator**
+
+<video controls playsinline preload="none" aria-label="iOS Simulator" src="/media/virtual-feed-ios-en.mp4" style="width:100%;max-width:390px"></video>
+
+**Android emulator**
+
+<video controls playsinline preload="none" aria-label="Android emulator" src="/media/virtual-feed-android-en.mp4" style="width:100%;max-width:390px"></video>

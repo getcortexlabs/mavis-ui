@@ -40,4 +40,4 @@ O movimento usa Jolt e respeita movimento reduzido. Use `:animated="false"` para
 
 ## Desktop
 
-No Mac e no Windows a lista, os grupos, os filtros e as ações funcionam por botões nativos, e o teclado vai para o filtro Não lidas quando o controle pressionado some. `animated` é aceito e não tem efeito, porque o movimento de região ainda não tem driver no desktop. Veja [Componentes de desktop](../guide/desktop-components#mnotificationcenter).
+No Mac e no Windows a lista, os grupos, os filtros e as ações funcionam por botões nativos, e o teclado vai para o filtro Não lidas quando o controle pressionado some. `animated` é aceito e não tem efeito. Veja [Componentes de desktop](../guide/desktop-components#mnotificationcenter).

@@ -32,4 +32,4 @@ On Web, the handle you drag or step with the keyboard grows, and a bubble above 
 
 ## Desktop
 
-On the desktop each end is a thumb of its own, drawn with the colours of the theme: drag it or use the arrow keys, Page Up, Page Down, Home and End, and the ends never cross. `showValue` shows each value as the tooltip of its thumb, and a click on the track without a drag moves nothing; see [Desktop components](../guide/desktop-components#mrangeslider).
+Click the desktop track to move the nearer thumb to that step. Each thumb also responds to dragging and the keyboard, and the ends stay in order. Use `showValue` to show the value in a tooltip. [Desktop components](../guide/desktop-components#mrangeslider).

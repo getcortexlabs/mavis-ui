@@ -36,6 +36,8 @@ O ícone de busca dá uma olhadinha rápida enquanto o texto muda e, com `search
 
 <<< @/../examples/catalog/shared/demos/SearchBarDemo.vue
 
+Na Web e no NativeScript, `searching` mantém o ícone pulsando em uma única animação. Ao desativá-lo, o ícone volta ao repouso e o campo preserva o cursor e o texto.
+
 ## Desktop
 
 No desktop, Return envia a busca e Escape limpa o campo quando há texto, como nos campos de busca do sistema. Enquanto `searching` estiver ativo, o indicador de progresso do sistema aparece no lugar do ícone de busca; veja [Componentes de desktop](../guide/desktop-components#msearchbar).

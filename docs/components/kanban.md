@@ -58,6 +58,8 @@ Chromium with automated mouse input. The dot follows the actual pointer. The des
 
 <<< @/../examples/catalog/shared/demos/KanbanDemo.vue
 
+On Web, iOS and Android, the surrounding cards move into place when a gap opens, a card changes columns or the app replaces the board data. Keep card IDs stable across updates. A menu move uses the same lane animation as a drag, and reduced motion places the cards immediately.
+
 ## Desktop
 
 On the desktop a card is dragged between columns with the pointer, and a full column refuses it. The move button (`moveLabel`) lists the other columns, and with the keyboard its arrow keys move the card up, down or to the next column. Cards move at once: `animated` has no effect here. See [Desktop components](../guide/desktop-components#mkanban).

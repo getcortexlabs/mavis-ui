@@ -35,6 +35,8 @@ O movimento usa Jolt e respeita movimento reduzido. Use `:animated="false"` para
 
 <<< @/../examples/catalog/shared/demos/MasonryDemo.vue
 
+Na Web, no iOS e no Android, as peças vizinhas ocupam o espaço de uma peça removida. Uma cópia visual pode concluir a saída depois que a peça já saiu dos dados. Use `:animated="false"` para reposicionar a grade imediatamente.
+
 ## Desktop
 
-No Mac e no Windows, os blocos vão para as colunas pelo mesmo helper `masonryLayout`, a partir das alturas que eles medem, e as colunas acompanham a largura da janela. Blocos novos chegam pelos drivers de desktop do Jolt; um bloco que muda de lugar vai direto para a nova posição, porque o movimento de região ainda não tem driver no desktop. Veja [Componentes de desktop](../guide/desktop-components#mmasonry).
+No Mac e no Windows, os blocos vão para as colunas pelo mesmo helper `masonryLayout`, a partir das alturas que eles medem, e as colunas acompanham a largura da janela. Blocos novos chegam pelos drivers de desktop do Jolt; um bloco que muda de lugar vai direto para a nova posição. Veja [Componentes de desktop](../guide/desktop-components#mmasonry).

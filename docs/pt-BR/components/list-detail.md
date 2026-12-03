@@ -95,3 +95,19 @@ O servidor renderiza `initialLayout`, porque não consegue medir a caixa. Com o 
 - **Desktop**: o painel escondido sai das views da janela e da ordem do teclado; o Voltar recebe o teclado quando a lista some e o devolve à linha. Veja [Componentes de desktop](../guide/desktop-components#o-que-existe).
 
 <<< @/../examples/catalog/shared/demos/ListDetailDemo.vue
+
+## Gravações
+
+A caixa de entrada preserva o rascunho da resposta quando os dois painéis passam a ocupar uma única coluna. No modo compacto, Voltar retorna à lista de mensagens.
+
+**Web**
+
+<video controls playsinline preload="none" aria-label="Web" src="/media/list-detail-web-en.mp4" style="width:100%;max-width:900px"></video>
+
+**Simulador iOS**
+
+<video controls playsinline preload="none" aria-label="Simulador iOS" src="/media/list-detail-ios-en.mp4" style="width:100%;max-width:390px"></video>
+
+**Emulador Android**
+
+<video controls playsinline preload="none" aria-label="Emulador Android" src="/media/list-detail-android-en.mp4" style="width:100%;max-width:390px"></video>

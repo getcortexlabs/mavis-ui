@@ -56,4 +56,4 @@ Este arquivo também é executado no catálogo NativeScript e na prévia Web.
 
 ## Desktop
 
-No desktop, o slider é desenhado com as cores do tema, não o slider do sistema: arraste o botão ou use as setas, Page Up, Page Down, Home e End, sempre nos passos definidos. `showValue` mostra o valor como dica do controle em vez de um balão, e um clique no trilho sem arrastar não move o botão; veja [Componentes de desktop](../guide/desktop-components#mslider).
+Clique no trilho para levar o botão ao passo mais próximo. No desktop, você também pode arrastar o botão ou usar as setas, Page Up, Page Down, Home e End. Use `showValue` para mostrar o valor em uma dica. [Componentes de desktop](../guide/desktop-components#mslider).

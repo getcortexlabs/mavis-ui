@@ -204,14 +204,48 @@ export const componentCategories = [
 // Badges describe changes introduced in the current release, or in the next one for the ids
 // listed as upcoming. Clear both lists when a release is published.
 // Components whose pages changed in this release.
-export const upcomingComponents = ['tabs']
-export const componentUpdates = { tabs: 'updated' }
+export const upcomingComponents = [
+  'avatar-group',
+  'badge',
+  'carousel',
+  'data-table',
+  'donut-chart',
+  'empty-state',
+  'file-picker',
+  'gradient-background',
+  'kanban',
+  'list-detail',
+  'marquee',
+  'masonry',
+  'notification-center',
+  'progress',
+  'range-slider',
+  'search-bar',
+  'segmented-control',
+  'skeleton',
+  'slider',
+  'sortable-list',
+  'tabs',
+  'timeline',
+  'transfer-list',
+  'tree-select',
+  'virtual-list',
+]
+export const componentUpdates = Object.fromEntries(
+  upcomingComponents.map((slug) => [slug, slug === 'list-detail' ? 'new' : 'updated']),
+)
 // The same for guide pages, by the last segment of their path.
-export const upcomingGuides = ['native-desktop']
+export const upcomingGuides = [
+  'native-desktop',
+  'desktop-components',
+  'macos-appkit',
+  'motion',
+  'motion-regions',
+]
 export const guideUpdates = {
   'ota-updates': 'new',
   create: 'updated',
-  'native-desktop': 'updated',
+  ...Object.fromEntries(upcomingGuides.map((slug) => [slug, 'updated'])),
 }
 const statusText = (status, pt) =>
   status === 'new'

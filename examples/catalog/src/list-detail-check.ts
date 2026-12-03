@@ -3,6 +3,7 @@ import {
   Button,
   Frame,
   GestureTypes,
+  Label,
   isAndroid,
   isIOS,
   knownFolders,
@@ -139,13 +140,15 @@ async function run() {
   second.notify({ eventName: 'textChange', object: second, value: second.text } as never)
   await delay(100)
   tap(named('Discard'))
-  await waitFor(() => !!named('Discard this reply?'), 'the dialog')
+  const dialogTitle = () =>
+    views().find((view) => view instanceof Label && view.text === 'Discard this reply?')
+  await waitFor(() => !!dialogTitle(), 'the dialog')
   tap(find('list-detail-wide'))
   await delay(400)
   record(
     'a dialog opened from the detail stays open across the layout change',
-    labels().includes('Discard this reply?'),
-    labels().includes('Discard this reply?') && editor()?.text === 'Half a thought',
+    !!dialogTitle(),
+    !!dialogTitle() && editor()?.text === 'Half a thought',
   )
   tap(named('Keep writing'))
   await delay(400)

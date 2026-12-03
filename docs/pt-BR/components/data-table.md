@@ -93,8 +93,26 @@ Um sinal de confirmação surge ao lado do valor salvo, e um alerta balança ao 
 
 Esta primeira entrega edita uma célula de uma página limitada. Seleção em massa, faixas copiadas, fórmulas, sincronização offline e linhas virtualizadas ficam de fora. No iOS e no Android, Tab e Esc de um teclado físico não têm função; a tecla de retorno salva os campos de uma linha e os botões fazem o resto.
 
+Na Web, no iOS e no Android, ao filtrar ou excluir uma linha com chave, as linhas restantes ocupam o espaço. A tabela também anima a troca entre o estado vazio e o de carregamento. Com movimento reduzido, o novo estado aparece imediatamente.
+
 ## Desktop
 
 No Mac e no Windows, o cabeçalho fica acima das linhas, que rolam quando a tabela recebe menos altura do que precisa; uma coluna ordenável é um botão nativo, e arrastar a borda de uma coluna muda a largura dela durante a sessão. Numa tabela selecionável, as caixas de seleção das linhas aceitam as setas, Home e End para ir de uma linha a outra, e Espaço ou Enter para selecionar. Todas as linhas ficam montadas (não há janela virtual), e a largura definida no arraste não é informada ao app. Veja [Componentes de desktop](../guide/desktop-components#mdatatable).
 
 Uma célula editável é um botão nativo, com a dica de edição como tooltip; Return, Espaço, F2 ou um clique abrem um campo nativo no lugar (um `NSTextField` no Mac, um `TextBox` no Windows; uma escolha abre o select de desktop). Return salva um campo de uma linha, Command-Return (Control-Enter no Windows) salva um de várias linhas, Tab e Shift-Tab salvam e vão para a célula editável seguinte ou anterior, e Esc cancela. A janela entrega Tab, Esc e o Return com modificador à tabela antes do campo, então o campo nunca os recebe; no Mac, as teclas que um método de entrada está compondo continuam com ele. O resto do contrato (uma célula por vez, os resultados, nova tentativa, cancelar durante o salvamento, linhas que mudam de lugar ou saem) é o mesmo da Web e do celular.
+
+## Gravações
+
+No exemplo de pedidos, uma célula entra em edição dentro da tabela. Depois de salvar, o valor volta a aparecer na própria linha.
+
+**Web**
+
+<video controls playsinline preload="none" aria-label="Web" src="/media/orders-edit-web-en.mp4" style="width:100%;max-width:900px"></video>
+
+**Simulador iOS**
+
+<video controls playsinline preload="none" aria-label="Simulador iOS" src="/media/orders-edit-ios-en.mp4" style="width:100%;max-width:390px"></video>
+
+**Emulador Android**
+
+<video controls playsinline preload="none" aria-label="Emulador Android" src="/media/orders-edit-android-en.mp4" style="width:100%;max-width:390px"></video>

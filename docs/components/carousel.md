@@ -37,6 +37,8 @@ There is still no autoplay. Only the active slide is mounted, which is why neigh
 
 <<< @/../examples/catalog/shared/demos/CarouselDemo.vue
 
+On desktop, a horizontal drag can start over a button inside the slide. A click still activates the button. Once the gesture becomes a drag, releasing it turns the slide and suppresses the button click.
+
 ## Desktop
 
 On the Mac and on Windows the slides turn with the buttons, a sideways drag of at least 40 points, or the arrow keys, Home and End on the page indicators. `gesture` is accepted and has no effect there. See [Desktop components](../guide/desktop-components#mcarousel).

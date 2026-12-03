@@ -27,6 +27,8 @@ When options move, the list they left closes the gap and they arrive in the othe
 
 <<< @/../examples/catalog/shared/demos/TransferListDemo.vue
 
+On Web, iOS and Android, an option transferred between the two lists can travel from its old position to the new one. A change to the controlled value uses the same transition as the transfer buttons. Set `:animated="false"` for an immediate transfer.
+
 ## Desktop
 
 On the desktop the two lists sit side by side when the window is wide enough and one above the other when it is not. Options move without motion, so `animated` has no effect there; see [Desktop components](../guide/desktop-components#mtransferlist).

@@ -155,8 +155,9 @@ async function jumps() {
     if (isIOS) {
       const index = (list().items as { id: number }[]).findIndex((item) => item.id === 7777)
       const rect = native.rectForRowAtIndexPath(NSIndexPath.indexPathForRowInSection(index, 0))
-      const top = Number(rect.origin.y - native.contentOffset.y)
-      const height = Number(native.bounds.size.height)
+      const inset = native.adjustedContentInset
+      const top = Number(rect.origin.y - native.contentOffset.y - inset.top)
+      const height = Number(native.bounds.size.height - inset.top - inset.bottom)
       edge =
         align === 'start'
           ? top
@@ -240,7 +241,7 @@ async function drafts() {
   field.text = 'kept by key'
   field.notify({ eventName: 'textChange', object: field, value: 'kept by key' } as never)
   await until(() => text('virtual-feed-state').endsWith('|kept by key'), 'draft in the page')
-  field.dismissSoftInput()
+  if (field.isLoaded && field.nativeViewProtected) field.dismissSoftInput()
   // Far away, row 7778's view is recycled for other posts; the draft stays in the page by key.
   for (let step = 0; step < 10; step++) {
     scrollBy(2000)

@@ -95,3 +95,19 @@ The server renders `initialLayout`, because it cannot measure the box. With the 
 - **Desktop**: the hidden pane is left out of the window's views and its keyboard order; Back takes the keyboard when the list hides and returns it to the row. See [Desktop components](../guide/desktop-components#what-is-here).
 
 <<< @/../examples/catalog/shared/demos/ListDetailDemo.vue
+
+## Recordings
+
+The inbox keeps the same reply draft as the two panes change to a stack. In the compact layout, Back returns to the message list.
+
+**Web**
+
+<video controls playsinline preload="none" aria-label="Web" src="/media/list-detail-web-en.mp4" style="width:100%;max-width:900px"></video>
+
+**iOS Simulator**
+
+<video controls playsinline preload="none" aria-label="iOS Simulator" src="/media/list-detail-ios-en.mp4" style="width:100%;max-width:390px"></video>
+
+**Android emulator**
+
+<video controls playsinline preload="none" aria-label="Android emulator" src="/media/list-detail-android-en.mp4" style="width:100%;max-width:390px"></video>

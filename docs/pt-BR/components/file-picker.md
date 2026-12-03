@@ -132,6 +132,8 @@ attachmentPicker.value?.focus()
 attachmentPicker.value?.blur()
 ```
 
+Na Web, no iOS e no Android, um arquivo removido pode deixar uma cópia visual que se apaga enquanto as outras linhas ocupam o espaço. Os comandos de envio e de nova tentativa saem junto com a linha interativa.
+
 ## Desktop
 
 No desktop, o botão de escolher abre a janela de arquivos do sistema, e arquivos soltos sobre o campo entram na mesma seleção. Não há confete ali, então `celebrate` não tem efeito; veja [Componentes de desktop](../guide/desktop-components#mfilepicker).

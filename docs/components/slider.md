@@ -56,4 +56,4 @@ This file also runs in the NativeScript catalog and the Web preview.
 
 ## Desktop
 
-On the desktop the slider is drawn with the colours of the theme, not the slider of the system: drag the thumb or use the arrow keys, Page Up, Page Down, Home and End, always on its steps. `showValue` shows the value as the tooltip of the control instead of a bubble, and a click on the track without a drag does not move the thumb; see [Desktop components](../guide/desktop-components#mslider).
+Click the desktop track to move the thumb to the nearest step. Drag the thumb or use the arrow keys, Page Up, Page Down, Home and End for further adjustments. Use `showValue` to show the value in a tooltip. [Desktop components](../guide/desktop-components#mslider).

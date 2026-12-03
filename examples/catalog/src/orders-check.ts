@@ -122,7 +122,7 @@ async function run() {
     slow.editable === false && shown('Saving'),
   )
   slow.notify({ eventName: 'returnPress', object: slow })
-  await waitFor(() => text('orders-outcome').endsWith('saved'), 'slow save')
+  await waitFor(() => text('orders-outcome') === '1045 · Customer · saved', 'slow save')
   record('one slow save lands once', text('orders-outcome'), !!named('Elisa P.'))
   toggle('Slow saves', false)
 

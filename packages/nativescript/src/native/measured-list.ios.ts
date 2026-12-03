@@ -25,7 +25,8 @@ export function mavisListView() {
   class MeasuredListView extends ListView {
     rowKey?: (item: unknown) => string
     readonly measuredHeights = new Map<string, number>()
-    private measuredWidth?: number
+    private anchorRevision = 0
+    private layoutWidth?: number
     private heightsChanged?: ReturnType<typeof setTimeout>
     private readonly fontScaleChanged = () => {
       if (!this.rowKey || !this.isLoaded) return
@@ -62,18 +63,28 @@ export function mavisListView() {
     }
 
     public measure(widthMeasureSpec: number, heightMeasureSpec: number) {
-      const width = Utils.layout.getMeasureSpecSize(widthMeasureSpec)
-      const resized =
-        !!this.rowKey &&
-        this.isLoaded &&
-        width > 0 &&
-        this.measuredWidth !== undefined &&
-        width !== this.measuredWidth
-      if (width > 0) this.measuredWidth = width
-      if (!resized) return super.measure(widthMeasureSpec, heightMeasureSpec)
+      // GridLayout can measure a child at multiple candidate widths in one layout pass.
+      // Core reloads its table for every new spec. Keep the width actually assigned to us
+      // until layout commits a new one.
+      const width = this.rowKey && this.layoutWidth
+      if (!width) return super.measure(widthMeasureSpec, heightMeasureSpec)
+      const spec = Utils.layout.makeMeasureSpec(width, Utils.layout.EXACTLY)
+      return super.measure(spec, heightMeasureSpec)
+    }
+
+    public layout(left: number, top: number, right: number, bottom: number, setFrame = true) {
+      const width = right - left
+      if (!this.rowKey || width <= 0 || width === this.layoutWidth)
+        return super.layout(left, top, right, bottom, setFrame)
+      // Changing the UITableView frame already changes its estimates and content offset.
+      // Capture the reading position before Core assigns that frame.
       this.keepFirstRow(() => {
+        this.layoutWidth = width
         this.measuredHeights.clear()
-        super.measure(widthMeasureSpec, heightMeasureSpec)
+        super.layout(left, top, right, bottom, setFrame)
+        const spec = Utils.layout.makeMeasureSpec(width, Utils.layout.EXACTLY)
+        super.measure(spec, Utils.layout.makeMeasureSpec(bottom - top, Utils.layout.EXACTLY))
+        this.ios.layoutIfNeeded()
       })
     }
 
@@ -100,10 +111,12 @@ export function mavisListView() {
           const table = this.ios
           if (!this.isLoaded || !table) return
           // UIKit would animate the new heights on its own: motion belongs to Jolt.
-          UIView.performWithoutAnimation(() => {
-            table.beginUpdates()
-            table.endUpdates()
-          })
+          this.keepFirstRow(() =>
+            UIView.performWithoutAnimation(() => {
+              table.beginUpdates()
+              table.endUpdates()
+            }),
+          )
         })
     }
 
@@ -112,6 +125,7 @@ export function mavisListView() {
       Application.on(Application.fontScaleChangedEvent, this.fontScaleChanged)
     }
     public onUnloaded() {
+      this.anchorRevision++
       Application.off(Application.fontScaleChangedEvent, this.fontScaleChanged)
       if (this.heightsChanged !== undefined) clearTimeout(this.heightsChanged)
       this.heightsChanged = undefined
@@ -121,7 +135,7 @@ export function mavisListView() {
     /** Runs a change that forgets heights, then puts the first visible row back where it was. */
     private keepFirstRow(change: () => void) {
       const table = this.ios
-      if (!table) return change()
+      if (!table || table.tracking || table.dragging || table.decelerating) return change()
       const top = table.contentOffset.y + table.adjustedContentInset.top
       const paths = table.indexPathsForVisibleRows
       let first: { row: number; local: number } | undefined
@@ -135,9 +149,18 @@ export function mavisListView() {
       change()
       if (key === undefined || !first) return
       const local = first.local
-      void Promise.resolve().then(() => {
+      const version = ++this.anchorRevision
+      const restore = () => {
         const index = this.indexOfKey(key)
-        if (!this.isLoaded || index < 0) return
+        if (
+          version !== this.anchorRevision ||
+          !this.isLoaded ||
+          index < 0 ||
+          table.tracking ||
+          table.dragging ||
+          table.decelerating
+        )
+          return
         table.layoutIfNeeded()
         const path = NSIndexPath.indexPathForRowInSection(index, 0)
         if (!table.cellForRowAtIndexPath(path)) {
@@ -157,7 +180,9 @@ export function mavisListView() {
           ),
           false,
         )
-      })
+      }
+      void Promise.resolve().then(restore)
+      requestAnimationFrame(restore)
     }
   }
   return (created = MeasuredListView)

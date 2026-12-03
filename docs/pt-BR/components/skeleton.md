@@ -61,7 +61,7 @@ A cor usa `theme.colors.border` nos temas Mavis e Midnight. Escolha dimensões p
 
 ## Movimento e ciclo de vida
 
-O pulso varia apenas a opacidade, em um ciclo de 1,6 segundo: Jolt no NativeScript e CSS na Web. `animated=false` ou movimento reduzido mantêm opacidade 1, sem repetição. O NativeScript suspende a animação em segundo plano e remove animação e listeners no unload/unmount; uma página retida pode reiniciar ao carregar novamente. A Web pausa em uma aba oculta e remove seu listener no unmount.
+O Jolt anima a opacidade em ciclos de 1,6 segundo. Ocultar a aba na Web ou pôr o app em segundo plano pausa o ciclo. Desativar a animação ou ativar movimento reduzido restaura a opacidade total. Ao descarregar a view nativa, a animação e os listeners são liberados.
 
 Use um número limitado de placeholders; sair do viewport por rolagem não desmonta o componente nem interrompe sua animação. Grandes listas exigem estratégia de virtualização do app. Não há shimmer, gradiente em movimento ou scheduler global.
 

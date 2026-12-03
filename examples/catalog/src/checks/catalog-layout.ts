@@ -97,7 +97,76 @@ async function exercise(demo: 'tour' | 'timeline') {
   await delay(450)
   return 'dismissed'
 }
-export async function checkLayout(demo: 'timeline' | 'tour' | 'swipe-actions' | 'pagination') {
+async function checkSegmentRows() {
+  const result = []
+  for (const group of ['Outside', 'Inside']) {
+    if (group === 'Inside') press(await button(['Open filters']))
+    await delay(500)
+    const radios = tree().filter(
+      (view) => view.accessibilityHint === group && view.accessibilityRole === 'radioButton',
+    )
+    const boxes = radios.map(bounds)
+    const [a, b, c, d] = boxes
+    if (
+      !a ||
+      !b ||
+      !c ||
+      !d ||
+      radios.length !== 4 ||
+      Math.abs(a.y - b.y) > 1 ||
+      Math.abs(c.y - d.y) > 1 ||
+      c.y < a.y + a.height - 1 ||
+      boxes.some((box) => box.width <= 0 || Math.abs(box.width - a.width) > 1)
+    )
+      throw new Error(group + ' segment frames: ' + JSON.stringify(boxes))
+    press(radios[3]!)
+    await delay(300)
+    const value = tree().find(
+      (view) => view.id === 'rows-' + group.toLowerCase() + '-value',
+    ) as Label
+    if (value?.text !== 'closed' || radios[3]!.accessibilityState !== 'checked')
+      throw new Error(group + ' did not select the last option')
+    result.push({ group, boxes, selected: value.text })
+  }
+  return result
+}
+
+async function checkRemovals() {
+  const cases = [
+    ['Remove row', 'removal-table', 'Atlas'],
+    ['Remove step', 'removal-timeline', 'Brief'],
+    ['Remove tile', 'removal-masonry', 'north'],
+    ['Remove track', 'removal-sortable', 'Morning light'],
+    ['Remove segment', 'removal-donut', 'Research'],
+  ] as const
+  press(await button(['Remove card']))
+  await delay(300)
+  const order = (tree().find((view) => view.id === 'removal-order') as Label)?.text
+  if (!order || order.includes('identity:') || !order.includes('editorial:ideas'))
+    throw new Error('Unexpected board after removal: ' + order)
+  press(await button(['Move from outside']))
+  await delay(450)
+  const moved = (tree().find((view) => view.id === 'removal-order') as Label)?.text
+  if (!moved?.includes('editorial:making'))
+    throw new Error('External move did not reach the destination lane')
+  for (const [action, id, label] of cases) {
+    const root = tree().find((view) => view.id === id)
+    if (!root) throw new Error('Missing collection ' + id)
+    const contains = () =>
+      tree(root).some((v) => (v as Label).text === label || v.accessibilityLabel?.includes(label))
+    if (!contains()) throw new Error('Expected ' + label + ' before removal')
+    press(await button([action]))
+    await delay(500)
+    if (contains()) throw new Error(label + ' still present after removal')
+  }
+  return { order, moved, removed: cases.map((entry) => entry[2]) }
+}
+
+export async function checkLayout(
+  demo: 'timeline' | 'tour' | 'swipe-actions' | 'pagination' | 'segmented-rows' | 'removals',
+) {
+  if (demo === 'segmented-rows') return checkSegmentRows()
+  if (demo === 'removals') return checkRemovals()
   for (
     let n = 0;
     n < 100 && !tree().some((v) => v.id === 'catalog-demo-boundary' && v.getActualSize().width > 0);

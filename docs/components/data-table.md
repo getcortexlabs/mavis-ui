@@ -93,8 +93,26 @@ A check pops beside a value that was saved and an alert mark shakes beside a ref
 
 The first delivery edits one cell of a bounded page. Bulk selection, clipboard ranges, formulas, offline sync and virtualized rows are outside it. On iOS and Android a hardware keyboard's Tab and Escape are not mapped; the return key saves single-line fields and the buttons do the rest.
 
+On Web, iOS and Android, filtering or deleting a keyed row lets the remaining rows close the gap. The empty and loading states also transition when one replaces the other. Under reduced motion the table shows the new state immediately.
+
 ## Desktop
 
 On the Mac and on Windows the header stays above the rows, which scroll when the table gets less height than it needs; a sortable column is a native button, and dragging the edge of a column resizes it for the session. In a selectable table the row check boxes take Up, Down, Home and End to move between rows, and Space or Enter to select. Every row is mounted (there is no windowing), and a width set by dragging is not reported to the application. See [Desktop components](../guide/desktop-components#mdatatable).
 
 An editable cell is a native button with the edit hint as its tooltip; Return, Space, F2 or a click opens a native field in its place (an `NSTextField` on the Mac, a `TextBox` on Windows; a choice opens the desktop select). Return saves a one-line field, Command-Return (Control-Enter on Windows) saves a multiline one, Tab and Shift-Tab save and move to the next or previous editable cell, and Escape cancels. The window reports Tab, Escape and the modified Return to the table before the field, so the field never sees them; keys an input method is composing with stay with it on the Mac. The rest of the contract (one cell at a time, the results, retry, cancel during a save, rows that move or leave) is the same as on Web and mobile.
+
+## Recordings
+
+The Orders example edits a single cell in place. Watch the editor open inside the table and the saved value return to its row.
+
+**Web**
+
+<video controls playsinline preload="none" aria-label="Web" src="/media/orders-edit-web-en.mp4" style="width:100%;max-width:900px"></video>
+
+**iOS Simulator**
+
+<video controls playsinline preload="none" aria-label="iOS Simulator" src="/media/orders-edit-ios-en.mp4" style="width:100%;max-width:390px"></video>
+
+**Android emulator**
+
+<video controls playsinline preload="none" aria-label="Android emulator" src="/media/orders-edit-android-en.mp4" style="width:100%;max-width:390px"></video>

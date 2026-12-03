@@ -82,6 +82,10 @@ Chame `region.viewportEnter(surfaces, options)` quando todas as superfícies e a
 
 A Web usa a integração IntersectionObserver do Jolt. O NativeScript observa eventos de scroll/layout e pede ao Jolt a execução da mesma receita. Os hosts de Mac e Windows avaliam as entradas pelos próprios quadros de layout, depois de cada layout e quando um `MScreen` rola (veja [Regiões no desktop](./desktop-components#regioes)). Sem `root` nem origem de scroll, a Web mede as entradas contra a viewport do navegador e o NativeScript contra a view mais alta da página, que ocupa a mesma tela. O conteúdo nunca começa oculto no SSR ou enquanto aguarda observação. Sem observador, continua legível e estático. Sair da área cancela uma entrada pendente; `once: false` permite nova entrada. O descarte finaliza apenas os canais que ainda pertencem ao controlador. A receita é opcional e não altera `MReveal`, seu `show`, foco ou comportamento inert.
 
+## Saída de itens removidos
+
+Nas coleções com `animateLayout`, os dados e o foco mudam assim que a chave sai. Uma cópia visual pode terminar a animação sem receber cliques, foco nem leitura pelo leitor de tela. Na Web, o Jolt pula a cópia de linhas com controles de formulário, SVG ou conteúdo gerado por CSS. A remoção também é imediata se a captura exceder o orçamento de pixels do Jolt. [Limites da captura na Web](https://github.com/rafaelaugustos/jolt/issues/612).
+
 ## Identidades compartilhadas
 
 `region.sharedLayout()` cria um grupo de transição. `attach(surface, 'edition')` registra uma identidade explícita, acompanha a substituição da superfície e retorna uma função de remoção. `transition(() => { expanded.value = true })` captura antes da alteração síncrona do estado. O Jolt espera o layout do Vue/nativo; estado, navegação, foco e fechamento continuam na aplicação. O handle aceita cancelamento e fornece `finished`, com resultado `completed`, `cancelled` ou `unavailable` e um motivo quando houver.

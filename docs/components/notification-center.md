@@ -40,4 +40,4 @@ Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static
 
 ## Desktop
 
-On the Mac and on Windows the list, groups, filters and actions work through native buttons, and the keyboard moves to the Unread filter when the pressed control disappears. `animated` is accepted and has no effect, because region motion has no desktop driver yet. See [Desktop components](../guide/desktop-components#mnotificationcenter).
+On the Mac and on Windows the list, groups, filters and actions work through native buttons, and the keyboard moves to the Unread filter when the pressed control disappears. `animated` is accepted and has no effect. See [Desktop components](../guide/desktop-components#mnotificationcenter).

@@ -273,3 +273,14 @@ O Jolt RC.9 amplia a pintura nativa por springs contínuas para cor e largura de
 ## Novas plataformas e diferenças compartilhadas
 
 Veja [Adicionar uma plataforma](./adopt-platforms) para as APIs da RC.12: `--add-native`/`--add-web`, `MPlatform`, movimento de listas, rolagem por seção e transições de navegação.
+
+## Repetir um movimento
+
+Em uma transição tween ou spring, `repeat` conta as repetições depois da primeira execução. Use um inteiro de 0 a 1000 ou `Infinity`. Com `repeatType: 'reverse'`, o sentido se alterna a cada passagem. `repeatDelay` mantém a posição final pelo número indicado de milissegundos. Por padrão, cada volta recomeça do início. Pausar, retomar e parar afetam a sequência inteira. Uma repetição infinita não tem progresso finito para buscar. Gravidade e navegação compartilhada executam uma vez. A animação direta de gradiente aceita repetições finitas. Para girá-lo continuamente, vincule o ângulo a um valor de movimento que se repete.
+
+```ts
+const pulse = surface.animate({ opacity: [1, 0.5, 1] }, { duration: 1600, repeat: Infinity })
+pulse.pause()
+pulse.resume()
+pulse.stop()
+```

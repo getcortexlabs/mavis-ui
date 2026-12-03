@@ -58,6 +58,8 @@ Chromium com mouse automatizado. O ponto acompanha o ponteiro. A coluna rola por
 
 <<< @/../examples/catalog/shared/demos/KanbanDemo.vue
 
+Na Web, no iOS e no Android, os cartões vizinhos abrem espaço durante o arraste e ocupam a posição nova quando um cartão muda de coluna. O mesmo vale para uma mudança pelo menu ou pelos dados do app. Preserve os IDs dos cartões entre atualizações. Com movimento reduzido, eles assumem a posição final imediatamente.
+
 ## Desktop
 
 No desktop, o cartão é arrastado entre as colunas com o ponteiro, e uma coluna cheia recusa o cartão. O botão de mover (`moveLabel`) lista as outras colunas, e pelo teclado as setas nesse botão sobem, descem ou levam o cartão para a coluna vizinha. Os cartões mudam de lugar na hora: `animated` não tem efeito aqui. Veja [Componentes de desktop](../guide/desktop-components#mkanban).

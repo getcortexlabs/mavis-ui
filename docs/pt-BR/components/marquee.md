@@ -29,6 +29,8 @@ Enquanto a faixa se move na Web, as duas bordas somem suavemente com uma máscar
 
 <<< @/../examples/catalog/shared/demos/MarqueeDemo.vue
 
+A faixa repete o percurso em uma única animação linear. Os controles de reprodução e pausa valem para a faixa inteira, inclusive nas voltas seguintes.
+
 ## Desktop
 
 A faixa anda pelos drivers de movimento do Jolt dentro de uma linha recortada, para enquanto o ponteiro está em cima e vira uma lista parada que quebra linha com movimento reduzido. A faixa também para com a janela minimizada ou coberta no Mac, ou escondida no Windows, e segue de onde estava. As bordas continuam retas (`fade` não tem efeito) e o Windows ainda não recorta, então lá a faixa em movimento pode aparecer além das bordas da linha. Veja [Componentes de desktop](../guide/desktop-components#mmarquee).
