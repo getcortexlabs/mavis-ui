@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Teleport, defineComponent, h, ref, watch } from 'vue'
+import { Teleport, defineComponent, getCurrentInstance, h, ref, watch } from 'vue'
 import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import {
   MAlert,
@@ -251,6 +251,18 @@ describe('desktop components', () => {
     await expect(
       harness().mount(() => h(MScreen, () => h(MColumn, () => 'Loose'))),
     ).rejects.toThrow('Text belongs inside MText')
+  })
+
+  it('throws an error raised while mounting in production builds too', async () => {
+    // Vue only logs unhandled errors in production; the bundled desktop app runs that build.
+    let during: boolean | undefined
+    const Entry = defineComponent(() => {
+      during = getCurrentInstance()!.appContext.config.throwUnhandledErrorInProduction
+      return () => h(MText, { text: 'Ready' })
+    })
+    const app = await harness().mount(() => h(MScreen, () => h(Entry)))
+    expect(during).toBe(true)
+    expect(app.config.throwUnhandledErrorInProduction).toBeFalsy()
   })
 
   it('navigates in the app through the navigation service and outside it through the system', async () => {

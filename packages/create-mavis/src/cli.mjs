@@ -5,7 +5,7 @@ import { confirm, isCancel } from '@clack/prompts'
 import { readFile } from 'node:fs/promises'
 import { scaffold, installProject } from './scaffold.mjs'
 import { planTarget, applyTarget } from './add-target.mjs'
-import { planDesktop, applyDesktop, DesktopAdoptionError } from './add-desktop.mjs'
+import { planDesktop, applyDesktop } from './add-desktop.mjs'
 import { checkPortability } from './portability.mjs'
 import { doctor } from './doctor.mjs'
 import { OtaError, otaBaseline, otaInit, otaPublish, otaServe } from './ota.mjs'
@@ -197,10 +197,10 @@ try {
       packageManager: values['package-manager'],
       starter: Boolean(values.starter),
     }
-    // A refusal is this command's result, so it goes where the preview would have gone.
+    // A refusal is this command's result, so it goes where the preview would have gone,
+    // whichever check refused.
     const refuse = (error) => {
-      if (cancellation.signal.aborted || !(values.json || error instanceof DesktopAdoptionError))
-        throw error
+      if (cancellation.signal.aborted) throw error
       console.log(
         values.json
           ? JSON.stringify(
@@ -260,6 +260,7 @@ try {
               applied,
               findings: preview.findings,
               notes: preview.notes ?? [],
+              warnings: preview.warnings ?? [],
               diagnostics: preview.diagnostics,
               commands: preview.commands,
             },

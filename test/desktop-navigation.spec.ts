@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { KeepAlive, defineComponent, h, nextTick, onActivated, onDeactivated, ref } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { useSharedNavigation } from '@getcortexlabs/mavis-core/vue'
 import {
@@ -138,7 +138,7 @@ describe('desktop navigation components', () => {
     },
   )
 
-  it('keeps visited panels mounted and hidden with keepAlive, until their tab leaves', async () => {
+  it('keeps visited panels through KeepAlive, with their activation hooks, until their tab leaves', async () => {
     const view = harness()
     const value = ref('one')
     const keep = ref(true)
@@ -148,11 +148,14 @@ describe('desktop navigation components', () => {
       { value: 'three', label: 'Three' },
     ])
     const drafts = new Map<string, ReturnType<typeof ref<string>>>()
+    const hooks: string[] = []
     const Panel = defineComponent({
       props: { name: { type: String, required: true } },
       setup(props) {
         const draft = ref('')
         drafts.set(props.name, draft)
+        onActivated(() => hooks.push(`activated ${props.name}`))
+        onDeactivated(() => hooks.push(`deactivated ${props.name}`))
         return () =>
           h(MInput, {
             id: `field-${props.name}`,
@@ -181,24 +184,24 @@ describe('desktop navigation components', () => {
         ),
       ),
     )
-    view.find('field-one').props.onInput('Draft')
+    expect(hooks).toEqual(['activated one'])
+    const field = view.find('field-one')
+    field.props.onInput('Draft')
     await view.settle()
     value.value = 'two'
     await view.settle()
-    expect(view.find('field-one').props.value).toBe('Draft')
-    const hidden = (name: string) => {
-      for (let node: NativeNode | null = view.find(`field-${name}`); node; node = node.parent)
-        if (node.props.hidden) return true
-      return false
-    }
-    expect(hidden('one')).toBe(true)
-    expect(hidden('two')).toBe(false)
-    expect(view.host.tabStops(view.host.root)).not.toContain(view.find('field-one'))
+    expect(hooks).toEqual(['activated one', 'deactivated one', 'activated two'])
+    // The panel leaves the window but keeps its views and its state.
+    expect(view.host.find('field-one')).toBeUndefined()
+    expect(view.host.nodes.has(field)).toBe(true)
+    expect(drafts.get('one')!.value).toBe('Draft')
+    expect(view.host.tabStops(view.host.root)).not.toContain(field)
     expect(view.host.find('field-three')).toBeUndefined()
     value.value = 'one'
     await view.settle()
-    expect(hidden('one')).toBe(false)
-    expect(view.find('field-one').props.value).toBe('Draft')
+    expect(view.find('field-one')).toBe(field)
+    expect(field.props.value).toBe('Draft')
+    expect(hooks.slice(3).sort()).toEqual(['activated one', 'deactivated two'])
 
     // A tab that leaves takes its panel; one that comes back starts afresh.
     const first = drafts.get('one')
@@ -206,6 +209,7 @@ describe('desktop navigation components', () => {
     value.value = 'two'
     await view.settle()
     expect(view.host.find('field-one')).toBeUndefined()
+    expect(view.host.nodes.has(field)).toBe(false)
     list.value = [{ value: 'one', label: 'One' }, ...list.value]
     value.value = 'one'
     await view.settle()
@@ -217,6 +221,44 @@ describe('desktop navigation components', () => {
     await view.settle()
     expect(view.host.find('field-two')).toBeUndefined()
     expect(view.find('field-one').props.value).toBe('')
+  })
+
+  it('mounts a shared screen with KeepAlive and keeps the state of a deactivated child', async () => {
+    const view = harness()
+    const shown = ref<'a' | 'b'>('a')
+    const counts: Record<string, ReturnType<typeof ref<number>>> = {}
+    const Counter = (name: string) =>
+      defineComponent({
+        name: `Counter${name}`,
+        setup() {
+          const count = ref(0)
+          counts[name] = count
+          return () =>
+            h(MButton, {
+              id: `count-${name}`,
+              text: `${name} ${count.value}`,
+              onClick: () => count.value++,
+            })
+        },
+      })
+    const A = Counter('a')
+    const B = Counter('b')
+    await view.mount(() =>
+      h(MScreen, () => h(KeepAlive, null, () => h(shown.value === 'a' ? A : B))),
+    )
+    view.find('count-a').props.onPress()
+    await view.settle()
+    expect(counts.a!.value).toBe(1)
+    shown.value = 'b'
+    await view.settle()
+    expect(view.host.find('count-a')).toBeUndefined()
+    shown.value = 'a'
+    await view.settle()
+    expect(counts.a!.value).toBe(1)
+    expect(view.find('count-a')).toBeTruthy()
+    await expect(harness().mount(() => h(MScreen, () => h('div')))).rejects.toThrow(
+      '<div> is not a desktop element',
+    )
   })
 
   it('brings a tab the keyboard reaches into view, and hands the keyboard on when one leaves', async () => {

@@ -32,10 +32,13 @@ for (const pt of [false, true]) {
     const guides = sidebar.locator('.VPSidebarItem.level-0').filter({
       has: page.locator('.catalog-category', { hasText: pt ? 'Comece aqui' : 'Start here' }),
     })
-    await expect(guides.locator('.catalog-status.new')).toHaveText([pt ? 'Novo' : 'New'])
-    await expect(guides.locator('.catalog-status.updated')).toHaveText([
-      pt ? 'Atualizado' : 'Updated',
-    ])
+    // Every tagged guide sits in this group.
+    const tagged = (status: string) =>
+      Object.values(guideUpdates)
+        .filter((value) => value === status)
+        .map(() => (status === 'new' ? (pt ? 'Novo' : 'New') : pt ? 'Atualizado' : 'Updated'))
+    await expect(guides.locator('.catalog-status.new')).toHaveText(tagged('new'))
+    await expect(guides.locator('.catalog-status.updated')).toHaveText(tagged('updated'))
     await expect(
       guides
         .locator('.VPSidebarItem.level-1')

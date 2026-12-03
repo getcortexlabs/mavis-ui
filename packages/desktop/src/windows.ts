@@ -854,6 +854,19 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
         view.HorizontalContentAlignment = Xaml.HorizontalAlignment.Stretch
         view.VerticalContentAlignment = Xaml.VerticalAlignment.Stretch
         view.Content = surface(state)
+        // The button marks a press handled when it reaches it, so its content reports the press
+        // first: a transparent fill makes all of it take the pointer. The button holds the
+        // pointer until release, and loses it when the press ends or is cancelled.
+        state.grid.Background = clear()
+        state.grid.PointerPressed = () => {
+          if (!closed && !node.props.disabled) node.props.onPressChange?.(true)
+        }
+        const lift = () => {
+          if (!closed) node.props.onPressChange?.(false)
+        }
+        state.grid.PointerReleased = lift
+        view.PointerCaptureLost = lift
+        view.PointerCanceled = lift
         view.Click = () => {
           if (!closed && !node.props.disabled) node.props.onPress?.()
         }

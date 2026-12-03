@@ -26,15 +26,28 @@ async function safe(root, name) {
   const path = resolve(root, name),
     rel = relative(root, path)
   if (!rel || isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`))
-    throw new Error('Desktop source paths must stay inside the project.')
+    throw new DesktopAdoptionError(
+      'path',
+      `Desktop source paths must stay inside the project: ${name}.`,
+      {
+        path: name,
+      },
+    )
   let current = root
   for (const part of rel.split(sep)) {
     current = join(current, part)
+    let link = false
     try {
-      if ((await lstat(current)).isSymbolicLink()) throw new Error(`Refusing symlink: ${name}`)
+      link = (await lstat(current)).isSymbolicLink()
     } catch (error) {
       if (!absent(error)) throw error
     }
+    if (link)
+      throw new DesktopAdoptionError(
+        'path',
+        `Refusing the symlink ${posix(relative(root, current))}: desktop adoption reads and writes only files inside the project.`,
+        { path: name },
+      )
   }
   return path
 }
@@ -62,8 +75,15 @@ const kindLabels = {
 const kebab = (name) => name.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase())
 const pascal = (tag) => tag.replace(/(?:^|-)([a-z])/g, (_match, letter) => letter.toUpperCase())
 
-function moduleImports(code, kind = ts.ScriptKind.TS) {
+/** Value imports of a module, with the line (from 1, after `offset`) each one is on. */
+function moduleImports(code, kind = ts.ScriptKind.TS, offset = 0) {
   const names = []
+  const file = ts.createSourceFile('module.ts', code, ts.ScriptTarget.Latest, false, kind)
+  const add = (literal) =>
+    names.push({
+      name: literal.text,
+      line: offset + file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1,
+    })
   const visit = (node) => {
     if (
       ts.isImportDeclaration(node)
@@ -71,17 +91,17 @@ function moduleImports(code, kind = ts.ScriptKind.TS) {
         : ts.isExportDeclaration(node) && !node.isTypeOnly
     ) {
       if (node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier))
-        names.push(node.moduleSpecifier.text)
+        add(node.moduleSpecifier)
     } else if (
       ts.isCallExpression(node) &&
       node.expression.kind === ts.SyntaxKind.ImportKeyword &&
       node.arguments[0] &&
       ts.isStringLiteralLike(node.arguments[0])
     )
-      names.push(node.arguments[0].text)
+      add(node.arguments[0])
     ts.forEachChild(node, visit)
   }
-  visit(ts.createSourceFile('module.ts', code, ts.ScriptTarget.Latest, false, kind))
+  visit(file)
   return names
 }
 
@@ -130,15 +150,19 @@ function inspect(file, source, target) {
   }
   if (!file.endsWith('.vue')) {
     facade(source, /sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
-    return { findings, notes, imports: moduleImports(source) }
+    return {
+      findings,
+      notes,
+      imports: moduleImports(source, /sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS),
+    }
   }
   const { descriptor, errors } = parse(source, { filename: file })
   if (errors.length) throw new Error(`${file}: ${errors[0].message}`)
   for (const block of [descriptor.script, descriptor.scriptSetup]) {
     if (!block) continue
-    if (block.src) imports.push(block.src)
+    if (block.src) imports.push({ name: block.src, line: block.loc.start.line })
     const kind = /sx$/.test(block.lang ?? '') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-    imports.push(...moduleImports(block.content, kind))
+    imports.push(...moduleImports(block.content, kind, block.loc.start.line - 1))
     facade(block.content, kind, block.loc.start.line - 1)
   }
   for (const style of descriptor.styles)
@@ -299,6 +323,15 @@ export function formatNotes(notes) {
   ]
 }
 
+/** Imports the check could not follow, as lines for a person to read. */
+export function formatWarnings(warnings) {
+  if (!warnings.length) return []
+  return [
+    `Not followed (${warnings.length === 1 ? 'one import' : `${warnings.length} imports`}); the host is written anyway:`,
+    ...warnings.map((item) => `  ${item.file}:${item.line} ${item.message}`),
+  ]
+}
+
 /** Counts by file and by kind, and one group per repeated finding with the lines it is on. */
 export function summarizeFindings(findings) {
   const kinds = {},
@@ -388,7 +421,12 @@ export async function planDesktop(options, cwd = process.cwd()) {
   const pkg = JSON.parse(manifest)
   const raw = await read('mavis.config.json')
   const recorded = raw ? JSON.parse(raw) : undefined
-  const prior = recorded ? migrateConfig(recorded) : {}
+  let prior = {}
+  try {
+    if (recorded) prior = migrateConfig(recorded)
+  } catch (error) {
+    throw new DesktopAdoptionError('project', error.message)
+  }
   if (prior.mode === 'portable' || prior.apps?.macos?.toolkit === 'swiftui')
     throw new DesktopAdoptionError(
       'project',
@@ -432,6 +470,7 @@ export async function planDesktop(options, cwd = process.cwd()) {
       commands: run,
       diagnostics,
       findings: [],
+      warnings: [],
       checked: [],
       starter: null,
       alreadyAdded: true,
@@ -483,6 +522,23 @@ export async function planDesktop(options, cwd = process.cwd()) {
           'project',
           `Align ${name} with this creator (${versions.mavis}) before adding desktop.`,
         )
+  // The host installs its own Vue, router and Jolt, at the versions the project already uses.
+  const pins = {},
+    kept = [],
+    added = []
+  for (const [key, name] of [
+    ['vue', 'vue'],
+    ['router', 'vue-router'],
+    ['jolt', '@rafaelaugusto/jolt'],
+  ]) {
+    const spec = dependencies
+      .map((dep) => dep[name])
+      .find((value) => typeof value === 'string' && /^[~^]?\d+\.\d+\.\d+/.test(value))
+    if (spec) {
+      pins[key] = spec
+      kept.push(`${name} ${spec}`)
+    } else added.push(`${name} ${versions[key]}`)
+  }
   const folder = async (name) => {
     try {
       return (await lstat(await safe(root, name))).isDirectory()
@@ -568,6 +624,12 @@ export async function planDesktop(options, cwd = process.cwd()) {
     .slice(0, 64)
   const present = await exists(entry)
   const starter = new Map()
+  const answers = (code) =>
+    ['projectServiceKey', 'useProjectService'].every((exported) =>
+      new RegExp(`export\\s+(?:const|function)\\s+${exported}\\b`).test(code),
+    )
+  // The module the starter screen imports its service from; beside it unless one is shared.
+  let services = ''
   if (options.starter) {
     if (present)
       throw new DesktopAdoptionError(
@@ -579,8 +641,9 @@ export async function planDesktop(options, cwd = process.cwd()) {
     await copyTemplate(template, 'desktop/welcome', '', { NAME: name })
     starter.set(entry, template.get('Welcome.vue'))
     const beside = paths.dirname(entry)
-    const services = await read(`${beside}/services.ts`)
-    if (services === undefined) {
+    services = `${beside}/services.ts`
+    const local = await read(services)
+    if (local === undefined) {
       let siblings = []
       try {
         siblings = await readdir(await safe(root, beside))
@@ -594,13 +657,29 @@ export async function planDesktop(options, cwd = process.cwd()) {
           `${beside}/${taken} already answers the starter's ./services import. Name a file in another folder with --entry.`,
           { sharedRoot: sourceRoot, entry },
         )
-      await copyTemplate(template, 'shared', '.shared', {})
-      starter.set(`${beside}/services.ts`, template.get('.shared/services.ts'))
-    } else if (
-      !['projectServiceKey', 'useProjectService'].every((exported) =>
-        new RegExp(`export\\s+(?:const|function)\\s+${exported}\\b`).test(services),
-      )
-    )
+      // A services.ts higher in the shared root that already exports the names is reused.
+      let shared
+      for (let folder = beside; folder !== sourceRoot && !shared;) {
+        folder = paths.dirname(folder)
+        const code = await read(`${folder}/services.ts`)
+        if (code !== undefined && answers(code)) shared = `${folder}/services.ts`
+      }
+      if (shared) {
+        services = shared
+        const welcome = starter.get(entry)
+        const from = "from './services'"
+        if (!welcome.includes(from))
+          throw new Error('The desktop starter screen no longer matches its template.')
+        const path = paths.relative(beside, shared.replace(/\.ts$/, ''))
+        starter.set(
+          entry,
+          welcome.replace(from, () => `from '${path}'`),
+        )
+      } else {
+        await copyTemplate(template, 'shared', '.shared', {})
+        starter.set(services, template.get('.shared/services.ts'))
+      }
+    } else if (!answers(local))
       throw new DesktopAdoptionError(
         'starter',
         `${beside}/services.ts exists and does not export projectServiceKey and useProjectService, which the starter screen uses. Name a file in another folder with --entry.`,
@@ -642,11 +721,22 @@ export async function planDesktop(options, cwd = process.cwd()) {
     target,
     copyTemplate,
     posix(relative(resolve(root, destination), resolve(root, sourceRoot))),
+    pins,
+  )
+  const list = (items) =>
+    items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0]
+  diagnostics.push(
+    [
+      kept.length ? `${destination} uses ${list(kept)}, as the project does` : '',
+      added.length
+        ? `${kept.length ? ', and ' : `${destination} adds `}${list(added)} from this creator`
+        : '',
+    ].join('') + '.',
   )
   if (options.starter) {
     const imports = {
       "'#shared-ui/Welcome.vue'": `'#shared-ui/${entryRelative}'`,
-      "'#shared-ui/services'": `'#shared-ui/${paths.join(paths.dirname(entryRelative), 'services')}'`,
+      "'#shared-ui/services'": `'#shared-ui/${paths.relative(sourceRoot, services.replace(/\.ts$/, ''))}'`,
     }
     let main = hostFiles.get('src/main.ts')
     for (const [from, to] of Object.entries(imports)) {
@@ -688,13 +778,19 @@ export async function planDesktop(options, cwd = process.cwd()) {
       `Review ${destination}/src/main.ts to install any application-specific providers or router before mounting.`,
     )
   }
+  /**
+   * The project file an import reaches, or why the check cannot read it. Packages are left to
+   * the bundler.
+   */
   const locate = async (from, specifier) => {
     const base = specifier.startsWith('.')
       ? paths.join(paths.dirname(from), specifier)
       : specifier.startsWith('#shared-ui/')
         ? paths.join(sourceRoot, specifier.slice('#shared-ui/'.length))
         : null
-    if (!base || base === '..' || base.startsWith('../') || paths.isAbsolute(base)) return
+    if (!base) return {}
+    if (base === '..' || base.startsWith('../') || paths.isAbsolute(base))
+      return { reason: `${specifier} leaves the project, so it was not checked.` }
     for (const candidate of [
       base,
       ...(/\.m?js$/.test(base) ? [base.replace(/\.m?js$/, '.ts')] : []),
@@ -705,24 +801,34 @@ export async function planDesktop(options, cwd = process.cwd()) {
         sourceExtensions.includes(paths.extname(candidate)) &&
         (await sourceOf(candidate)) !== undefined
       )
-        return candidate
+        return { file: candidate }
+    try {
+      if ((await lstat(await safe(root, base))).isFile())
+        return { reason: `${specifier} is not a script or a Vue file, so it was not checked.` }
+    } catch (error) {
+      if (!absent(error)) throw error
+    }
+    return { reason: `${specifier} does not resolve to a file; the host build will stop on it.` }
   }
   // The bundle is what the host entry reaches, so that is what has to fit the contract.
   const reached = [entry]
-  for (const specifier of moduleImports(hostFiles.get('src/main.ts'))) {
+  for (const { name: specifier } of moduleImports(hostFiles.get('src/main.ts'))) {
     if (!specifier.startsWith('#shared-ui/')) continue
-    const file = await locate(entry, specifier)
+    const { file } = await locate(entry, specifier)
     if (file && !reached.includes(file)) reached.push(file)
   }
   const findings = [],
-    notes = []
+    notes = [],
+    // Imports the check could not read: reported, never a reason to refuse the host.
+    warnings = []
   for (let index = 0; index < reached.length; index++) {
     const file = reached[index]
     const result = inspect(file, await sourceOf(file), target)
     findings.push(...result.findings)
     notes.push(...result.notes)
-    for (const specifier of result.imports) {
-      const next = await locate(file, specifier)
+    for (const { name: specifier, line } of result.imports) {
+      const { file: next, reason } = await locate(file, specifier)
+      if (reason) warnings.push({ file, line, specifier, message: reason })
       if (next && !reached.includes(next)) reached.push(next)
     }
   }
@@ -735,6 +841,8 @@ export async function planDesktop(options, cwd = process.cwd()) {
         '',
         ...formatNotes(notes),
         ...(notes.length ? [''] : []),
+        ...formatWarnings(warnings),
+        ...(warnings.length ? [''] : []),
         'No files changed. Keep the existing app and adapt a separate shared entry to the desktop contract.',
         ...(suggested
           ? [
@@ -748,12 +856,13 @@ export async function planDesktop(options, cwd = process.cwd()) {
         checked: reached,
         findings,
         notes,
+        warnings,
         summary: summarizeFindings(findings),
         starter: suggested ?? null,
       },
     )
   }
-  diagnostics.push(...formatNotes(notes))
+  diagnostics.push(...formatNotes(notes), ...formatWarnings(warnings))
   hostFiles.set(
     'mavis.host.json',
     json({ schemaVersion: 1, kind: 'nativescript-desktop', target, entry }),
@@ -825,9 +934,9 @@ export async function planDesktop(options, cwd = process.cwd()) {
         desktop: { existing: true },
         versions: {
           mavis: versions.mavis,
-          jolt: versions.jolt,
-          vue: versions.vue,
-          router: versions.router,
+          jolt: pins.jolt ?? versions.jolt,
+          vue: pins.vue ?? versions.vue,
+          router: pins.router ?? versions.router,
           [runtime]: versions[runtime],
           esbuild: versions.esbuild,
         },
@@ -846,6 +955,7 @@ export async function planDesktop(options, cwd = process.cwd()) {
     diagnostics,
     findings,
     notes,
+    warnings,
     checked: reached,
     starter: starter.size ? [...starter.keys()] : null,
     alreadyAdded: false,

@@ -412,23 +412,6 @@ function define() {
       return this.command?.(String(selector), editor) ?? false
     }
   }
-  /** A window that shows its keys to the host before the control that has the keyboard. */
-  class MavisWindow extends api.NSWindow {
-    static {
-      api.NativeClass(this)
-    }
-    declare keyFilter?: ((event: KeyEvent) => boolean | void) | null
-    sendEvent(event: any) {
-      // 10 is a key going down. Text being composed by an input method keeps its keys.
-      if (this.keyFilter && Number(event.type) === 10) {
-        const responder = this.firstResponder
-        const composing =
-          responder?.respondsToSelector?.('hasMarkedText') && responder.hasMarkedText()
-        if (!composing && this.keyFilter(keyOf(event))) return
-      }
-      super.sendEvent(event)
-    }
-  }
   class MavisWindowDelegate extends api.NSObject {
     static ObjCProtocols = [api.NSWindowDelegate]
     static {
@@ -454,7 +437,6 @@ function define() {
     MavisField,
     MavisSecureField,
     MavisInputDelegate,
-    MavisWindow,
     MavisWindowDelegate,
   }
 }
@@ -487,6 +469,8 @@ export type MacHost = DesktopHost & {
   filePanel(request: FileRequest): any
   /** Adds a menu to the menu bar, after the application and Edit menus. */
   addMenu(name: string, items: readonly MacMenuItem[]): void
+  /** Delivers an event to the window the way the event loop does, keys to the host first. */
+  sendEvent(event: any): void
 }
 
 /** The AppKit host: native views, text and controls behind the shared components. */
@@ -498,7 +482,6 @@ export function createHost(options: MacHostOptions = {}): MacHost {
     MavisField,
     MavisSecureField,
     MavisInputDelegate,
-    MavisWindow,
     MavisWindowDelegate,
   } = (classes ??= define())
   const {
@@ -516,7 +499,9 @@ export function createHost(options: MacHostOptions = {}): MacHost {
       ? api.NSApplicationActivationPolicy.Prohibited
       : api.NSApplicationActivationPolicy.Regular,
   )
-  const window = MavisWindow.alloc().initWithContentRectStyleMaskBackingDefer(
+  // A plain NSWindow: once the system observes a window, the runtime sends a subclass's
+  // super call back to the override (#496).
+  const window = api.NSWindow.alloc().initWithContentRectStyleMaskBackingDefer(
     rect(0, 0, width, height),
     api.NSWindowStyleMask.Titled |
       api.NSWindowStyleMask.Closable |
@@ -543,6 +528,23 @@ export function createHost(options: MacHostOptions = {}): MacHost {
   let closed = false
   let pump: ReturnType<typeof setTimeout> | undefined
   let focusedNode: NativeNode | null = null
+  let keyFilter: ((event: KeyEvent) => boolean | void) | null = null
+  /**
+   * Whether a key going down is handled before it reaches the window. The shortcuts of the
+   * menus and of the controls come first, as in NSApplication, then the host, then the
+   * control that has the keyboard. Text being composed by an input method keeps its keys.
+   */
+  function intercepted(event: any) {
+    if (!keyFilter || Number(event.type) !== 10 || event.windowNumber !== window.windowNumber)
+      return false
+    if (Number(event.modifierFlags) & api.NSEventModifierFlags.Command) {
+      if (window.performKeyEquivalent(event)) return true
+      if (!offscreen && app.mainMenu?.performKeyEquivalent(event)) return true
+    }
+    const responder = window.firstResponder
+    if (responder?.respondsToSelector?.('hasMarkedText') && responder.hasMarkedText()) return false
+    return Boolean(keyFilter(keyOf(event)))
+  }
   let resized = () => {}
   let closing = () => {}
   let occluded = () => {}
@@ -1319,7 +1321,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
       return window.firstResponder === node.native ? node : null
     },
     onKey(listener) {
-      window.keyFilter = listener
+      keyFilter = listener
     },
     chooseFiles(request) {
       if (options.chooseFiles) return options.chooseFiles(request)
@@ -1411,7 +1413,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
             true,
           )
           if (!event) break
-          app.sendEvent(event)
+          if (!intercepted(event)) app.sendEvent(event)
         }
         app.updateWindows()
         pump = setTimeout(turn, 4)
@@ -1426,7 +1428,7 @@ export function createHost(options: MacHostOptions = {}): MacHost {
       closed = true
       clearTimeout(pump)
       window.delegate = null
-      window.keyFilter = null
+      keyFilter = null
       delegate.resize = delegate.close = delegate.occlusion = null
       for (const target of retained) target.callback = null
       if (!offscreen) app.mainMenu = null
@@ -1485,5 +1487,9 @@ export function createHost(options: MacHostOptions = {}): MacHost {
   if (!offscreen) app.mainMenu = menuBar
 
   const host = createDesktopHost(backend, onClose)
-  return Object.assign(host, { window, addMenu, menuBar, filePanel })
+  /** Delivers an event to the window the way the event loop does. */
+  const sendEvent = (event: any) => {
+    if (!intercepted(event)) window.sendEvent(event)
+  }
+  return Object.assign(host, { window, addMenu, menuBar, filePanel, sendEvent })
 }

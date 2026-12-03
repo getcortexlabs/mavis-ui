@@ -203,13 +203,14 @@ export const componentCategories = [
 // Badges describe changes introduced in the current release, or in the next one for the ids
 // listed as upcoming. Clear both lists when a release is published.
 // Components whose pages changed in this release.
-export const upcomingComponents = []
-export const componentUpdates = {}
+export const upcomingComponents = ['tabs']
+export const componentUpdates = { tabs: 'updated' }
 // The same for guide pages, by the last segment of their path.
-export const upcomingGuides = []
+export const upcomingGuides = ['native-desktop']
 export const guideUpdates = {
   'ota-updates': 'new',
   create: 'updated',
+  'native-desktop': 'updated',
 }
 const statusText = (status, pt) =>
   status === 'new'

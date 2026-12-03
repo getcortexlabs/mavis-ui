@@ -55,6 +55,16 @@ export async function run(options: { output: string; window: boolean }) {
   app.use(createMavis({ host, theme: mavis, darkTheme: midnight, appearance: 'light' }))
   app.mount(host.root)
   host.show()
+  // macOS 26 observes a window that holds a text control, and the runtime then sends a window
+  // subclass's super call back to the subclass (#496). Observe the window on every system.
+  class WindowObserver extends api.NSObject {
+    static {
+      api.NativeClass(this)
+    }
+    observeValueForKeyPathOfObjectChangeContext() {}
+  }
+  const observer = WindowObserver.new()
+  host.window.addObserverForKeyPathOptionsContext(observer, 'title', 0, null)
   const settle = async () => {
     await nextTick()
     await delay(120)
@@ -278,7 +288,7 @@ export async function run(options: { output: string; window: boolean }) {
       code,
     )
   const type = (code: number, characters: string, flags = 0) =>
-    host.window.sendEvent(keyEvent(code, characters, flags))
+    host.sendEvent(keyEvent(code, characters, flags))
   const scope = find('scope')
   host.backend.focus(stepper)
   assert.equal(host.backend.focused(), stepper)
@@ -297,11 +307,14 @@ export async function run(options: { output: string; window: boolean }) {
   assert.equal(host.backend.focused(), find('scope-last'))
   type(53, String.fromCharCode(27))
   assert.equal(escaped, 1)
+  assert.match(String(api.NSStringFromClass(api.object_getClass(host.window))), /^NSKVONotifying_/)
   release()
   assert.equal(host.backend.focused(), stepper, 'The keyboard returns to where it was')
   type(53, String.fromCharCode(27))
   assert.equal(escaped, 1)
-  pass('A scope keeps Tab among its controls, reports Escape and gives the keyboard back')
+  pass(
+    'A scope keeps Tab among its controls, reports Escape and gives the keyboard back, in an observed window',
+  )
 
   const field = find('scope-field')
   assert.equal(
@@ -499,6 +512,7 @@ export async function run(options: { output: string; window: boolean }) {
   pass('Dismissing an alert asks its owner, and the reveal leaves with it')
 
   if (options.window) while (!host.closed) await delay(100)
+  host.window.removeObserverForKeyPath(observer, 'title')
   app.unmount()
   host.stop()
   assert.equal(host.nodes.size, 0)

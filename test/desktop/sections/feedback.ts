@@ -220,7 +220,7 @@ export async function appkit(context: AppKitContext) {
   await settle()
   assert.equal(host.find('feedback-tooltip'), undefined)
   const key = (code: number, characters: string) =>
-    host.window.sendEvent(
+    host.sendEvent(
       api.NSEvent.keyEventWithTypeLocationModifierFlagsTimestampWindowNumberContextCharactersCharactersIgnoringModifiersIsARepeatKeyCode(
         api.NSEventType.KeyDown,
         { x: 0, y: 0 },

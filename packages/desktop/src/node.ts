@@ -20,6 +20,8 @@ export interface NativeHost {
   create(kind: string): NativeNode
   update(node: NativeNode, key?: string, previous?: unknown): void
   attach(node: NativeNode, parent: NativeNode): void
+  /** Takes the view out of the window and keeps it, for KeepAlive to attach again later. */
+  park(node: NativeNode): void
   detach(node: NativeNode): void
   layout(): void
 }

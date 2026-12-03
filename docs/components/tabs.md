@@ -43,17 +43,17 @@ const tabs: TabOption[] = [
 
 ## Props
 
-| Prop | Type | Default | Behavior |
-| --- | --- | --- | --- |
-| `modelValue` | `string \| number \| null` | `null` | Controlled selection. Use `v-model` and choose the initial value in the app. |
-| `tabs` | `readonly TabOption[]` | required | Ordered list of tabs. |
-| `label` | `string` | required | Nonempty group name used by assistive technology. |
-| `disabled` | `boolean` | `false` | Prevents user activation; the parent can still change selection. |
-| `keepAlive` | `boolean` | `false` | Retains visited panels until their tab is removed. |
-| `id` | `string` | — | Container identifier. |
-| `width` | `number \| % \| auto` | `auto` | Container width, not individual tab width. |
-| `grow / shrink` | `number` | `0 / context` | Participation in the parent layout. |
-| `accessibilityHidden` | `boolean` | `false` | Hides the group from assistive technology. |
+| Prop                  | Type                       | Default       | Behavior                                                                     |
+| --------------------- | -------------------------- | ------------- | ---------------------------------------------------------------------------- |
+| `modelValue`          | `string \| number \| null` | `null`        | Controlled selection. Use `v-model` and choose the initial value in the app. |
+| `tabs`                | `readonly TabOption[]`     | required      | Ordered list of tabs.                                                        |
+| `label`               | `string`                   | required      | Nonempty group name used by assistive technology.                            |
+| `disabled`            | `boolean`                  | `false`       | Prevents user activation; the parent can still change selection.             |
+| `keepAlive`           | `boolean`                  | `false`       | Retains visited panels until their tab is removed.                           |
+| `id`                  | `string`                   | —             | Container identifier.                                                        |
+| `width`               | `number \| % \| auto`      | `auto`        | Container width, not individual tab width.                                   |
+| `grow / shrink`       | `number`                   | `0 / context` | Participation in the parent layout.                                          |
+| `accessibilityHidden` | `boolean`                  | `false`       | Hides the group from assistive technology.                                   |
 
 `TabOption`: `{ value: string | number; label: string; disabled?: boolean }`.
 
@@ -108,4 +108,4 @@ See the independent forms in [Morrow](../showcase/morrow) and [Vue's KeepAlive l
 
 ## Desktop
 
-On the desktop the tab list is one tab stop: the left and right arrows, Home and End move the keyboard among the tabs without choosing one, and the system's activation chooses it. With `keepAlive`, visited panels stay mounted and hidden instead of going through Vue's KeepAlive, so `onActivated` and `onDeactivated` are not called there. See [Desktop components](../guide/desktop-components#mtabs).
+On the desktop the tab list is one tab stop: the left and right arrows, Home and End move the keyboard among the tabs without choosing one, and the system's activation chooses it. With `keepAlive`, visited panels go through Vue's KeepAlive as on the other hosts: a panel leaves the window with its views and state kept, and `onActivated` and `onDeactivated` are called. A shared screen can also use `<KeepAlive>` itself on the desktop. See [Desktop components](../guide/desktop-components#mtabs).

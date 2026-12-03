@@ -268,6 +268,87 @@ describe('desktop adoption in an existing project', () => {
     expect(await readFile(join(root, 'src/shared/Legacy.vue'), 'utf8')).toBe(outside)
   })
 
+  it('takes vue, vue-router and Jolt from the project and gives the host an editor config', async () => {
+    const root = await existing()
+    const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
+    manifest.dependencies.vue = '3.5.13'
+    manifest.dependencies['vue-router'] = '^4.5.0'
+    await writeFile(join(root, 'package.json'), JSON.stringify(manifest, null, 2))
+    const plan = await planDesktop({ target: 'macos' }, root)
+    const host = JSON.parse(plan.files.get('apps/macos/package.json'))
+    expect(host.dependencies).toMatchObject({
+      vue: '3.5.13',
+      'vue-router': '^4.5.0',
+      '@rafaelaugusto/jolt': versions.jolt,
+    })
+    expect(host.devDependencies['@vue/compiler-sfc']).toBe('3.5.13')
+    expect(plan.diagnostics).toContain(
+      `apps/macos uses vue 3.5.13, vue-router ^4.5.0 and @rafaelaugusto/jolt ${versions.jolt}, as the project does.`,
+    )
+
+    delete manifest.dependencies['vue-router']
+    await writeFile(join(root, 'package.json'), JSON.stringify(manifest, null, 2))
+    const added = await planDesktop({ target: 'windows' }, root)
+    expect(
+      JSON.parse(added.files.get('apps/windows/package.json')).dependencies['vue-router'],
+    ).toBe(versions.router)
+    expect(added.diagnostics).toContain(
+      `apps/windows uses vue 3.5.13 and @rafaelaugusto/jolt ${versions.jolt}, as the project does, and vue-router ${versions.router} from this creator.`,
+    )
+
+    const config = JSON.parse(plan.files.get('apps/macos/tsconfig.json'))
+    expect(config.compilerOptions.paths).toEqual({
+      '#mavis': ['./node_modules/@getcortexlabs/mavis-desktop/dist/index.d.ts'],
+      '#desktop-host': ['./node_modules/@getcortexlabs/mavis-desktop/dist/macos.d.ts'],
+      '#shared-ui/*': ['../../src/shared/*'],
+      vue: ['./node_modules/vue'],
+      'vue-router': ['./node_modules/vue-router'],
+    })
+    expect(host.scripts.typecheck).toBe('vue-tsc -p tsconfig.json')
+    expect(Object.keys(host.devDependencies)).toEqual(
+      expect.arrayContaining(['typescript', 'vue-tsc', '@types/node']),
+    )
+  })
+
+  it('reports the imports it cannot follow with their line, without refusing the host', async () => {
+    const root = await existing()
+    const entry = join(root, 'src/shared/Directory.vue')
+    const source = await readFile(entry, 'utf8')
+    await writeFile(
+      entry,
+      source.replace(
+        '<script setup lang="ts">\n',
+        "<script setup lang=\"ts\">\nimport './missing'\nimport data from './places.json'\nimport '../../../outside'\nimport { ref as later } from 'vue'\n",
+      ),
+    )
+    await writeFile(join(root, 'src/shared/places.json'), '[]\n')
+    const plan = await planDesktop({ target: 'macos' }, root)
+    expect(plan.warnings).toEqual([
+      {
+        file: 'src/shared/Directory.vue',
+        line: 2,
+        specifier: './missing',
+        message: './missing does not resolve to a file; the host build will stop on it.',
+      },
+      {
+        file: 'src/shared/Directory.vue',
+        line: 3,
+        specifier: './places.json',
+        message: './places.json is not a script or a Vue file, so it was not checked.',
+      },
+      {
+        file: 'src/shared/Directory.vue',
+        line: 4,
+        specifier: '../../../outside',
+        message: '../../../outside leaves the project, so it was not checked.',
+      },
+    ])
+    expect(plan.diagnostics).toContain('Not followed (3 imports); the host is written anyway:')
+    expect(plan.diagnostics).toContain(
+      '  src/shared/Directory.vue:3 ./places.json is not a script or a Vue file, so it was not checked.',
+    )
+  })
+
   it.each([
     ['a relative import without its extension', "import Legacy from './Legacy.vue'", './bridge'],
     ['the shared alias', "import Legacy from '#shared-ui/Legacy.vue'", '#shared-ui/bridge.js'],
@@ -377,14 +458,27 @@ describe('desktop adoption in an existing project', () => {
       { target: 'windows', starter: true, entry: error.details.starter },
       root,
     )
-    expect(plan.starter).toEqual([
+    // src/shared/services.ts already exports what the starter uses, so it is not written again.
+    expect(plan.starter).toEqual(['src/shared/desktop/Welcome.vue'])
+    expect(plan.files.get('src/shared/desktop/Welcome.vue')).toContain("from '../services'")
+    const main = plan.files.get('apps/windows/src/main.ts')
+    expect(main).toContain("'#shared-ui/desktop/Welcome.vue'")
+    expect(main).toContain("'#shared-ui/services'")
+    expect(plan.checked).toContain('src/shared/services.ts')
+    expect(plan.files.has('src/shared/Welcome.vue')).toBe(false)
+
+    const shared = await readFile(join(root, 'src/shared/services.ts'), 'utf8')
+    await writeFile(join(root, 'src/shared/services.ts'), 'export const other = 1\n')
+    const own = await planDesktop(
+      { target: 'windows', starter: true, entry: 'src/shared/desktop/Welcome.vue' },
+      root,
+    )
+    expect(own.starter).toEqual([
       'src/shared/desktop/Welcome.vue',
       'src/shared/desktop/services.ts',
     ])
-    const main = plan.files.get('apps/windows/src/main.ts')
-    expect(main).toContain("'#shared-ui/desktop/Welcome.vue'")
-    expect(main).toContain("'#shared-ui/desktop/services'")
-    expect(plan.files.has('src/shared/Welcome.vue')).toBe(false)
+    expect(own.files.get('apps/windows/src/main.ts')).toContain("'#shared-ui/desktop/services'")
+    await writeFile(join(root, 'src/shared/services.ts'), shared)
 
     await mkdir(join(root, 'src/shared/admin'))
     await writeFile(join(root, 'src/shared/admin/services.js'), 'export const list = []\n')

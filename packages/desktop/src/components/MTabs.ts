@@ -1,11 +1,10 @@
-import { computed, defineComponent, h, shallowRef, watch, type SlotsType } from 'vue'
+import { KeepAlive, computed, defineComponent, h, type SlotsType } from 'vue'
 import {
   canChoose,
   choiceKey,
   resolveSpace,
   tabScrollOffset,
   validateTabs,
-  type ChoiceValue,
   type TabOption,
   type TabPanelProps,
 } from '@getcortexlabs/mavis-core'
@@ -14,6 +13,16 @@ import { useDesktopHost, useNode } from '../context.js'
 import type { KeyEvent, NativeNode } from '../node.js'
 import { boxProps, hostAttrs, typography } from '../style.js'
 import { useRoving } from './roving.js'
+
+// KeepAlive keeps a component: the panel's view is wrapped in one so a visited panel is cached.
+const TabPanel = defineComponent({
+  name: 'MTabPanel',
+  props: { label: { type: String, required: true } },
+  setup(props, { slots }) {
+    return () =>
+      h('view', { direction: 'column', align: 'stretch', role: 'group', label: props.label }, slots)
+  },
+})
 
 export const MTabs = defineComponent({
   name: 'MTabs',
@@ -30,21 +39,6 @@ export const MTabs = defineComponent({
       validateTabs(props.tabs, props.modelValue, props.label)
       return props.tabs.find((tab) => tab.value === props.modelValue)
     })
-    // Visited panels stay mounted and hidden while `keepAlive` holds them, keyed by value.
-    const kept = shallowRef(new Map<string, ChoiceValue>())
-    watch(
-      () => [props.keepAlive, props.modelValue, props.tabs.map((tab) => choiceKey(tab.value))],
-      () => {
-        const next = new Map<string, ChoiceValue>()
-        if (props.keepAlive) {
-          const listed = new Set(props.tabs.map((tab) => choiceKey(tab.value)))
-          for (const [key, value] of kept.value) if (listed.has(key)) next.set(key, value)
-          if (selected.value) next.set(choiceKey(selected.value.value), selected.value.value)
-        }
-        kept.value = next
-      },
-      { immediate: true, flush: 'pre' },
-    )
     function reveal(node: NativeNode) {
       const scroll = track.value
       if (!scroll?.frame || !node.frame) return
@@ -71,21 +65,12 @@ export const MTabs = defineComponent({
         { width: props.width, grow: props.grow, shrink: props.shrink },
         shrink.value,
       )
-      const panel = (value: ChoiceValue, shown: boolean) => {
-        const tab = props.tabs.find((entry) => entry.value === value)!
-        return h(
-          'view',
-          {
-            key: choiceKey(value),
-            direction: 'column',
-            align: 'stretch',
-            hidden: !shown || undefined,
-            role: 'group',
-            label: tab.label,
-          },
-          slots.default?.({ value }),
+      const panel = (tab: TabOption) =>
+        h(
+          TabPanel,
+          { key: choiceKey(tab.value), label: tab.label },
+          { default: () => slots.default?.({ value: tab.value }) },
         )
-      }
       return h(
         'view',
         {
@@ -156,12 +141,17 @@ export const MTabs = defineComponent({
             ),
             h('view', { height: 1, backgroundColor: colors.border, accessibilityHidden: true }),
           ]),
+          // One KeepAlive per tab, keyed by value: removing a tab drops its cache.
           ...(props.keepAlive
-            ? props.tabs
-                .filter((tab) => kept.value.has(choiceKey(tab.value)))
-                .map((tab) => panel(tab.value, tab.value === active?.value))
+            ? props.tabs.map((tab) =>
+                h(
+                  KeepAlive,
+                  { key: choiceKey(tab.value), max: 1 },
+                  { default: () => (tab.value === active?.value ? panel(tab) : null) },
+                ),
+              )
             : active
-              ? [panel(active.value, true)]
+              ? [panel(active)]
               : []),
         ],
       )

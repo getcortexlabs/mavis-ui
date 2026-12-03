@@ -15,7 +15,13 @@ export function desktopRenderer(host: NativeHost) {
     host.layout()
   }
   return createRenderer<NativeNode, NativeNode>({
-    createElement: (kind) => host.create(kind),
+    createElement(kind) {
+      // KeepAlive keeps deactivated subtrees in a container it creates as a <div> and never
+      // places in the tree. A <div> written in a screen is refused when it is placed.
+      if (kind === 'div')
+        return { kind: '#storage', text: '', props: {}, children: [], parent: null }
+      return host.create(kind)
+    },
     createText(text) {
       const node = host.create('#text')
       node.text = text
@@ -23,6 +29,10 @@ export function desktopRenderer(host: NativeHost) {
     },
     createComment: () => host.create('#comment'),
     insert(node, parent, anchor) {
+      if (node.kind === '#storage')
+        throw new Error(
+          '<div> is not a desktop element. Shared screens are built from Mavis components.',
+        )
       const previous = node.parent
       if (previous) previous.children.splice(previous.children.indexOf(node), 1)
       // The overlay stays the last child of the root, above whatever is mounted after it.
@@ -32,7 +42,8 @@ export function desktopRenderer(host: NativeHost) {
       const index = before ? parent.children.indexOf(before) : parent.children.length
       parent.children.splice(index < 0 ? parent.children.length : index, 0, node)
       node.parent = parent
-      host.attach(node, parent)
+      if (parent.kind === '#storage') host.park(node)
+      else host.attach(node, parent)
       host.layout()
     },
     remove,

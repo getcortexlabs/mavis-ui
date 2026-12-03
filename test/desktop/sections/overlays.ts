@@ -204,7 +204,7 @@ export async function appkit(context: AppKitContext) {
   const { api, host, find, frame, textOf, settle, pass } = context
   const assert: AppKitContext['assert'] = context.assert
   const key = (code: number, characters: string, flags = 0) =>
-    host.window.sendEvent(
+    host.sendEvent(
       api.NSEvent.keyEventWithTypeLocationModifierFlagsTimestampWindowNumberContextCharactersCharactersIgnoringModifiersIsARepeatKeyCode(
         api.NSEventType.KeyDown,
         { x: 0, y: 0 },
