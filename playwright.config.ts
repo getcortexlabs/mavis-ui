@@ -1,5 +1,10 @@
 import { defineConfig } from '@playwright/test'
 
+// Separate checkouts can test side by side on their own ports.
+const playgroundPort = Number(process.env.MAVIS_PLAYGROUND_PORT ?? 4174)
+const docsPort = Number(process.env.MAVIS_DOCS_PORT ?? 4173)
+process.env.MAVIS_DOCS_ORIGIN ??= `http://127.0.0.1:${docsPort}`
+
 export default defineConfig({
   testDir: './test/browser',
   testMatch: '**/*.browser.ts',
@@ -10,7 +15,7 @@ export default defineConfig({
   reporter: 'list',
   outputDir: 'artifacts/browser',
   use: {
-    baseURL: 'http://127.0.0.1:4174',
+    baseURL: `http://127.0.0.1:${playgroundPort}`,
     viewport: { width: 390, height: 844 },
     trace: 'retain-on-failure',
   },
@@ -61,16 +66,16 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'npm run preview --workspace mavis-catalog-web',
-      url: 'http://127.0.0.1:4174/playground/',
+      command: `cd examples/catalog-web && npx vite preview --host 127.0.0.1 --port ${playgroundPort} --strictPort`,
+      url: `http://127.0.0.1:${playgroundPort}/playground/`,
       reuseExistingServer: !process.env.CI,
     },
     ...(process.env.MAVIS_PLAYGROUND_ONLY
       ? []
       : [
           {
-            command: 'npm run docs:preview -- --host 127.0.0.1 --port 4173',
-            url: 'http://127.0.0.1:4173',
+            command: `npm run docs:preview -- --host 127.0.0.1 --port ${docsPort} --strictPort`,
+            url: `http://127.0.0.1:${docsPort}`,
             reuseExistingServer: !process.env.CI,
           },
         ]),

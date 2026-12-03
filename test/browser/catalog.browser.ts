@@ -171,7 +171,7 @@ test('follows the device appearance until a theme is chosen', async ({ page }) =
 })
 
 test('preserves the old vehicle link as a redirect into Showcase', async ({ page }) => {
-  await page.goto('http://127.0.0.1:4173/garage/#/details')
+  await page.goto(`${process.env.MAVIS_DOCS_ORIGIN}/garage/#/details`)
   await expect(page).toHaveURL(/\/playground\/#\/showcase\/vehicle\/details$/)
   await expect(page.getByRole('heading', { name: 'Seu próximo caminho.' })).toBeVisible()
 })
