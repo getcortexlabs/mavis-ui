@@ -114,7 +114,7 @@ const indicator = marker.scrollLinked(listSource, { x: [0, 96] }, { range: [0, 2
 
 On the Mac and Windows hosts only the rows in view, plus `overscan`, exist as native views. Each row keeps its identity by key while the list scrolls, a row whose control has the keyboard stays until the focus leaves it, and `scrollToIndex` and `scrollToKey` move the native scroll view. With `rowHeight="auto"` a row takes the height Mavis's layout gives its content, and the row you are reading stays in place through changes above it and a new width, as on the Web. `animated` and `motionScroll` are accepted with no effect yet: rows are placed at once. See [Desktop components](../guide/desktop-components#mvirtuallist).
 
-In the 10,000-post catalog, after the jump and scroll sequence, the iPhone 15 Pro simulator (iOS 17.5) retained eight row views and 53 cached heights. The Android emulator (API 36) retained six row views. These counts describe this fixture and viewport. The 26 checks per platform include alignment of an unvisited row, ten consecutive prepends and preservation of a draft across recycling.
+In the 10,000-post catalog, after the jump and scroll sequence, the iPhone 15 Pro simulator (iOS 17.5) retained eight row views and 53–54 cached heights across two runs. The Android emulator (API 36) retained six to seven row views. These counts describe this fixture and viewport. The 26 checks per platform include alignment of an unvisited row, ten consecutive prepends and preservation of a draft across recycling.
 
 ## Recordings
 

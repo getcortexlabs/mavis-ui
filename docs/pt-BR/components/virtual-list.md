@@ -114,7 +114,7 @@ const indicator = marker.scrollLinked(listSource, { x: [0, 96] }, { range: [0, 2
 
 No Mac e no Windows, só as linhas visíveis, mais o `overscan`, existem como views nativas. Cada linha mantém a identidade pela chave enquanto a lista rola, a linha cujo controle está com o teclado fica até o foco sair dela, e `scrollToIndex` e `scrollToKey` movem a view de rolagem nativa. Com `rowHeight="auto"`, a linha fica com a altura que o layout do Mavis dá ao seu conteúdo, e a linha que você está lendo fica no lugar com mudanças acima dela e numa nova largura, como na Web. `animated` e `motionScroll` são aceitos, mas ainda sem efeito: as linhas vão direto para o lugar. Veja [Componentes de desktop](../guide/desktop-components#mvirtuallist).
 
-No catálogo com 10 mil publicações, após a sequência de saltos e rolagem, o simulador de iPhone 15 Pro (iOS 17.5) manteve oito views de linha e 53 alturas em cache. O emulador Android (API 36) manteve seis views de linha. São contagens desse cenário e dessa janela. As 26 verificações por plataforma incluem o alinhamento de uma linha ainda não visitada, dez inserções consecutivas no início e a preservação de um rascunho após reciclagem.
+No catálogo com 10 mil publicações, após a sequência de saltos e rolagem, o simulador de iPhone 15 Pro (iOS 17.5) manteve oito views de linha e 53 a 54 alturas em cache em duas execuções. O emulador Android (API 36) manteve de seis a sete views de linha. São contagens desse cenário e dessa janela. As 26 verificações por plataforma incluem o alinhamento de uma linha ainda não visitada, dez inserções consecutivas no início e a preservação de um rascunho após reciclagem.
 
 ## Gravações
 
