@@ -31,6 +31,7 @@ export const versions = Object.freeze({
   macosNodeApi: '0.5.0-beta.0',
   windowsNapi: '1.0.0-beta.20',
   esbuild: '0.25.12',
+  ota: '0.1.0-alpha.0',
 })
 
 /** Tools a project needs. The creator and doctor check against these, not their own numbers. */

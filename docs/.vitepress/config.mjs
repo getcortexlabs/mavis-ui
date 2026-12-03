@@ -53,6 +53,12 @@ function theme(prefix, pt = false) {
             text: pt ? 'Notificações push' : 'Push notifications',
             link: `${prefix}/guide/push-notifications`,
           },
+          guideLink(
+            prefix,
+            pt,
+            'ota-updates',
+            pt ? 'Atualizações pela rede' : 'Over-the-air updates',
+          ),
           {
             text: pt ? 'Contrato dos componentes' : 'Component contract',
             link: `${prefix}/guide/component-contract`,

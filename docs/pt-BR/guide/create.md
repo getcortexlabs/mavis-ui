@@ -38,6 +38,7 @@ Flags explícitas são respeitadas. **Back** volta; **Change choices** revisa o 
 | `--package-manager`             | npm, pnpm, yarn                                                              |
 | `--install` / `--no-install`    | Instalar com o gerenciador escolhido ou deixar para depois                   |
 | `--doctor`                      | Verificar os pré-requisitos dentro do projeto gerado                         |
+| `--ota`                         | init, baseline, publish, serve: atualizações assinadas pela rede para o app NativeScript, veja [Atualizações pela rede](./ota-updates) |
 | `--capabilities`                | Mostra o que dá para criar e o que está planejado; `--json` para ferramentas |
 | `--familiar`                    | vue, react, angular, svelte, solid, other: só orientação, veja abaixo        |
 | `--macos-runtime`               | appkit                                                     |

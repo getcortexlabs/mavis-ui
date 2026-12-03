@@ -32,7 +32,10 @@ for (const pt of [false, true]) {
     const guides = sidebar.locator('.VPSidebarItem.level-0').filter({
       has: page.locator('.catalog-category', { hasText: pt ? 'Comece aqui' : 'Start here' }),
     })
-    await expect(guides.locator('.catalog-status.new')).toHaveText([pt ? 'Novo' : 'New'])
+    await expect(guides.locator('.catalog-status.new')).toHaveText([
+      pt ? 'Novo' : 'New',
+      pt ? 'Novo' : 'New',
+    ])
     await expect(guides.locator('.catalog-status.updated')).toHaveCount(4)
     await expect(
       guides

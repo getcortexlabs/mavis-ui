@@ -38,6 +38,7 @@ Explicit flags are preserved. **Back** revisits an answer; **Change choices** re
 | `--package-manager`             | npm, pnpm, yarn                                                                |
 | `--install` / `--no-install`    | Install with the chosen manager now or later                                   |
 | `--doctor`                      | Inspect prerequisites from a generated project                                 |
+| `--ota`                         | init, baseline, publish, serve: signed over-the-air updates for the NativeScript app, see [Over-the-air updates](./ota-updates) |
 | `--capabilities`                | Show what can be created and what is planned; add `--json` for tools           |
 | `--familiar`                    | vue, react, angular, svelte, solid, other: advice only, see below              |
 | `--macos-runtime`               | appkit                                                      |
