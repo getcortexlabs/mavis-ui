@@ -5,7 +5,6 @@ import { nativeVisualEffects } from './visual-effects.js'
 import { watchPointerAvailability } from './pointer-availability.js'
 import { sensor } from '@rafaelaugusto/jolt/sensors'
 import { replaySensor } from '@rafaelaugusto/jolt/testing'
-import { nativeHaptic } from './haptic.js'
 import type { View, EventData, TouchGestureEventData } from '@nativescript/core'
 import {
   animate,
@@ -17,6 +16,7 @@ import {
   set,
   stop,
   drag,
+  haptic,
   pointerFollow,
   type DerivedValue,
   type PointerOptions,
@@ -71,7 +71,10 @@ export function nativeContinuousSurface(
   > &
     import('@getcortexlabs/mavis-core/experimental').MotionVisualAdapter = {
     ...nativeVisualEffects(target, sources, colorSources, plainText),
-    haptic: (style) => nativeHaptic(target, style),
+    haptic(style) {
+      const { backend, status } = haptic(style, { view: target })
+      return { backend: backend === 'none' ? 'none' : 'native-impact', status }
+    },
     sensor(kind, options) {
       const input = sensor(kind, options)
       const wrap = (source: DerivedValue) => {
@@ -295,6 +298,8 @@ export function nativeContinuousSurface(
         },
         pause: () => spring.pause(),
         resume: () => spring.play(),
+        stop: () => spring.stop(),
+        jump: () => spring.jump(),
         dispose: () => spring.dispose(),
       }
       sources.set(value, spring)

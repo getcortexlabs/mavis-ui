@@ -66,3 +66,7 @@ Mantenha as linhas decorativas separadas do rótulo legível. Esta receita compa
   <m-box :grow="1" :width="0" :accessibilityHidden="true"><m-separator /></m-box>
 </m-row>
 ```
+
+## Desktop
+
+Os hosts de desktop desenham uma linha de um ponto na cor de borda do tema, atravessando uma coluna ou descendo numa linha, com `length`, `spacing` e `inset` como nos outros hosts. Ela é decorativa e fica oculta para tecnologias assistivas. Veja [Componentes de desktop](../guide/desktop-components#mseparator).

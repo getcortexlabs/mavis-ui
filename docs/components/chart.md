@@ -43,3 +43,7 @@ Pointing at a point or bar brings its series forward: the line gets heavier, the
 Events: `update:modelValue(ChartSelection or null)`, `update:hiddenSeries(ChoiceValue[])`.
 
 <<< @/../examples/catalog/shared/demos/ChartDemo.vue
+
+## Desktop
+
+On the Mac and on Windows the chart draws its grid, lines, bars and points as native vector shapes from the same geometry as the other platforms. The plot is one control: the arrow keys move between points and announce each one, Return selects it, and the pointer shows the values of a category in a tooltip above the plot. It fades in once instead of drawing its lines, a change of data is drawn at once, and `categoryLabel` and `seriesLabel` have no effect because there are no selectors; see [Desktop components](../guide/desktop-components#mchart).

@@ -31,7 +31,9 @@ describe('automatic native platform services', () => {
       isNative: true,
       isIOS: ios,
       isAndroid: !ios,
+      isDesktop: false,
       isMacOS: false,
+      isWindows: false,
     })
     expect(Object.keys(app._context.components)).toEqual([])
     app.unmount()

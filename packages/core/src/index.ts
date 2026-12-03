@@ -11,6 +11,7 @@ export {
 export type { ComponentMotion, MomentMotion } from './motion.js'
 export type {
   FontFamily,
+  FontPlatform,
   MotionTheme,
   MotionEase,
   FontWeight,

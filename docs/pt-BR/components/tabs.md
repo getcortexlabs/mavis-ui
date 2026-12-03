@@ -105,3 +105,7 @@ A identidade usa `value`, distinguindo número e string. Reordenar ou renomear a
 Mavis libera o feedback de pressão e suspende seus hosts/overlays ao desativar o painel. Modais abertos recebem fechamento programático; um Toast local é limpo, enquanto a fila do app permanece. Timers, requests e observadores criados pelo app precisam de pausa/cancelamento em `onDeactivated`, além do cleanup em `onBeforeUnmount`. Não é uma suspensão automática de todos os efeitos Vue. A referência de movimento fica indisponível enquanto a view está destacada; reaplique estado imperativo em `onActivated` quando necessário.
 
 Veja os formulários independentes em [Morrow](../showcase/morrow) e o [ciclo de vida do KeepAlive](https://vuejs.org/guide/built-ins/keep-alive.html).
+
+## Desktop
+
+No desktop, a lista de abas é uma parada só de Tab: as setas para a esquerda e para a direita, Home e End movem o teclado entre as abas sem escolher nenhuma, e a ativação do sistema escolhe a aba. Com `keepAlive`, os painéis visitados ficam montados e escondidos em vez de passar pelo KeepAlive do Vue, então `onActivated` e `onDeactivated` não são chamados ali. Veja [Componentes de desktop](../guide/desktop-components#mtabs).

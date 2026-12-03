@@ -1,0 +1,77 @@
+{
+  "name": "@getcortexlabs/mavis-desktop",
+  "version": "0.1.0-rc.18",
+  "description": "Mavis components for the NativeScript AppKit and Windows hosts.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./macos": {
+      "types": "./dist/macos.d.ts",
+      "default": "./dist/macos.js"
+    },
+    "./windows": {
+      "types": "./dist/windows.d.ts",
+      "default": "./dist/windows.js"
+    },
+    "./contract": {
+      "types": "./dist/contract.d.ts",
+      "default": "./dist/contract.js"
+    },
+    "./fonts/lucide.ttf": "./fonts/lucide.ttf"
+  },
+  "files": [
+    "dist",
+    "src",
+    "fonts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@getcortexlabs/mavis-core": "0.1.0-rc.18"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.42",
+    "@rafaelaugusto/jolt": "^0.1.0-rc.19",
+    "@nativescript/macos-node-api": "^0.5.0-beta.0",
+    "@nativescript/windows-napi": "^1.0.0-beta.20"
+  },
+  "peerDependenciesMeta": {
+    "@nativescript/macos-node-api": {
+      "optional": true
+    },
+    "@nativescript/windows-napi": {
+      "optional": true
+    }
+  },
+  "license": "MIT",
+  "author": "Rafael Augusto",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getcortexlabs/mavis-ui.git",
+    "directory": "packages/desktop"
+  },
+  "homepage": "https://mavis-ui.getcortexlabs.com/guide/native-desktop",
+  "bugs": {
+    "url": "https://github.com/getcortexlabs/mavis-ui/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "rc",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "keywords": [
+    "mavis",
+    "ui",
+    "appkit",
+    "windows",
+    "nativescript",
+    "vue"
+  ]
+}

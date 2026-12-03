@@ -36,14 +36,14 @@ const selection = useFileSelection({
 
 The framework-neutral `createFileSelection(options)` from `@getcortexlabs/mavis-core` has the same state and actions; its owner must call `dispose()`. Create one per owner/request, never a server module singleton.
 
-| Option | Default | Meaning |
-| --- | --- | --- |
-| `multiple` | `false` | Single selection replaces the prior file after validation. Multiple selection appends. |
-| `accept` | `[]` | Extensions, exact MIME types or families such as `image/*`. |
-| `maxCount` | `1`, or `10` when multiple | Maximum selected descriptors. Single mode always accepts at most one. |
-| `maxSize` | unset | Per-file byte limit. A provider with unknown size cannot be checked locally. |
-| `initial` | `[]` | Serializable existing descriptors; no local handles or previews are created. |
-| `upload` | unset | Host callback for explicit upload/retry. No callback means selection-only UI. |
+| Option     | Default                    | Meaning                                                                                |
+| ---------- | -------------------------- | -------------------------------------------------------------------------------------- |
+| `multiple` | `false`                    | Single selection replaces the prior file after validation. Multiple selection appends. |
+| `accept`   | `[]`                       | Extensions, exact MIME types or families such as `image/*`.                            |
+| `maxCount` | `1`, or `10` when multiple | Maximum selected descriptors. Single mode always accepts at most one.                  |
+| `maxSize`  | unset                      | Per-file byte limit. A provider with unknown size cannot be checked locally.           |
+| `initial`  | `[]`                       | Serializable existing descriptors; no local handles or previews are created.           |
+| `upload`   | unset                      | Host callback for explicit upload/retry. No callback means selection-only UI.          |
 
 Cancelling preserves the previous selection. Invalid batches are rejected as a whole and their new resources are released. Reselecting the same file is allowed; each accepted selection gets a new ID. Multiple mode does not deduplicate separate selections. Accept/type/size checks help the UI; the server still owns authoritative validation. Unknown file types require a matching extension hint when MIME metadata is unavailable.
 
@@ -90,19 +90,19 @@ Preview failure does not reject selection. `selection.preview(id)` is renderer-s
 
 ## Component props
 
-| Prop | Purpose |
-| --- | --- |
-| `selection` | Required `FileSelectionController`. |
-| `label` | Required nonempty visible/accessibility label. |
-| `disabled` | Blocks actions and pauses active work; defaults to false. |
-| `chooseLabel / uploadLabel / cancelLabel / retryLabel / removeLabel` | Translate action text; defaults are English. File action names include the filename. |
-| `dropLabel / dropActiveLabel` | Web only. The invitation beside the Choose action and its replacement while files hover the zone; defaults are `or drop them here` and `Release to add`. The invitation is hidden where the device has no hovering pointer. |
-| `hint` | Optional constraints in the application's words, such as accepted types and the size limit. |
-| `emptyLabel / pendingLabel` | Translate empty and indeterminate states. |
-| `formatSize` | Optional `(bytes) => string`. The default is `fileSizeText` from core: binary units, one decimal at most, a period as separator. |
-| `celebrate` | Opt-in confetti when the last pending file finishes uploading; defaults to false. Skipped under reduced motion and where the renderer has no confetti. |
-| `statusLabels` | Optional mapping for all five status names. |
-| `errorLabels` | Optional mapping for selection error codes. Host transport owns its error messages. |
+| Prop                                                                 | Purpose                                                                                                                                                                                                                     |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `selection`                                                          | Required `FileSelectionController`.                                                                                                                                                                                         |
+| `label`                                                              | Required nonempty visible/accessibility label.                                                                                                                                                                              |
+| `disabled`                                                           | Blocks actions and pauses active work; defaults to false.                                                                                                                                                                   |
+| `chooseLabel / uploadLabel / cancelLabel / retryLabel / removeLabel` | Translate action text; defaults are English. File action names include the filename.                                                                                                                                        |
+| `dropLabel / dropActiveLabel`                                        | Web only. The invitation beside the Choose action and its replacement while files hover the zone; defaults are `or drop them here` and `Release to add`. The invitation is hidden where the device has no hovering pointer. |
+| `hint`                                                               | Optional constraints in the application's words, such as accepted types and the size limit.                                                                                                                                 |
+| `emptyLabel / pendingLabel`                                          | Translate empty and indeterminate states.                                                                                                                                                                                   |
+| `formatSize`                                                         | Optional `(bytes) => string`. The default is `fileSizeText` from core: binary units, one decimal at most, a period as separator.                                                                                            |
+| `celebrate`                                                          | Opt-in confetti when the last pending file finishes uploading; defaults to false. Skipped under reduced motion and where the renderer has no confetti.                                                                      |
+| `statusLabels`                                                       | Optional mapping for all five status names.                                                                                                                                                                                 |
+| `errorLabels`                                                        | Optional mapping for selection error codes. Host transport owns its error messages.                                                                                                                                         |
 
 There are no component events or slots. The controller owns the state, and can be used independently of forms. Names wrap and actions wrap onto additional rows at narrow widths. Previews are decorative; the visible filename remains the content label.
 
@@ -125,6 +125,10 @@ const attachmentPicker = ref<InputHandle>() // bind ref="attachmentPicker" on MF
 attachmentPicker.value?.focus()
 attachmentPicker.value?.blur()
 ```
+
+## Desktop
+
+On the desktop the choose button opens the file dialog of the system, and files dropped on the field join the same selection. There is no confetti there, so `celebrate` has no effect; see [Desktop components](../guide/desktop-components#mfilepicker).
 
 ## Full example
 

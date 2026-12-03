@@ -54,6 +54,8 @@ const rules = [
     ['consumers', 'cli'],
   ],
   [/^packages\/create-mavis\//, ['cli']],
+  // The desktop package is packed and run on Windows and macOS by desktop-creator.yml.
+  [/^packages\/desktop\//, []],
   [/^(packages\/compiler\/|scripts\/build-compiler\.mjs$)/, ['cli']],
   // The performance workload lives with the shared screens.
   [
@@ -65,7 +67,7 @@ const rules = [
   [/^examples\/catalog-web\//, ['browser', 'nuxt', 'performance']],
   [/^examples\/catalog\//, ['consumers']],
   // AppKit has its own workflow on a Mac; it is not a mobile bundle.
-  [/^(examples\/appkit\/|scripts\/check-appkit\.mjs$)/, []],
+  [/^(examples\/appkit\/|scripts\/check-(appkit|desktop-gallery)\.mjs$|test\/desktop\/)/, []],
   [
     /^(docs\/|README\.md$|\.github\/workflows\/deploy\.yml$|playwright\.site\.config\.ts$)/,
     ['docs'],
@@ -104,7 +106,7 @@ const rules = [
   [/^scripts\/verify-parity(\.test)?\.mjs$/, []],
   [/^scripts\/check-chart-browser(\.test)?\.mjs$/, []],
   // Runtime inventory generators are compared with their committed outputs by unit tests.
-  [/^scripts\/sync-(creator-adapters|macos-capabilities)\.mjs$/, []],
+  [/^scripts\/sync-(creator-adapters|creator-desktop|macos-capabilities)\.mjs$/, []],
   // The NativeScript replay of the same corpus runs on simulators by hand.
   [/^test\/portable-native\//, []],
   [
@@ -113,7 +115,7 @@ const rules = [
   ],
   // Unit, contract and type tests; the planner and release tests run in `plan`.
   [
-    /^(test\/[^/]+\.(spec\.ts|test\.mjs)|test\/(renderer|native-vue)\.ts|test\/types\/.*|test\/tsconfig[^/]*\.json|vitest\.config\.ts|\.github\/workflows\/release\.yml|scripts\/publish-release\.mjs)$/,
+    /^(test\/[^/]+\.(spec\.ts|test\.mjs)|test\/(renderer|native-vue|desktop-harness)\.ts|test\/types\/.*|test\/tsconfig[^/]*\.json|vitest\.config\.ts|\.github\/workflows\/release\.yml|scripts\/publish-release\.mjs)$/,
     [],
   ],
   // Native protocols use their dedicated workflow or are run by hand.

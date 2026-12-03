@@ -3,8 +3,15 @@ import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { mkdir, mkdtemp, readFile, rename, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { createHost } from './host.mjs'
-import { appkitRenderer } from './renderer'
+import { createHost } from '../../../packages/desktop/src/macos'
+import {
+  createDesktopApp,
+  createMavis,
+  createRouterNavigation,
+  mavis,
+  midnight,
+  useMavisTheme,
+} from '../../../packages/desktop/src/index'
 import { routes } from '../../../packages/create-mavis/templates/directory/shared/routes'
 import {
   createDirectory,
@@ -45,21 +52,40 @@ const persistence = {
 }
 const directory = createDirectory(createDirectoryStorage(persistence))
 const router = createRouter({ history: createMemoryHistory(), routes })
-let application: ReturnType<ReturnType<typeof appkitRenderer>['createApp']>
+let application: ReturnType<typeof createDesktopApp> | undefined
 const host = createHost({
+  title: 'Mavis AppKit',
   onClose() {
     closed = true
     application?.unmount()
   },
 })
 host.addMenu('Navigate', [
-  ['Back', 'activate:', '[', () => router.back()],
-  ['Forward', 'activate:', ']', () => router.forward()],
-  ['All places', 'activate:', '1', () => router.push('/')],
+  { label: 'Back', key: '[', action: () => router.back() },
+  { label: 'Forward', key: ']', action: () => router.forward() },
+  { label: 'All places', key: '1', action: () => void router.push('/') },
 ])
-application = appkitRenderer(host).createApp({ render: () => h(RouterView) })
-application.use(router)
-application.provide(directoryKey, directory)
+application = createDesktopApp(host, { render: () => h(RouterView) })
+application
+  .use(router)
+  .use(
+    createMavis({
+      host,
+      theme: mavis,
+      darkTheme: midnight,
+      appearance: 'light',
+      navigation: createRouterNavigation(router),
+    }),
+  )
+  .provide(directoryKey, directory)
+const theme = application.runWithContext(useMavisTheme)
+host.addMenu('View', [
+  {
+    label: 'Toggle theme',
+    key: 't',
+    action: () => theme.setAppearance(theme.theme.value.appearance === 'dark' ? 'light' : 'dark'),
+  },
+])
 await router.push('/')
 await router.isReady()
 application.mount(host.root)
@@ -70,6 +96,7 @@ if (checking) {
     const { checkDirectory } = await import('./check.mjs')
     await checkDirectory({
       host,
+      theme,
       directory,
       router,
       storageFile,

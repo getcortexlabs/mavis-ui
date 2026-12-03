@@ -297,9 +297,13 @@ function successfulChecks(plan) {
 
 test('AppKit runs in its own workflow and never holds the merge gate', () => {
   for (const file of [
-    'examples/appkit/src/host.mjs',
+    'examples/appkit/src/main.ts',
     'scripts/check-appkit.mjs',
-    'test/appkit-renderer.spec.ts',
+    'scripts/check-desktop-gallery.mjs',
+    'packages/desktop/src/macos.ts',
+    'test/desktop/gallery.ts',
+    'test/desktop-renderer.spec.ts',
+    'test/desktop-harness.ts',
     '.github/workflows/appkit.yml',
   ])
     assert.deepEqual(jobs(planChecks({ files: [file] })), [], file)
@@ -352,7 +356,7 @@ test('the required check CLI returns failure when a selected job was skipped', (
 test('draft pushes run verification and build until review, while releases retain full coverage', () => {
   const files = [
     'packages/core/src/motion.ts',
-    'examples/appkit/src/host.mjs',
+    'examples/appkit/src/main.ts',
     'test/browser/new.browser.ts',
   ]
   const draft = planChecks({ files, draft: true })

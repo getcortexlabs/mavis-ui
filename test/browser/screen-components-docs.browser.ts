@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { componentUpdates } from '../../docs/.vitepress/catalog.mjs'
 
 const docsOrigin = process.env.MAVIS_DOCS_ORIGIN ?? 'http://127.0.0.1:4173'
 for (const pt of [false, true])
@@ -14,7 +15,10 @@ for (const pt of [false, true])
       'animated-text',
     ]) {
       await page.goto(`${docsOrigin}${pt ? '/pt-BR' : ''}/components/${name}`)
-      await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(0)
+      // A page that gained a desktop section in this cycle is tagged Updated.
+      await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(
+        name! in componentUpdates ? 1 : 0,
+      )
       await expect(page.locator('.vp-doc')).toContainText(
         pt ? 'Incluído na RC.12' : 'Included in RC.12',
       )

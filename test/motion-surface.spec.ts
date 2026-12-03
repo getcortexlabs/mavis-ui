@@ -93,6 +93,8 @@ function continuousAdapter() {
         paused: false,
         pause() {},
         resume() {},
+        stop() {},
+        jump() {},
         dispose: springDisposed,
       }
     },

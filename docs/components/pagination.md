@@ -45,3 +45,7 @@ iPhone simulator. The native page action switches from page 2 to page 5. The but
 Android emulator. Page 5 has keyboard focus when activated and again when the accepted request completes. The row updates immediately while the selection marker moves.
 
 <<< @/../examples/catalog/shared/demos/PaginationDemo.vue
+
+## Desktop
+
+On the desktop the pages and the previous and next actions are native buttons, `statusText` is announced, and a page that had the keyboard and then left gives it to the current page once the request is over. See [Desktop components](../guide/desktop-components#mpagination).

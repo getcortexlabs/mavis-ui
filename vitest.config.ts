@@ -4,6 +4,7 @@ export default defineConfig({
   resolve: {
     alias: {
       'nativescript-vue': new URL('./test/native-vue.ts', import.meta.url).pathname,
+      '@nativescript/windows-napi': new URL('./test/desktop/winrt.ts', import.meta.url).pathname,
       '@getcortexlabs/mavis-core/experimental': new URL(
         './packages/core/src/experimental.ts',
         import.meta.url,

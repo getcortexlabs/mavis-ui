@@ -37,10 +37,16 @@ async function confirm() {
 <template>
   <m-screen>
     <m-button @click="open = true">Save changes</m-button>
-    <m-dialog v-model:open="open" title="Save changes?"
+    <m-dialog
+      v-model:open="open"
+      title="Save changes?"
       :description="error || 'Your profile will be updated.'"
-      :loading="loading" confirmLabel="Save" cancelLabel="Keep editing"
-      loadingLabel="Saving…" @confirm="confirm" />
+      :loading="loading"
+      confirmLabel="Save"
+      cancelLabel="Keep editing"
+      loadingLabel="Saving…"
+      @confirm="confirm"
+    />
   </m-screen>
 </template>
 ```
@@ -49,19 +55,19 @@ async function confirm() {
 
 ## Props
 
-| Prop | Type | Default | Behavior |
-| --- | --- | --- | --- |
-| `open` | `boolean` | `false` | `v-model:open`. |
-| `title` | `string` | required | Nonempty title and accessible name. |
-| `description` | `string` | `''` | Optional plain text. HTML is not interpreted. |
-| `tone` | `default \| danger` | `default` | Icon and confirmation emphasis. |
-| `confirmLabel` | `string` | `Continue` | Primary action; nonempty. |
-| `cancelLabel` | `string` | `Cancel` | Explicit cancellation; nonempty. |
-| `loading` | `boolean` | `false` | Blocks actions, backdrop, Escape and back. |
-| `loadingLabel` | `string` | `Working…` | Confirmation label while processing; nonempty. |
-| `dismissible` | `boolean` | `true` | Allows backdrop, Escape and back. Cancel remains available. |
-| `interactive` | `boolean` | `false` | Lets a downward drag on the title ask to dismiss, with reason `swipe`. Web hands the dialog to Jolt's interactive modal; NativeScript drags the in-page panel. |
-| `id` | `string` | — | Modal surface identifier. |
+| Prop           | Type                | Default    | Behavior                                                                                                                                                       |
+| -------------- | ------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`         | `boolean`           | `false`    | `v-model:open`.                                                                                                                                                |
+| `title`        | `string`            | required   | Nonempty title and accessible name.                                                                                                                            |
+| `description`  | `string`            | `''`       | Optional plain text. HTML is not interpreted.                                                                                                                  |
+| `tone`         | `default \| danger` | `default`  | Icon and confirmation emphasis.                                                                                                                                |
+| `confirmLabel` | `string`            | `Continue` | Primary action; nonempty.                                                                                                                                      |
+| `cancelLabel`  | `string`            | `Cancel`   | Explicit cancellation; nonempty.                                                                                                                               |
+| `loading`      | `boolean`           | `false`    | Blocks actions, backdrop, Escape and back.                                                                                                                     |
+| `loadingLabel` | `string`            | `Working…` | Confirmation label while processing; nonempty.                                                                                                                 |
+| `dismissible`  | `boolean`           | `true`     | Allows backdrop, Escape and back. Cancel remains available.                                                                                                    |
+| `interactive`  | `boolean`           | `false`    | Lets a downward drag on the title ask to dismiss, with reason `swipe`. Web hands the dialog to Jolt's interactive modal; NativeScript drags the in-page panel. |
+| `id`           | `string`            | —          | Modal surface identifier.                                                                                                                                      |
 
 ## Events and lifecycle
 
@@ -97,6 +103,10 @@ Android emulator. A short title drag returns the panel to its starting position.
 
 Chromium. A short title drag returns the panel to its starting position. The second drag dismisses the publish dialog.
 
+## Desktop
+
+MDialog opens inside the window on the Mac and on Windows, keeps the keyboard until it closes and gives it back to the control that opened it; Enter runs the focused button or confirms, and Escape or the scrim cancel. `interactive` has no effect, since dragging the title is a touch gesture. See [Desktop components](../guide/desktop-components#mdialog).
+
 ## Full example
 
 <details>
@@ -107,6 +117,5 @@ Chromium. A short title drag returns the panel to its starting position. The sec
 </details>
 
 [Profile](../showcase/profile) requests confirmation before discarding edits.
-
 
 Experimental image, icon, Sheet and Dialog integrations are described in [Images and physics](../guide/platform-motion). They require Jolt RC.11 and are included in Mavis alpha.8.

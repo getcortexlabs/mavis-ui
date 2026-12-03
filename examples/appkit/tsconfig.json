@@ -9,7 +9,11 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "@getcortexlabs/mavis-core": ["../../packages/core/src/index.ts"],
+      "@getcortexlabs/mavis-core/*": ["../../packages/core/src/*"]
+    }
   },
   "include": ["src/**/*.ts", "src/**/*.mjs"]
 }

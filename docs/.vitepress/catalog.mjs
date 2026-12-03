@@ -200,9 +200,133 @@ export const componentCategories = [
   },
 ]
 
-// Badges describe changes introduced in the current release only.
-export const upcomingComponents = []
-export const componentUpdates = {}
+// Badges describe changes introduced in the current release, or in the next one for the ids
+// listed as upcoming. Clear both lists when a release is published.
+// Components whose pages gained a Desktop section in the next release.
+export const upcomingComponents = [
+  'stack',
+  'separator',
+  'masonry',
+  'resizable-panels',
+  'virtual-list',
+  'collapsible-header',
+  'refresh-control',
+  'image',
+  'avatar',
+  'avatar-group',
+  'image-viewer',
+  'image-compare',
+  'image-cropper',
+  'carousel',
+  'badge',
+  'chip',
+  'progress',
+  'skeleton',
+  'toast',
+  'tooltip',
+  'notification-center',
+  'checkbox',
+  'switch',
+  'radio',
+  'segmented-control',
+  'slider',
+  'range-slider',
+  'number-input',
+  'rating',
+  'pin-input',
+  'form-group',
+  'form-errors',
+  'app-bar',
+  'tab-bar',
+  'tabs',
+  'navigation-rail',
+  'breadcrumb',
+  'pagination',
+  'steps',
+  'sheet',
+  'dialog',
+  'popover',
+  'menu',
+  'command-palette',
+  'tour',
+  'speed-dial',
+  'select',
+  'multi-select',
+  'combobox',
+  'tree-select',
+  'tag-input',
+  'search-bar',
+  'color-picker',
+  'file-picker',
+  'composer',
+  'transfer-list',
+  'chart',
+  'donut-chart',
+  'sparkline',
+  'heatmap',
+  'gauge',
+  'calendar',
+  'date-picker',
+  'date-range-picker',
+  'time-picker',
+  'scheduler',
+  'list-item',
+  'accordion',
+  'timeline',
+  'data-table',
+  'tree-view',
+  'kanban',
+  'sortable-list',
+  'swipe-actions',
+  'swipe-deck',
+  'animated-text',
+  'number-flow',
+  'marquee',
+  'confetti',
+  'particle-field',
+  'gradient-background',
+]
+export const componentUpdates = Object.fromEntries(upcomingComponents.map((id) => [id, 'updated']))
+// The same for guide pages, by the last segment of their path.
+export const upcomingGuides = [
+  'native-desktop',
+  'desktop-components',
+  'macos-appkit',
+  'create',
+  'adopt-platforms',
+  'motion',
+]
+export const guideUpdates = {
+  'native-desktop': 'updated',
+  'desktop-components': 'new',
+  'macos-appkit': 'updated',
+  create: 'updated',
+  'adopt-platforms': 'updated',
+  typography: 'updated',
+  motion: 'updated',
+}
+const statusText = (status, pt) =>
+  status === 'new'
+    ? pt
+      ? 'Novo'
+      : 'New'
+    : status === 'updated'
+      ? pt
+        ? 'Atualizado'
+        : 'Updated'
+      : ''
+export function guideStatus(id, pt = false) {
+  const status = guideUpdates[id]
+  if (!status) return undefined
+  const label = statusText(status, pt)
+  return {
+    status,
+    label,
+    description: upcomingGuides.includes(id)
+      ? `${label} · ${pt ? 'Próxima versão · em desenvolvimento' : 'Next release · in development'}`
+      : `${label} · Mavis ${releaseVersion}`,
+  }
+}
 export function statusLabel(id, pt = false) {
   const status = componentUpdates[id]
   return status === 'new'

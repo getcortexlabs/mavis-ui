@@ -6,11 +6,15 @@ import {
   type SlotsType,
 } from '@vue/runtime-core'
 
+const platforms = ['web', 'ios', 'android', 'macos', 'windows'] as const
+const targets = [...platforms, 'native', 'desktop'] as const
+
 /**
- * The web and mobile renderers supply their own platform explicitly.
+ * Every renderer supplies its own platform explicitly.
  */
-export type MavisPlatform = 'web' | 'ios' | 'android' | 'macos'
-export type MavisPlatformTarget = MavisPlatform | 'native'
+export type MavisPlatform = (typeof platforms)[number]
+/** `native` is the mobile renderer, on iOS and Android; `desktop` is the Mac and Windows hosts. */
+export type MavisPlatformTarget = (typeof targets)[number]
 export type MavisPlatformContext = Readonly<{
   platform: MavisPlatform
   isWeb: boolean
@@ -18,7 +22,10 @@ export type MavisPlatformContext = Readonly<{
   isNative: boolean
   isIOS: boolean
   isAndroid: boolean
+  /** The desktop hosts: the Mac and Windows. */
+  isDesktop: boolean
   isMacOS: boolean
+  isWindows: boolean
 }>
 
 /** @internal Supplied by the renderer, including services-only installation. */
@@ -26,15 +33,16 @@ export const platformKey: InjectionKey<MavisPlatformContext> = Symbol('mavis-pla
 
 /** @internal No browser globals, viewport detection or mutable process-wide state. */
 export function createPlatformContext(platform: MavisPlatform): MavisPlatformContext {
-  if (!['web', 'ios', 'android', 'macos'].includes(platform))
-    throw new RangeError('Unknown Mavis platform.')
+  if (!platforms.includes(platform)) throw new RangeError('Unknown Mavis platform.')
   return Object.freeze({
     platform,
     isWeb: platform === 'web',
     isNative: platform === 'ios' || platform === 'android',
     isIOS: platform === 'ios',
     isAndroid: platform === 'android',
+    isDesktop: platform === 'macos' || platform === 'windows',
     isMacOS: platform === 'macos',
+    isWindows: platform === 'windows',
   })
 }
 
@@ -63,16 +71,18 @@ export const MPlatform = defineComponent({
   setup(props, { slots }) {
     const platform = useMavisPlatform()
     return () => {
-      const targets = Array.isArray(props.only) ? props.only : [props.only]
-      if (
-        !targets.length ||
-        targets.some((target) => !['web', 'native', 'ios', 'android', 'macos'].includes(target))
-      )
+      const only: readonly MavisPlatformTarget[] = Array.isArray(props.only)
+        ? props.only
+        : [props.only]
+      if (!only.length || only.some((target) => !targets.includes(target)))
         throw new RangeError(
-          'MPlatform.only requires web, native, ios, android, macos, or a non-empty array of these targets.',
+          'MPlatform.only requires web, native, ios, android, desktop, macos, windows, or a non-empty array of these targets.',
         )
-      const matches = targets.some(
-        (target) => target === platform.platform || (target === 'native' && platform.isNative),
+      const matches = only.some(
+        (target) =>
+          target === platform.platform ||
+          (target === 'native' && platform.isNative) ||
+          (target === 'desktop' && platform.isDesktop),
       )
       return matches ? slots.default?.() : slots.fallback?.()
     }

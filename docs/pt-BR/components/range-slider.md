@@ -29,3 +29,7 @@ Na Web, dois inputs range compartilham a faixa e mantêm foco e identidade indep
 Na Web, o marcador que você arrasta ou ajusta pelo teclado cresce, e um balão acima dele mostra o valor por `formatValue`, inclinando em movimentos rápidos. A faixa escolhida engrossa enquanto um marcador está seguro e volta ao soltar. O balão é decoração: cada input mantém o próprio texto de valor. No nativo, a faixa engrossa do mesmo jeito e cada marcador cresce sob o dedo. Cores forçadas usam as cores do sistema, e o movimento reduzido mantém o balão e a faixa sem o movimento.
 
 <<< @/../examples/catalog/shared/demos/RangeSliderDemo.vue
+
+## Desktop
+
+No desktop, cada ponta tem seu próprio botão, desenhado com as cores do tema: arraste ou use as setas, Page Up, Page Down, Home e End, e as pontas nunca se cruzam. `showValue` mostra cada valor como dica do seu botão, e um clique no trilho sem arrastar não move nada; veja [Componentes de desktop](../guide/desktop-components#mrangeslider).

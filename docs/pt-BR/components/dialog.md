@@ -37,10 +37,16 @@ async function confirm() {
 <template>
   <m-screen>
     <m-button @click="open = true">Save changes</m-button>
-    <m-dialog v-model:open="open" title="Save changes?"
+    <m-dialog
+      v-model:open="open"
+      title="Save changes?"
       :description="error || 'Your profile will be updated.'"
-      :loading="loading" confirmLabel="Save" cancelLabel="Keep editing"
-      loadingLabel="Saving…" @confirm="confirm" />
+      :loading="loading"
+      confirmLabel="Save"
+      cancelLabel="Keep editing"
+      loadingLabel="Saving…"
+      @confirm="confirm"
+    />
   </m-screen>
 </template>
 ```
@@ -49,19 +55,19 @@ async function confirm() {
 
 ## Props
 
-| Prop | Tipo | Padrão | Comportamento |
-| --- | --- | --- | --- |
-| `open` | `boolean` | `false` | `v-model:open`. |
-| `title` | `string` | obrigatório | Título não vazio e nome acessível. |
-| `description` | `string` | `''` | Texto simples opcional. HTML não é interpretado. |
-| `tone` | `default \| danger` | `default` | Ícone e ênfase da confirmação. |
-| `confirmLabel` | `string` | `Continue` | Ação principal; não vazio. |
-| `cancelLabel` | `string` | `Cancel` | Cancelamento explícito; não vazio. |
-| `loading` | `boolean` | `false` | Bloqueia ações, fundo, Escape e voltar. |
-| `loadingLabel` | `string` | `Working…` | Rótulo da confirmação enquanto processa; não vazio. |
-| `dismissible` | `boolean` | `true` | Permite fundo, Escape e voltar. Cancelar continua disponível. |
-| `interactive` | `boolean` | `false` | Arrastar o título para baixo pede o fechamento, com motivo `swipe`. Na Web o diálogo fica com o modal interativo do Jolt; no NativeScript o painel da página é arrastado. |
-| `id` | `string` | — | Identificador da superfície modal. |
+| Prop           | Tipo                | Padrão      | Comportamento                                                                                                                                                             |
+| -------------- | ------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`         | `boolean`           | `false`     | `v-model:open`.                                                                                                                                                           |
+| `title`        | `string`            | obrigatório | Título não vazio e nome acessível.                                                                                                                                        |
+| `description`  | `string`            | `''`        | Texto simples opcional. HTML não é interpretado.                                                                                                                          |
+| `tone`         | `default \| danger` | `default`   | Ícone e ênfase da confirmação.                                                                                                                                            |
+| `confirmLabel` | `string`            | `Continue`  | Ação principal; não vazio.                                                                                                                                                |
+| `cancelLabel`  | `string`            | `Cancel`    | Cancelamento explícito; não vazio.                                                                                                                                        |
+| `loading`      | `boolean`           | `false`     | Bloqueia ações, fundo, Escape e voltar.                                                                                                                                   |
+| `loadingLabel` | `string`            | `Working…`  | Rótulo da confirmação enquanto processa; não vazio.                                                                                                                       |
+| `dismissible`  | `boolean`           | `true`      | Permite fundo, Escape e voltar. Cancelar continua disponível.                                                                                                             |
+| `interactive`  | `boolean`           | `false`     | Arrastar o título para baixo pede o fechamento, com motivo `swipe`. Na Web o diálogo fica com o modal interativo do Jolt; no NativeScript o painel da página é arrastado. |
+| `id`           | `string`            | —           | Identificador da superfície modal.                                                                                                                                        |
 
 ## Eventos e ciclo de vida
 
@@ -97,6 +103,10 @@ Emulador Android. O primeiro arraste curto devolve o painel à posição inicial
 
 Chromium. O primeiro arraste curto devolve o painel à posição inicial. O segundo arraste no título fecha o diálogo de publicação.
 
+## Desktop
+
+No Mac e no Windows, o MDialog abre dentro da janela, segura o teclado até fechar e o devolve ao controle que o abriu; Enter aciona o botão em foco ou confirma, e Escape ou o fundo cancelam. `interactive` não tem efeito, porque arrastar o título é um gesto de toque. Veja [Componentes de desktop](../guide/desktop-components#mdialog).
+
 ## Exemplo completo
 
 <details>
@@ -107,6 +117,5 @@ Chromium. O primeiro arraste curto devolve o painel à posição inicial. O segu
 </details>
 
 [Profile](../showcase/profile) pede confirmação antes de descartar alterações.
-
 
 As integrações experimentais de imagem, ícone, Sheet e Dialog estão descritas em [Imagens e física](../guide/platform-motion). Exigem Jolt RC.11 e estão incluídas no Mavis alpha.8.

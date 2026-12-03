@@ -35,3 +35,7 @@ One real editor beneath decorative cells preserves selection, paste and autofill
 ## Motion
 
 Each digit pops into its cell as it arrives, and a completed code is greeted by a short wave that runs across the cells in order. A pasted code skips the individual pops and only plays the wave. When an `error` appears, the row of cells shakes once. The cells are decorative: the real editor lying over them never moves, so typing, selection and autofill are not disturbed. Under reduced motion nothing moves; a new digit only fades in.
+
+## Desktop
+
+On the desktop each digit is an editor of its own: typing moves to the next one, Backspace in an empty one goes back, the arrow keys move between digits and a pasted code fills them from where it lands. Digits after the first empty one wait until it is filled, and `name` and `form` have no effect outside the browser; see [Desktop components](../guide/desktop-components#mpininput).

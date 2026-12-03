@@ -23,17 +23,17 @@ Available in `0.1.0-alpha.4`.
 
 ## Props
 
-| Prop | Type | Default | Behavior |
-| --- | --- | --- | --- |
-| `text` | `string \| number` | required | Content; zero is displayed. |
-| `tone` | `neutral \| primary \| accent \| success \| warning \| danger` | `neutral` | Theme colors. |
-| `size` | `sm \| md` | `md` | Text and spacing scale. |
-| `visible` | `boolean` | `true` | `false` plays the exit and only then removes the badge from the layout; `true` pops it back. |
-| `appear` | `boolean` | `false` | Pops in when first presented. |
-| `pulse` | `boolean` | `false` | A decorative ring that keeps asking for attention. Stops under reduced motion and in the background. |
-| `accessibilityLabel` | `string` | — | Describes the count in context when needed. |
-| `accessibilityHidden` | `boolean` | `false` | Hides redundant information. |
-| `id` | `string` | — | Optional identifier. |
+| Prop                  | Type                                                           | Default   | Behavior                                                                                             |
+| --------------------- | -------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
+| `text`                | `string \| number`                                             | required  | Content; zero is displayed.                                                                          |
+| `tone`                | `neutral \| primary \| accent \| success \| warning \| danger` | `neutral` | Theme colors.                                                                                        |
+| `size`                | `sm \| md`                                                     | `md`      | Text and spacing scale.                                                                              |
+| `visible`             | `boolean`                                                      | `true`    | `false` plays the exit and only then removes the badge from the layout; `true` pops it back.         |
+| `appear`              | `boolean`                                                      | `false`   | Pops in when first presented.                                                                        |
+| `pulse`               | `boolean`                                                      | `false`   | A decorative ring that keeps asking for attention. Stops under reduced motion and in the background. |
+| `accessibilityLabel`  | `string`                                                       | —         | Describes the count in context when needed.                                                          |
+| `accessibilityHidden` | `boolean`                                                      | `false`   | Hides redundant information.                                                                         |
+| `id`                  | `string`                                                       | —         | Optional identifier.                                                                                 |
 
 Primary and accent use their soft surfaces; neutral and semantic states use the elevated surface. Visible content should convey meaning without relying on color alone. Height follows text and long labels can wrap. Use a wrapping Row to allow a list of badges to continue on another line.
 
@@ -48,6 +48,10 @@ The app controls the value, translation, limits and formatting. `99+` is an app-
 ## Motion
 
 A changed `text` gives the badge a small bump while the new value is shown at once. Use `visible` instead of `v-if` to let a count pop in and shrink away. `pulse` is decoration only: pair it with a meaningful label or count. On NativeScript a pulsing badge sits inside a box that draws the ring, and attributes such as margins apply to that box.
+
+## Desktop
+
+On the Mac and on Windows the badge keeps its tones, sizes and label. Its entrance and its pulse grow and fade around its centre, as on the other renderers. See [Desktop components](../guide/desktop-components#mbadge).
 
 ## Full example
 

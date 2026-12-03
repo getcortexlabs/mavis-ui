@@ -25,8 +25,13 @@ export interface Palette {
 
 export type FontWeight =
   'normal' | 'bold' | '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900'
-/** A shared installed family, or explicit platform names/stacks. Empty native names use the system font. */
-export type FontFamily = string | Readonly<{ web: string; ios: string; android: string }>
+/**
+ * A shared installed family, or explicit platform names/stacks. Empty native names use the system
+ * font. Without `macos` the Mac uses the `ios` name; without `windows`, Windows uses its system font.
+ */
+export type FontFamily =
+  string | Readonly<{ web: string; ios: string; android: string; macos?: string; windows?: string }>
+export type FontPlatform = 'web' | 'ios' | 'android' | 'macos' | 'windows'
 export type Elevation = 'none' | 'sm' | 'md' | 'lg'
 export interface Shadow {
   x: number

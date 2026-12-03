@@ -126,3 +126,7 @@ dateTimeToCivilDate(instant, { timeZone: 'America/Sao_Paulo' }) // '2026-11-02'
 O helper aceita Date válido ou milissegundos desde a época Unix e exige `timeZone` IANA explícito ou `UTC`. Strings ambíguas e fusos desconhecidos são rejeitados. O locale padrão é en-US. `dateStyle` e `timeStyle` aceitam short, medium, long e full; sem ambos, usa data medium e hora short. Informar apenas um mostra somente essa parte. Web/SSR usa Intl.DateTimeFormat, iOS NSDateFormatter e Android DateFormat com calendário gregoriano. Os dados do sistema determinam pontuação e horário de verão; o texto exibido não é formato de armazenamento e não precisa ser idêntico entre plataformas. Nenhuma dependência ou base de fusos é empacotada.
 
 `dateTimeToCivilDate` converte explicitamente um instante para o dia naquele fuso. O valor do picker já é um dia: não recebe timeZone nem muda por conversão UTC. Não há conversão implícita de data/hora local para um instante.
+
+## Desktop
+
+O campo é o MInput do desktop, e a ação de calendário abre o mês numa camada logo abaixo dele, no lugar da folha; a camada prende o Tab, fecha com Escape ou com um clique fora e devolve o teclado para a ação. Digitação, `dateFormat`, limites e validação são os mesmos das outras plataformas, e `name` não tem efeito sem formulário HTML. Veja [Componentes desktop](../guide/desktop-components#mdatepicker).

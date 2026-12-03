@@ -32,3 +32,7 @@ The calendar moves with Jolt. Changing month slides the grid in from the side yo
 Mavis never reads the device clock, so pass `today` yourself when you want it marked. Values, focus and announcements change immediately; motion is decoration and follows the reduced motion preference.
 
 <<< @/../examples/catalog/shared/demos/CalendarDemo.vue
+
+## Desktop
+
+On the Mac and on Windows the month is a grid of native buttons with one tab stop: arrows move the day, Home and End reach the ends of the week, Page Up and Page Down change the month (with Shift, the year) and Enter or Space chooses the day. Ranges, unavailable days, `today`, the locale and the first day of the week work as on the Web, and the pointer previews a range. See [Desktop components](../guide/desktop-components#mcalendar).

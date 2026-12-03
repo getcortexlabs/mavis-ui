@@ -25,15 +25,15 @@ O app fornece `person`. A fonte segue a plataforma: no NativeScript, caminho `~/
 
 ## Propriedades
 
-| Propriedade | Tipo | Padrão | Comportamento |
-| --- | --- | --- | --- |
-| `src` | `string` | `''` | Fonte da imagem. Ausência ou erro mantém o fallback. |
-| `name` | `string` | `''` | Nome usado para iniciais e nome acessível padrão. |
-| `size` | `sm \| md \| lg \| xl` | `md` | 32, 48, 64 ou 96 DIP/px. |
-| `shape` | `circle \| square` | `circle` | Círculo ou quadrado com cantos arredondados. |
-| `accessibilityLabel` | `string` | `name` | Substitui o nome anunciado. |
-| `accessibilityHidden` | `boolean` | `false` | Oculta o avatar quando a identidade já aparece ao lado. |
-| `id` | `string` | — | Identificador opcional. |
+| Propriedade           | Tipo                   | Padrão   | Comportamento                                           |
+| --------------------- | ---------------------- | -------- | ------------------------------------------------------- |
+| `src`                 | `string`               | `''`     | Fonte da imagem. Ausência ou erro mantém o fallback.    |
+| `name`                | `string`               | `''`     | Nome usado para iniciais e nome acessível padrão.       |
+| `size`                | `sm \| md \| lg \| xl` | `md`     | 32, 48, 64 ou 96 DIP/px.                                |
+| `shape`               | `circle \| square`     | `circle` | Círculo ou quadrado com cantos arredondados.            |
+| `accessibilityLabel`  | `string`               | `name`   | Substitui o nome anunciado.                             |
+| `accessibilityHidden` | `boolean`              | `false`  | Oculta o avatar quando a identidade já aparece ao lado. |
+| `id`                  | `string`               | —        | Identificador opcional.                                 |
 
 As iniciais usam a primeira letra da primeira e da última palavra; um nome de uma palavra usa uma letra. Não há análise cultural de sobrenomes. O fundo usa `primarySoft` e as iniciais usam `primary` do tema. A dimensão é fixa e não encolhe em Row. As iniciais e o ícone são uma marca visual: não acompanham a ampliação de texto; forneça o nome em Text ao lado.
 
@@ -55,3 +55,7 @@ Sem nome nem `accessibilityLabel`, o avatar é decorativo. Imagem, iniciais e í
 <<< @/../examples/catalog/shared/demos/AvatarDemo.vue
 
 </details>
+
+## Desktop
+
+No Mac e no Windows as iniciais continuam visíveis até a foto carregar, e uma foto que falha deixa as iniciais no lugar. Todas as propriedades funcionam como nas outras plataformas. Veja [Componentes de desktop](../guide/desktop-components#mavatar).

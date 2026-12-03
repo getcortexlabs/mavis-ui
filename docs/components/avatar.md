@@ -25,15 +25,15 @@ The app supplies `person`. Sources follow platform conventions: NativeScript acc
 
 ## Props
 
-| Prop | Type | Default | Behavior |
-| --- | --- | --- | --- |
-| `src` | `string` | `''` | Image source. Missing or failed sources keep the fallback. |
-| `name` | `string` | `''` | Name for initials and the default accessible name. |
-| `size` | `sm \| md \| lg \| xl` | `md` | 32, 48, 64 or 96 DIP/px. |
-| `shape` | `circle \| square` | `circle` | Circle or square with rounded corners. |
-| `accessibilityLabel` | `string` | `name` | Overrides the announced name. |
-| `accessibilityHidden` | `boolean` | `false` | Hides the avatar when nearby text already identifies it. |
-| `id` | `string` | — | Optional identifier. |
+| Prop                  | Type                   | Default  | Behavior                                                   |
+| --------------------- | ---------------------- | -------- | ---------------------------------------------------------- |
+| `src`                 | `string`               | `''`     | Image source. Missing or failed sources keep the fallback. |
+| `name`                | `string`               | `''`     | Name for initials and the default accessible name.         |
+| `size`                | `sm \| md \| lg \| xl` | `md`     | 32, 48, 64 or 96 DIP/px.                                   |
+| `shape`               | `circle \| square`     | `circle` | Circle or square with rounded corners.                     |
+| `accessibilityLabel`  | `string`               | `name`   | Overrides the announced name.                              |
+| `accessibilityHidden` | `boolean`              | `false`  | Hides the avatar when nearby text already identifies it.   |
+| `id`                  | `string`               | —        | Optional identifier.                                       |
 
 Initials use the first letter of the first and last words; a single word produces one letter. This is not a cultural surname parser. Background and initials use the theme's `primarySoft` and `primary`. Dimensions are fixed and do not shrink in Row. Initials and the icon act as a visual mark and do not follow text scaling; provide the name in Text beside the avatar.
 
@@ -55,3 +55,7 @@ Without a name or `accessibilityLabel`, the avatar is decorative. Inner images, 
 <<< @/../examples/catalog/shared/demos/AvatarDemo.vue
 
 </details>
+
+## Desktop
+
+On the Mac and on Windows the initials stay until the photo has loaded, and a photo that fails leaves them in place. Every prop works the same way as on the other platforms. See [Desktop components](../guide/desktop-components#mavatar).

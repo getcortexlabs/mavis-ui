@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { componentUpdates, guideUpdates } from '../../docs/.vitepress/catalog.mjs'
 const docsOrigin = process.env.MAVIS_DOCS_ORIGIN ?? 'http://127.0.0.1:4173'
 
 for (const pt of [false, true]) {
@@ -22,10 +23,34 @@ for (const pt of [false, true]) {
     })
     await expect(data).not.toHaveClass(/collapsed/)
     await expect(data.locator('.catalog-count')).toHaveText('9')
-    await expect(sidebar.locator('.catalog-status.new')).toHaveCount(0)
-    await expect(sidebar.locator('.catalog-status.updated')).toHaveCount(0)
+    // Guides and components changed by the next release carry a tag in the menu.
+    const guides = sidebar.locator('.VPSidebarItem.level-0').filter({
+      has: page.locator('.catalog-category', { hasText: pt ? 'Comece aqui' : 'Start here' }),
+    })
+    await expect(guides.locator('.catalog-status.new')).toHaveText([pt ? 'Novo' : 'New'])
+    await expect(guides.locator('.catalog-status.updated')).toHaveCount(4)
+    await expect(
+      guides
+        .locator('.VPSidebarItem.level-1')
+        .filter({ hasText: pt ? 'Componentes de desktop' : 'Desktop components' })
+        .locator('.catalog-status'),
+    ).toHaveAttribute(
+      'title',
+      pt ? 'Novo · Próxima versão · em desenvolvimento' : 'New · Next release · in development',
+    )
+    await expect(
+      sidebar
+        .locator('.VPSidebarItem.level-1')
+        .filter({ hasText: pt ? 'Tipografia' : 'Typography' })
+        .locator('.catalog-status.updated'),
+    ).toHaveText(pt ? 'Atualizado' : 'Updated')
+    await expect(sidebar.locator('.catalog-status')).toHaveCount(
+      Object.keys(guideUpdates).length + Object.keys(componentUpdates).length,
+    )
     await expect(sidebar.locator('.catalog-legend')).toContainText('Mavis 0.1.0-rc.18')
-    await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(0)
+    await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(
+      'data-table' in componentUpdates ? 1 : 0,
+    )
     for (const component of [
       'tree-select',
       'masonry',
@@ -35,11 +60,22 @@ for (const pt of [false, true]) {
       'notification-center',
     ]) {
       await page.goto(`${docsOrigin}${prefix}/components/${component}`)
-      await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(0)
+      await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(
+        component in componentUpdates ? 1 : 0,
+      )
       await expect(page.locator('.component-preview iframe')).toBeVisible()
     }
+    await page.goto(`${docsOrigin}${prefix}/components/masonry`)
+    await expect(page.locator('.doc-masthead .catalog-status.updated')).toHaveAttribute(
+      'title',
+      pt
+        ? 'Atualizado · Próxima versão · em desenvolvimento'
+        : 'Updated · Next release · in development',
+    )
     await page.goto(`${docsOrigin}${prefix}/components/popover`)
-    await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(0)
+    await expect(page.locator('.doc-masthead .catalog-status')).toHaveCount(
+      'popover' in componentUpdates ? 1 : 0,
+    )
     const base = sidebar
       .locator('.VPSidebarItem.level-0')
       .filter({ has: page.locator('.catalog-category', { hasText: /^Base$/ }) })
@@ -48,8 +84,10 @@ for (const pt of [false, true]) {
     await expect(base).toHaveClass(/collapsed/)
     await base.locator(':scope > .item').focus()
     await page.keyboard.press('Enter')
-    await expect(base.getByRole('link', { name: 'Accordion', exact: true })).toBeVisible()
-    await base.getByRole('link', { name: 'Accordion', exact: true }).click()
+    // A component changed by the next release carries its tag in the link's name.
+    const accordion = base.getByRole('link', { name: /^Accordion\b/ })
+    await expect(accordion).toBeVisible()
+    await accordion.click()
     await expect(page.locator('h1')).toHaveText('Accordion')
     await expect(
       page

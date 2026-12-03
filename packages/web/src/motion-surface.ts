@@ -268,6 +268,8 @@ export function webMotionSurface(
         },
         pause: () => spring.pause(),
         resume: () => spring.play(),
+        stop: () => spring.stop(),
+        jump: () => spring.jump(),
         dispose: () => spring.dispose(),
       }
       sources.set(wrapper, spring)

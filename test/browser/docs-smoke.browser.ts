@@ -63,7 +63,11 @@ for (const pt of [false, true]) {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.getByRole('button', { name: 'Menu', exact: true }).click()
     await expect(page.locator('.VPSidebar')).toHaveClass(/open/)
-    await page.locator('.VPSidebar').getByRole('link', { name: 'Accordion', exact: true }).click()
+    // A sidebar link may carry a New or Updated tag after its name.
+    await page
+      .locator('.VPSidebar')
+      .getByRole('link', { name: /^Accordion\b/ })
+      .click()
     await expect(page.locator('h1')).toHaveText('Accordion')
     await expect(page.locator('.VPSidebar')).not.toHaveClass(/open/)
     await page.screenshot({ path: info.outputPath('mobile-navigation.png') })

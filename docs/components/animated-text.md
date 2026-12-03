@@ -30,3 +30,7 @@ Jolt owns word/letter entrance and replacement playback. Text is explicit, not r
 With `gradient`, the entrance owns the letters while it runs; the gradient takes over when it lands, sweeps an optional `sheen` once and stays as a static fill. It is released before a replay, so the two never paint the same glyphs, and it follows font and theme changes. With `animated=false` or reduced motion the static gradient appears without a sweep. The text stays one plain node with one accessible name; forced colors on Web keep ordinary text. See [text gradient and sheen](../guide/platform-motion#text-gradient-and-sheen).
 
 <<< @/../examples/catalog/shared/demos/AnimatedTextDemo.vue
+
+## Desktop
+
+On the Mac and on Windows each word, or each letter with `by="letter"`, is a native label that rises and fades into place through the Jolt desktop drivers, and the line is read as one name. Reduced motion, `animated=false` or text longer than 256 characters shows one still label. `settle` lifts the line around its centre once the last word lands. `gradient` is accepted and has no effect: the hosts have no fill clipped to glyphs. See [Desktop components](../guide/desktop-components#manimatedtext).

@@ -36,3 +36,7 @@ SSR e a primeira renderização de hidratação usam o layout inicial. A mediç�
 
 
 A alpha.11 aplica alterações responsivas no próximo quadro e ignora notificações do ResizeObserver que só alteram a altura. Cancela trabalho pendente ao desmontar ou desativar por KeepAlive. Dê ao Stack uma largura disponível estável, como um bloco esticado ou uma largura explícita; um ancestral shrink-to-fit cuja largura depende da direção do próprio Stack cria uma dependência circular de layout.
+
+## Desktop
+
+Nos hosts de Mac e Windows, a pilha lê a própria largura de conteúdo depois de cada layout e aplica os breakpoints que casam, então a mesma lista `responsive` funciona lá. Trocar a direção mantém os filhos, e um campo dentro dela não perde o texto. `motionRegion` é aceito, mas ainda não tem efeito. Veja [Componentes de desktop](../guide/desktop-components#mstack).

@@ -37,14 +37,14 @@ O grupo renderiza suas opções; não é preciso montar itens `MRadio` separados
 
 ## API
 
-| Prop | Tipo | Padrão | Finalidade |
-| --- | --- | --- | --- |
-| `modelValue / v-model` | `ChoiceValue \| null` | `null` | Seleção controlada; null representa nenhuma escolha. |
-| `options` | `readonly ChoiceOption[]` | obrigatório | Lista ordenada de opções com valores únicos. |
-| `label` | string | obrigatório | Rótulo visível do grupo. |
-| `helperText` | string | `''` | Explicação opcional abaixo do rótulo do grupo. |
-| `disabled` | boolean | `false` | Desabilita todas as opções sem mudar o valor. |
-| `width / grow / shrink` | dimension / number | `auto` / `0` / contexto do layout | Tamanho e distribuição de espaço do grupo. |
+| Prop                    | Tipo                      | Padrão                            | Finalidade                                           |
+| ----------------------- | ------------------------- | --------------------------------- | ---------------------------------------------------- |
+| `modelValue / v-model`  | `ChoiceValue \| null`     | `null`                            | Seleção controlada; null representa nenhuma escolha. |
+| `options`               | `readonly ChoiceOption[]` | obrigatório                       | Lista ordenada de opções com valores únicos.         |
+| `label`                 | string                    | obrigatório                       | Rótulo visível do grupo.                             |
+| `helperText`            | string                    | `''`                              | Explicação opcional abaixo do rótulo do grupo.       |
+| `disabled`              | boolean                   | `false`                           | Desabilita todas as opções sem mudar o valor.        |
+| `width / grow / shrink` | dimension / number        | `auto` / `0` / contexto do layout | Tamanho e distribuição de espaço do grupo.           |
 
 `id` identifica o grupo. `accessibilityHidden` segue o [contrato compartilhado](../guide/component-contract).
 
@@ -54,15 +54,15 @@ O grupo renderiza suas opções; não é preciso montar itens `MRadio` separados
 
 `ChoiceValue` é uma string ou número finito. `ChoiceOption` contém `value`, `label` não vazio e os campos opcionais `helperText` e `disabled`. Rótulos podem acompanhar o idioma sem mudar os valores. O número `1` e a string `'1'` são escolhas diferentes; `0` e `''` são valores válidos. Valores duplicados, rótulos vazios e valores inválidos lançam erro. Os mesmos tipos do core são usados pelo [Select](./select).
 
-| Mudança | Resultado |
-| --- | --- |
-| Valor inicial null ou lista vazia | Nenhuma opção selecionada. Não escolhe a primeira implicitamente. |
-| Pai aceita a ativação | A opção solicitada fica selecionada. |
-| Pai recusa a ativação | A seleção anterior permanece, inclusive no input do navegador. |
-| Opção selecionada é desabilitada | Continua marcada e não pode ser ativada. As demais opções habilitadas continuam disponíveis. |
+| Mudança                                                     | Resultado                                                                                    |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Valor inicial null ou lista vazia                           | Nenhuma opção selecionada. Não escolhe a primeira implicitamente.                            |
+| Pai aceita a ativação                                       | A opção solicitada fica selecionada.                                                         |
+| Pai recusa a ativação                                       | A seleção anterior permanece, inclusive no input do navegador.                               |
+| Opção selecionada é desabilitada                            | Continua marcada e não pode ser ativada. As demais opções habilitadas continuam disponíveis. |
 | Opção selecionada é removida ou o valor não existe na lista | Nenhuma marca aparece; o modelo permanece intacto. Reintroduzir esse valor restaura a marca. |
-| Rótulos ou ordem mudam | A seleção acompanha o valor. |
-| Pai escreve null | A seleção é limpa sem evento. |
+| Rótulos ou ordem mudam                                      | A seleção acompanha o valor.                                                                 |
+| Pai escreve null                                            | A seleção é limpa sem evento.                                                                |
 
 Validação de campo obrigatório, persistência e envio pertencem ao app. O grupo não altera o array de opções nem escolhe um valor substituto.
 
@@ -84,3 +84,7 @@ No NativeScript, o círculo temático fica sobre a superfície de entrada de um 
 </details>
 
 A [sessão de foco](../showcase/focus) usa Radio para o ambiente junto de Slider, ação com loading e resumo da sessão. Use [Checkbox](./checkbox) para seleções independentes e [Switch](./switch) para preferências booleanas.
+
+## Desktop
+
+No desktop, cada opção é um botão desenhado com as cores do tema, e o grupo é uma única parada do Tab: as setas, Home e End selecionam a próxima opção disponível. Nenhum dos dois sistemas informa ainda à tecnologia assistiva qual opção está selecionada; veja [Componentes de desktop](../guide/desktop-components#mradiogroup).

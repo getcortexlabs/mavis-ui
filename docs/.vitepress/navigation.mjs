@@ -1,6 +1,7 @@
 import {
   componentCategories,
   componentUpdates,
+  guideStatus,
   statusLabel,
   statusDescription,
 } from './catalog.mjs'
@@ -12,6 +13,18 @@ const escape = (value) =>
   )
 export function categoryLabel(label, count) {
   return `<span class="catalog-category">${escape(label)}</span><span class="catalog-count" aria-hidden="true">${count}</span>`
+}
+/** A guide entry, tagged in the menu when the page is new or was updated. */
+export function guideLink(prefix, pt, id, name) {
+  const tag = guideStatus(id, pt)
+  const badge = tag
+    ? `<span class="catalog-status ${tag.status}" title="${escape(tag.description)}" aria-label="${escape(tag.description)}">${tag.label}</span>`
+    : ''
+  return {
+    text: badge ? `<span class="catalog-name">${escape(name)}</span>${badge}` : name,
+    docFooterText: name,
+    link: `${prefix}/guide/${id}`,
+  }
 }
 function componentLink(prefix, pt, [id, name]) {
   const status = componentUpdates[id]
@@ -33,7 +46,7 @@ export function librarySidebar(prefix, pt) {
   categories
     .find((group) => group.text === (pt ? 'Movimento' : 'Motion'))
     .items.push(
-      link('Motion recipes', 'Receitas de movimento', '/guide/motion'),
+      guideLink(prefix, pt, 'motion', pt ? 'Receitas de movimento' : 'Motion recipes'),
       link('Regions & interactions', 'Regiões e interações', '/guide/motion-regions'),
       link('Paths, depth & shadows', 'Trajetórias e profundidade', '/guide/motion-depth'),
       link(
@@ -46,7 +59,7 @@ export function librarySidebar(prefix, pt) {
   categories
     .find((group) => group.text === (pt ? 'Texto' : 'Text'))
     .items.push(
-      link('Typography', 'Tipografia', '/guide/typography'),
+      guideLink(prefix, pt, 'typography', pt ? 'Tipografia' : 'Typography'),
       link(
         'Animated text & numbers',
         'Texto e números animados',

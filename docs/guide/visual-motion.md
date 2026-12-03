@@ -10,9 +10,9 @@ These integrations have been experimental since Mavis RC.12. In RC.18, the Nativ
 | Capability                              | Web          | iOS          | Android                                      |
 | --------------------------------------- | ------------ | ------------ | -------------------------------------------- |
 | Linear, radial and conic gradients      | Experimental | Experimental | Experimental                                 |
-| Shimmer and dots/bars/ring loaders      | Experimental | Experimental | Unsupported; static placeholder/loading text |
+| Shimmer and dots/bars/ring loaders      | Experimental | Experimental | Experimental                                 |
 | Plain-text entrance and rolling counter | Experimental | Experimental | Experimental                                 |
-| Circular reveal/conceal                 | Experimental | Experimental | Unsupported; content remains visible         |
+| Circular reveal/conceal                 | Experimental | Experimental | Experimental                                 |
 | Retained header, anchors and refresh    | Experimental | Experimental | Experimental                                 |
 | Retained keyed reorder                  | Experimental | Experimental | Experimental                                 |
 
@@ -47,7 +47,7 @@ Native gradient bindings require values/mappings with a calculable playback trac
 
 `<m-skeleton effect="shimmer" :animated="loading" />` opts into the Jolt effect; the default remains `pulse`. `MButton` accepts `loadingIndicator="dots|bars|ring"` alongside `loading`, `loadingText` and its accessible label. The indicator is decorative, cannot receive input, and does not represent numeric progress. `MProgress` retains that separate meaning.
 
-For an application surface, use `motion.shimmer()` or `motion.loader({ style: 'ring', size: 32, color: '#214b80' })`. The returned resource has `supported` and `dispose()`. `motion.supports('loader')` reports the backend. Android keeps the Skeleton geometry and Button loading text; it does not emulate an iOS effect. Reduced motion, hidden documents, app suspension and presentation removal remain Jolt lifecycle responsibilities.
+For an application surface, use `motion.shimmer()` or `motion.loader({ style: 'ring', size: 32, color: '#214b80' })`. The returned resource has `supported` and `dispose()`. `motion.supports('loader')` reports the backend. Reduced motion, hidden documents, app suspension and presentation removal remain Jolt lifecycle responsibilities.
 
 ## Text and numbers
 
@@ -83,7 +83,7 @@ const remove = panel.use((motion) => {
 })
 ```
 
-The resource retains layout while concealed, removes the subtree from interaction/accessibility, and restores its owned state on disposal. Move keyboard focus outside before conceal; an inner focused control rejects. Origins use local CSS pixels on Web and DIPs on native. Keep geometry stable during a transition; Jolt cancels when it can no longer use the measured bounds. Android reports unsupported and keeps the content available. This is an opt-in presentation effect; `MReveal` keeps its existing controlled show, focus and intrinsic-size contract.
+The resource retains layout while concealed, removes the subtree from interaction/accessibility, and restores its owned state on disposal. Move keyboard focus outside before conceal; an inner focused control rejects. Origins use local CSS pixels on Web and DIPs on native. Keep geometry stable during a transition; Jolt cancels when it can no longer use the measured bounds. This is an opt-in presentation effect; `MReveal` keeps its existing controlled show, focus and intrinsic-size contract.
 
 ## A single retained scroll source
 

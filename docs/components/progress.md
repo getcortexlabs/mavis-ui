@@ -22,18 +22,18 @@ Available in `0.1.0-alpha.4`.
 
 ## Props
 
-| Prop | Type | Default | Behavior |
-| --- | --- | --- | --- |
-| `value` | `number` | `0` | Finite value, clamped between zero and max. |
-| `max` | `number` | `100` | Finite, strictly positive upper bound. |
-| `label` | `string` | required | Nonempty accessible name; does not render visible text. |
-| `indeterminate` | `boolean` | `false` | Shows a moving segment instead of a known percentage. |
-| `indeterminateLabel` | `string` | `Loading` | Nonempty accessible description for indeterminate work; translate in the app. |
-| `size` | `sm \| md \| lg` | `md` | Track heights of 4, 8 and 12 DIP/px. |
-| `tone` | `primary \| accent \| success \| warning \| danger` | `primary` | Themed fill color. |
-| `celebrate` | `boolean` | `false` | A confetti burst when a known value reaches `max`. Skipped under reduced motion and in the background. |
-| `width / grow / shrink` | dimension / number / number | `auto / 0 / context` | Layout participation, as in Box. |
-| `id / accessibilityHidden` | string / boolean | — / false | Optional identifier and accessibility exclusion. |
+| Prop                       | Type                                                | Default              | Behavior                                                                                               |
+| -------------------------- | --------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------ |
+| `value`                    | `number`                                            | `0`                  | Finite value, clamped between zero and max.                                                            |
+| `max`                      | `number`                                            | `100`                | Finite, strictly positive upper bound.                                                                 |
+| `label`                    | `string`                                            | required             | Nonempty accessible name; does not render visible text.                                                |
+| `indeterminate`            | `boolean`                                           | `false`              | Shows a moving segment instead of a known percentage.                                                  |
+| `indeterminateLabel`       | `string`                                            | `Loading`            | Nonempty accessible description for indeterminate work; translate in the app.                          |
+| `size`                     | `sm \| md \| lg`                                    | `md`                 | Track heights of 4, 8 and 12 DIP/px.                                                                   |
+| `tone`                     | `primary \| accent \| success \| warning \| danger` | `primary`            | Themed fill color.                                                                                     |
+| `celebrate`                | `boolean`                                           | `false`              | A confetti burst when a known value reaches `max`. Skipped under reduced motion and in the background. |
+| `width / grow / shrink`    | dimension / number / number                         | `auto / 0 / context` | Layout participation, as in Box.                                                                       |
+| `id / accessibilityHidden` | string / boolean                                    | — / false            | Optional identifier and accessibility exclusion.                                                       |
 
 Numbers use DIP on native and px on Web. In Column, the track fills available width; in Row, give it a width or use `width=0` with `grow=1`. Invalid numeric inputs throw `RangeError`, including in indeterminate mode; empty labels throw `TypeError`. The accessible percentage is rounded to at most one decimal. It is not a promise of automatic announcements for each update.
 
@@ -50,6 +50,10 @@ The native element exposes a progress-bar role and a percentage or indeterminate
 ## Expressive motion
 
 Known values follow with a short spring that stays clipped by the track, while `aria-valuenow` changes at once. Reaching `max` gives the track a quick pulse, plus a haptic and confetti with `celebrate`. The indeterminate segment squashes against each wall and stretches while it crosses the middle.
+
+## Desktop
+
+On the Mac and on Windows the bar fills to its value and a busy bar moves a segment, which stays still in the middle with reduced motion. `celebrate` is accepted and has no effect, because confetti has no desktop driver. See [Desktop components](../guide/desktop-components#mprogress).
 
 ## Full example
 

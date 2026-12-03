@@ -35,16 +35,16 @@ const mixed = ref(true)
 
 ## API
 
-| Prop | Tipo | Padrão | Finalidade |
-| --- | --- | --- | --- |
-| `modelValue / v-model` | boolean | `false` | Valor marcado, controlado pelo app. |
-| `indeterminate` | boolean | `false` | Exibição parcial controlada; tem precedência sobre marcado. |
-| `label` | string | obrigatório | Rótulo visível e nome acessível. |
-| `helperText` | string | `''` | Texto de apoio opcional. |
-| `indeterminateLabel` | string | `Partially selected` | Descrição acessível do estado parcial. Traduza junto com o rótulo. |
-| `disabled` | boolean | `false` | Impede ativação pela linha inteira e pelo teclado. |
-| `width` | número, percentual ou `auto` | `auto` | Largura da linha completa. |
-| `grow / shrink` | number | `0` / contexto do layout | Distribuição de espaço no pai. |
+| Prop                   | Tipo                         | Padrão                   | Finalidade                                                         |
+| ---------------------- | ---------------------------- | ------------------------ | ------------------------------------------------------------------ |
+| `modelValue / v-model` | boolean                      | `false`                  | Valor marcado, controlado pelo app.                                |
+| `indeterminate`        | boolean                      | `false`                  | Exibição parcial controlada; tem precedência sobre marcado.        |
+| `label`                | string                       | obrigatório              | Rótulo visível e nome acessível.                                   |
+| `helperText`           | string                       | `''`                     | Texto de apoio opcional.                                           |
+| `indeterminateLabel`   | string                       | `Partially selected`     | Descrição acessível do estado parcial. Traduza junto com o rótulo. |
+| `disabled`             | boolean                      | `false`                  | Impede ativação pela linha inteira e pelo teclado.                 |
+| `width`                | número, percentual ou `auto` | `auto`                   | Largura da linha completa.                                         |
+| `grow / shrink`        | number                       | `0` / contexto do layout | Distribuição de espaço no pai.                                     |
 
 `id` identifica o controle. `accessibilityHidden` segue o [contrato compartilhado](../guide/component-contract).
 
@@ -74,3 +74,7 @@ O arquivo roda nos dois catálogos e na prévia. O app deriva selecionar todos e
 ## Em contexto
 
 [Biblioteca](../showcase/library) combina filtros independentes, selecionar todos, cartões de resultados e estado vazio em uma tela completa.
+
+## Desktop
+
+No desktop, o checkbox é um botão desenhado com as cores do tema, não o checkbox do sistema. Um clique ou a barra de espaço alterna o valor, e um checkbox misto passa primeiro a marcado, como na Web. Nenhum dos dois sistemas informa ainda à tecnologia assistiva se ele está marcado; veja [Componentes de desktop](../guide/desktop-components#mcheckbox).

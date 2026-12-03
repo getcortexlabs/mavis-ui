@@ -34,3 +34,7 @@ A single-level action menu built on Popover. `select(value, item)` emits only fo
 The menu grows out of its trigger like Popover, and its actions arrive one after another from the trigger's side, a few pixels each, so a long menu never waits for its tail. A chosen action bumps once and the menu holds for about a seventh of a second before it closes, long enough to see what was picked. `select` still fires immediately; only `update:open` and `close` wait. Reduced motion closes at once. Focus, typeahead and arrow keys work while the actions are still arriving.
 
 <<< @/../examples/catalog/shared/demos/MenuDemo.vue
+
+## Desktop
+
+MMenu opens below its trigger, or at the pointer on a secondary click, and moves with the arrow keys, Home, End and the first letters of an item; Enter chooses and Tab leaves, the same on the Mac and on Windows. Items have no shortcut field in the contract, so none is shown. See [Desktop components](../guide/desktop-components#mmenu).

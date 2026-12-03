@@ -5,7 +5,7 @@ description: Composable loading placeholders with shared dimensions, themes and 
 
 # Skeleton
 
-Alpha.8 adds `effect="pulse|shimmer"` (default `pulse`). Shimmer uses Jolt on Web/iOS and retains a static placeholder on Android. `animated=false` removes the decoration. See [visual motion](../guide/visual-motion); this requires Jolt RC.11 and is included in alpha.8.
+Alpha.8 adds `effect="pulse|shimmer"` (default `pulse`). Shimmer uses Jolt on Web, iOS and Android. `animated=false` removes the decoration. See [visual motion](../guide/visual-motion); this requires Jolt RC.11 and is included in alpha.8.
 
 `MSkeleton` represents the shape of content while the app loads its data. Combine blocks with Row and Column to compose cards, profiles or lists.
 
@@ -37,17 +37,17 @@ Available in `0.1.0-alpha.4`.
 
 ## Props
 
-| Prop | Type | Default | Behavior |
-| --- | --- | --- | --- |
-| `width` | `number \| % \| auto` | `auto` | Fills the available width in Column. |
-| `height` | `number \| % \| auto` | `16` | Block height. |
-| `radius` | radius token or number | `sm` | Corner radius; `full` with equal dimensions produces a circle. |
-| `animated` | `boolean` | `true` | Enables the pulse when system motion preferences allow it. |
-| `effect` | `pulse \| shimmer \| wave` | `pulse` | `wave` times each pulse by its position on screen, so neighbouring blocks read as one sweep. |
-| `loading` | `boolean` | `true` | `false` replaces the block with its default slot, which arrives in place. |
-| `index` | `number` | `0` | Arrival order when several blocks hand over together. |
-| `grow / shrink` | `number` | `0 / context` | Layout participation, as in Box. |
-| `id` | `string` | — | Optional identifier. |
+| Prop            | Type                       | Default       | Behavior                                                                                     |
+| --------------- | -------------------------- | ------------- | -------------------------------------------------------------------------------------------- |
+| `width`         | `number \| % \| auto`      | `auto`        | Fills the available width in Column.                                                         |
+| `height`        | `number \| % \| auto`      | `16`          | Block height.                                                                                |
+| `radius`        | radius token or number     | `sm`          | Corner radius; `full` with equal dimensions produces a circle.                               |
+| `animated`      | `boolean`                  | `true`        | Enables the pulse when system motion preferences allow it.                                   |
+| `effect`        | `pulse \| shimmer \| wave` | `pulse`       | `wave` times each pulse by its position on screen, so neighbouring blocks read as one sweep. |
+| `loading`       | `boolean`                  | `true`        | `false` replaces the block with its default slot, which arrives in place.                    |
+| `index`         | `number`                   | `0`           | Arrival order when several blocks hand over together.                                        |
+| `grow / shrink` | `number`                   | `0 / context` | Layout participation, as in Box.                                                             |
+| `id`            | `string`                   | —             | Optional identifier.                                                                         |
 
 Numbers use DIP on native and px on Web. Percentages require a parent with a defined size on the corresponding axis. `auto` does not measure future content: this block is empty. Set explicit dimensions to reserve space. In Row, use `shrink=0` to preserve a circle's size. Automatic widths stretch within Column; explicit widths use `flex-start` to preserve narrower shapes. In Row, provide a width or use `width=0` with `grow=1` to share the available space.
 
@@ -74,6 +74,10 @@ Wrap the real content in the skeleton and switch `loading` when it is ready. The
   <m-text variant="heading">{{ title }}</m-text>
 </m-skeleton>
 ```
+
+## Desktop
+
+On the Mac and on Windows the shapes are hidden from assistive technology, pulse in a wave and hand over to their content. `effect="shimmer"` sweeps a highlight on the Mac; Windows pulses instead, because it does not clip a view to its corners yet. See [Desktop components](../guide/desktop-components#mskeleton).
 
 ## Full example
 

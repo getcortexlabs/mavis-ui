@@ -54,3 +54,7 @@ iPhone Simulator. System drags exercise veto, return to the moved photograph, an
 Android emulator. System touches pull the photo, return to its current row, and reopen the collection after removal. The final sequence returns from Home, exercises a veto and restores the moved photograph.
 
 <<< @/../examples/catalog/shared/demos/ImageViewerDemo.vue
+
+## Desktop
+
+On the Mac and on Windows the viewer opens in a layer above the screen, keeps the keyboard inside it and gives it back to the picture that opened it. `+`, `-` and `0` zoom, the arrow keys turn the page or move a zoomed picture, and a drag does the same with the pointer. See [Desktop components](../guide/desktop-components#mimageviewer).

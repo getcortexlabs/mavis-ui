@@ -25,6 +25,12 @@ import {
 import { projectFiles } from '../packages/create-mavis/src/scaffold.mjs'
 // @ts-expect-error A repository script, native ESM.
 import { creatorAdapters } from '../scripts/sync-creator-adapters.mjs'
+// @ts-expect-error The creator ships native ESM.
+import * as creatorContract from '../packages/create-mavis/src/desktop-contract.mjs'
+// @ts-expect-error A repository script, native ESM.
+import { creatorDesktop } from '../scripts/sync-creator-desktop.mjs'
+import * as desktopContract from '../packages/desktop/src/contract'
+import * as desktopPackage from '../packages/desktop/src/index'
 
 const cli = new URL('../packages/create-mavis/src/cli.mjs', import.meta.url).pathname
 const problem = (options: Record<string, unknown>) => {
@@ -51,13 +57,46 @@ describe('creator capabilities', () => {
         )
   })
 
-  it('keeps the generated desktop subset aligned with core inventory', () => {
+  it('keeps the desktop components aligned with core inventory', () => {
     const desktop = describeCapabilities().desktop
     for (const id of ['vue-appkit', 'vue-windows']) {
       const target = targetCapabilities.targets.find((entry) => entry.id === id)!
       expect([...target.components].sort()).toEqual([...desktop.components].sort())
-      expect(target).toMatchObject({ distribution: 'generated-host', scaffold: 'experimental' })
+      expect(target).toMatchObject({
+        distribution: 'package',
+        entrypoint: desktop.package,
+        scaffold: 'experimental',
+      })
     }
+  })
+
+  it('reads the desktop contract the desktop package publishes', () => {
+    // Run scripts/sync-creator-desktop.mjs after changing the contract or the package exports.
+    expect(JSON.parse(JSON.stringify({ ...creatorContract }))).toEqual(
+      JSON.parse(JSON.stringify(creatorDesktop(desktopContract, desktopPackage))),
+    )
+  })
+
+  it('lists desktop support for every component and property on each host', () => {
+    const { contracts, components, attributes } = describeCapabilities().desktop
+    expect(Object.keys(contracts)).toEqual(components)
+    expect(attributes).toContain('accessibilityLabel')
+    expect(contracts.MButton.properties.variant).toEqual({
+      macos: 'supported',
+      windows: 'supported',
+    })
+    expect(contracts.MButton.properties.reorderHandle).toMatchObject({
+      macos: 'refused',
+      windows: 'refused',
+    })
+    expect(contracts.MButton.properties.form).toMatchObject({ macos: 'inert', windows: 'inert' })
+    expect(contracts.MCard.properties.elevation.note).toContain('Windows')
+    expect(contracts.MInput.handle).toEqual(['focus', 'blur'])
+    expect(contracts.MScreen.slots).toEqual(['default', 'overlay'])
+    for (const [name, contract] of Object.entries<{ properties: Record<string, unknown> }>(
+      contracts,
+    ))
+      expect(Object.keys(contract.properties).length, name).toBeGreaterThan(0)
   })
 
   it('exposes the verified direct native adapters only for their mobile target', () => {

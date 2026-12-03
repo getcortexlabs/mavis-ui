@@ -5,7 +5,7 @@ import { confirm, isCancel } from '@clack/prompts'
 import { readFile } from 'node:fs/promises'
 import { scaffold, installProject } from './scaffold.mjs'
 import { planTarget, applyTarget } from './add-target.mjs'
-import { planDesktop, applyDesktop } from './add-desktop.mjs'
+import { planDesktop, applyDesktop, DesktopAdoptionError } from './add-desktop.mjs'
 import { checkPortability } from './portability.mjs'
 import { doctor } from './doctor.mjs'
 import {
@@ -41,8 +41,11 @@ const help = `Create Mavis — Web, Native (iOS/Android), Mac and Windows
   --add-web                    Add apps/web to an existing NativeScript-Vue app
   --add-macos                  Preview adding NativeScript AppKit; --write applies
   --add-windows                Preview adding NativeScript Windows; --write applies
-  --shared-root path           Source roots for desktop adoption (comma-separated)
-  --entry path.vue             Shared Vue entry for --add-macos
+  --shared-root path           Folder of the shared Vue sources for desktop adoption
+  --entry path.vue             Shared Vue entry for --add-macos or --add-windows; it and
+                               the files it imports are checked against the desktop subset
+  --starter                    Write a starter entry inside the desktop subset, at --entry
+                               or at a free default path, and use it for the new host
   --screen path.vue            Reuse an existing screen without moving it
   --screen-root screen|content Existing MScreen or content to wrap (auto-detected)
   --web vite|nuxt               Default: vite
@@ -55,8 +58,8 @@ const help = `Create Mavis — Web, Native (iOS/Android), Mac and Windows
   --check-portability          Audit shared sources without SDK checks
   --path directory             Override the configured shared source directory
   --fix-imports                Preview safe renderer-import replacements
-  --write                      Apply the previewed import migration or Mac target
-  --json                       Machine-readable portability diagnostics
+  --write                      Apply the previewed import migration or desktop target
+  --json                       Machine-readable portability or desktop adoption result
   --theme mavis|midnight        Default: mavis
   --package-manager npm|pnpm|yarn
                                Default: the invoking manager, or npm
@@ -96,6 +99,7 @@ try {
       'macos-runtime': { type: 'string' },
       'shared-root': { type: 'string' },
       entry: { type: 'string' },
+      starter: { type: 'boolean' },
       screen: { type: 'string' },
       'screen-root': { type: 'string' },
       web: { type: 'string' },
@@ -161,42 +165,121 @@ try {
       )
     if (values.write && values['dry-run']) throw new Error('Choose --write or --dry-run, not both.')
     const target = values['add-windows'] ? 'windows' : 'macos'
-    const preview = await planDesktop({
+    const request = {
       target,
       roots: values['shared-root']?.split(',').map((root) => root.trim()),
       entry: values.entry,
       packageManager: values['package-manager'],
-    })
-    if (values.write) await applyDesktop(preview, { signal: cancellation.signal })
-    if (values.json)
+      starter: Boolean(values.starter),
+    }
+    // A refusal is this command's result, so it goes where the preview would have gone.
+    const refuse = (error) => {
+      if (cancellation.signal.aborted || !(values.json || error instanceof DesktopAdoptionError))
+        throw error
       console.log(
-        JSON.stringify(
-          {
-            directory: preview.destination,
-            entry: preview.entry,
-            files: [...preview.files.keys()],
-            alreadyAdded: preview.alreadyAdded,
-            applied: Boolean(values.write && !preview.alreadyAdded),
-            diagnostics: preview.diagnostics,
-          },
-          null,
-          2,
-        ),
+        values.json
+          ? JSON.stringify(
+              {
+                ok: false,
+                target,
+                applied: false,
+                error: { code: error.code ?? 'error', message: error.message, ...error.details },
+              },
+              null,
+              2,
+            )
+          : error.message,
       )
-    else {
-      ui.message(
-        `${preview.alreadyAdded ? 'Already configured' : values.write ? 'Added' : 'Preview'}: NativeScript ${target} in ${preview.destination}`,
-      )
-      for (const path of preview.files.keys())
-        console.log(`  ${preview.original.get(path) === undefined ? '+' : '~'} ${path}`)
-      for (const diagnostic of preview.diagnostics) console.log(diagnostic)
-      console.log(
-        preview.alreadyAdded
-          ? 'Existing files were preserved.'
-          : values.write
-            ? `Install dependencies in ${preview.destination}, then run ${packageCommands(preview.manager).run(target)} on ${target === 'macos' ? 'macOS' : 'Windows'}.`
-            : 'No files changed. Review and rerun with --write.',
-      )
+      process.exitCode = 1
+    }
+    let preview
+    try {
+      preview = await planDesktop(request)
+    } catch (error) {
+      refuse(error)
+      const suggested =
+        interactive && !values.yes && !values.json && !request.starter && error.details?.starter
+      const accepted =
+        suggested &&
+        (await confirm({
+          message: `Write a starter screen at ${suggested} and use it as the entry?`,
+          signal: cancellation.signal,
+        }))
+      if (accepted === true) {
+        preview = await planDesktop({ ...request, entry: suggested, starter: true })
+        process.exitCode = undefined
+      }
+    }
+    if (preview && values.write)
+      try {
+        await applyDesktop(preview, { signal: cancellation.signal })
+      } catch (error) {
+        refuse(error)
+        preview = undefined
+      }
+    if (preview) {
+      const applied = Boolean(values.write && !preview.alreadyAdded)
+      if (values.json)
+        console.log(
+          JSON.stringify(
+            {
+              ok: true,
+              target,
+              directory: preview.destination,
+              sharedRoot: preview.sharedRoot ?? null,
+              entry: preview.entry,
+              checked: preview.checked,
+              files: [...preview.files.keys()],
+              starter: preview.starter,
+              alreadyAdded: preview.alreadyAdded,
+              applied,
+              findings: preview.findings,
+              notes: preview.notes ?? [],
+              diagnostics: preview.diagnostics,
+              commands: preview.commands,
+            },
+            null,
+            2,
+          ),
+        )
+      else {
+        ui.message(
+          `${preview.alreadyAdded ? 'Already configured' : applied ? 'Added' : 'Preview'}: NativeScript ${target} in ${preview.destination}`,
+        )
+        for (const path of preview.files.keys())
+          console.log(`  ${preview.original.get(path) === undefined ? '+' : '~'} ${path}`)
+        if (!preview.alreadyAdded)
+          console.log(
+            `Checked ${preview.checked.length} ${preview.checked.length === 1 ? 'file' : 'files'} reached from ${preview.entry}.`,
+          )
+        for (const diagnostic of preview.diagnostics) console.log(diagnostic)
+        if (preview.alreadyAdded) console.log('Existing files were preserved.')
+        if (preview.alreadyAdded || applied)
+          ui.note(
+            [
+              preview.commands.install,
+              `${preview.commands.start}  # on ${target === 'macos' ? 'macOS' : 'Windows'}`,
+              preview.commands.build,
+              preview.commands.package,
+            ].join('\n'),
+            'Next steps',
+          )
+        else {
+          const quoted = (value) => (/\s/.test(value) ? JSON.stringify(value) : value)
+          console.log(
+            `No files changed. Review, then apply with:\n  ${[
+              packageCommands(preview.manager).creator,
+              `--add-${target}`,
+              '--shared-root',
+              quoted(preview.sharedRoot),
+              '--entry',
+              quoted(preview.entry),
+              ...(preview.starter ? ['--starter'] : []),
+              '--write',
+            ].join(' ')}`,
+          )
+        }
+      }
     }
   } else if (values['add-native'] || values['add-web']) {
     if (!atLeast(process.versions.node, requirements.node))
@@ -225,8 +308,8 @@ try {
       throw new Error('--web and --rendering belong to --add-web.')
     if (values.install && values['no-install'])
       throw new Error('Choose either --install or --no-install.')
-    if (values.entry || values['shared-root'])
-      throw new Error('--entry and --shared-root require --add-macos or --add-windows.')
+    if (values.entry || values['shared-root'] || values.starter)
+      throw new Error('--entry, --shared-root and --starter require --add-macos or --add-windows.')
     if (values['screen-root'] && !values.screen) throw new Error('--screen-root requires --screen.')
     const target = await planTarget({
       target: values['add-native'] ? 'mobile' : 'web',
@@ -321,8 +404,8 @@ try {
     for (const item of results) console.log(`${item.ok ? '✓' : '—'} ${item.name}: ${item.detail}`)
     if (results.some((item) => !item.ok)) process.exitCode = 1
   } else {
-    if (values.entry || values['shared-root'])
-      throw new Error('--entry and --shared-root require --add-macos or --add-windows.')
+    if (values.entry || values['shared-root'] || values.starter)
+      throw new Error('--entry, --shared-root and --starter require --add-macos or --add-windows.')
     if (values.screen || values['screen-root'])
       throw new Error('--screen requires --add-native or --add-web.')
     if (values.write || values.path || values.json)

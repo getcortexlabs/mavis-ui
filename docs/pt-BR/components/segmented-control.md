@@ -16,25 +16,29 @@ Disponível na `0.1.0-alpha.4`.
 ## Uso
 
 ```vue
-<m-segmented-control v-model="period" label="Período de foco" :options="[
-  { value: 'day', label: 'Dia' },
-  { value: 'week', label: 'Semana' },
-  { value: 'month', label: 'Mês' }
-]" />
+<m-segmented-control
+  v-model="period"
+  label="Período de foco"
+  :options="[
+    { value: 'day', label: 'Dia' },
+    { value: 'week', label: 'Semana' },
+    { value: 'month', label: 'Mês' },
+  ]"
+/>
 ```
 
 Declare `period` como `ref<ChoiceValue | null>('week')` no componente. Importe o tipo de `@getcortexlabs/mavis-core`.
 
 ## Propriedades
 
-| Propriedade | Tipo | Padrão | Comportamento |
-| --- | --- | --- | --- |
-| `options` | `readonly SegmentedOption[]` | obrigatório | `value` único, `label` não vazio e `disabled` opcional. |
-| `modelValue` | `ChoiceValue \| null` | `null` | String ou número finito selecionado. |
-| `label` | `string` | obrigatório | Nome acessível não vazio do grupo, sem rótulo visual automático. |
-| `disabled` | `boolean` | `false` | Bloqueia o grupo. |
-| `width / grow / shrink` | dimensão / number / number | `auto / 0 / contexto` | Participação no layout. |
-| `id / accessibilityHidden` | string / boolean | — / false | Identificação e exclusão da acessibilidade. |
+| Propriedade                | Tipo                         | Padrão                | Comportamento                                                    |
+| -------------------------- | ---------------------------- | --------------------- | ---------------------------------------------------------------- |
+| `options`                  | `readonly SegmentedOption[]` | obrigatório           | `value` único, `label` não vazio e `disabled` opcional.          |
+| `modelValue`               | `ChoiceValue \| null`        | `null`                | String ou número finito selecionado.                             |
+| `label`                    | `string`                     | obrigatório           | Nome acessível não vazio do grupo, sem rótulo visual automático. |
+| `disabled`                 | `boolean`                    | `false`               | Bloqueia o grupo.                                                |
+| `width / grow / shrink`    | dimensão / number / number   | `auto / 0 / contexto` | Participação no layout.                                          |
+| `id / accessibilityHidden` | string / boolean             | — / false             | Identificação e exclusão da acessibilidade.                      |
 
 `update:modelValue` pede um valor habilitado diferente do atual. A seleção continua controlada mesmo se o app rejeitar o pedido. `null`, opções vazias ou valor ausente deixam o grupo sem seleção; o componente não escolhe uma alternativa nem limpa o estado sozinho. Números e strings permanecem distintos. Valores duplicados lançam `RangeError`; valores inválidos e nomes vazios lançam `TypeError`.
 
@@ -62,3 +66,7 @@ A [Central de ajuda](../showcase/help) usa o valor para escolher o assunto e pre
 <<< @/../examples/catalog/shared/demos/SegmentedDemo.vue
 
 </details>
+
+## Desktop
+
+No desktop, os segmentos são botões de mesma largura desenhados com as cores do tema; o controle é uma única parada do Tab e as setas, Home e End pedem o próximo segmento. A seleção continua sendo da sua aplicação; veja [Componentes de desktop](../guide/desktop-components#msegmentedcontrol).

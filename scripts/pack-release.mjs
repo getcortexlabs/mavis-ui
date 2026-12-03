@@ -25,7 +25,7 @@ for (const [index, pkg] of packages.entries()) {
     readFileSync(`packages/${folders[index]}/LICENSE`, 'utf8'),
     readFileSync('LICENSE', 'utf8'),
   )
-  if ([1, 2].includes(index)) assert.equal(pkg.dependencies[packages[0].name], version)
+  if ([1, 2, 3].includes(index)) assert.equal(pkg.dependencies[packages[0].name], version)
 }
 
 const packed = JSON.parse(
@@ -93,6 +93,12 @@ const manifest = packed.map((entry, index) => {
     ])
     assert(paths.has('src/fonts/lucide.woff2'))
     assert(paths.has('src/fonts/LICENSE'))
+  }
+  if (entry.name === '@getcortexlabs/mavis-desktop') {
+    for (const path of ['dist/macos.js', 'dist/windows.js', 'dist/contract.js'])
+      assert(paths.has(path), path)
+    assert(paths.has('fonts/lucide.ttf'))
+    assert(paths.has('fonts/LICENSE'))
   }
   const bytes = readFileSync(resolve(destination, entry.filename))
   assert.equal(`sha512-${createHash('sha512').update(bytes).digest('base64')}`, entry.integrity)

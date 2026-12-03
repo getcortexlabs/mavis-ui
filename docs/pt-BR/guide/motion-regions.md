@@ -78,7 +78,7 @@ O cartão do Afterglow acompanha o ponteiro dentro da região e se inclina enqua
 
 ## Entradas por visibilidade
 
-Chame `region.viewportEnter(surfaces, options)` quando todas as superfícies e a origem opcional de scroll do `MScreen` estiverem disponíveis. O grupo tem 1–64 identidades distintas, em ordem. As opções são `frames`, `transition`, `stagger` em milissegundos, `root`, `margin` em pixels CSS/DIPs, `threshold`, `once` e `disabled`. Margem positiva amplia a área observada. Para trocar o grupo, descarte o controlador e crie outro.
+Chame `region.viewportEnter(surfaces, options)` quando todas as superfícies e a origem opcional de scroll do `MScreen` estiverem disponíveis. O grupo tem 1–64 identidades distintas, em ordem. As opções são `frames`, `transition`, `stagger` em milissegundos, `root`, `margin` em pixels CSS/DIPs, `threshold`, `once` e `disabled`. Margem positiva amplia a área observada. `stagger` atrasa as superfícies que entram juntas, na ordem em que chegam, então uma superfície que entra sozinha aparece na hora; na Web ela ainda segue a posição de cada superfície no grupo até a [rafaelaugustos/jolt#576](https://github.com/rafaelaugustos/jolt/issues/576). Para trocar o grupo, descarte o controlador e crie outro.
 
 A Web usa a integração IntersectionObserver do Jolt. O NativeScript observa eventos de scroll/layout e pede ao Jolt a execução da mesma receita. O conteúdo nunca começa oculto no SSR ou enquanto aguarda observação. Sem observador, continua legível e estático. Sair da área cancela uma entrada pendente; `once: false` permite nova entrada. O descarte finaliza apenas os canais que ainda pertencem ao controlador. A receita é opcional e não altera `MReveal`, seu `show`, foco ou comportamento inert.
 

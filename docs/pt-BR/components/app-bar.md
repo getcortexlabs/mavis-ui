@@ -49,3 +49,7 @@ const scroll = markRaw(createMotionScrollSource())
 ```
 
 <<< @/../examples/catalog/shared/demos/AppBarDemo.vue
+
+## Desktop
+
+No desktop, a barra dá à janela o nome do seu título, e a janela volta ao nome anterior quando a barra sai. `condensed` mostra o título compacto e a sombra de uma vez; `motionScroll` e `condenseDistance` são aceitos e ainda não fazem nada ali, então a barra fica expandida. Veja [Componentes de desktop](../guide/desktop-components#mappbar).

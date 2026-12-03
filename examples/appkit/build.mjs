@@ -1,11 +1,13 @@
 import { build } from 'esbuild'
 import { parse, compileScript } from '@vue/compiler-sfc'
-import { readFile } from 'node:fs/promises'
+import { cp, readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 
 const here = dirname(fileURLToPath(import.meta.url))
+// The example bundles the packages from source, so it shows the repository as it is.
+const source = (path) => resolve(here, '../../packages', path)
 await build({
   entryPoints: [resolve(here, 'src/main.ts')],
   outfile: resolve(here, 'dist/main.mjs'),
@@ -21,7 +23,10 @@ await build({
     __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
   },
   alias: {
-    '#mavis': resolve(here, 'src/components.ts'),
+    '#mavis': source('desktop/src/index.ts'),
+    '@getcortexlabs/mavis-core/experimental': source('core/src/experimental.ts'),
+    '@getcortexlabs/mavis-core/vue': source('core/src/vue/index.ts'),
+    '@getcortexlabs/mavis-core': source('core/src/index.ts'),
   },
   plugins: [
     {
@@ -39,4 +44,5 @@ await build({
     },
   ],
 })
+await cp(source('desktop/fonts'), resolve(here, 'dist/fonts'), { recursive: true })
 console.log('Built Directory from the existing shared Vue screens and store.')

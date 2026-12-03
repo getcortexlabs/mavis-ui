@@ -8,8 +8,8 @@ const { lang } = useData()
   <p class="catalog-legend">
     {{
       lang === 'pt-BR'
-        ? `A Mavis ${releaseVersion} permite percorrer cenas, transferir cartões entre colunas e inspecionar movimentos no catálogo. A grade reordenável aceita mouse e teclado na Web.`
-        : `Mavis ${releaseVersion} adds seekable scenes, drag transfers between columns and motion inspection. The sortable Web grid supports mouse and keyboard.`
+        ? `A Mavis ${releaseVersion} permite percorrer cenas, transferir cartões entre colunas e inspecionar movimentos no catálogo. A grade reordenável aceita mouse e teclado na Web. Novo e Atualizado marcam o que muda na próxima versão.`
+        : `Mavis ${releaseVersion} adds seekable scenes, drag transfers between columns and motion inspection. The sortable Web grid supports mouse and keyboard. New and Updated mark what the next release changes.`
     }}
   </p>
 </template>

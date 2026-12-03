@@ -33,3 +33,7 @@ As datas formam colunas semanais, com meses e dias da semana identificados. A es
 Na primeira vez que o calendário aparece na tela, os dias acendem numa onda ao longo das semanas, descendo levemente em cada coluna. Isso acontece uma vez; troca de tema ou novos valores apenas repintam as células. Um heatmap fora da área visível espera até ser rolado para a tela. Apontar um dia o ergue um pouco, e o dia recém-selecionado dá um pequeno salto. O movimento usa Jolt e respeita movimento reduzido, que mostra o calendário completo. Use `:animated="false"` para apresentação estática.
 
 <<< @/../examples/catalog/shared/demos/HeatmapDemo.vue
+
+## Desktop
+
+No desktop, o calendário é um controle só: as setas andam um dia ou uma semana por vez e anunciam o dia, Return seleciona, e o ponteiro mostra o dia num tooltip. Dias que não podem ser escolhidos são pulados, a lista de dados mantém todos os dias acessíveis como botões, e o calendário aparece com um fade uma vez em vez de acender em onda; veja [Componentes de desktop](../guide/desktop-components#mheatmap).

@@ -25,26 +25,32 @@ const tags = ref(['Vue', 'NativeScript'])
 <template>
   <m-chip v-model="design" selectable label="Design" icon="palette" />
   <m-row gap="sm" wrap>
-    <m-chip v-for="tag in tags" :key="tag" :label="tag" removable
-      :removeLabel="`Remover ${tag}`" @remove="tags = tags.filter(value => value !== tag)" />
+    <m-chip
+      v-for="tag in tags"
+      :key="tag"
+      :label="tag"
+      removable
+      :removeLabel="`Remover ${tag}`"
+      @remove="tags = tags.filter((value) => value !== tag)"
+    />
   </m-row>
 </template>
 ```
 
 ## Propriedades
 
-| Propriedade | Tipo | Padrão | Comportamento |
-| --- | --- | --- | --- |
-| `label` | string | obrigatório | Texto visível e nome da seleção, não vazio. |
-| `icon` | IconName | — | Ícone decorativo, substituído por check na seleção. |
-| `selectable` | boolean | false | Torna o rótulo um botão de alternância. |
-| `modelValue` | boolean | false | Seleção controlada; usado somente com selectable. |
-| `removable` | boolean | false | Adiciona botão separado de remoção. |
-| `removeLabel` | string | — | Obrigatório e não vazio com removable, como `Remover Vue`. |
-| `tone` | primary / accent | primary | Cor da seleção e do foco. |
-| `disabled` | boolean | false | Bloqueia as duas ações e preserva o valor recebido. |
-| `width / grow / shrink` | dimensão / number / number | auto / 0 / contexto | Participação no layout. |
-| `id / accessibilityHidden` | string / boolean | — / false | Identificador e exclusão de acessibilidade. |
+| Propriedade                | Tipo                       | Padrão              | Comportamento                                              |
+| -------------------------- | -------------------------- | ------------------- | ---------------------------------------------------------- |
+| `label`                    | string                     | obrigatório         | Texto visível e nome da seleção, não vazio.                |
+| `icon`                     | IconName                   | —                   | Ícone decorativo, substituído por check na seleção.        |
+| `selectable`               | boolean                    | false               | Torna o rótulo um botão de alternância.                    |
+| `modelValue`               | boolean                    | false               | Seleção controlada; usado somente com selectable.          |
+| `removable`                | boolean                    | false               | Adiciona botão separado de remoção.                        |
+| `removeLabel`              | string                     | —                   | Obrigatório e não vazio com removable, como `Remover Vue`. |
+| `tone`                     | primary / accent           | primary             | Cor da seleção e do foco.                                  |
+| `disabled`                 | boolean                    | false               | Bloqueia as duas ações e preserva o valor recebido.        |
+| `width / grow / shrink`    | dimensão / number / number | auto / 0 / contexto | Participação no layout.                                    |
+| `id / accessibilityHidden` | string / boolean           | — / false           | Identificador e exclusão de acessibilidade.                |
 
 Rótulos ausentes ou vazios lançam `TypeError`, incluindo o nome de remoção quando `removable` é true.
 
@@ -80,6 +86,10 @@ const remove = (tag: string) =>
 ```
 
 A [Biblioteca](../showcase/library) usa chips nos assuntos e EmptyState para recuperar uma busca vazia.
+
+## Desktop
+
+No Mac e no Windows um chip selecionável é um botão nativo, e a ação de remover é outro botão, com nome próprio. A seleção aparece pela cor e pela marca; o estado selecionado ainda não chega ao leitor de tela. Veja [Componentes de desktop](../guide/desktop-components#mchip).
 
 ## Exemplo completo
 

@@ -53,3 +53,7 @@ Simulador de iOS, catálogo NativeScript. Os gestos de deslizar revelam os dois 
 Emulador Android, catálogo NativeScript. Os gestos de deslizar expõem por inteiro os botões Favoritar, Desmarcar e Arquivar. Tocar em Desfazer restaura a mensagem.
 
 <<< @/../examples/catalog/shared/demos/SwipeActionsDemo.vue
+
+## Desktop
+
+No Mac e no Windows, a linha é arrastada para o lado com o ponteiro para mostrar as ações, e um clique secundário nela abre as mesmas ações num menu, como faz o botão de ações. `gesture` não tem efeito no desktop. Veja [Componentes de desktop](../guide/desktop-components#mswipeactions).

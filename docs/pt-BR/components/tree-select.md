@@ -34,3 +34,7 @@ A busca revela descendentes correspondentes e seus ancestrais sem alterar a expa
 Novas linhas se acomodam nas posições finais com Jolt, uma após a outra, descendo alguns pixels a partir da linha que as revelou. Opções que já estão na tela nunca se movem, então expandir ou filtrar não desloca outra opção sobre o alvo de um clique. O controle de expansão é uma seta que gira com uma mola; o nome acessível continua dizendo Expandir ou Recolher. Na seleção simples, a opção escolhida mostra um check que surge com um pequeno salto. A seleção não reinicia a animação das linhas. Use `:animated="false"` para apresentação estática; com movimento reduzido, as novas linhas aparecem na hora.
 
 <<< @/../examples/catalog/shared/demos/TreeSelectDemo.vue
+
+## Desktop
+
+No desktop, a árvore abre numa lista abaixo do campo, com uma busca e um botão ao lado de cada galho; as setas para a direita e para a esquerda abrem e fecham um galho pelo teclado. Os galhos abrem sem animação, então `animated` não tem efeito ali; veja [Componentes de desktop](../guide/desktop-components#mtreeselect).

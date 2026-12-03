@@ -53,3 +53,7 @@ iOS Simulator, NativeScript catalog. System swipes reveal the two sides of the m
 Android emulator, NativeScript catalog. System swipes expose the full Star, Unstar and Archive buttons. Tapping Undo archive restores the row.
 
 <<< @/../examples/catalog/shared/demos/SwipeActionsDemo.vue
+
+## Desktop
+
+On the Mac and on Windows the row is dragged sideways with the pointer to uncover its actions, and a secondary click on it shows the same actions as a menu, as the actions button does. `gesture` has no effect on desktop. See [Desktop components](../guide/desktop-components#mswipeactions).

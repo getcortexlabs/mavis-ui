@@ -34,3 +34,7 @@ Na primeira vez que a coleção aparece na tela, os itens sobem em ordem de leit
 O movimento usa Jolt e respeita movimento reduzido. Use `:animated="false"` para apresentação estática.
 
 <<< @/../examples/catalog/shared/demos/MasonryDemo.vue
+
+## Desktop
+
+No Mac e no Windows, os blocos vão para as colunas pelo mesmo helper `masonryLayout`, a partir das alturas que eles medem, e as colunas acompanham a largura da janela. Blocos novos chegam pelos drivers de desktop do Jolt; um bloco que muda de lugar vai direto para a nova posição, porque o movimento de região ainda não tem driver no desktop. Veja [Componentes de desktop](../guide/desktop-components#mmasonry).

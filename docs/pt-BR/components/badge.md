@@ -23,17 +23,17 @@ Disponível na `0.1.0-alpha.4`.
 
 ## Propriedades
 
-| Propriedade | Tipo | Padrão | Comportamento |
-| --- | --- | --- | --- |
-| `text` | `string \| number` | obrigatório | Conteúdo; zero é exibido. |
-| `tone` | `neutral \| primary \| accent \| success \| warning \| danger` | `neutral` | Cores do tema. |
-| `size` | `sm \| md` | `md` | Escala de texto e espaçamento. |
-| `visible` | `boolean` | `true` | `false` toca a saída e só então tira o badge do layout; `true` volta com um pop. |
-| `appear` | `boolean` | `false` | Entra com um pop na primeira apresentação. |
-| `pulse` | `boolean` | `false` | Anel decorativo que continua chamando atenção. Para com movimento reduzido e em segundo plano. |
-| `accessibilityLabel` | `string` | — | Descreve o contador no contexto, quando necessário. |
-| `accessibilityHidden` | `boolean` | `false` | Oculta informação redundante. |
-| `id` | `string` | — | Identificador opcional. |
+| Propriedade           | Tipo                                                           | Padrão      | Comportamento                                                                                  |
+| --------------------- | -------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| `text`                | `string \| number`                                             | obrigatório | Conteúdo; zero é exibido.                                                                      |
+| `tone`                | `neutral \| primary \| accent \| success \| warning \| danger` | `neutral`   | Cores do tema.                                                                                 |
+| `size`                | `sm \| md`                                                     | `md`        | Escala de texto e espaçamento.                                                                 |
+| `visible`             | `boolean`                                                      | `true`      | `false` toca a saída e só então tira o badge do layout; `true` volta com um pop.               |
+| `appear`              | `boolean`                                                      | `false`     | Entra com um pop na primeira apresentação.                                                     |
+| `pulse`               | `boolean`                                                      | `false`     | Anel decorativo que continua chamando atenção. Para com movimento reduzido e em segundo plano. |
+| `accessibilityLabel`  | `string`                                                       | —           | Descreve o contador no contexto, quando necessário.                                            |
+| `accessibilityHidden` | `boolean`                                                      | `false`     | Oculta informação redundante.                                                                  |
+| `id`                  | `string`                                                       | —           | Identificador opcional.                                                                        |
 
 Primary e accent usam suas superfícies suaves; neutral e os estados semânticos usam a superfície elevada. O conteúdo visível deve comunicar o significado sem depender apenas da cor. A altura acompanha o texto e rótulos longos podem quebrar linha. Em uma lista de badges, use Row com `wrap` para permitir novas linhas.
 
@@ -48,6 +48,10 @@ O app controla o valor, a tradução, os limites e a formatação. `99+` é uma 
 ## Movimento
 
 Quando `text` muda, o badge dá um pequeno salto e o valor novo aparece na hora. Use `visible` no lugar de `v-if` para o contador entrar com um pop e sair encolhendo. `pulse` é só decoração: combine com um rótulo ou contador com significado. No NativeScript um badge pulsando fica dentro de uma caixa que desenha o anel, e atributos como margens se aplicam a essa caixa.
+
+## Desktop
+
+No Mac e no Windows o badge mantém tons, tamanhos e rótulo. A entrada e o pulso crescem e aparecem em torno do centro, como nos outros renderizadores. Veja [Componentes de desktop](../guide/desktop-components#mbadge).
 
 ## Exemplo completo
 

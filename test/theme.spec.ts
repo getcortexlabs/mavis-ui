@@ -6,6 +6,7 @@ import {
   resolveSpace,
   badgeColors,
 } from '../packages/nativescript/src/index.js'
+import { fontFamily } from '../packages/core/src/index.js'
 
 function contrast(a: string, b: string) {
   const luminance = (hex: string) => {
@@ -81,6 +82,20 @@ describe('typography and component tokens', () => {
     })
     expect(brand.typography.title.fontFamily).toEqual(family)
     expect(Object.isFrozen(brand.typography.title.fontFamily)).toBe(true)
+    expect(fontFamily(family, 'macos')).toBe('Georgia')
+    expect(fontFamily(family, 'windows')).toBe('')
+    const desktop = { ...family, macos: 'New York', windows: 'Cambria' }
+    expect(fontFamily(desktop, 'macos')).toBe('New York')
+    expect(fontFamily(desktop, 'windows')).toBe('Cambria')
+    expect(fontFamily(desktop, 'ios')).toBe('Georgia')
+    expect(fontFamily('Inter', 'windows')).toBe('Inter')
+    expect(fontFamily('system', 'macos')).toBe('')
+    expect(() =>
+      defineTheme({
+        name: 'bad',
+        typography: { body: { fontFamily: { ...family, windows: 4 as never } } },
+      }),
+    ).toThrow('The windows font family must be a name')
     expect(brand.components.input.paddingX).toBe(16)
     expect(brand.components.input.fontSize).toBe(19)
     expect(brand.elevation.md.blur).toBe(18)

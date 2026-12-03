@@ -57,3 +57,7 @@ Android API 36 emulator. Android touchscreen events hold the cover in place whil
 Chromium with automated mouse input. The dot follows the actual pointer. The destination scrolls beneath the held cover and the release commits before page 7.
 
 <<< @/../examples/catalog/shared/demos/KanbanDemo.vue
+
+## Desktop
+
+On the desktop a card is dragged between columns with the pointer, and a full column refuses it. The move button (`moveLabel`) lists the other columns, and with the keyboard its arrow keys move the card up, down or to the next column. Cards move at once: `animated` has no effect here. See [Desktop components](../guide/desktop-components#mkanban).

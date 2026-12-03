@@ -31,3 +31,7 @@ A controlled quick-action launcher using the existing Popover lifecycle. Actions
 Actions fan out from the trigger: the one nearest the trigger arrives first and each next one travels a little further with a spring. The first action, which receives focus when the panel opens, only fades in so the focused control never moves.
 
 <<< @/../examples/catalog/shared/demos/SpeedDialDemo.vue
+
+## Desktop
+
+MSpeedDial is a primary button that opens a menu of its actions inside the window, the same on the Mac and on Windows, with the keyboard of a menu. `direction` places the menu below or above the button. See [Desktop components](../guide/desktop-components#mspeeddial).

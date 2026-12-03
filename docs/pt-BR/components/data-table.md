@@ -36,3 +36,7 @@ A tabela recebe os dados da página atual. Ordenação, filtros, requisições e
 As linhas mantêm a identidade, então uma nova ordenação leva cada linha ao seu lugar em vez de redesenhar a tabela. A seta de ordenação gira com uma mola quando a direção muda e surge com um pequeno salto na coluna que acabou de virar a chave; `aria-sort` e o nome do botão mudam na hora. Na Web, o fundo da linha selecionada aparece aos poucos, e a contagem de `selectionLabel` dá um leve pulo a cada mudança. A contagem é texto comum, não uma região viva: os checkboxes já informam cada mudança. Com movimento reduzido, todos os estados continuam e o movimento sai.
 
 <<< @/../examples/catalog/shared/demos/DataTableDemo.vue
+
+## Desktop
+
+No Mac e no Windows, o cabeçalho fica acima das linhas, que rolam quando a tabela recebe menos altura do que precisa; uma coluna ordenável é um botão nativo, e arrastar a borda de uma coluna muda a largura dela durante a sessão. Numa tabela selecionável, as caixas de seleção das linhas aceitam as setas, Home e End para ir de uma linha a outra, e Espaço ou Enter para selecionar. Todas as linhas ficam montadas (não há janela virtual), e a largura definida no arraste não é informada ao app. Veja [Componentes de desktop](../guide/desktop-components#mdatatable).

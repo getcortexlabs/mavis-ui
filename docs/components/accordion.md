@@ -73,3 +73,7 @@ Native headers expose their title, description, group hint and translated expand
 <<< @/../examples/catalog/shared/demos/AccordionDemo.vue
 
 </details>
+
+## Desktop
+
+Each header is a native button that opens its panel through `v-model`, and Up, Down, Home and End move between headers. The panel fades in as on the other renderers; its height does not animate. See [Desktop components](../guide/desktop-components#maccordion).

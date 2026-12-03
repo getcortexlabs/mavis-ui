@@ -1,6 +1,6 @@
 ---
 title: Sheet
-description: "Sheet in Mavis UI. Present content and actions in a layer above the screen, with native gestures on NativeScript and a modal dialog on the Web."
+description: 'Sheet in Mavis UI. Present content and actions in a layer above the screen, with native gestures on NativeScript and a modal dialog on the Web.'
 ---
 
 # Sheet
@@ -23,22 +23,22 @@ Values and handlers in this snippet belong to your component. The full example b
 
 ## API
 
-| Prop | Type | Default | Purpose |
-| --- | --- | --- | --- |
-| `open` | boolean | `false` | Presents or dismisses the sheet. Bind it with `v-model:open`. |
-| `title` | string | — | Heading and accessible name. Without it, `accessibilityLabel` is required. |
-| `accessibilityLabel` | string | — | Required when the title is absent or blank; does not add a visible heading. |
-| `dismissible` | boolean | `true` | Allows the scrim, Escape, the back gesture, a swipe down and the close button. |
-| `fullscreen` | boolean | `false` | Fills the usable height instead of fitting the content. |
-| `closeLabel` | string | `Close` | Accessible name of the close button. |
-| `padding` | token \| number | `lg` | Inner spacing of the panel. |
-| `gap`, `align` | Column props | `none`, `stretch` | Apply to the content column. |
-| `gesture` | `MotionGesture` | — | Experimental. A slot from `createMotionGesture()` that receives the sheet drag, for [gesture relations](/guide/platform-motion#gesture-relations). |
+| Prop                 | Type            | Default           | Purpose                                                                                                                                            |
+| -------------------- | --------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`               | boolean         | `false`           | Presents or dismisses the sheet. Bind it with `v-model:open`.                                                                                      |
+| `title`              | string          | —                 | Heading and accessible name. Without it, `accessibilityLabel` is required.                                                                         |
+| `accessibilityLabel` | string          | —                 | Required when the title is absent or blank; does not add a visible heading.                                                                        |
+| `dismissible`        | boolean         | `true`            | Allows the scrim, Escape, the back gesture, a swipe down and the close button.                                                                     |
+| `fullscreen`         | boolean         | `false`           | Fills the usable height instead of fitting the content.                                                                                            |
+| `closeLabel`         | string          | `Close`           | Accessible name of the close button.                                                                                                               |
+| `padding`            | token \| number | `lg`              | Inner spacing of the panel.                                                                                                                        |
+| `gap`, `align`       | Column props    | `none`, `stretch` | Apply to the content column.                                                                                                                       |
+| `gesture`            | `MotionGesture` | —                 | Experimental. A slot from `createMotionGesture()` that receives the sheet drag, for [gesture relations](/guide/platform-motion#gesture-relations). |
 
-| Event | Payload | When |
-| --- | --- | --- |
-| `update:open` | boolean | The sheet asks to open or close. |
-| `close` | `button` \| `backdrop` \| `escape` \| `back` \| `swipe` \| `program` | Every close request, with its reason. `program` means the app set `open` to false. |
+| Event         | Payload                                                              | When                                                                               |
+| ------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `update:open` | boolean                                                              | The sheet asks to open or close.                                                   |
+| `close`       | `button` \| `backdrop` \| `escape` \| `back` \| `swipe` \| `program` | Every close request, with its reason. `program` means the app set `open` to false. |
 
 The sheet is controlled: a dismissal emits `update:open` with `false` and `close` with its reason, and the panel leaves when `open` changes. Content mounts when the sheet opens and is removed after it settles closed. A sheet without `title` or `accessibilityLabel` throws a RangeError. `dismissible` and `fullscreen` are read when the sheet opens.
 
@@ -88,6 +88,10 @@ An app can enable dismissal and set `open=false` in the same Vue update. Once th
 
 Chromium on macOS, using the keyboard. Confirming the instructions unlocks and closes the sheet in one update. Enter opens it again from the restored focus. During **Close and reopen**, a second layout takes ownership of the departing panel. The review resumes, stays open, and Escape returns focus to **Review instructions**.
 
+## Desktop
+
+MSheet opens inside the window on the Mac and on Windows, centred over a scrim, with the keyboard kept in it until it closes and then given back to the control that opened it; Escape, the scrim and the close button close it with the reasons of the contract. There are no detents: it takes the height of its content up to the window and scrolls beyond it, `fullscreen` fills the window, and `gesture` and `returnFocus` have no effect. See [Desktop components](../guide/desktop-components#msheet).
+
 ## Limits
 
 - Snap points other than the content height and the full height are not exposed yet.
@@ -114,7 +118,6 @@ This file also runs in the NativeScript catalog and the Web preview.
 [Watch the shared Kinetic recordings, including Sheet](../showcase/kinetic).
 
 Mavis alpha.5 with Jolt RC.7 supports overlays inside animated cards. See [composition boundaries and the static fallback](../guide/motion-regions#sheets-inside-animated-content).
-
 
 Experimental image, icon, Sheet and Dialog integrations are described in [Images and physics](../guide/platform-motion). They require Jolt RC.11 and are included in Mavis alpha.8.
 

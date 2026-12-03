@@ -66,3 +66,7 @@ Keep the decorative rules separate from the readable label. This shared recipe a
   <m-box :grow="1" :width="0" :accessibilityHidden="true"><m-separator /></m-box>
 </m-row>
 ```
+
+## Desktop
+
+The desktop hosts draw a one-point line in the theme's border colour, across a column or down a row, with `length`, `spacing` and `inset` as on the other hosts. It is decorative and hidden from assistive technology. See [Desktop components](../guide/desktop-components#mseparator).

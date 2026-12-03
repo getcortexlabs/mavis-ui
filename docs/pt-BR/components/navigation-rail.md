@@ -35,3 +35,7 @@ Eventos: `update:collapsed(boolean)`, `error(unknown)`.
 O destino atual fica sobre um destaque suave que desliza até o próximo item quando o app muda `modelValue`, entre grupos e tanto no trilho expandido quanto no compacto. O ícone do novo destino dá um pequeno salto ao chegar. Recolher e expandir animam a largura do trilho; ao expandir, os títulos dos grupos entram um depois do outro, e o trilho recorta o conteúdo enquanto cresce, para que os rótulos nunca vazem pela borda. O destaque é decoração: `aria-current`, os nomes acessíveis e o texto dos badges mudam na hora. Com movimento reduzido, o destaque assenta direto e os títulos aparecem sem entrada. Em cores forçadas, o destaque vira um contorno.
 
 <<< @/../examples/catalog/shared/demos/NavigationRailDemo.vue
+
+## Desktop
+
+No desktop, o rail é uma barra lateral de botões de link com seus grupos e contadores, uma parada só de Tab que as setas para cima e para baixo, Home e End percorrem. Recolhido, mostra só os ícones e dá o nome de cada destino numa dica. Veja [Componentes de desktop](../guide/desktop-components#mnavigationrail).

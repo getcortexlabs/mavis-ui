@@ -22,18 +22,18 @@ Disponível na `0.1.0-alpha.4`.
 
 ## Propriedades
 
-| Propriedade | Tipo | Padrão | Comportamento |
-| --- | --- | --- | --- |
-| `value` | `number` | `0` | Valor finito, limitado entre zero e max. |
-| `max` | `number` | `100` | Limite superior finito e estritamente positivo. |
-| `label` | `string` | obrigatório | Nome acessível não vazio; não desenha um rótulo visível. |
-| `indeterminate` | `boolean` | `false` | Mostra um segmento em movimento em vez de um percentual conhecido. |
-| `indeterminateLabel` | `string` | `Loading` | Descrição acessível não vazia do estado indeterminado; traduza no app. |
-| `size` | `sm \| md \| lg` | `md` | Espessuras de 4, 8 e 12 DIP/px. |
-| `tone` | `primary \| accent \| success \| warning \| danger` | `primary` | Cor do preenchimento no tema. |
-| `celebrate` | `boolean` | `false` | Confete quando um valor conhecido chega a `max`. Pulado com movimento reduzido e em segundo plano. |
-| `width / grow / shrink` | dimensão / número / número | `auto / 0 / contexto` | Participação no layout, como Box. |
-| `id / accessibilityHidden` | string / boolean | — / false | Identificador opcional e exclusão da árvore acessível. |
+| Propriedade                | Tipo                                                | Padrão                | Comportamento                                                                                      |
+| -------------------------- | --------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------- |
+| `value`                    | `number`                                            | `0`                   | Valor finito, limitado entre zero e max.                                                           |
+| `max`                      | `number`                                            | `100`                 | Limite superior finito e estritamente positivo.                                                    |
+| `label`                    | `string`                                            | obrigatório           | Nome acessível não vazio; não desenha um rótulo visível.                                           |
+| `indeterminate`            | `boolean`                                           | `false`               | Mostra um segmento em movimento em vez de um percentual conhecido.                                 |
+| `indeterminateLabel`       | `string`                                            | `Loading`             | Descrição acessível não vazia do estado indeterminado; traduza no app.                             |
+| `size`                     | `sm \| md \| lg`                                    | `md`                  | Espessuras de 4, 8 e 12 DIP/px.                                                                    |
+| `tone`                     | `primary \| accent \| success \| warning \| danger` | `primary`             | Cor do preenchimento no tema.                                                                      |
+| `celebrate`                | `boolean`                                           | `false`               | Confete quando um valor conhecido chega a `max`. Pulado com movimento reduzido e em segundo plano. |
+| `width / grow / shrink`    | dimensão / número / número                          | `auto / 0 / contexto` | Participação no layout, como Box.                                                                  |
+| `id / accessibilityHidden` | string / boolean                                    | — / false             | Identificador opcional e exclusão da árvore acessível.                                             |
 
 Números usam DIP no nativo e px na Web. Dentro de Column, a barra ocupa a largura disponível; em Row, informe a largura ou use `width=0` com `grow=1`. Números inválidos lançam `RangeError`, inclusive no modo indeterminado; rótulos vazios lançam `TypeError`. O percentual acessível é arredondado para até uma casa decimal. Isso não garante um anúncio automático a cada atualização.
 
@@ -50,6 +50,10 @@ A [Library](../showcase/library) demonstra preparação, progresso, cancelamento
 ## Movimento expressivo
 
 Valores conhecidos são seguidos por uma mola curta, sempre recortada pela trilha, enquanto `aria-valuenow` muda na hora. Chegar a `max` dá um pulso rápido na trilha e, com `celebrate`, háptico e confete. O segmento indeterminado se comprime em cada borda e estica ao cruzar o meio.
+
+## Desktop
+
+No Mac e no Windows a barra se preenche até o valor e a barra indeterminada move um segmento, que fica parado no meio com movimento reduzido. `celebrate` é aceito e não tem efeito, porque o confete não tem driver no desktop. Veja [Componentes de desktop](../guide/desktop-components#mprogress).
 
 ## Exemplo completo
 

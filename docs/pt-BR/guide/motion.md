@@ -137,7 +137,7 @@ Operandos precisam ser constantes finitas ou valores numéricos vivos da mesma s
 
 Nos adaptadores atuais para Web e NativeScript, pausar a mola ou enviar o aplicativo ao segundo plano congela sua posição. Tanto `follower.getVelocity()` quanto `follower.mul(2).velocity().get()` retornam zero durante a pausa. Ao retomar, a mola conserva o impulso em direção ao alvo atual. <a href="/playground/#/checks/combined-values">Teste o exemplo compartilhado</a>.
 
-`bind` controla os canais de base; press continua como multiplicador separado. Um `animate`, `set` ou binding posterior no mesmo canal assume esse canal. Drag controla o deslocamento durante o gesto. Prefira canais separados para efeitos simultâneos, como no Kinetic: drag em `x`, mola em `scale` com mapeamentos de `y`/`opacity` e entrada em `rotate`. `drag.cancel()` interrompe gesto/release na posição atual; `pause()` também desativa a entrada até `resume()`. Pausa/retomada e descarte terminal são o contrato comum das molas; `jump`/`stop`, exclusivos da Web, não são expostos. O playback finito mantém `stop()`.
+`bind` controla os canais de base; press continua como multiplicador separado. Um `animate`, `set` ou binding posterior no mesmo canal assume esse canal. Drag controla o deslocamento durante o gesto. Prefira canais separados para efeitos simultâneos, como no Kinetic: drag em `x`, mola em `scale` com mapeamentos de `y`/`opacity` e entrada em `rotate`. `drag.cancel()` interrompe gesto/release na posição atual; `pause()` também desativa a entrada até `resume()`. As molas têm `pause`/`resume`, `stop()` (mantém a posição atual até `resume()`), `jump()` (assenta no valor atual da fonte) e descarte terminal no nativo e na Web. O playback finito mantém `stop()`.
 
 ### Gravações do catálogo
 

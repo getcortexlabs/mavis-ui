@@ -36,3 +36,7 @@ Com `trend`, uma seta verde surge com um pop quando o valor sobe e uma vermelha 
 <<< @/../examples/catalog/shared/demos/NumberFlowDemo.vue
 
 Na Web, usa `Intl.NumberFormat`; iOS e Android usam os formatadores do sistema. `format` aceita `style` (`decimal`, `currency`, `percent`), `currency`, `currencyDisplay` (`symbol`, `code`), `useGrouping`, `minimumIntegerDigits`, `minimumFractionDigits` e `maximumFractionDigits`. Símbolos e espaçamento seguem a localidade do sistema. Para notação compacta, unidades ou regras próprias, forneça `formatValue`.
+
+## Desktop
+
+No Mac e no Windows, o número é um rótulo nativo formatado com `Intl.NumberFormat`; o valor novo entra por baixo ou por cima de uma vez, sem rolar dígito por dígito, e `trend` mostra a mesma seta. `bounce` assenta o número com mola, e por enquanto `announce` só fala no Mac. Veja [Componentes de desktop](../guide/desktop-components#mnumberflow).

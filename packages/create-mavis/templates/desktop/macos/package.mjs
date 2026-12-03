@@ -16,6 +16,7 @@ mkdirSync(macos, { recursive: true })
 mkdirSync(resources, { recursive: true })
 cpSync(process.execPath, join(macos, 'node'))
 cpSync(join(here, 'dist/main.mjs'), join(resources, 'dist/main.mjs'))
+cpSync(join(here, 'dist/fonts'), join(resources, 'dist/fonts'), { recursive: true })
 cpSync(join(here, 'launch.mjs'), join(resources, 'launch.mjs'))
 cpSync(join(here, 'node_modules/@nativescript'), join(resources, 'node_modules/@nativescript'), {
   recursive: true,
@@ -77,6 +78,7 @@ for (const [name, path] of [
   ['Vue', 'node_modules/vue/LICENSE'],
   ['VueRouter', 'node_modules/vue-router/LICENSE'],
   ['Jolt', 'node_modules/@rafaelaugusto/jolt/LICENSE'],
+  ['Lucide', 'node_modules/@getcortexlabs/mavis-desktop/fonts/LICENSE'],
   ['NativeScript', 'node_modules/@nativescript/macos-node-api/LICENSE'],
   ['NativeScriptObjC', 'node_modules/@nativescript/objc-node-api/LICENSE'],
 ])

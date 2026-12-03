@@ -5,10 +5,10 @@ outline: deep
 
 # NativeScript Mac and Windows
 
-CLI RC.15 adds standalone **AppKit on macOS** and **XAML Islands on Windows**, using NativeScript's published Node-API runtimes. Vue runs the shared screens and state; each host renders native controls. There is no WebView or development server in the packaged application.
+The creator builds standalone apps for **AppKit on macOS** and **XAML Islands on Windows**, using NativeScript's published Node-API runtimes. Vue runs the shared screens and state; `@getcortexlabs/mavis-desktop` renders native controls. There is no WebView or development server in the packaged application.
 
 ::: info Availability
-These experimental presets are available in `@getcortexlabs/create-mavis@0.1.0-rc.18`. New `--targets macos` projects use AppKit. `--capabilities --json` reports each preset and its component coverage.
+These experimental presets are available in `@getcortexlabs/create-mavis@0.1.0-rc.18`, where each generated host carries its own copy of twelve components. From the next release the hosts use the `@getcortexlabs/mavis-desktop` package described here. `--capabilities --json` reports each preset and its component coverage.
 :::
 
 ## Create and run
@@ -38,12 +38,15 @@ Windows XAML needs a compatibility manifest on its hosting executable. The gener
 
 `shared/Welcome.vue` demonstrates controlled input, a counter and an asynchronous host service. `shared/Directory.vue` shares search, details, editing, a route table and persistence with the other selected hosts. Desktop stores data under the user's application-data directory, scoped to the generated project name.
 
-The initial desktop subset is **MScreen, MColumn, MRow, MGrid, MText, MInput, MButton, MLink, MCard, MAlert, MEmptyState and MReveal**. It is smaller than the Vue Web/mobile catalog. The exact properties are in `--capabilities --json` → `desktop.contracts` and the generated `src/contract.mjs`. Unsupported properties raise an error.
+The desktop components come from `@getcortexlabs/mavis-desktop`, with the properties of their published contracts. [Desktop components](./desktop-components) names the components the package has, lists every property per host, what a shared file can keep, and how layout, themes and motion behave.
 
-- MRow gives its children equal-width columns. MGrid adapts to `minColumnWidth`.
-- MInput supports text, label, placeholder, disabled/readonly, model updates, submit and escape.
-- AppKit provides native application/editing/navigation menus and the limited `mod+s` button shortcut. Windows currently uses native control focus/keyboard behavior and in-screen navigation; arbitrary shortcut/menu APIs are not part of this subset.
-- MReveal fades in through the public Jolt RC.18 drivers, using Core Animation on macOS and a XAML Storyboard on Windows. With system animations disabled it appears immediately. Hiding or removing the view interrupts its fade.
+- Rows size their children from content, columns stretch them, and grids take `columns`, `minColumnWidth` or both, with the same rules as the other renderers.
+- The app follows the system's light or dark appearance by default, through the same themes the other hosts use.
+- AppKit provides native application and editing menus; `addDesktopCommands(host, menu, commands)` in `src/main.ts`, or `useDesktopCommands` in a component, adds your own commands; on the Mac they join the menu bar and on Windows they answer to their shortcuts. `shortcut` on a button works on both systems, with `mod` as Command or Control.
+- Motion runs through the public Jolt drivers, using Core Animation on macOS and XAML storyboards on Windows, and settles at once when the system reduces motion. MReveal fades and settles in and fades out with the theme's tokens, buttons and interactive cards scale while pressed and spring back, and scale and rotation pivot on the centre of the element.
+- An attribute a component does not have, or an HTML element, stops the screen with an error that names it. `class` and `data-*` are ignored.
+
+The generated host is small: `src/main.ts` creates the window, installs Mavis and your providers, and mounts the shared entry. The components, the layout engine and the native code stay in the package, so they update with it.
 
 NativeScript's desktop runtime support does not make its existing Core iOS/Android widget classes desktop controls. Mavis supplies a separate Vue host for these native desktop APIs. Nuxt server modules and DOM code remain Web-specific.
 
@@ -69,6 +72,20 @@ create-mavis --add-macos --shared-root src/shared --entry src/shared/Directory.v
 create-mavis --add-windows --shared-root src/shared --entry src/shared/Directory.vue --write
 ```
 
-The preview checks the declared component/prop subset, keeps shared files in place and adds an isolated host plus root scripts. Existing destinations, conflicting scripts, symlinks and changes since preview are rejected. Install dependencies in the new host directory afterward. Directory's recorded example gets its route/storage wiring; for a custom entry, review `apps/<target>/src/main.ts` and install the app's own providers/router there. This is not automatic conversion of arbitrary Vue applications.
+The preview checks the entry and the files it imports against the [desktop contract](./desktop-components#contract-by-component): components, properties, slots and what is imported from `#mavis`. Other files in the shared folder are not read, so a Web-only screen beside the entry does not block the host. Classes and `<style>` blocks do not block it either: the preview notes that the desktop ignores them and which properties replace the declarations. HTML elements and inline styles are refused, each with the component or property to write instead. Shared files stay in place; the command adds an isolated host plus root scripts. Existing destinations, conflicting scripts, symlinks and changes since the preview are rejected.
+
+When the shared root or the entry is missing, the answer names the path that was looked for and lists the Vue files in the shared folder. When the sources are outside the contract, the findings come grouped by file and by kind, each with a count and its lines; a property the desktop refuses comes with the reason. `--json` returns the same findings as data, with `file`, `line`, `kind`, `component`, `property` and `message`, and a summary by file and by kind. A refusal prints on standard output, also under `--json`, and exits with status 1.
+
+To start from a screen that already fits, add `--starter`:
+
+```sh
+create-mavis --add-macos --shared-root src/shared --entry src/shared/desktop/Welcome.vue --starter --write
+```
+
+It writes the starter screen a new desktop project gets, at `--entry` or at a free default path in the shared root (`Welcome.vue`, then `desktop/Welcome.vue`), together with the `services.ts` it imports when that file does not exist. It never overwrites a file. In a terminal, a refused preview offers the same starter.
+
+`--write` ends with the install and run commands for the project's package manager. In `mavis.config.json` it adds the desktop target, its entry under `apps`, `desktop` and the version of the desktop runtime. Every other key and version already recorded keeps its value, order and formatting. With pnpm, `apps/<target>/pnpm-workspace.yaml` lists the pinned Mavis core, Mavis desktop and Jolt versions under `minimumReleaseAgeExclude`, so a release age rule does not hold back the versions this creator was published with.
+
+Directory's recorded example gets its route/storage wiring; for a custom entry, review `apps/<target>/src/main.ts` and install the app's own providers/router there. This is not automatic conversion of arbitrary Vue applications.
 
 The SwiftUI compiler, templates and target-specific tests are preserved on [archive/swiftui](https://github.com/getcortexlabs/mavis-ui/tree/archive/swiftui). To create a macOS AppKit or Windows XAML app, see the [NativeScript desktop guide](./native-desktop).

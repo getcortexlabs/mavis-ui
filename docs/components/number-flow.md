@@ -36,3 +36,7 @@ With `trend`, a green arrow pops in when the value goes up and a red one when it
 <<< @/../examples/catalog/shared/demos/NumberFlowDemo.vue
 
 Web uses `Intl.NumberFormat`; iOS and Android use system number formatters. `format` accepts `style` (`decimal`, `currency`, `percent`), `currency`, `currencyDisplay` (`symbol`, `code`), `useGrouping`, `minimumIntegerDigits`, `minimumFractionDigits` and `maximumFractionDigits`. Symbols and spacing follow the system locale data. For compact notation, units or custom rules, supply `formatValue`.
+
+## Desktop
+
+On the Mac and on Windows the number is one native label formatted with `Intl.NumberFormat`; a new value rolls in from below or above as a whole, not digit by digit, and `trend` shows the same arrow. `bounce` lands the number on a spring, and `announce` speaks only on the Mac for now. See [Desktop components](../guide/desktop-components#mnumberflow).

@@ -11,6 +11,7 @@ import {
 import { configure } from '@rafaelaugusto/jolt'
 
 declare const CAGradientLayer: new () => { type: string }
+declare const org: { rafaelaugusto: { jolt: { LoopLayer: { getActiveCount(): number } } } }
 
 // Opt-in integration probe. These callbacks are synthetic; OS gestures are recorded separately.
 const samples: { name: string; value: unknown }[] = [],
@@ -134,12 +135,21 @@ async function run() {
       { loader: !!loaderLayer(), shimmer: hasShimmer() },
       !loaderLayer() && !hasShimmer(),
     )
-  } else
+  } else {
+    // Two shimmering skeletons, the loader and the busy button's ring.
+    const layers = () => org.rafaelaugusto.jolt.LoopLayer.getActiveCount()
+    const on = layers()
+    tap('lustre-loader-ring')
+    await delay(150)
+    record('native Android loader replaces its layer', layers(), layers() === on)
+    tap('lustre-loading-toggle')
+    await delay(150)
     record(
-      'unsupported native loading effects are disclosed',
-      !!find('lustre-loading-limit'),
-      !!find('lustre-loading-limit'),
+      'native Android shimmer and loaders draw, and stop with loading',
+      { on, off: layers() },
+      on - layers() === 4,
     )
+  }
   let paint = find('lustre-paint')!
   // Retain the actual native object so cleanup can be measured after Core clears view.ios/android.
   let nativePaint = isIOS ? paint.ios : paint.android
@@ -192,39 +202,32 @@ async function run() {
   await showTarget('lustre-circle-toggle')
   const circle = find('lustre-circle')!,
     height = circle.getActualSize().height
-  if (isIOS) {
-    tap('lustre-circle-toggle')
-    await delay(850)
-    record(
-      'concealed native panel retains geometry and blocks interaction',
-      {
-        visibility: circle.visibility,
-        height: circle.getActualSize().height,
-        hidden: circle.accessibilityHidden,
-        interactive: circle.isUserInteractionEnabled,
-      },
-      circle.visibility === 'hidden' &&
-        Math.abs(circle.getActualSize().height - height) < 1 &&
-        circle.accessibilityHidden &&
-        !circle.isUserInteractionEnabled,
-    )
-    tap('lustre-circle-toggle')
-    await delay(100)
-    tap('lustre-circle-toggle')
-    await delay(100)
-    tap('lustre-circle-toggle')
-    await delay(900)
-    record(
-      'circular reversal restores interaction',
-      circle.visibility,
-      circle.visibility === 'visible' && circle.isUserInteractionEnabled,
-    )
-  } else
-    record(
-      'unsupported circular control stays disabled',
-      find('lustre-circle-toggle')?.isEnabled,
-      !find('lustre-circle-toggle')?.isEnabled,
-    )
+  tap('lustre-circle-toggle')
+  await delay(850)
+  record(
+    'concealed native panel retains geometry and blocks interaction',
+    {
+      visibility: circle.visibility,
+      height: circle.getActualSize().height,
+      hidden: circle.accessibilityHidden,
+      interactive: circle.isUserInteractionEnabled,
+    },
+    circle.visibility === 'hidden' &&
+      Math.abs(circle.getActualSize().height - height) < 1 &&
+      circle.accessibilityHidden &&
+      !circle.isUserInteractionEnabled,
+  )
+  tap('lustre-circle-toggle')
+  await delay(100)
+  tap('lustre-circle-toggle')
+  await delay(100)
+  tap('lustre-circle-toggle')
+  await delay(900)
+  record(
+    'circular reversal restores interaction',
+    circle.visibility,
+    circle.visibility === 'visible' && circle.isUserInteractionEnabled,
+  )
   configure({ reducedMotion: 'always' })
   tap('lustre-text')
   tap('lustre-roll')
@@ -236,6 +239,30 @@ async function run() {
   )
   configure({ reducedMotion: 'user' })
   const { router } = await import('./router')
+  void router.replace('/showcase/afterglow')
+  await waitFor(() => !!find('afterglow-stop-2')?.getActualSize().height, 'Afterglow timeline')
+  await delay(800)
+  const page = views().find((view): view is ScrollView => view instanceof ScrollView)!
+  page.scrollToVerticalOffset(0, false)
+  await delay(600)
+  const stop = find('afterglow-stop-2')!
+  const alpha = (): number =>
+    isIOS
+      ? (stop.nativeViewProtected.layer.presentationLayer() ?? stop.nativeViewProtected.layer)
+          .opacity
+      : stop.nativeViewProtected.getAlpha()
+  page.scrollToVerticalOffset(
+    stop.getLocationOnScreen().y - page.getLocationOnScreen().y - 64,
+    false,
+  )
+  await delay(120)
+  const entering = alpha()
+  await delay(1200)
+  record(
+    'region entrance plays through Jolt when a card scrolls in',
+    { entering, settled: alpha() },
+    entering < 0.99 && alpha() > 0.99,
+  )
   void router.replace('/components/sheet')
   await waitFor(() => !!find('sheet-demo-open')?.isLoaded, 'Sheet example')
   await showTarget('sheet-demo-open')

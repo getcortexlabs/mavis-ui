@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { mkdtemp, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { delimiter, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 // @ts-expect-error The creator ships native ESM without declarations.
 import { projectFiles, scaffold, installProject } from '../packages/create-mavis/src/scaffold.mjs'
 // @ts-expect-error The creator ships native ESM without declarations.
@@ -425,4 +425,120 @@ describe('package manager recovery', () => {
       expect(checkPackageManager('pnpm')).toMatchObject({ ok: true, detail: '12.16.1' })
     },
   )
+})
+
+describe('desktop adoption command', () => {
+  async function project(options: Record<string, unknown> = {}) {
+    const cwd = await temp()
+    const { files } = await projectFiles({
+      name: 'places',
+      targets: ['web'],
+      example: 'directory',
+      ...options,
+    })
+    for (const [path, content] of files) {
+      await mkdir(dirname(join(cwd, path)), { recursive: true })
+      await writeFile(join(cwd, path), content)
+    }
+    return cwd
+  }
+  const invoke = (cwd: string, args: string[]) => {
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      cwd,
+      encoding: 'utf8',
+      env: { ...process.env, NO_COLOR: '1', CI: 'true' },
+    })
+    return { status: result.status, stdout: result.stdout, stderr: result.stderr }
+  }
+
+  it('answers a refused adoption on standard output, as text and as JSON', async () => {
+    const cwd = await project()
+    const root = invoke(cwd, ['--add-macos', '--shared-root', 'shared'])
+    expect(root.status).toBe(1)
+    expect(root.stdout).toContain(
+      `The shared root shared was not found: looked for ${join(cwd, 'shared')}.`,
+    )
+    expect(root.stdout).toContain('Shared folders in this project: src/shared.')
+
+    const entry = invoke(cwd, ['--add-macos', '--entry', 'src/shared/Home.vue', '--json'])
+    expect(entry.status).toBe(1)
+    expect(JSON.parse(entry.stdout)).toMatchObject({
+      ok: false,
+      target: 'macos',
+      applied: false,
+      error: {
+        code: 'entry',
+        lookedFor: [join(cwd, 'src/shared/Home.vue')],
+        available: ['src/shared/Details.vue', 'src/shared/Directory.vue', 'src/shared/Edit.vue'],
+        starter: 'src/shared/Home.vue',
+      },
+    })
+
+    await writeFile(
+      join(cwd, 'src/shared/Directory.vue'),
+      '<template>\n  <MButton reorder-handle>Add</MButton>\n  <MButton :reorderHandle="true">Remove</MButton>\n</template>\n',
+    )
+    const text = invoke(cwd, ['--add-macos'])
+    expect(text.status).toBe(1)
+    expect(text.stdout).toContain('2 findings in 1 file.')
+    expect(text.stdout).toContain(
+      '    MButton.reorderHandle: lines 2, 3. Retained reorder has no desktop driver yet (#470).',
+    )
+    const data = invoke(cwd, ['--add-windows', '--json'])
+    expect(data.status).toBe(1)
+    const { error } = JSON.parse(data.stdout)
+    expect(error.code).toBe('findings')
+    expect(error.summary).toMatchObject({ total: 2, kinds: { property: 2 } })
+    expect(error.findings[1]).toEqual({
+      file: 'src/shared/Directory.vue',
+      line: 3,
+      kind: 'property',
+      name: 'MButton.reorderHandle',
+      component: 'MButton',
+      property: 'reorderHandle',
+      message:
+        'MButton.reorderHandle is not available on desktop. Retained reorder has no desktop driver yet (#470).',
+    })
+    await expect(readdir(join(cwd, 'apps'))).rejects.toHaveProperty('code', 'ENOENT')
+    expect(invoke(cwd, ['places', '--starter', '--yes']).stderr).toContain(
+      '--entry, --shared-root and --starter require --add-macos or --add-windows.',
+    )
+  })
+
+  it('writes the starter only when asked and prints the commands to run', async () => {
+    const cwd = await project({ example: 'welcome', packageManager: 'pnpm' })
+    const starter = 'src/shared/desktop/Welcome.vue'
+    // The welcome screen fits the desktop; a Web-only entry is what makes the host stop.
+    await writeFile(
+      join(cwd, 'src/shared/Welcome.vue'),
+      '<template><div class="note">Web only</div></template>\n',
+    )
+    const refused = invoke(cwd, ['--add-macos'])
+    expect(refused.status).toBe(1)
+    expect(refused.stdout).toContain(`rerun with --entry ${starter} --starter`)
+    const preview = invoke(cwd, ['--add-macos', '--entry', starter, '--starter'])
+    expect(preview.status).toBe(0)
+    expect(preview.stdout).toContain(`  + ${starter}`)
+    expect(preview.stdout).toContain(
+      `pnpm create @getcortexlabs/mavis --add-macos --shared-root src/shared --entry ${starter} --starter --write`,
+    )
+    await expect(readFile(join(cwd, starter))).rejects.toHaveProperty('code', 'ENOENT')
+
+    const written = invoke(cwd, ['--add-macos', '--entry', starter, '--starter', '--write'])
+    expect(written.status).toBe(0)
+    expect(written.stdout).toContain(
+      'pnpm --dir apps/macos install\npnpm run macos  # on macOS\npnpm run build:macos\npnpm run package:macos',
+    )
+    expect(await readFile(join(cwd, starter), 'utf8')).toContain("from '#mavis'")
+    expect(await readFile(join(cwd, 'apps/macos/pnpm-workspace.yaml'), 'utf8')).toContain(
+      'minimumReleaseAgeExclude:',
+    )
+    expect(JSON.parse(invoke(cwd, ['--add-macos', '--json']).stdout)).toMatchObject({
+      ok: true,
+      alreadyAdded: true,
+      applied: false,
+      entry: starter,
+      commands: { install: 'pnpm --dir apps/macos install', start: 'pnpm run macos' },
+    })
+  })
 })

@@ -52,7 +52,7 @@ NativeScript continua exigindo Android SDK/JDK e, para iOS, macOS/Xcode. A CLI p
 
 ## Adicionar macOS ou Windows
 
-Use `create-mavis --add-macos` para AppKit ou `create-mavis --add-windows` para XAML. Confira a prévia e acrescente `--write` para aplicar. Consulte o guia de [desktop NativeScript](./native-desktop).
+Use `create-mavis --add-macos` para AppKit ou `create-mavis --add-windows` para XAML. Confira a prévia e acrescente `--write` para aplicar. A prévia verifica a entrada e o que ela importa, e `--starter` escreve uma primeira tela que cabe no [contrato de desktop](./desktop-components) quando o projeto não tem nenhuma. Consulte o guia de [desktop NativeScript](./native-desktop).
 
 ## Mostrar conteúdo por plataforma
 
@@ -67,6 +67,7 @@ const { isNative } = useMavisPlatform()
 <template>
   <MPlatform only="web"><MButton text="Imprimir" /></MPlatform>
   <MPlatform only="native"><MButton text="Compartilhar" /></MPlatform>
+  <MPlatform only="desktop"><MButton text="Abrir em nova janela" /></MPlatform>
   <MPlatform :only="['ios', 'android']">
     <MText>Conteúdo do aplicativo</MText>
     <template #fallback><MText>Conteúdo do navegador</MText></template>
@@ -75,7 +76,7 @@ const { isNative } = useMavisPlatform()
 </template>
 ```
 
-`only` exige `web`, `native`, `ios`, `android`, `macos` ou um array não vazio desses valores. O componente não acrescenta um contêiner ao layout e só avalia o slot selecionado. Filhos excluídos não executam setup nem montagem. O composable retorna `{ platform, isWeb, isNative, isIOS, isAndroid, isMacOS }`, imutável e pertencente ao app. `platform` vale `web`, `ios`, `android` ou `macos`. Um navegador no celular continua sendo Web, inclusive no SSR/SSG. Largura e suporte a toque não definem o renderer.
+`only` exige `web`, `native`, `ios`, `android`, `desktop`, `macos`, `windows` ou um array não vazio desses valores. `native` é o renderer mobile, no iOS e no Android; `desktop` são os hosts de Mac e Windows, então um único ramo atende os dois. O componente não acrescenta um contêiner ao layout e só avalia o slot selecionado. Filhos excluídos não executam setup nem montagem. O composable retorna `{ platform, isWeb, isNative, isIOS, isAndroid, isDesktop, isMacOS, isWindows }`, imutável e pertencente ao app. `platform` vale `web`, `ios`, `android`, `macos` ou `windows`. Um navegador no celular continua sendo Web, inclusive no SSR/SSG. Largura e suporte a toque não definem o renderer.
 
 
 Isso controla a instanciação dos componentes, não o carregamento dos módulos nem tree shaking. Imports estáticos e o setup do pai ainda executam. Pacotes nativos, globais do navegador e serviços do aparelho devem ficar nos hosts. Não é necessário um transformador de compilação para `v-web`/`v-native`.

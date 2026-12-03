@@ -32,3 +32,7 @@ Web exposes a named separator with current bounds. Use arrows, Shift+arrows, Hom
 The divider grip stretches along the divider and takes the primary color while it is held. Each keyboard step, adjustment button and snap nudges the grip toward the side the divider moves to, including at the limits. The grip is decorative; the separator's value and focus never move with it.
 
 <<< @/../examples/catalog/shared/demos/ResizablePanelsDemo.vue
+
+## Desktop
+
+On the desktop hosts the divider is dragged with the pointer, or moved with the arrow keys, Home and End while it has the focus, with the same limits, steps and snap points; Enter collapses the first panel when `collapsible` is set. The Mac shows a resize cursor over the divider and Windows keeps the arrow. See [Desktop components](../guide/desktop-components#mresizablepanels).

@@ -213,6 +213,10 @@ export interface MotionSpring extends MotionReadable {
   getVelocity(): number
   pause(): void
   resume(): void
+  /** Holds the current position with zero velocity until resume(). */
+  stop(): void
+  /** Settles at the source's current value at once; a held follower stays held. */
+  jump(): void
 }
 export interface MotionSpringOptions {
   stiffness?: number
@@ -259,7 +263,7 @@ export type MotionReadableAdapter = Pick<MotionReadable, 'get' | 'dispose'>
 export type MotionValueAdapter = Pick<MotionValue, 'get' | 'set' | 'dispose'>
 export type MotionSpringAdapter = Pick<
   MotionSpring,
-  'get' | 'getVelocity' | 'dispose' | 'moving' | 'paused' | 'pause' | 'resume'
+  'get' | 'getVelocity' | 'dispose' | 'moving' | 'paused' | 'pause' | 'resume' | 'stop' | 'jump'
 >
 export type MotionDragAdapter = Omit<MotionDrag, 'disposed'> & {
   /** Opaque recognizer owner and the renderer's relation factory, for `relateMotionGestures`. */
@@ -1380,7 +1384,7 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
       if (!parent.numeric) throw new TypeError('A spring needs a live numeric value.')
       if (!binding.adapter.springValue) throw new Error('Continuous motion is unavailable.')
       const raw = binding.adapter.springValue(parent.raw as MotionReadableAdapter, options)
-      return ownValue(binding, raw, false, [parent])
+      return ownValue(binding, raw, false, [parent]) as MotionSpring
     },
     bind(input) {
       const binding = current()

@@ -5,7 +5,9 @@ const engine = vi.hoisted(() => {
   const mapped = { get: () => 2, dispose: vi.fn() }
   const input = { get: () => 1, dispose: vi.fn(), to: vi.fn(() => mapped) }
   const progress = { get: () => 0.5, dispose: vi.fn() }
-  return { input, mapped, progress, stop: vi.fn() }
+  const spring = { stop: vi.fn(), jump: vi.fn() }
+  const haptic = vi.fn(() => ({ backend: 'feedback', status: 'requested' }))
+  return { input, mapped, progress, spring, haptic, stop: vi.fn() }
 })
 vi.mock('@rafaelaugusto/jolt', () => ({
   animate: vi.fn(),
@@ -14,7 +16,8 @@ vi.mock('@rafaelaugusto/jolt', () => ({
   set: vi.fn(),
   drag: vi.fn(),
   pointerFollow: vi.fn(),
-  springValue: vi.fn(),
+  springValue: () => engine.spring,
+  haptic: engine.haptic,
   motionValue: () => engine.input,
   playbackProgress: () => engine.progress,
   stop: engine.stop,
@@ -58,4 +61,16 @@ it('releases a native progress derivation without stopping borrowed playback', (
   expect(engine.progress.dispose).toHaveBeenCalledOnce()
   expect(playback.stop).not.toHaveBeenCalled()
   expect(engine.stop).not.toHaveBeenCalled()
+})
+
+it('forwards follower stop/jump and haptic requests to Jolt', () => {
+  const target = {}
+  const { adapter } = nativeContinuousSurface(target as never, () => true)
+  const follower = adapter.springValue!(adapter.motionValue!(0))
+  follower.stop!()
+  follower.jump!()
+  expect(engine.spring.stop).toHaveBeenCalledOnce()
+  expect(engine.spring.jump).toHaveBeenCalledOnce()
+  expect(adapter.haptic!('medium')).toEqual({ backend: 'native-impact', status: 'requested' })
+  expect(engine.haptic).toHaveBeenCalledWith('medium', { view: target })
 })

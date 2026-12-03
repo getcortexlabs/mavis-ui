@@ -78,7 +78,7 @@ Afterglow's card follows the pointer inside the region and leans while `presence
 
 ## Viewport entrances
 
-Call `region.viewportEnter(surfaces, options)` once all surfaces and an optional `MScreen` scroll source are available. The group is an ordered list of 1–64 distinct identities. Options are `frames`, `transition`, `stagger` in milliseconds, `root`, `margin` in CSS pixels/DIPs, `threshold`, `once` and `disabled`. Positive margin expands the observed viewport. Replace the group by disposing its controller and creating another.
+Call `region.viewportEnter(surfaces, options)` once all surfaces and an optional `MScreen` scroll source are available. The group is an ordered list of 1–64 distinct identities. Options are `frames`, `transition`, `stagger` in milliseconds, `root`, `margin` in CSS pixels/DIPs, `threshold`, `once` and `disabled`. Positive margin expands the observed viewport. `stagger` delays the surfaces that enter together, in the order they arrive, so a surface that scrolls in on its own enters at once; on the Web it still follows each surface's place in the group until [rafaelaugustos/jolt#576](https://github.com/rafaelaugustos/jolt/issues/576). Replace the group by disposing its controller and creating another.
 
 Web uses Jolt's IntersectionObserver integration; NativeScript observes scroll/layout events and asks Jolt to play the same recipe. Content is never hidden during SSR or while waiting for observation. No observer means readable static content. Leaving cancels a pending entrance; `once: false` rearms on reentry. Cleanup settles only the controller's remaining channels. This opt-in recipe does not change `MReveal` or its controlled `show`, focus and inert behavior.
 

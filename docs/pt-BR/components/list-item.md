@@ -59,3 +59,7 @@ Agrupe poucas linhas em Column/Card e use Separator entre elas. Este componente 
 <<< @/../examples/catalog/shared/demos/ListItemDemo.vue
 
 </details>
+
+## Desktop
+
+No Mac e no Windows, um item interativo é um único botão nativo que lê o título e a descrição, com os slots leading e trailing ao lado; um item comum é só um grupo de texto. Os dois sistemas se comportam igual. Veja [Componentes de desktop](../guide/desktop-components#mlistitem).

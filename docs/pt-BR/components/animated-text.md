@@ -30,3 +30,7 @@ Jolt controla a entrada por palavras/letras e a substituição da animação. O 
 Com `gradient`, a entrada controla as letras enquanto roda; o gradiente assume quando ela termina, passa um `sheen` opcional uma vez e fica como preenchimento estático. Ele é liberado antes de uma nova execução, então os dois nunca pintam os mesmos glifos, e acompanha mudanças de fonte e tema. Com `animated=false` ou movimento reduzido, o gradiente estático aparece sem a passagem do brilho. O texto continua um único nó com um único nome acessível; com cores forçadas na Web, fica texto comum. Veja [gradiente e brilho no texto](../guide/platform-motion#gradiente-e-brilho-no-texto).
 
 <<< @/../examples/catalog/shared/demos/AnimatedTextDemo.vue
+
+## Desktop
+
+No Mac e no Windows, cada palavra (ou cada letra, com `by="letter"`) é um rótulo nativo que sobe e aparece no lugar pelos drivers de movimento do Jolt, e a linha é lida como um nome só. Com movimento reduzido, `animated=false` ou texto com mais de 256 caracteres, aparece um rótulo parado. `settle` levanta a linha em torno do centro quando a última palavra chega. `gradient` é aceito e não tem efeito: os hosts não preenchem letras com gradiente. Veja [Componentes de desktop](../guide/desktop-components#manimatedtext).
