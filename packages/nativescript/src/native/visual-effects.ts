@@ -1,5 +1,5 @@
 import { Label, Image, Device, isIOS, isAndroid, type View } from '@nativescript/core'
-import { nativeSurfaceEffects } from './surface-effects.js'
+import { nativeEffect, nativeSurfaceEffects } from './surface-effects.js'
 import { nativeGlyphEffects } from './glyph-effects.js'
 import {
   gradient,
@@ -57,7 +57,20 @@ export function nativeVisualEffects(
         const shadows = (target as View & { boxShadow?: unknown }).boxShadow
         return isIOS && Array.isArray(shadows) && shadows.length === 1 && !shadows[0]?.inset
       }
-      return ['gradient', 'particles', 'confetti', 'shape', 'keyboard'].includes(effect) || isIOS
+      if (
+        [
+          'gradient',
+          'particles',
+          'confetti',
+          'shape',
+          'keyboard',
+          'shimmer',
+          'loader',
+          'circular',
+        ].includes(effect)
+      )
+        return isIOS || isAndroid
+      return isIOS
     },
     gradient(options) {
       const paint = gradient(target, options)
@@ -84,8 +97,8 @@ export function nativeVisualEffects(
         dispose: () => paint.remove(),
       }
     },
-    shimmer: (options) => ({ supported: isIOS, dispose: shimmer(target, options) }),
-    loader: (options) => ({ supported: isIOS, dispose: loader(target, options) }),
+    shimmer: (options) => nativeEffect(shimmer(target, options)),
+    loader: (options) => nativeEffect(loader(target, options)),
     animateText(options) {
       const label = text()
       const playback = animateText(label, options)
@@ -108,6 +121,7 @@ export function nativeVisualEffects(
         disposed = false
       let writtenVisibility: View['visibility'] | undefined
       const focused = (view: View): boolean => {
+        if (isAndroid) return Boolean(view.android?.hasFocus())
         if (view.ios?.isFirstResponder) return true
         let found = false
         view.eachChildView((child) => {
@@ -124,36 +138,34 @@ export function nativeVisualEffects(
       }
       const run = (open: boolean, options: Parameters<MotionCircular['reveal']>[0] = {}) => {
         if (disposed) throw new Error('The circular control was disposed or replaced.')
-        if (isIOS && !open && focused(target))
+        if (!open && focused(target))
           throw new Error('Move focus outside the circular surface before conceal().')
         const handle = open
           ? reveal(target, { from: options.origin, duration: options.duration })
           : conceal(target, { to: options.origin, duration: options.duration })
         const token = ++generation
         active = handle
-        if (isIOS) writtenVisibility = target.visibility
-        if (isIOS) {
-          if (open) unlock()
-          else {
-            if (!locked) {
-              hidden = target.accessibilityHidden
-              interactive = target.isUserInteractionEnabled
-            }
-            locked = true
-            target.accessibilityHidden = true
-            target.isUserInteractionEnabled = false
+        writtenVisibility = target.visibility
+        if (open) unlock()
+        else {
+          if (!locked) {
+            hidden = target.accessibilityHidden
+            interactive = target.isUserInteractionEnabled
           }
+          locked = true
+          target.accessibilityHidden = true
+          target.isUserInteractionEnabled = false
         }
         void handle.finished.then((completed) => {
           if (token !== generation || disposed) return
           active = undefined
-          if (completed && isIOS) writtenVisibility = target.visibility
+          if (completed) writtenVisibility = target.visibility
           if (!completed && target.visibility !== 'hidden') unlock()
         })
         return handle
       }
       const control = {
-        supported: isIOS,
+        supported: isIOS || isAndroid,
         reveal: (options?: Parameters<MotionCircular['reveal']>[0]) => run(true, options),
         conceal: (options?: Parameters<MotionCircular['conceal']>[0]) => run(false, options),
         dispose() {
@@ -164,7 +176,7 @@ export function nativeVisualEffects(
           unlock()
           if (circles.get(target) === control) {
             circles.delete(target)
-            if (isIOS && writtenVisibility !== undefined && target.visibility === writtenVisibility)
+            if (writtenVisibility !== undefined && target.visibility === writtenVisibility)
               target.visibility = visibility
           }
         },

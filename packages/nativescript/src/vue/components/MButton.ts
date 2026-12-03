@@ -119,7 +119,7 @@ export const MButton = defineComponent({
         : (props.text ?? textContent(slots.default?.()))
       const leading = buttonContent(slots.leading?.())
       const trailing = buttonContent(slots.trailing?.())
-      const indicator = props.loading && props.loadingIndicator !== 'none' && !isAndroid
+      const indicator = props.loading && props.loadingIndicator !== 'none'
       const composed = Boolean(
         slots.leading ||
         slots.trailing ||

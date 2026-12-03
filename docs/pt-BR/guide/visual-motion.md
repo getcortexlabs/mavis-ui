@@ -10,9 +10,9 @@ Essas integrações são experimentais desde a Mavis RC.12. Na RC.18, o renderer
 | Capacidade                                  | Web          | iOS          | Android                                            |
 | ------------------------------------------- | ------------ | ------------ | -------------------------------------------------- |
 | Gradientes linear, radial e cônico          | Experimental | Experimental | Experimental                                       |
-| Shimmer e loaders dots/bars/ring            | Experimental | Experimental | Sem suporte; placeholder estático/texto de loading |
+| Shimmer e loaders dots/bars/ring            | Experimental | Experimental | Experimental                                       |
 | Entrada de texto simples e contador rolante | Experimental | Experimental | Experimental                                       |
-| Reveal/conceal circular                     | Experimental | Experimental | Sem suporte; conteúdo continua visível             |
+| Reveal/conceal circular                     | Experimental | Experimental | Experimental                                       |
 | Header retido, âncoras e refresh            | Experimental | Experimental | Experimental                                       |
 | Reordenação retida por chave                | Experimental | Experimental | Experimental                                       |
 
@@ -47,7 +47,7 @@ Os bindings de gradiente nativos aceitam valores e mapeamentos com playback calc
 
 `<m-skeleton effect="shimmer" :animated="loading" />` seleciona o efeito Jolt; o padrão continua `pulse`. `MButton` aceita `loadingIndicator="dots|bars|ring"` junto de `loading`, `loadingText` e seu nome acessível. O indicador é decorativo, não recebe input e não representa progresso numérico. `MProgress` mantém esse significado separado.
 
-Numa superfície do app, use `motion.shimmer()` ou `motion.loader({ style: 'ring', size: 32, color: '#214b80' })`. O recurso retornado tem `supported` e `dispose()`. `motion.supports('loader')` informa o backend. Android mantém a geometria do Skeleton e o texto de loading do Button; não simula o efeito iOS. Reduced motion, documento oculto, suspensão do app e remoção da apresentação continuam sob o lifecycle do Jolt.
+Numa superfície do app, use `motion.shimmer()` ou `motion.loader({ style: 'ring', size: 32, color: '#214b80' })`. O recurso retornado tem `supported` e `dispose()`. `motion.supports('loader')` informa o backend. Reduced motion, documento oculto, suspensão do app e remoção da apresentação continuam sob o lifecycle do Jolt.
 
 ## Texto e números
 
@@ -83,7 +83,7 @@ const remove = panel.use((motion) => {
 })
 ```
 
-O recurso mantém o layout quando oculto, remove a subárvore da interação/acessibilidade e restaura o estado que controla ao ser descartado. Mova o foco de teclado para fora antes de ocultar; um controle interno focado causa rejeição. A origem usa pixels CSS locais na Web e DIPs no nativo. Mantenha a geometria estável durante a transição; o Jolt cancela quando não pode mais usar as medidas. Android informa ausência de suporte e mantém o conteúdo disponível. É um efeito opt-in; `MReveal` mantém seu contrato existente de show controlado, foco e tamanho intrínseco.
+O recurso mantém o layout quando oculto, remove a subárvore da interação/acessibilidade e restaura o estado que controla ao ser descartado. Mova o foco de teclado para fora antes de ocultar; um controle interno focado causa rejeição. A origem usa pixels CSS locais na Web e DIPs no nativo. Mantenha a geometria estável durante a transição; o Jolt cancela quando não pode mais usar as medidas. É um efeito opt-in; `MReveal` mantém seu contrato existente de show controlado, foco e tamanho intrínseco.
 
 ## Uma única fonte de scroll retida
 

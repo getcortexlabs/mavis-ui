@@ -84,7 +84,7 @@ export const { MCollapsibleHeader, MRefreshControl } = createScrollComponents(
   {
     ...ui,
     Icon: MIcon,
-    Loader: isIOS ? LoadingDecoration : undefined,
+    Loader: LoadingDecoration,
     reduced: () => reducedMotion(),
   },
   'native',
