@@ -5,7 +5,7 @@ description: Shared choreography, Web SVG and HTML composition, and the verified
 
 # Jolt Web capabilities
 
-These integrations are available since **Mavis 0.1.0-rc.12**. The current checkout uses **Jolt 0.1.0-rc.18.4** ([release notes](https://github.com/rafaelaugustos/jolt/blob/v0.1.0-rc.18.4/CHANGELOG.md)). They remain experimental.
+These integrations are available since **Mavis 0.1.0-rc.12**. The current checkout uses **Jolt 0.1.0-rc.19** ([release notes](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.19)). They remain experimental.
 
 RC.18 supports [combined motion values](./motion#combined-values-with-jolt-rc-15), [bounded removed-item exits](./adopt-platforms#animate-filtered-and-reordered-lists) and [keyed transitions in virtualized lists](../components/virtual-list). Native CollectionView integration is tracked in [#185](https://github.com/getcortexlabs/mavis-ui/issues/185).
 

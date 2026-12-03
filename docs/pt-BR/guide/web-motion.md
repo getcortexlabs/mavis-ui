@@ -5,7 +5,7 @@ description: Coreografia compartilhada, composição de SVG e HTML e a matriz ve
 
 # Capacidades do Jolt Web
 
-Estas integrações estão disponíveis desde o **Mavis 0.1.0-rc.12**. O checkout atual usa **Jolt 0.1.0-rc.18.4** ([notas da release](https://github.com/rafaelaugustos/jolt/blob/v0.1.0-rc.18.4/CHANGELOG.md)). Continuam experimentais.
+Estas integrações estão disponíveis desde o **Mavis 0.1.0-rc.12**. O checkout atual usa **Jolt 0.1.0-rc.19** ([notas da release](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.19)). Continuam experimentais.
 
 A RC.18 permite combinar [valores de movimento](./motion#valores-combinados-com-jolt-rc-15), animar [saídas de itens com orçamento](./adopt-platforms#animar-listas-filtradas-e-reordenadas) e acompanhar [mudanças por chave em listas virtualizadas](../components/virtual-list). A integração com a CollectionView nativa continua em [#185](https://github.com/getcortexlabs/mavis-ui/issues/185).
 

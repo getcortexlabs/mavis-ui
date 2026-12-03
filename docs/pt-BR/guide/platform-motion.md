@@ -5,7 +5,7 @@ description: Superfícies experimentais do Jolt para imagens, partículas, forma
 
 # Imagens, física e movimento de plataforma
 
-Essas integrações são experimentais desde a Mavis RC.12. Na RC.18, o renderer NativeScript declara Jolt `^0.1.0-rc.18.2` e o renderer Web declara `^0.1.0-rc.18.4`. Os templates fixam Mavis RC.18 e Jolt RC.18.4. Use a mesma versão em todos os pacotes Mavis e recompile os apps nativos ao atualizar. O plugin `@rafaelaugusto/jolt-native` é opcional.
+Essas integrações são experimentais desde a Mavis RC.12. Na RC.18, o renderer NativeScript declara Jolt `^0.1.0-rc.18.2` e o renderer Web declara `^0.1.0-rc.18.4`. Os templates fixam Mavis RC.18 e Jolt RC.18.4. O checkout atual leva os renderers NativeScript e de desktop para `^0.1.0-rc.19` e os templates para o Jolt RC.19. Use a mesma versão em todos os pacotes Mavis e recompile os apps nativos ao atualizar. O plugin `@rafaelaugusto/jolt-native` é opcional.
 
 <a href="/playground/#/showcase/prism?lang=pt">Prism</a>, <a href="/playground/#/showcase/glyph?lang=pt">Glyph</a> e <a href="/playground/#/showcase/orbit?lang=pt">Orbit</a> compartilham o source Vue entre Web e NativeScript. <a href="/playground/#/showcase/passage?lang=pt">Passage</a> demonstra integração com o roteador Web.
 
