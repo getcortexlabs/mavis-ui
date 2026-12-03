@@ -129,6 +129,7 @@ export function harness(size = { width: 800, height: 600 }, target: 'macos' | 'w
         log.menus.splice(log.menus.indexOf(entry), 1)
       }
     },
+    presented: (node) => node.native.pose ?? { x: 0, y: 0, scaleX: 1, scaleY: 1 },
     scrollOffset: (node) => node.native.offset ?? { x: 0, y: 0 },
     scrollTo(node, x, y, animated = false) {
       node.native.offset = { x, y }

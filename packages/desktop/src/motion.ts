@@ -15,6 +15,25 @@ import type { DesktopMotionValues, DesktopPlayback, DesktopTransition, NativeNod
 import { useDesktopHost } from './context.js'
 
 const channels = new Set(['opacity', 'x', 'y', 'scale', 'scaleX', 'scaleY', 'rotate'])
+const surfaceNodes = new WeakMap<MotionSurfaceAdapter, NativeNode>()
+
+/** The node a surface adapter of this package moves, for a region to judge where it is. */
+export function surfaceNode(adapter: MotionSurfaceAdapter) {
+  return surfaceNodes.get(adapter)
+}
+
+/** A driver call as a shared playback, which a timeline can also hold and continue. */
+export function sharedPlayback(playback: DesktopPlayback): MotionPlayback {
+  return {
+    finished: playback.finished,
+    stop: () => playback.cancel(),
+    pause: () => playback.pause?.(),
+    play: () => playback.play?.(),
+    get paused() {
+      return Boolean(playback.paused)
+    },
+  } as MotionPlayback
+}
 
 /** The transition of a shared motion option on the desktop drivers: a spring, or a tween. */
 export function desktopTransition(
@@ -62,12 +81,14 @@ export function surfaceAdapter(host: DesktopHost, node: NativeNode): MotionSurfa
     const playback: DesktopPlayback = host
       .motion(node)
       .animate(grouped, desktopTransition(options, immediate || host.reducedMotion()))
-    return { finished: playback.finished, stop: () => playback.cancel() }
+    return sharedPlayback(playback)
   }
-  return {
+  const adapter: MotionSurfaceAdapter = {
     animate: (values, options = {}) => run(values, options, false),
     set: (values) => run(values, {}, true),
   }
+  surfaceNodes.set(adapter, node)
+  return adapter
 }
 
 /** The middle of the leading edge: a fill grows from where it starts. */

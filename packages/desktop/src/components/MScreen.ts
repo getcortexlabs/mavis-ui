@@ -5,7 +5,8 @@ import {
   useAppToastHost,
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
-import { useDesktopHost } from '../context.js'
+import { useDesktopHost, useNode } from '../context.js'
+import { useMotionRegion } from '../motion-region.js'
 import { hostAttrs } from '../style.js'
 import { MToast } from './MToast.js'
 
@@ -17,13 +18,21 @@ export const MScreen = defineComponent({
     const { theme } = useMavisTheme()
     const host = useDesktopHost()
     const appToast = useAppToastHost()
+    const node = useNode()
+    useMotionRegion(() => props.motionRegion, node)
+    // A region judges entrances by what the window shows: the screen tells the host it moved.
+    const scrolled = () => {
+      if (node.value) host.scrolled(node.value)
+    }
     provide(layoutDirection, 'column')
     return () => {
       const insets = host.backend.insets()
       const screen = h(
         'scroll',
         {
+          ref: node,
           scroll: props.scroll ? props.scrollAxis : undefined,
+          onScroll: props.scroll ? scrolled : undefined,
           direction: 'column',
           align: 'stretch',
           backgroundColor: theme.value.colors.background,

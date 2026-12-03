@@ -3,7 +3,7 @@ import type { NativeHost, NativeNode } from './node.js'
 
 /** Maps Vue's renderer protocol onto a native host. */
 export function desktopRenderer(host: NativeHost) {
-  function remove(node: NativeNode) {
+  function discard(node: NativeNode) {
     for (const child of [...node.children]) remove(child)
     const parent = node.parent
     if (parent) {
@@ -13,6 +13,17 @@ export function desktopRenderer(host: NativeHost) {
     node.dispose?.()
     host.detach(node)
     host.layout()
+  }
+  function remove(node: NativeNode) {
+    const parent = node.parent
+    // A child leaving with motion keeps its view, out of the layout, until it has left.
+    if (parent && host.leave?.(node, () => discard(node))) {
+      parent.children.splice(parent.children.indexOf(node), 1)
+      node.parent = null
+      host.layout()
+      return
+    }
+    discard(node)
   }
   return createRenderer<NativeNode, NativeNode>({
     createElement(kind) {

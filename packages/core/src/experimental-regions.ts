@@ -256,7 +256,7 @@ export interface MotionRegionAdapter {
   reorder?(
     options: MotionReorderOptions<MotionSurfaceAdapter, MotionScrollAdapter>,
   ): Omit<MotionReorder, 'disposed'>
-  readonly kind: 'web' | 'native'
+  readonly kind: 'web' | 'native' | 'desktop'
   sequence?(steps: readonly MotionStep<MotionSurfaceAdapter>[]): MotionPlayback
   seekableTimeline?(
     steps: readonly MotionSceneStep<MotionSurfaceAdapter, MotionSceneInput>[],

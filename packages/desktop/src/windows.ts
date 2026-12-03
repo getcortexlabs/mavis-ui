@@ -1100,6 +1100,31 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
     },
     reducedMotion: () => !settings.AnimationsEnabled,
     motion: (node) => windowsMotion(node.native, Windows),
+    presented(node) {
+      // The driver animates a composite transform, or one it groups with an earlier translation;
+      // XAML reports the animated value of each part while a storyboard runs.
+      const pose = { x: 0, y: 0, scaleX: 1, scaleY: 1 }
+      const transform = node.native.RenderTransform
+      const children = transform?.Children
+      const parts = children
+        ? Array.from({ length: Number(children.Size) }, (_, index) => children.GetAt(index))
+        : [transform]
+      const read = (part: any, key: string) => {
+        try {
+          const value = Number(part?.[key])
+          return Number.isFinite(value) ? value : undefined
+        } catch {
+          return undefined
+        }
+      }
+      for (const part of parts) {
+        pose.x += read(part, 'TranslateX') ?? read(part, 'X') ?? 0
+        pose.y += read(part, 'TranslateY') ?? read(part, 'Y') ?? 0
+        pose.scaleX *= read(part, 'ScaleX') ?? 1
+        pose.scaleY *= read(part, 'ScaleY') ?? 1
+      }
+      return pose
+    },
     focus(node) {
       pendingFocus = null
       if (node) {

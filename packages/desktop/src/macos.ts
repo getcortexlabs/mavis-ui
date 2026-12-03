@@ -288,6 +288,7 @@ function define() {
     declare focusChange?: ((focused: boolean) => void) | null
     declare drop?: ((paths: string[]) => void) | null
     declare dropHover?: ((inside: boolean) => void) | null
+    declare passthrough?: boolean
     draggingEntered() {
       return dropping.draggingEntered.call(this)
     }
@@ -336,6 +337,7 @@ function define() {
       super.keyDown(event)
     }
     hitTest(point: unknown) {
+      if (this.passthrough) return null
       const hit = super.hitTest(point)
       if (!hit || hit === this) return hit
       for (let view = hit; view && view !== this; view = view.superview) {
@@ -1310,6 +1312,24 @@ export function createHost(options: MacHostOptions = {}): MacHost {
       occluded = listener
     },
     motion: (node) => appKitMotion(node.native),
+    presented(node) {
+      const layer = node.native.layer
+      if (!layer) return { x: 0, y: 0, scaleX: 1, scaleY: 1 }
+      // As the driver reads it: the presentation layer only while a track of its own runs.
+      const read = (key: string) =>
+        Number(
+          (layer.animationForKey(`jolt.${key}`)
+            ? (layer.presentationLayer() ?? layer)
+            : layer
+          ).valueForKeyPath(key),
+        )
+      return {
+        x: read('transform.translation.x'),
+        y: read('transform.translation.y'),
+        scaleX: read('transform.scale.x'),
+        scaleY: read('transform.scale.y'),
+      }
+    },
     focus(node) {
       window.makeFirstResponder(node ? (node.state?.editor ?? node.native) : null)
     },
