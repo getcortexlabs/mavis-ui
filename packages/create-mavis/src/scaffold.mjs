@@ -136,6 +136,7 @@ export async function projectFiles(options) {
           '@types/node': v.nodeTypes,
           ...(preset.web === 'vite' ? { vite: v.vite, '@vitejs/plugin-vue': v.vuePlugin } : {}),
         },
+        ...(preset.web === 'nuxt' ? { overrides: { '@vitejs/devtools': v.viteDevtools } } : {}),
       }),
     )
   }

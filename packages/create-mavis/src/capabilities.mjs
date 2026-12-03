@@ -12,6 +12,8 @@ export const versions = Object.freeze({
   jolt: '0.1.0-rc.19',
   vue: '3.5.44',
   nuxt: '4.6.3',
+  // npm 10 stops resolving the peers of @vitejs/devtools 0.9.1, which Nuxt pulls in.
+  viteDevtools: '0.9.0',
   vite: '6.4.5',
   vuePlugin: '5.2.4',
   typescript: '6.0.3',
