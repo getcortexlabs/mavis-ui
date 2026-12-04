@@ -24,7 +24,7 @@ O consumidor fixa Node 22.23.3, TypeScript 6.0.3, NativeScript iOS 9.1.0, Androi
 A RC.15 cria starters diretos para iOS/Android: Troque `react` por `angular`, `svelte`, `solid` ou `plain` (JS/TS). A CLI aceita npm, pnpm e Yarn, e recusa combinações Web/desktop com esses frameworks. Os hosts desktop usam Vue; veja o [guia de Mac e Windows](./native-desktop).
 
 ```sh
-npx @getcortexlabs/create-mavis@0.1.0-rc.20 phone --targets native --framework react
+npx @getcortexlabs/create-mavis@0.1.0-rc.21 phone --targets native --framework react
 cd phone
 npm install
 npm run ios

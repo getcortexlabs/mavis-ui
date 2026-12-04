@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.21 — 2026-12-04
+
+All nine Mavis packages use version **0.1.0-rc.21**. Install **Jolt 0.1.0-rc.22** with the Web, NativeScript or desktop renderer and rebuild native applications after upgrading.
 
 - [Fields, images, placeholders and status marks](docs/guide/motion.md#replacing-content-in-place) cross-fade or turn when content changes in place. Clearing a photo restores the avatar initials and releases the outgoing image. Outgoing marks keep their previous ink, and validation and accessible names update immediately. Includes iOS and Android recordings.
 - Adopt Jolt 0.1.0-rc.22. [Web virtual lists](docs/components/virtual-list.md#reordering-a-thousand-rows-on-the-web) keep the dragged row mounted through a continuous reorder. Native speed dials align their panel with the visible trigger in wide rows and stay open when Android repeats a scroll notification for the same offset. Web layout exits preserve static form values, simple SVG and generated text. Gradients support endless playback, and desktop loops hold when their view detaches.

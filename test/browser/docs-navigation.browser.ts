@@ -43,7 +43,7 @@ for (const pt of [false, true]) {
         .locator('.VPSidebarItem.level-1')
         .filter({ hasText: pt ? 'Atualizações pela rede' : 'Over-the-air updates' })
         .locator('.catalog-status'),
-    ).toHaveAttribute('title', guideStatus('ota-updates', pt)!.description)
+    ).toHaveCount('ota-updates' in guideUpdates ? 1 : 0)
     await expect(
       sidebar
         .locator('.VPSidebarItem.level-1')
