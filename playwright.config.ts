@@ -27,6 +27,7 @@ export default defineConfig({
       use: { browserName: 'firefox' },
       testMatch: [
         '**/windowed-order.browser.ts',
+        '**/replacements.browser.ts',
         '**/editor-controls.browser.ts',
         '**/inspection.browser.ts',
         '**/scroll-sources.browser.ts',

@@ -35,6 +35,8 @@ As ações se abrem a partir do acionador: a mais próxima chega primeiro e cada
 
 Ao abrir ou fechar o menu, o ícone do acionador gira até o próximo estado. O acionador mantém o nome acessível e informa o estado expandido durante a troca.
 
+No iOS e no Android, o painel se alinha ao botão visível mesmo quando a linha ocupa a largura da tela.
+
 ## Desktop
 
 O MSpeedDial é um botão principal que abre, dentro da janela, um menu com as suas ações, igual no Mac e no Windows e com o teclado de um menu. `direction` coloca o menu abaixo ou acima do botão. Veja [Componentes de desktop](../guide/desktop-components#mspeeddial).

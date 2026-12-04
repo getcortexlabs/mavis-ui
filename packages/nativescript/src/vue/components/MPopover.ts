@@ -170,7 +170,7 @@ function createPopover(glassDial = false) {
           }
           function place() {
             const container = root.value
-            const target = anchor.value?.nativeView
+            const target = trigger.value?.$el?.nativeView ?? anchor.value?.nativeView
             const surface = panel.value
             if (!container?.isLoaded || !target?.isLoaded || !surface) return
             const location = target.getLocationRelativeTo(container)

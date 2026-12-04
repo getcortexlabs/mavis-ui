@@ -4,6 +4,7 @@ import {
   GestureTypes,
   Image,
   Label,
+  ScrollView,
   View,
   knownFolders,
   path,
@@ -99,7 +100,7 @@ async function run() {
   await until(() => control(/^Save photo$/))
   await wait(options.capture ? 650 : 150)
   const panel = await until(() =>
-    tree().find((view) => view.id === 'replacement-dial' && view.typeName === 'ScrollView'),
+    tree().find((view) => view.id === 'replacement-dial' && view instanceof ScrollView),
   )
   const panelX = panel.getLocationOnScreen().x
   const triggerX = trigger.getLocationOnScreen().x
