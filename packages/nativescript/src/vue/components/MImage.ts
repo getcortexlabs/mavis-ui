@@ -63,8 +63,8 @@ export const MImage = defineComponent({
     const image = shallowRef<ImageSource | null>(null)
     const status = ref<'loading' | 'ready' | 'error'>('loading')
     watch(
-      status,
-      (value) => {
+      [status, held],
+      ([value]) => {
         if (!held.value || value === 'loading') return
         handed = held.value.key
         handing.value = true

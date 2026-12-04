@@ -52,8 +52,8 @@ export const MAvatar = defineComponent({
       { flush: 'sync' },
     )
     watch(
-      () => ready.value || failed.value || !props.src.trim(),
-      (settled) => {
+      [() => ready.value || failed.value || !props.src.trim(), held],
+      ([settled]) => {
         if (!settled || !held.value) return
         handed = held.value.key
         handing.value = true

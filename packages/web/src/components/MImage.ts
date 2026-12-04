@@ -82,8 +82,8 @@ export const MImage = defineComponent({
     }
     watch(status, syncPhoto, { flush: 'post' })
     watch(
-      status,
-      (value) => {
+      [status, held],
+      ([value]) => {
         if (!held.value || value === 'loading') return
         handed = held.value.key
         handing.value = true
