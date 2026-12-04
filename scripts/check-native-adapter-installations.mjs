@@ -50,7 +50,7 @@ for (const framework of new Set(requested)) {
       '@getcortexlabs/mavis-core': packed('@getcortexlabs/mavis-core'),
       '@getcortexlabs/mavis': packed('@getcortexlabs/mavis'),
       '@nativescript/core': '9.1.4',
-      '@rafaelaugusto/jolt': '0.1.0-rc.21',
+      '@rafaelaugusto/jolt': '0.1.0-rc.22',
       ...Object.fromEntries(
         peers.map((name) => [
           name,

@@ -22,8 +22,8 @@ export const collectionExit = { opacity: 0, scale: 0.6 } as const
 
 /**
  * A layout region for keyed direct children. A removal stays immediate in the tree; with `exit`,
- * Jolt plays a static copy of the departed child. Jolt cannot copy a child that holds a form
- * field, so such a list only closes the gap. New children are left to their own arrival.
+ * Jolt plays an inert copy of the departed child when it can capture it. New children
+ * are left to their own arrival.
  */
 export function useCollectionLayout(
   source: WatchSource,

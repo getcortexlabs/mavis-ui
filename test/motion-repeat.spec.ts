@@ -114,9 +114,7 @@ describe('repeat in the shared motion options', () => {
     loop.stop()
     expect(played[0]!.stopped).toBe(true)
     const gradient = surface.gradient({ type: 'linear', colors: ['#000000', '#ffffff'] })
-    expect(() => gradient.animate({ angle: 90 }, { duration: 400, repeat: Infinity })).toThrow(
-      'cannot loop endlessly',
-    )
+    expect(() => gradient.animate({ angle: 90 }, { duration: 400, repeat: Infinity })).not.toThrow()
     expect(() => gradient.animate({ angle: 90 }, { duration: 400, repeat: 2 })).not.toThrow()
   })
 

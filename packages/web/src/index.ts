@@ -378,3 +378,5 @@ export { formatDateTime, dateTimeToCivilDate } from './date-format.js'
 
 export { createMavisNavigation } from './router-navigation.js'
 export { createNuxtMavisNavigation } from './nuxt-navigation.js'
+
+export type { WebVirtualListHandle, WebVirtualReorderOptions } from './components/MVirtualList.js'

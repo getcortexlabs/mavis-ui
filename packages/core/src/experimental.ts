@@ -1089,8 +1089,7 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
           return raw.suspended
         },
         animate: (values, options) => {
-          // Jolt's Web gradients play finite tracks; bind the angle to a repeating value instead.
-          checkMotionRepeat(options, false)
+          checkMotionRepeat(options)
           return run(() => raw.animate(values, options))
         },
         set: (values) => raw.set(values),
