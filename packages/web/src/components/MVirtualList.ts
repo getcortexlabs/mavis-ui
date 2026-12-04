@@ -71,6 +71,9 @@ const VirtualList = defineComponent({
     )
     let order: WebReorder<ChoiceValue> | undefined
     const retained = ref<ChoiceValue>()
+    const retainedIndex = computed(() =>
+      retained.value === undefined ? -1 : keys.value.indexOf(retained.value),
+    )
     let controller: ListChanges<unknown> | undefined
     let notifyRecycling: ((target: HTMLElement) => void) | undefined
     const rowElements = new Map<string, HTMLElement>()
@@ -374,36 +377,47 @@ const VirtualList = defineComponent({
         if (controller === owned) controller = undefined
       }
     })
-    const reorderRoot = computed(() => props.reorder ? root.value : undefined)
+    const reorderRoot = computed(() => (props.reorder ? root.value : undefined))
     useConnectedMotion(reorderRoot, useMotionContext(), (runtime, target) => {
-      const stop = watch(() => props.reorder, (options, _, cleanup) => {
-        if (!options) return
-        const owned = runtime.reorder<ChoiceValue>(target, {
-          ...options,
-          items: () => {
-            const rows = target.querySelector(':scope > [role="list"]')?.children ?? []
-            return Array.from(rows, (row) => ({
-              key: keys.value[Number(row.getAttribute('aria-posinset')) - 1]!,
-              target: row as HTMLElement,
-            }))
-          },
-          virtual: {
-            keys: () => keys.value,
-            offsetAt: (index) => model ? model.top(index) + model.shift : index * fixedHeight(),
-            indexAt: (offset) => model ? model.indexAt(offset - model.shift) :
-              Math.max(0, Math.min(keys.value.length - 1, Math.floor(offset / fixedHeight()))),
-            retain(key) {
-              retained.value = key
-              return () => { retained.value = undefined }
+      const stop = watch(
+        () => props.reorder,
+        (options, _, cleanup) => {
+          if (!options) return
+          const owned = runtime.reorder<ChoiceValue>(target, {
+            ...options,
+            items: () => {
+              const rows = target.querySelector(':scope > [role="list"]')?.children ?? []
+              return Array.from(rows, (row) => ({
+                key: keys.value[Number(row.getAttribute('aria-posinset')) - 1]!,
+                target: row as HTMLElement,
+              }))
             },
-          },
-        })
-        order = owned
-        cleanup(() => {
-          owned.dispose()
-          order = undefined
-        })
-      }, { immediate: true, flush: 'post' })
+            virtual: {
+              keys: () => keys.value,
+              offsetAt: (index) => (model ? model.top(index) + model.shift : index * fixedHeight()),
+              indexAt: (offset) =>
+                model
+                  ? model.indexAt(offset - model.shift)
+                  : Math.max(
+                      0,
+                      Math.min(keys.value.length - 1, Math.floor(offset / fixedHeight())),
+                    ),
+              retain(key) {
+                retained.value = key
+                return () => {
+                  retained.value = undefined
+                }
+              },
+            },
+          })
+          order = owned
+          cleanup(() => {
+            owned.dispose()
+            order = undefined
+          })
+        },
+        { immediate: true, flush: 'post' },
+      )
       return stop
     })
     onUpdated(() => order?.refresh())
@@ -564,10 +578,7 @@ const VirtualList = defineComponent({
         const focused = keys.value.findIndex((key) => choiceKey(key) === focusedKey.value)
         if (focused >= 0) indices.add(focused)
       }
-      if (retained.value !== undefined) {
-        const index = keys.value.indexOf(retained.value)
-        if (index >= 0) indices.add(index)
-      }
+      if (retainedIndex.value >= 0) indices.add(retainedIndex.value)
       const measured = model
       const shift = measured?.shift ?? 0
       return h(
@@ -700,4 +711,7 @@ const VirtualList = defineComponent({
   },
 })
 
-export const MVirtualList = VirtualList as unknown as VirtualListComponent<{ reorder?: WebVirtualReorderOptions }, WebVirtualListHandle>
+export const MVirtualList = VirtualList as unknown as VirtualListComponent<
+  { reorder?: WebVirtualReorderOptions },
+  WebVirtualListHandle
+>

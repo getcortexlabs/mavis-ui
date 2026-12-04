@@ -31,6 +31,8 @@ A newly chosen value pops in as a chip where it lands. Removing one stays immedi
 
 <<< @/../examples/catalog/shared/demos/MultiSelectDemo.vue
 
+The helper below the selection can give way to an error without moving the chips in one jump. Assistive technology receives the current description as soon as the error changes.
+
 ## Desktop
 
 On the desktop the options open in a list under the field with a search field on top, and its arrows and Return act on the list. Chosen values stay as chips under the field, each with its own remove button; see [Desktop components](../guide/desktop-components#mmultiselect).

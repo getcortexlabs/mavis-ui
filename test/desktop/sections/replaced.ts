@@ -115,6 +115,15 @@ export async function appkit(context: AppKitContext) {
   const initials = avatar.children.find((child) => child.kind === 'text')!
   assert.equal(opacity(initials), 1)
 
+  const glyphInk = (node: NativeNode): unknown =>
+    node.kind === 'text'
+      ? node.props.color
+      : own(node)
+          .map(glyphInk)
+          .find((color) => color !== undefined)
+  const originalInk = glyphInk(own(labelled('1. Cart'))[0]!)
+  assert.ok(originalInk, 'The initial step number has a colour')
+
   find('replaced-next').native.performClick(null)
   await delay(16)
 
@@ -146,6 +155,8 @@ export async function appkit(context: AppKitContext) {
   const cart = labelled('1. Cart. Complete')
   const turn = own(cart)[0]!
   assert.equal(own(turn).length, 2, 'The number and the check cross')
+  assert.equal(glyphInk(own(turn)[0]!), originalInk, 'The leaving number retains its ink')
+  assert.notEqual(glyphInk(own(turn)[1]!), originalInk, 'The incoming check uses its own ink')
   if (moving) assert.ok(animating(own(turn)[1]!, 'transform.rotation.z'), 'The check turns in')
 
   // The placeholder stays over the content that arrives, out of the layout.

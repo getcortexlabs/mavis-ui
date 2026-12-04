@@ -277,21 +277,32 @@ export const MSteps = defineComponent({
                                 : done
                                   ? 'complete'
                                   : 'number',
+                          ink,
+                          label: String(index + 1),
                         },
                         {
-                          default: ({ value }: { value: string }) =>
+                          default: ({
+                            value,
+                            ink: markInk,
+                            label,
+                          }: {
+                            value: string
+                            ink: typeof ink
+                            label: string
+                            leaving: boolean
+                          }) =>
                             value === 'loading'
-                              ? h(MIcon, { name: 'ellipsis', size: 'sm', tone: ink })
+                              ? h(MIcon, { name: 'ellipsis', size: 'sm', tone: markInk })
                               : value === 'error' || value === 'complete'
                                 ? h(MIcon, {
                                     name: value === 'error' ? 'circle-alert' : 'check',
                                     size: 'sm',
-                                    tone: ink,
+                                    tone: markInk,
                                   })
                                 : h('text', {
-                                    text: String(index + 1),
+                                    text: label,
                                     ...typography(theme.value, target, 'caption', '700'),
-                                    color: colors[ink],
+                                    color: colors[markInk],
                                     maxLines: 1,
                                     accessibilityHidden: true,
                                   }),

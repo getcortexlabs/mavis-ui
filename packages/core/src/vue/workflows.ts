@@ -202,120 +202,136 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
         const failed = step.status === 'error'
         const done = step.status === 'complete'
         const ink = current ? 'onPrimary' : failed ? 'danger' : done ? 'primary' : 'muted'
-        return h(ui.Column, { gap: 'xs', grow: props.last ? 0 : 1, shrink: 1 }, () => [
-          h(ui.Row, { align: 'center', gap: 'xs' }, () => [
-            h(
-              ui.Button,
-              {
-                variant: 'ghost',
-                size: 'sm',
-                disabled: props.disabled || step.disabled || (props.loading && !current),
-                loading: props.loading && current,
-                loadingText: '',
-                accessibilityLabel: `${index + 1}. ${step.label}${props.status ? `. ${props.status}` : ''}`,
-                ...(platform === 'web'
-                  ? {
-                      'aria-current': current ? 'step' : undefined,
-                      class: 'm-step',
-                      style: { '--m-button-padding-x': '6px', '--m-button-padding-y': '6px' },
-                    }
-                  : {}),
-                onClick: () => emit('choose'),
-              },
-              {
-                leading: () =>
-                  h(
+        return h(
+          ui.Column,
+          { gap: 'xs', grow: props.last ? 0 : 1, shrink: props.last ? 0 : 1 },
+          () => [
+            h(ui.Row, { align: 'center', gap: 'xs' }, () => [
+              h(
+                ui.Button,
+                {
+                  variant: 'ghost',
+                  size: 'sm',
+                  disabled: props.disabled || step.disabled || (props.loading && !current),
+                  loading: props.loading && current,
+                  loadingText: '',
+                  accessibilityLabel: `${index + 1}. ${step.label}${props.status ? `. ${props.status}` : ''}`,
+                  ...(platform === 'web'
+                    ? {
+                        'aria-current': current ? 'step' : undefined,
+                        class: 'm-step',
+                        style: { '--m-button-padding-x': '6px', '--m-button-padding-y': '6px' },
+                      }
+                    : {}),
+                  onClick: () => emit('choose'),
+                },
+                {
+                  leading: () =>
+                    h(
+                      ui.Box,
+                      {
+                        ...mark,
+                        radius: 'full',
+                        backgroundColor: current
+                          ? colors.primary
+                          : done
+                            ? colors.primarySoft
+                            : colors.elevated,
+                        motionSurface: emphasis.surface,
+                        ...(platform === 'web'
+                          ? { class: 'm-step-mark', 'data-state': step.status ?? 'pending' }
+                          : {}),
+                      },
+                      // The number, the loading mark and the outcome turn into one another.
+                      () =>
+                        h(
+                          Turn,
+                          {
+                            ...mark,
+                            value:
+                              props.loading && current
+                                ? 'loading'
+                                : failed
+                                  ? 'error'
+                                  : done
+                                    ? 'complete'
+                                    : 'number',
+                            ink,
+                            label: String(index + 1),
+                          },
+                          {
+                            default: ({
+                              value,
+                              ink: markInk,
+                              label,
+                              leaving,
+                            }: {
+                              value: string
+                              ink: typeof ink
+                              label: string
+                              leaving: boolean
+                            }) =>
+                              h(ui.Row, { ...mark, align: 'center', justify: 'center' }, () =>
+                                value === 'loading'
+                                  ? h(ui.Icon, { name: 'ellipsis', size: 'sm', tone: markInk })
+                                  : value === 'error' || value === 'complete'
+                                    ? h(ui.Icon, {
+                                        name: value === 'error' ? 'circle-alert' : 'check',
+                                        size: 'sm',
+                                        tone: markInk,
+                                        motionSurface: leaving ? undefined : outcome.surface,
+                                      })
+                                    : h(ui.Text, {
+                                        text: label,
+                                        variant: 'caption',
+                                        weight: '700',
+                                        tone: markInk,
+                                      }),
+                              ),
+                          },
+                        ),
+                    ),
+                },
+              ),
+              props.last
+                ? null
+                : h(
                     ui.Box,
                     {
-                      ...mark,
-                      radius: 'full',
-                      backgroundColor: current
-                        ? colors.primary
-                        : done
-                          ? colors.primarySoft
-                          : colors.elevated,
-                      motionSurface: emphasis.surface,
-                      ...(platform === 'web'
-                        ? { class: 'm-step-mark', 'data-state': step.status ?? 'pending' }
-                        : {}),
-                    },
-                    // The number, the loading mark and the outcome turn into one another.
-                    () =>
-                      h(
-                        Turn,
-                        {
-                          ...mark,
-                          value:
-                            props.loading && current
-                              ? 'loading'
-                              : failed
-                                ? 'error'
-                                : done
-                                  ? 'complete'
-                                  : 'number',
-                        },
-                        {
-                          default: ({ value, leaving }: { value: string; leaving: boolean }) =>
-                            h(ui.Row, { ...mark, align: 'center', justify: 'center' }, () =>
-                              value === 'loading'
-                                ? h(ui.Icon, { name: 'ellipsis', size: 'sm', tone: ink })
-                                : value === 'error' || value === 'complete'
-                                  ? h(ui.Icon, {
-                                      name: value === 'error' ? 'circle-alert' : 'check',
-                                      size: 'sm',
-                                      tone: ink,
-                                      motionSurface: leaving ? undefined : outcome.surface,
-                                    })
-                                  : h(ui.Text, {
-                                      text: String(index + 1),
-                                      variant: 'caption',
-                                      weight: '700',
-                                      tone: ink,
-                                    }),
-                            ),
-                        },
-                      ),
-                  ),
-              },
-            ),
-            props.last
-              ? null
-              : h(
-                  ui.Box,
-                  {
-                    grow: 1,
-                    height: 3,
-                    radius: 'full',
-                    backgroundColor: colors.border,
-                    accessibilityHidden: true,
-                  },
-                  () =>
-                    h(ui.Box, {
-                      width: '100%',
+                      grow: 1,
                       height: 3,
                       radius: 'full',
-                      backgroundColor: colors.primary,
-                      motionSurface: progress,
-                      ...(platform === 'web' ? { class: 'm-step-progress' } : {}),
-                    }),
-                ),
-          ]),
-          h(ui.Text, {
-            text: step.label,
-            variant: 'caption',
-            weight: '600',
-            tone: failed ? 'danger' : current || done ? 'text' : 'muted',
-            accessibilityHidden: true,
-          }),
-          props.status
-            ? h(ui.Text, {
-                variant: 'caption',
-                tone: failed ? 'danger' : 'muted',
-                text: props.status,
-                accessibilityHidden: true,
-              })
-            : null,
-        ])
+                      backgroundColor: colors.border,
+                      accessibilityHidden: true,
+                    },
+                    () =>
+                      h(ui.Box, {
+                        width: '100%',
+                        height: 3,
+                        radius: 'full',
+                        backgroundColor: colors.primary,
+                        motionSurface: progress,
+                        ...(platform === 'web' ? { class: 'm-step-progress' } : {}),
+                      }),
+                  ),
+            ]),
+            h(ui.Text, {
+              text: step.label,
+              variant: 'caption',
+              weight: '600',
+              tone: failed ? 'danger' : current || done ? 'text' : 'muted',
+              accessibilityHidden: true,
+            }),
+            props.status
+              ? h(ui.Text, {
+                  variant: 'caption',
+                  tone: failed ? 'danger' : 'muted',
+                  text: props.status,
+                  accessibilityHidden: true,
+                })
+              : null,
+          ],
+        )
       }
     },
   })

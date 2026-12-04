@@ -270,6 +270,32 @@ export async function checkDirectory({
     playback.cancel()
     assert.equal(await playback.finished, false)
   }
+  if (timed) {
+    const parent = shown.native.superview
+    const loop = motion.animate({ opacity: [1, 0.7] }, { duration: 400, repeat: Infinity })
+    const running = () => Boolean(shown.native.layer.animationForKey('jolt.opacity'))
+    try {
+      assert.equal(running(), true)
+      shown.native.removeFromSuperview()
+      await tick()
+      assert.equal(running(), false, 'Detaching the view holds its endless playback')
+      parent.addSubview(shown.native)
+      await tick()
+      assert.equal(running(), true, 'Reattaching the same view resumes its playback')
+      loop.pause()
+      shown.native.removeFromSuperview()
+      parent.addSubview(shown.native)
+      await tick()
+      assert.equal(loop.paused, true, 'An explicit pause survives reattachment')
+      assert.equal(running(), false)
+      loop.play()
+      assert.equal(running(), true)
+      record('an endless Jolt animation observes view attachment and preserves an explicit pause')
+    } finally {
+      loop.cancel()
+      if (!shown.native.superview) parent.addSubview(shown.native)
+    }
+  }
   const reduced = motion.animate('opacity', 1, { reducedMotion: true })
   assert.equal(await reduced.finished, true)
   assert.equal(shown.native.layer.opacity, 1)

@@ -75,6 +75,8 @@ Coloque o conteúdo real dentro do skeleton e mude `loading` quando ele estiver 
 </m-skeleton>
 ```
 
+Quando o carregamento termina, o conteúdo ocupa seu lugar de imediato. O placeholder termina de desaparecer por cima, sem reservar espaço duas vezes.
+
 ## Desktop
 
 No Mac e no Windows as formas ficam ocultas para tecnologias assistivas, pulsam em onda e dão lugar ao conteúdo. `effect="shimmer"` passa um brilho no Mac; o Windows pulsa no lugar, porque ainda não recorta a view nos cantos. Veja [Componentes de desktop](../guide/desktop-components#mskeleton).

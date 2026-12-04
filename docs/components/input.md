@@ -171,3 +171,5 @@ The same source runs in the NativeScript catalog and Web preview, with both them
 The theme provides component defaults and Web CSS custom properties. See [Typography and customization](../guide/typography) for tokens, supported overrides and precedence.
 
 Alpha.9 introduced `focusAction()` on MInput refs to focus an enabled trailing action without focusing the editor. This is used by the embedded calendar action in DatePicker; `InputHandle` retains its basic focus/blur contract, and `InputActionHandle` includes the action method.
+
+When help gives way to an error, the field exposes the new description immediately. The old line fades as the new line appears and the space below the input adjusts to its height.

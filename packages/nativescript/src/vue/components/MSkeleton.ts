@@ -5,7 +5,8 @@ import {
   createArrival,
   skeletonProps,
   useMavisTheme,
-  useHandover, useMotionLoop,
+  useHandover,
+  useMotionLoop,
 } from '@getcortexlabs/mavis-core/vue'
 import { useMotionEnvironment } from '../use-motion-environment.js'
 import { useMotionSurface } from '../use-motion-surface.js'

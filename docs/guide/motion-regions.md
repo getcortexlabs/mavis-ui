@@ -84,7 +84,7 @@ Web uses Jolt's IntersectionObserver integration; NativeScript observes scroll/l
 
 ## Exiting collection items
 
-In collections using `animateLayout`, data and focus update as soon as the key leaves. A visual copy can finish the exit without receiving clicks, focus or screen reader input. On Web, Jolt skips the copy for rows containing form controls, SVG or CSS-generated content. Removal is also immediate when the capture exceeds Jolt’s pixel budget. [Web capture limits](https://github.com/rafaelaugustos/jolt/issues/612).
+In collections using `animateLayout`, removal updates data and focus immediately. The inert Web exit copy preserves the displayed state of supported inputs and selects, simple inline SVG shapes and literal CSS-generated text. Password and file inputs, live media and content beyond the capture budget leave immediately.
 
 ## Shared identities
 

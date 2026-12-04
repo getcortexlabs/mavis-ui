@@ -16,7 +16,10 @@ type VirtualListContext<T, ExtraProps, Handle> = {
   slots: { default?: (scope: VirtualItemSlot<T>) => VNodeChild; empty?: () => VNodeChild }
   expose(exposed: Handle): void
 }
-export interface VirtualListComponent<ExtraProps = unknown, Handle extends VirtualListHandle = VirtualListHandle> {
+export interface VirtualListComponent<
+  ExtraProps = unknown,
+  Handle extends VirtualListHandle = VirtualListHandle,
+> {
   <T>(
     props: NonNullable<Awaited<typeof setup>>['props'],
     context?: Pick<NonNullable<Awaited<typeof setup>>, 'attrs' | 'emit' | 'slots'>,

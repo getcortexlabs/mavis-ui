@@ -115,6 +115,28 @@ No catálogo com 10 mil publicações, após a sequência de saltos e rolagem, o
 
 No catálogo de 10 mil posts, o VoiceOver do simulador iOS 27 leu as três publicações inseridas no início, na ordem, e depois a que antes era a primeira. No Android API 36, deslizar para a direita com o TalkBack a partir do post 7777 levou ao 7778 e ao 7779, passando pelos textos e botões de resposta. Nos dois sistemas, a resposta digitada continuou na publicação original depois de inserir mais posts acima. Os testes usaram teclados de simulador e emulador. Layouts de teclado físico e composição com IMEs de terceiros ainda precisam de validação.
 
+## Reordenar mil linhas na Web
+
+No renderizador Web, passe um objeto estável em `reorder` e atualize sua lista em `onCommit`. O evento contém `key`, `beforeKey` (ou `null` ao mover para o fim), `fromIndex` e `toIndex`. A linha arrastada permanece montada enquanto as demais entram e saem da janela. O foco pelo teclado e o arraste usam a mesma ordem lógica, inclusive em linhas de altura medida.
+
+```vue
+<MVirtualList
+  :items="stops"
+  itemKey="id"
+  rowHeight="auto"
+  :height="300"
+  label="Stops"
+  :reorder="sort"
+>
+  <template #default="{ item }">
+    <span>{{ item.name }}</span>
+    <button class="grip" :aria-label="item.name">↕</button>
+  </template>
+</MVirtualList>
+```
+
+Defina `sort = { handle: ".grip", onCommit }`. Segure a alça para arrastar. Pelo teclado, Espaço pega a linha, as setas ou Home/End a movem, e Escape cancela. A referência Web expõe `moveUp(key)`, `moveDown(key)` e `cancelReorder()`. Um item fora da tela pode mudar de posição sem ser montado. <a href="/playground/#/checks/windowed-order?lang=pt">Experimentar com mil paradas</a>.
+
 ## Desktop
 
 No Mac e no Windows, só as linhas visíveis, mais o `overscan`, existem como views nativas. Cada linha mantém a identidade pela chave enquanto a lista rola, a linha cujo controle está com o teclado fica até o foco sair dela, e `scrollToIndex` e `scrollToKey` movem a view de rolagem nativa. Com `rowHeight="auto"`, a linha fica com a altura que o layout do Mavis dá ao seu conteúdo, e a linha que você está lendo fica no lugar com mudanças acima dela e numa nova largura, como na Web. `animated` e `motionScroll` são aceitos, mas ainda sem efeito: as linhas vão direto para o lugar. Veja [Componentes de desktop](../guide/desktop-components#mvirtuallist).

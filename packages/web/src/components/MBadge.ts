@@ -84,7 +84,9 @@ export const MBadge = defineComponent({
               },
             }),
             [
-              props.pulse ? h('span', { ...halo, class: 'm-badge-ring', 'aria-hidden': 'true' }) : null,
+              props.pulse
+                ? h('span', { ...halo, class: 'm-badge-ring', 'aria-hidden': 'true' })
+                : null,
               h(MText, {
                 as: 'span',
                 text: String(props.text),

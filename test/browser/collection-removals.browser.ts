@@ -49,7 +49,7 @@ function follow(page: Page, trigger: string, watch: string[], frames = 24) {
         const live = [...document.querySelectorAll<HTMLElement>('[data-jolt-layout-exit]')]
         most = Math.max(most, live.length)
         for (const copy of live) {
-          text.push(copy.textContent ?? '')
+          text.push(copy.querySelector('[data-jolt-shared-copy]')?.shadowRoot?.textContent ?? '')
           const box = copy.getBoundingClientRect()
           const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
           exposed ||=
@@ -345,4 +345,41 @@ test('tree rows that collapse fade where they were and no option slides', async 
   })
   expect(result).toEqual({ travel: 0, copies: 2, moved: true })
   expect(errors).toEqual([])
+})
+
+test('the outgoing card preserves displayed form values, inline SVG and generated text', async ({
+  page,
+}) => {
+  await open(page)
+  const content = await page.evaluate(async () => {
+    const card = document.querySelector<HTMLElement>('[data-kanban-card="identity"]')!
+    const field = document.createElement('input')
+    field.value = 'In progress'
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    icon.setAttribute('viewBox', '0 0 10 10')
+    const path = document.createElementNS(icon.namespaceURI, 'path')
+    path.setAttribute('d', 'M1 2L8 9')
+    icon.append(path)
+    const badge = document.createElement('span')
+    badge.className = 'capture-note'
+    const sheet = document.createElement('style')
+    sheet.textContent = '.capture-note::before { content: "Pending review" }'
+    document.head.append(sheet)
+    card.append(field, icon, badge)
+    document.querySelector<HTMLElement>('#removal-card')!.click()
+    await new Promise(requestAnimationFrame)
+    const stage = document.querySelector<HTMLElement>('[data-jolt-layout-exit]')
+    const copy = stage?.querySelector('[data-jolt-shared-copy]')?.shadowRoot
+    return {
+      value: copy?.querySelector('input')?.value,
+      path: copy?.querySelector('path[d="M1 2L8 9"]')?.getAttribute('d'),
+      text: copy?.textContent,
+      inert: stage?.inert && stage.getAttribute('aria-hidden') === 'true',
+    }
+  })
+  expect(content.value).toBe('In progress')
+  expect(content.path).toBe('M1 2L8 9')
+  expect(content.text).toContain('Pending review')
+  expect(content.inert).toBe(true)
+  await idle(page)
 })

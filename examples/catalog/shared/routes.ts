@@ -65,6 +65,7 @@ export const catalogRoutes = [
     component: () => import('./pages/VoyageStop.vue'),
     props: true,
   },
+  { path: '/checks/replacements', component: () => import('./pages/ReplacementCheck.vue') },
   { path: '/showcase/glass', component: () => import('./pages/GlassChrome.vue') },
   { path: '/showcase/prism', component: () => import('./pages/Prism.vue') },
   { path: '/showcase/glyph', component: () => import('./pages/Glyph.vue') },

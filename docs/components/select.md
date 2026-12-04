@@ -82,6 +82,8 @@ Both themes use the same tokens as Input. Long field labels wrap, and the chevro
 
 The first scope is a local, unvirtualized list. Validation covers empty, four-option and 50-option lists; 50 is a tested size, not a guaranteed performance limit. Search, remote loading, multiple selection and custom option templates are deferred. Prefer [Radio](./radio) for a short list that should remain visible.
 
+Helper and error text share one space below the field. Changing the message cross-fades the two lines. Clearing it collapses that space.
+
 ## Desktop
 
 On the Mac and Windows the list opens under the field, above the screen, and the arrows, Home, End, Return and the first letters of an option move and choose without the mouse. Escape or a click outside closes it and the keyboard goes back to the field; see [Desktop components](../guide/desktop-components#mselect).

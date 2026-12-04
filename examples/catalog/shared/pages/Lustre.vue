@@ -3,6 +3,7 @@ import { computed, markRaw, onBeforeUnmount, ref, watch } from 'vue'
 import {
   createMotionSurface,
   type MotionGradient,
+  type MotionPlayback,
   type MotionCircular,
   type MotionLoadingEffect,
 } from '@getcortexlabs/mavis-core/experimental'
@@ -38,6 +39,20 @@ const formatCount = (value: number) =>
   String(value).replace(/\B(?=(\d{3})+(?!\d))/g, pt.value ? '.' : ',')
 const countText = computed(() => formatCount(count.value))
 let paint: MotionGradient | undefined, circle: MotionCircular | undefined
+const turning = ref(false)
+let rotation: MotionPlayback | undefined
+function stopRotation() {
+  rotation?.stop()
+  rotation = undefined
+  turning.value = false
+}
+function toggleRotation() {
+  if (turning.value) return stopRotation()
+  if (!paint) return
+  paint.set({ angle: 0 })
+  rotation = paint.animate({ angle: 360 }, { duration: 1400, ease: 'linear', repeat: Infinity })
+  turning.value = true
+}
 let movePaint: (() => void) | undefined
 const stops = [
   paintSurface.use((motion) => {
@@ -46,6 +61,7 @@ const stops = [
     const stopType = watch(
       gradientType,
       (type) => {
+        stopRotation()
         paint?.dispose()
         paint = motion.gradient({
           type,
@@ -62,6 +78,7 @@ const stops = [
     const stopTheme = watch(
       () => theme.value.appearance,
       (appearance) => {
+        stopRotation()
         paint?.animate(
           { colors: appearance === 'dark' ? ['#231b63', '#c975a1'] : ['#214b80', '#d78eae'] },
           { duration: 650 },
@@ -69,6 +86,7 @@ const stops = [
       },
     )
     movePaint = () => {
+      stopRotation()
       geometry.value = !geometry.value
       motion.animateValue(x, geometry.value ? 0.8 : 0.25, {
         type: 'spring',
@@ -81,6 +99,7 @@ const stops = [
       )
     }
     return () => {
+      stopRotation()
       stopType()
       stopTheme()
       paint = undefined
@@ -197,6 +216,16 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()))
           :variant="gradientType === kind ? 'primary' : 'secondary'"
           @click="gradientType = kind"
           >{{ kind }}</m-button
+        >
+        <m-button
+          v-if="gradientType !== 'radial'"
+          id="lustre-rotate"
+          size="sm"
+          :disabled="!mounted || paused"
+          @click="toggleRotation"
+          >{{
+            turning ? (pt ? 'Parar rotação' : 'Stop rotation') : pt ? 'Girar' : 'Rotate'
+          }}</m-button
         >
         <m-button id="lustre-shift" size="sm" :disabled="!mounted" @click="movePaint?.()">{{
           pt ? 'Mudar a luz' : 'Shift the light'

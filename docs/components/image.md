@@ -66,6 +66,8 @@ Experimental image, icon, Sheet and Dialog integrations are described in [Images
 
 Changes to src, srcset or sizes invalidate pending load/decode results while preserving geometry. The browser chooses the candidate and scheduling; `loading` does not guarantee request timing. These attributes are Web-only. Ripple/distortion may use the selected image, but dissolve source replacement rejects an active srcset because the application owns responsive source selection.
 
+After an image has loaded, changing its source keeps the previous picture visible while the next one loads. The two cross-fade once the new picture is ready. The first image still uses its configured reveal.
+
 ## Desktop
 
 On the Mac and on Windows the host loads the picture off the drawing thread, keeps the frame while it loads and shows the error label if it fails. `srcset`, `sizes`, `loading`, `decoding`, `fetchpriority`, `sharedTag`, `returnEntry`, `zoom` and `gesture` are accepted and have no effect there. See [Desktop components](../guide/desktop-components#mimage).

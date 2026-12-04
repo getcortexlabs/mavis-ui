@@ -182,6 +182,8 @@ export const targetCapabilities = {
       circularVisibility: ['web', 'ios', 'android'],
       retainedScrollHeader: ['web', 'ios', 'android'],
       retainedReorder: ['web', 'ios', 'android'],
+      windowedReorder: ['web'],
+      endlessGradient: ['web', 'ios', 'android'],
       gravity: ['web', 'ios', 'android'],
       hapticRequests: ['web', 'ios', 'android'],
       sensors: ['web', 'ios', 'android'],

@@ -56,6 +56,8 @@ Sem nome nem `accessibilityLabel`, o avatar é decorativo. Imagem, iniciais e í
 
 </details>
 
+As iniciais ficam visíveis até a foto carregar. A foto entra por cima delas e, quando a fonte é removida, desaparece para mostrá-las de novo. O nome acessível do avatar permanece o mesmo.
+
 ## Desktop
 
 No Mac e no Windows as iniciais continuam visíveis até a foto carregar, e uma foto que falha deixa as iniciais no lugar. Todas as propriedades funcionam como nas outras plataformas. Veja [Componentes de desktop](../guide/desktop-components#mavatar).

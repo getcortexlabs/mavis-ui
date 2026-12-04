@@ -188,9 +188,14 @@ export function createTurn(ui: { Box: Component }) {
     inheritAttrs: false,
     props: {
       value: { type: [String, Number] as PropType<string | number>, required: true as const },
+      ink: String,
+      label: String,
     },
     setup(props, { attrs, slots }) {
-      const copies = useReplacement(() => props.value, { motion: 'turn' })
+      const copies = useReplacement(
+        () => ({ value: props.value, ink: props.ink, label: props.label }),
+        { motion: 'turn', same: (a, b) => a.value === b.value },
+      )
       return () =>
         h(ui.Box, attrs, () =>
           copies.value.map((copy) =>
@@ -201,7 +206,7 @@ export function createTurn(ui: { Box: Component }) {
                 motionSurface: copy.surface,
                 accessibilityHidden: true,
               },
-              () => slots.default?.({ value: copy.value, leaving: copy.leaving }),
+              () => slots.default?.({ ...copy.value, leaving: copy.leaving }),
             ),
           ),
         )

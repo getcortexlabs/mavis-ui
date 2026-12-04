@@ -25,6 +25,8 @@ Use [Form Errors](./form-errors) to connect an error summary to the public `focu
 
 <<< @/../examples/catalog/shared/demos/FormDemo.vue
 
+Changing or clearing the group description eases the space it occupies. Only the current description is exposed to assistive technology.
+
 ## Desktop
 
 On the desktop the group is read as one group named by its heading, with the description below it in the type of the theme. It draws no required marks of its own: say that a field is required in its label; see [Desktop components](../guide/desktop-components#mformgroup).

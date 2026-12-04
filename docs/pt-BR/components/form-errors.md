@@ -29,6 +29,8 @@ Os composables liberam registros e controladores ao destruir o escopo. Campos em
 
 <<< @/../examples/catalog/shared/demos/FormDemo.vue
 
+Quando o último erro é resolvido, o resumo desaparece e o espaço se fecha. Durante a saída, as entradas anteriores já estão ocultas para o leitor de tela.
+
 ## Desktop
 
 No desktop, cada erro é um botão que leva o teclado ao campo que ele nomeia, e com `announce` o sistema lê o resumo em voz alta quando ele muda. Um erro cujo campo não está registrado aparece, mas não pode ser escolhido; veja [Componentes de desktop](../guide/desktop-components#mformerrors).

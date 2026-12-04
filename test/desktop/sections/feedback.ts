@@ -181,8 +181,7 @@ export async function appkit(context: AppKitContext) {
   assert.ok(Math.abs(frame(segment).width - frame(busy).width * 0.32) <= 1)
   pass('A progress bar scales its fill to the value and moves a segment along a busy track')
 
-  // The loops every renderer shares. Jolt's desktop drivers play finite tracks, so an endless
-  // repeat is owned by one native keyframe animation.
+  // Each endless repeat uses a single native keyframe animation.
   const moving = !api.NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion
   const keyed = (node: NativeNode, key: string) => node.native.layer.animationForKey(`jolt.${key}`)
   const values = (animation: any) =>

@@ -51,6 +51,8 @@ Quando `text` muda, o badge dá um pequeno salto e o valor novo aparece na hora.
 
 O anel usa uma única animação repetida pelo Jolt. Ocultar o badge ou ativar movimento reduzido interrompe o pulso e preserva o valor do contador.
 
+Quando o rótulo numérico muda, o novo número entra com rolagem enquanto o badge pulsa. O valor acessível muda na hora. Um rótulo de texto mantém o pulso.
+
 ## Desktop
 
 No Mac e no Windows o badge mantém tons, tamanhos e rótulo. A entrada e o pulso crescem e aparecem em torno do centro, como nos outros renderizadores. Veja [Componentes de desktop](../guide/desktop-components#mbadge).

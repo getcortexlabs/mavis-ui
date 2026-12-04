@@ -56,6 +56,8 @@ Without a name or `accessibilityLabel`, the avatar is decorative. Inner images, 
 
 </details>
 
+The initials remain visible until the photo loads. The photo fades over them, and fades away to reveal them again if its source is cleared. The avatar keeps one accessible name throughout.
+
 ## Desktop
 
 On the Mac and on Windows the initials stay until the photo has loaded, and a photo that fails leaves them in place. Every prop works the same way as on the other platforms. See [Desktop components](../guide/desktop-components#mavatar).

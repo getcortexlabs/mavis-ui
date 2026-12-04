@@ -276,7 +276,7 @@ Veja [Adicionar uma plataforma](./adopt-platforms) para as APIs da RC.12: `--add
 
 ## Repetir um movimento
 
-Em uma transição tween ou spring, `repeat` conta as repetições depois da primeira execução. Use um inteiro de 0 a 1000 ou `Infinity`. Com `repeatType: 'reverse'`, o sentido se alterna a cada passagem. `repeatDelay` mantém a posição final pelo número indicado de milissegundos. Por padrão, cada volta recomeça do início. Pausar, retomar e parar afetam a sequência inteira. Uma repetição infinita não tem progresso finito para buscar. Gravidade e navegação compartilhada executam uma vez. A animação direta de gradiente aceita repetições finitas. Para girá-lo continuamente, vincule o ângulo a um valor de movimento que se repete.
+Em uma transição tween ou spring, `repeat` conta as repetições depois da primeira execução. Use um inteiro de 0 a 1000 ou `Infinity`. Com `repeatType: 'reverse'`, o sentido se alterna a cada passagem. `repeatDelay` mantém a posição final pelo número indicado de milissegundos. Por padrão, cada volta recomeça do início. Pausar, retomar e parar afetam a sequência inteira. Uma repetição infinita não tem progresso finito para buscar. Gravidade e navegação compartilhada executam uma vez. Gradientes também aceitam `repeat: Infinity`. Em um gradiente linear ou cônico iniciado em zero, anime o ângulo até 360 para dar uma volta por ciclo.
 
 ```ts
 const pulse = surface.animate({ opacity: [1, 0.5, 1] }, { duration: 1600, repeat: Infinity })
@@ -284,3 +284,15 @@ pulse.pause()
 pulse.resume()
 pulse.stop()
 ```
+
+## Substituições no mesmo lugar
+
+O diário de campo mostra a ajuda dando lugar a um erro, a foto anterior aparecendo sob a nova e o número do badge passando de 9 para 10. A etapa que muda de estado conserva a cor do ícone anterior durante a saída. Com movimento reduzido, a troca assenta sem deslocamento. <a href="/playground/#/checks/replacements?lang=pt">Abrir o diário de campo</a>.
+
+**Simulador iOS**
+
+<video controls playsinline preload="none" aria-label="Simulador iOS" src="/media/replacements-ios-en.mp4" style="width:100%;max-width:390px"></video>
+
+**Emulador Android**
+
+<video controls playsinline preload="none" aria-label="Emulador Android" src="/media/replacements-android-en.mp4" style="width:100%;max-width:390px"></video>

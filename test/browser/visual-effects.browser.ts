@@ -229,3 +229,21 @@ test('pointer moves, keyboard cancellation and disabled handles keep one host-ow
   await page.locator('#current-back').click()
   expect(errors).toEqual([])
 })
+
+test('a direct endless gradient continues past its first turn and can be stopped', async ({
+  page,
+}) => {
+  await page.goto('/playground/#/showcase/lustre?lang=en')
+  const paint = page.locator('#lustre-paint')
+  const rotate = page.locator('#lustre-rotate')
+  await rotate.click()
+  // Sample beyond the first 1.4-second cycle. A finite animation would have settled here.
+  await page.waitForTimeout(1600)
+  const background = () => paint.evaluate((el) => getComputedStyle(el).backgroundImage)
+  const first = await background()
+  await expect.poll(background).not.toBe(first)
+  await rotate.click()
+  const resting = await background()
+  await page.waitForTimeout(200)
+  expect(await background()).toBe(resting)
+})

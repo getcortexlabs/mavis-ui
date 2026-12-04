@@ -250,23 +250,27 @@ function createPopover(glassDial = false) {
           throw new RangeError('Popover width must be positive and finite.')
         const panelId = props.id ?? id
         const triggerButton = () =>
-          h(MButton, {
-            ref: trigger,
-            text: props.triggerLabel,
-            icon: glyph ? undefined : props.icon,
-            variant: glassDial ? 'ghost' : props.variant,
-            disabled: props.disabled,
-            'aria-haspopup': props.role,
-            'aria-expanded': props.open,
-            'aria-controls': panelId,
-            onClick: () => (props.open ? close('trigger') : emit('update:open', true)),
-            onKeydown: (event: KeyboardEvent) => {
-              if (event.key === 'ArrowDown' && !props.open) {
-                event.preventDefault()
-                emit('update:open', true)
-              }
+          h(
+            MButton,
+            {
+              ref: trigger,
+              text: props.triggerLabel,
+              icon: glyph ? undefined : props.icon,
+              variant: glassDial ? 'ghost' : props.variant,
+              disabled: props.disabled,
+              'aria-haspopup': props.role,
+              'aria-expanded': props.open,
+              'aria-controls': panelId,
+              onClick: () => (props.open ? close('trigger') : emit('update:open', true)),
+              onKeydown: (event: KeyboardEvent) => {
+                if (event.key === 'ArrowDown' && !props.open) {
+                  event.preventDefault()
+                  emit('update:open', true)
+                }
+              },
             },
-          }, glyph ? { leading: glyph } : undefined)
+            glyph ? { leading: glyph } : undefined,
+          )
         return h(
           'span',
           mergeProps(

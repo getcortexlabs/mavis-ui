@@ -13,13 +13,13 @@ Disponível no Mavis alpha.5.
 
 <ComponentPreview component="steps" :height="900" />
 
-| Prop | Tipo | Padrão | Uso |
-| --- | --- | --- | --- |
-| `steps` | `readonly StepOption[]` | obrigatório | Lista ordenada e não vazia. |
-| `modelValue` | `ChoiceValue \| null` | `null` | Etapa atual, sem seleção automática. |
-| `label` | `string` | obrigatório | Nome da navegação. |
-| `loading / disabled` | `boolean` | `false` | Impede pedidos de mudança. |
-| `currentLabel / completeLabel / errorLabel` | `string` | `Current / Complete / Needs attention` | Rótulos de estado traduzidos pela aplicação. |
+| Prop                                        | Tipo                    | Padrão                                 | Uso                                          |
+| ------------------------------------------- | ----------------------- | -------------------------------------- | -------------------------------------------- |
+| `steps`                                     | `readonly StepOption[]` | obrigatório                            | Lista ordenada e não vazia.                  |
+| `modelValue`                                | `ChoiceValue \| null`   | `null`                                 | Etapa atual, sem seleção automática.         |
+| `label`                                     | `string`                | obrigatório                            | Nome da navegação.                           |
+| `loading / disabled`                        | `boolean`               | `false`                                | Impede pedidos de mudança.                   |
+| `currentLabel / completeLabel / errorLabel` | `string`                | `Current / Complete / Needs attention` | Rótulos de estado traduzidos pela aplicação. |
 
 `StepOption` é `{ value, label, disabled?, status?: 'pending' | 'complete' | 'error' }`. IDs numéricos e textuais permanecem distintos. `update:modelValue(value)` pede uma etapa diferente e habilitada. Foco sozinho não altera a etapa; Tab e a ativação normal dos botões seguem a plataforma. Na Web, a ação atual recebe `aria-current="step"`.
 
@@ -30,6 +30,8 @@ A aplicação controla painéis, rotas, retorno e permissão para avançar. A re
 Para SSR, forneça a mesma etapa e rascunho iniciais no servidor e cliente. Não serialize handles, controladores, transportes ou instâncias. Mudanças de rota e persistência após recarregar continuam na aplicação. O componente não impõe um wizard linear nem importa um roteador.
 
 <<< @/../examples/catalog/shared/demos/StepsDemo.vue
+
+Quando uma etapa muda de estado, o número ou ícone anterior gira e sai com sua cor original. A nova marca entra com a cor do novo estado. A etapa anuncia o estado atual imediatamente.
 
 ## Desktop
 

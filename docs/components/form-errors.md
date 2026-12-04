@@ -29,6 +29,8 @@ Vue composables release field registrations and dispose controllers on scope dis
 
 <<< @/../examples/catalog/shared/demos/FormDemo.vue
 
+Clearing the last error makes the summary leave and collapse. During that brief exit its old entries are hidden from assistive technology.
+
 ## Desktop
 
 On the desktop each error is a button that moves the keyboard to the field it names, and with `announce` the system reads the summary aloud when it changes. An error whose field is not registered is shown but cannot be chosen; see [Desktop components](../guide/desktop-components#mformerrors).
