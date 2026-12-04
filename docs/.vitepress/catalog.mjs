@@ -226,6 +226,7 @@ export const upcomingComponents = [
   'masonry',
   'multi-select',
   'notification-center',
+  'popover',
   'progress',
   'range-slider',
   'search-bar',

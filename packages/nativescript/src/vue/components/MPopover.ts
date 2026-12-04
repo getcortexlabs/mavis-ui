@@ -16,7 +16,7 @@ import {
   type PropType,
   type VNodeChild,
 } from 'nativescript-vue'
-import { isAndroid, type EventData, type View } from '@nativescript/core'
+import { isAndroid, ScrollView, type EventData, type View } from '@nativescript/core'
 import {
   placePopover,
   resolveSpace,
@@ -89,14 +89,23 @@ function createPopover(glassDial = false) {
       const claimBack = inject(systemBackKey, undefined)
       let releaseBack = () => {}
       let releaseClaim = () => {}
-      const scrollParents: View[] = []
+      const scrollParents = new Map<View, { x: number; y: number } | undefined>()
       function close(reason: PopoverCloseReason) {
         if (!props.open) return
         emit('update:open', false)
         emit('close', reason)
       }
       let reposition: (() => void) | undefined
-      const scrolled = () => {
+      const scrolled = (event: EventData) => {
+        const parent = event.object as View
+        if (parent instanceof ScrollView) {
+          const previous = scrollParents.get(parent)
+          const x = parent.horizontalOffset
+          const y = parent.verticalOffset
+          // Android may report the current offset again when the overlay takes focus.
+          if (previous?.x === x && previous.y === y) return
+          scrollParents.set(parent, { x, y })
+        }
         if (slots.anchor) reposition?.()
         else close('program')
       }
@@ -104,7 +113,8 @@ function createPopover(glassDial = false) {
         releaseBack()
         releaseClaim()
         releaseBack = releaseClaim = () => {}
-        scrollParents.splice(0).forEach((view) => view.off('scroll', scrolled))
+        for (const parent of scrollParents.keys()) parent.off('scroll', scrolled)
+        scrollParents.clear()
       }
       watch(
         requested,
@@ -127,8 +137,13 @@ function createPopover(glassDial = false) {
             parent;
             parent = parent.parent as View | undefined
           ) {
+            scrollParents.set(
+              parent,
+              parent instanceof ScrollView
+                ? { x: parent.horizontalOffset, y: parent.verticalOffset }
+                : undefined,
+            )
             parent.on('scroll', scrolled)
-            scrollParents.push(parent)
           }
         },
         { immediate: true },

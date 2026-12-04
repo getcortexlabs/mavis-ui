@@ -4,6 +4,7 @@ import {
   GestureTypes,
   Image,
   Label,
+  LayoutBase,
   ScrollView,
   View,
   knownFolders,
@@ -123,6 +124,28 @@ async function run() {
     !byId('replacement-content') && !labels().includes('Add a caption'),
     labels().filter((x) => /caption|Describe/.test(x)),
   )
+  // An actual ancestor scroll still dismisses the built-in popover.
+  let ancestor = trigger.parent
+  while (ancestor && !(ancestor instanceof ScrollView)) ancestor = ancestor.parent
+  if (!(ancestor instanceof ScrollView) || !(ancestor.content instanceof LayoutBase))
+    throw new Error('Missing scrollable catalog screen')
+  const scroll = ancestor
+  const content = ancestor.content
+  const spacer = new Label()
+  spacer.height = scroll.getActualSize().height
+  content.addChild(spacer)
+  try {
+    await until(() => scroll.scrollableHeight > 64 || undefined)
+    tap(trigger)
+    await until(() => control(/^Save photo$/))
+    const offset = scroll.verticalOffset
+    scroll.scrollToVerticalOffset(offset < 32 ? 64 : 0, false)
+    await until(() => Math.abs(scroll.verticalOffset - offset) > 1 || undefined)
+    await until(() => !control(/^Save photo$/) || undefined)
+    check('scrolling the screen dismisses its open action menu', true, scroll.verticalOffset)
+  } finally {
+    content.removeChild(spacer)
+  }
 }
 setTimeout(() => {
   void run()
