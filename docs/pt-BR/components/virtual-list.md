@@ -48,7 +48,7 @@ Para retornar a uma foto por chave, chame `realizeKey({ key, tag, signal })` na 
 
 ## Linhas de alturas diferentes
 
-Com `rowHeight="auto"`, cada linha fica com a altura do seu conteúdo: texto que quebra, uma imagem cujo tamanho só se sabe depois de carregar, respostas que se abrem. Passe em `estimatedRowHeight` a altura de uma linha típica; as linhas ainda não medidas contam com essa altura, então a barra de rolagem pode mudar de tamanho enquanto você rola.
+Com `rowHeight="auto"`, cada linha fica com a altura do seu conteúdo: texto que quebra, uma imagem cujo tamanho só se sabe depois de carregar, respostas que se abrem. Passe em `estimatedRowHeight` a altura de uma linha típica; as linhas ainda não medidas contam com essa altura, então a barra de rolagem pode mudar de tamanho enquanto você rola. No WebKit, o salto até uma linha medida usa a posição de rolagem mais próxima que o navegador consegue representar, mesmo quando as linhas anteriores têm alturas fracionárias.
 
 ```vue
 <MVirtualList

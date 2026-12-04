@@ -44,7 +44,7 @@ export const Section = defineComponent({
         h(MRow, { gap: 'md', align: 'center' }, () => [
           h(MImage, {
             id: 'replaced-image',
-            src: odd ? portrait : landscape,
+            src: round.value === 3 ? '' : odd ? portrait : landscape,
             alt: 'A picture',
             width: 120,
             aspectRatio: 1,
@@ -205,8 +205,15 @@ export async function appkit(context: AppKitContext) {
   }
   assert.ok(await wait(() => images(image).length === 1), 'and the previous one is let go')
   assert.equal(opacity(images(image)[0]!), 1)
-  await wait(() => opacity(initials) === 1)
-  assert.equal(opacity(initials), 1, 'The initials come back as the photo goes')
+  assert.ok(
+    await wait(() => opacity(initials) === 1 && images(avatar).length === 0),
+    'Clearing the avatar shows the initials and releases the photo',
+  )
+  find('replaced-next').native.performClick(null)
+  assert.ok(
+    await wait(() => image.props.state === 'error' && images(image).length === 0),
+    'An empty image source releases the old photo after its exit',
+  )
   pass('A picture crosses into the next one and initials cross with a photo, both ways')
 }
 

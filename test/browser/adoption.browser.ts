@@ -102,7 +102,7 @@ test('forwards responsive image attributes and recovers when the chosen candidat
   page,
 }) => {
   const image = page.locator('#adoption-image'),
-    inner = image.locator('img')
+    inner = image.getByAltText('Responsive sample', { exact: true })
   await expect(inner).toHaveAttribute('srcset', /320w.*960w/)
   await expect(inner).toHaveAttribute('sizes', '320px')
   for (const [attribute, value] of [
@@ -126,6 +126,7 @@ test('forwards responsive image attributes and recovers when the chosen candidat
   await expect(image).toHaveAttribute('data-state', 'error')
   await page.getByRole('button', { name: 'Restore image source' }).click()
   await expect(image).toHaveAttribute('data-state', 'ready')
+  await expect(image.locator('img')).toHaveCount(1)
   expect(
     await image.evaluate(
       (el) => el.getBoundingClientRect().width / el.getBoundingClientRect().height,

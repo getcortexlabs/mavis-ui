@@ -33,7 +33,7 @@ Reserves space during loading and failure. Obsolete source results are ignored. 
 
 <<< @/../examples/catalog/shared/demos/ImageDemo.vue
 
-`load` and `error` emit the source that completed. An empty source displays the fallback without starting a request. Explicit `height` takes precedence over the computed ratio; otherwise width and `aspectRatio` reserve the image space.
+`load` and `error` emit the source that completed. An empty source displays the fallback without starting a request. If a photo was visible, it fades out and its image view is released. Explicit `height` takes precedence over the computed ratio; otherwise width and `aspectRatio` reserve the image space.
 
 ## Reveal
 

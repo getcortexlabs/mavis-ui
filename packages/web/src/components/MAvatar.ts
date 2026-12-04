@@ -7,6 +7,7 @@ import {
   useHandover,
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
+import { useMotionContext } from '../motion-context.js'
 import { useMotionSurface } from '../use-motion-surface.js'
 import { avatarSizes, avatarInitials } from '@getcortexlabs/mavis-core'
 import { webAttrs } from '../style.js'
@@ -21,7 +22,8 @@ export const MAvatar = defineComponent({
     const ready = ref(false)
     const failed = ref(false)
     const photo = useAvatarPhoto(() => ready.value)
-    const motion = useMotionSurface(() => photo)
+    const context = useMotionContext()
+    const motion = useMotionSurface(() => photo, undefined, context)
     // The photo shown before a new source stays until the next one decodes or fails.
     const held = shallowRef<{ key: number; src: string }>()
     const handing = ref(false)
@@ -31,7 +33,11 @@ export const MAvatar = defineComponent({
       held.value = undefined
       handing.value = false
     })
-    const handoverMotion = useMotionSurface(() => (handing.value ? handover : undefined))
+    const handoverMotion = useMotionSurface(
+      () => (handing.value ? handover : undefined),
+      undefined,
+      context,
+    )
     // Initials and photo cross: the initials fade out as a photo arrives and back as it leaves.
     const fade = useFadeState(() => !ready.value && (!held.value || handing.value))
     const initials = useMotionSurface(() => fade)
@@ -52,8 +58,8 @@ export const MAvatar = defineComponent({
       { flush: 'sync' },
     )
     watch(
-      () => ready.value || failed.value || !props.src.trim(),
-      (settled) => {
+      [() => ready.value || failed.value || !props.src.trim(), held],
+      ([settled]) => {
         if (!settled || !held.value) return
         handed = held.value.key
         handing.value = true

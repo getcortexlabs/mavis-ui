@@ -130,8 +130,11 @@ const VirtualList = defineComponent({
       instance.update()
       const list = root.value
       if (list && Math.abs(list.scrollTop - top) >= 0.5) {
-        written = top
         list.scrollTop = top
+        // Some WebKit hosts truncate fractional scrollTop even when row edges are fractional.
+        // Keep the closest available position so the preceding row does not peek over the edge.
+        if (Math.abs(list.scrollTop - top) > 0.5) list.scrollTop = Math.round(top)
+        written = list.scrollTop
       }
     }
     /** Rows drawn off their logical place leave a gap or hide a row only at the ends. */

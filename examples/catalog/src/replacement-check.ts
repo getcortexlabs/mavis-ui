@@ -69,6 +69,8 @@ async function run() {
   const text = (v: View) => (v instanceof Label ? String(v.text ?? '') : '')
   const photo = () =>
     tree(byId('replacement-image')).filter((v) => v instanceof Image && v.isLoaded && v.imageSource)
+  const avatar = () =>
+    tree(byId('replacement-avatar')).filter((v) => v instanceof Image && v.imageSource)
   const labels = () => tree().map(text)
   const update = await until(() => byId('replacement-change'))
   await until(() => (photo().length ? true : undefined))
@@ -95,6 +97,8 @@ async function run() {
     labels().filter((x) => /caption|Describe/.test(x)),
   )
   check('the replacement leaves one decoded photo', photo().length === 1, photo().length)
+  await until(() => avatar().length === 1 || undefined)
+  check('the avatar shows its decoded photo', avatar().length === 1, avatar().length)
   check('the updated counter remains at ten', labels().includes('10'), '10')
   const trigger = await until(() => control(/^Actions$/))
   tap(trigger)
@@ -123,6 +127,12 @@ async function run() {
     'reset restores the placeholder and clears the summary',
     !byId('replacement-content') && !labels().includes('Add a caption'),
     labels().filter((x) => /caption|Describe/.test(x)),
+  )
+  await until(() => avatar().length === 0 || undefined)
+  check(
+    'clearing the avatar releases the old photo and reveals the initials',
+    tree(byId('replacement-avatar')).some((v) => text(v) === 'AR'),
+    avatar().length,
   )
   // An actual ancestor scroll still dismisses the built-in popover.
   let ancestor = trigger.parent

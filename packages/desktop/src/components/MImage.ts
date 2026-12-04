@@ -50,22 +50,26 @@ export const MImage = defineComponent({
       },
       { flush: 'sync', immediate: true },
     )
-    const handOver = () => {
-      const outgoing = held.value
-      const node = leaving.value
-      if (!outgoing || !node || host.reducedMotion()) {
-        held.value = undefined
-        return
-      }
-      const { exit } = replacementMotion(theme.value, 'fade')
-      away = host.motion(node).animate('opacity', 0, {
-        duration: exit.transition.duration,
-        ease: theme.value.motion.ease,
-      })
-      void away.finished.then(() => {
-        if (held.value === outgoing) held.value = undefined
-      })
-    }
+    watch(
+      [status, held],
+      ([state, outgoing]) => {
+        if (state === 'loading' || !outgoing) return
+        const node = leaving.value
+        if (!node || host.reducedMotion()) {
+          held.value = undefined
+          return
+        }
+        const { exit } = replacementMotion(theme.value, 'fade')
+        away = host.motion(node).animate('opacity', 0, {
+          duration: exit.transition.duration,
+          ease: theme.value.motion.ease,
+        })
+        void away.finished.then(() => {
+          if (held.value === outgoing) held.value = undefined
+        })
+      },
+      { flush: 'post' },
+    )
     onBeforeUnmount(() => {
       generation++
       fade?.cancel()
@@ -84,7 +88,6 @@ export const MImage = defineComponent({
         if (status.value === next) return
         status.value = next
         const crossing = held.value !== undefined
-        handOver()
         if (!ready) {
           emit('error', src)
           return

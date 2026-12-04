@@ -33,7 +33,7 @@ Preserva o espaço durante carregamento e falha. Resultados de fontes antigas s�
 
 <<< @/../examples/catalog/shared/demos/ImageDemo.vue
 
-`load` e `error` emitem a origem que terminou de carregar. Uma origem vazia mostra o fallback sem iniciar uma requisição. Se `height` estiver definido, ele tem prioridade sobre a proporção calculada; sem altura explícita, a largura e `aspectRatio` reservam o espaço.
+`load` e `error` emitem a origem que terminou de carregar. Uma origem vazia mostra o fallback sem iniciar uma requisição. Se havia uma foto visível, ela desaparece gradualmente e o componente libera a imagem anterior. Se `height` estiver definido, ele tem prioridade sobre a proporção calculada; sem altura explícita, a largura e `aspectRatio` reservam o espaço.
 
 ## Revelação
 

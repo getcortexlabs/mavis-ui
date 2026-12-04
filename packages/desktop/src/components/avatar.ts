@@ -70,8 +70,8 @@ export const MAvatar = defineComponent({
       { flush: 'post', immediate: true },
     )
     watch(
-      settled,
-      (done) => {
+      [settled, held],
+      ([done]) => {
         const outgoing = held.value
         const node = leaving.value
         if (!done || !outgoing) return
