@@ -5,7 +5,7 @@ description: Mova uma superfície declarada do Mavis por uma curva, gire em torn
 
 # Trajetórias, profundidade e sombras
 
-O Mavis **0.1.0-rc.15** introduziu esses recursos experimentais com o Jolt **0.1.0-rc.17**. O Mavis **0.1.0-rc.20** usa o Jolt **0.1.0-rc.20**.
+O Mavis **0.1.0-rc.15** introduziu esses recursos experimentais com o Jolt **0.1.0-rc.17**. O Mavis **0.1.0-rc.21** usa o Jolt **0.1.0-rc.22**.
 
 `surface.animate()` aceita mais três tipos de movimento: uma trajetória que é dona de `x` e `y`, `rotateX` e `rotateY`, e os quatro canais de uma sombra. Todo pedido é conferido antes de o renderizador substituir o movimento em andamento; um pedido recusado deixa a superfície como estava.
 

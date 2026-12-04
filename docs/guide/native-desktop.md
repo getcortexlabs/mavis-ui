@@ -8,13 +8,13 @@ outline: deep
 The creator builds standalone apps for **AppKit on macOS** and **XAML Islands on Windows**, using NativeScript's published Node-API runtimes. Vue runs the shared screens and state; `@getcortexlabs/mavis-desktop` renders native controls. There is no WebView or development server in the packaged application.
 
 ::: info Availability
-These experimental presets are available in `@getcortexlabs/create-mavis@0.1.0-rc.20`, where the generated hosts use the `@getcortexlabs/mavis-desktop` package described here. Hosts from RC.18 or earlier carry their own copy of twelve components. `--capabilities --json` reports each preset and its component coverage.
+These experimental presets are available in `@getcortexlabs/create-mavis@0.1.0-rc.21`, where the generated hosts use the `@getcortexlabs/mavis-desktop` package described here. Hosts from RC.18 or earlier carry their own copy of twelve components. `--capabilities --json` reports each preset and its component coverage.
 :::
 
 ## Create and run
 
 ```sh
-npx @getcortexlabs/create-mavis@0.1.0-rc.20 studio --targets macos,windows --example directory --no-install
+npx @getcortexlabs/create-mavis@0.1.0-rc.21 studio --targets macos,windows --example directory --no-install
 cd studio
 npm run install:apps
 npm run macos       # on macOS

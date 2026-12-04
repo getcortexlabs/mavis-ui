@@ -1,6 +1,6 @@
 # Mavis for the desktop
 
-Mavis components for Mac and Windows apps that run Vue through the NativeScript desktop runtimes. Experimental prerelease, version `0.1.0-rc.20`; the API can change between prerelease versions. Licensed under MIT.
+Mavis components for Mac and Windows apps that run Vue through the NativeScript desktop runtimes. Experimental prerelease, version `0.1.0-rc.21`; the API can change between prerelease versions. Licensed under MIT.
 
 The screens are the Vue files a Web or mobile Mavis app already has. This package draws them with native views: AppKit on the Mac, XAML on Windows. There is no WebView.
 

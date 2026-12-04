@@ -8,8 +8,8 @@ const { lang } = useData()
   <p class="catalog-legend">
     {{
       lang === 'pt-BR'
-        ? `A Mavis ${releaseVersion} traz ao criador as atualizações pela rede: JavaScript, CSS e assets assinados para o app NativeScript, publicados pelo Orbit. Novo e Atualizado marcam o que muda nesta versão.`
-        : `Mavis ${releaseVersion} adds over-the-air updates to the creator: signed JavaScript, CSS and assets for the NativeScript app, published through Orbit. New and Updated mark what this release changes.`
+        ? `Os selos Novo e Atualizado identificam as mudanças da Mavis ${releaseVersion}.`
+        : `New and Updated mark the changes in Mavis ${releaseVersion}.`
     }}
   </p>
 </template>
