@@ -3,7 +3,7 @@
 ## Unreleased
 
 - [Fields, images, placeholders and status marks](docs/guide/motion.md#replacing-content-in-place) cross-fade or turn when content changes in place. Outgoing marks keep their previous ink, and validation and accessible names update immediately. Includes iOS and Android recordings.
-- Adopt Jolt 0.1.0-rc.22. [Web virtual lists](docs/components/virtual-list.md#reordering-a-thousand-rows-on-the-web) keep the dragged row mounted through a continuous reorder. Web layout exits preserve static form values, simple SVG and generated text. Gradients support endless playback, and desktop loops hold when their view detaches.
+- Adopt Jolt 0.1.0-rc.22. [Web virtual lists](docs/components/virtual-list.md#reordering-a-thousand-rows-on-the-web) keep the dragged row mounted through a continuous reorder. Native speed dials align their panel with the visible trigger in wide rows. Web layout exits preserve static form values, simple SVG and generated text. Gradients support endless playback, and desktop loops hold when their view detaches.
 
 - AppBar, TabBar and SpeedDial accept `material="glass"` or a shared `chromeMaterial` theme setting. They use Liquid Glass on iOS 26+, system blur on earlier iOS versions, and backdrop filtering on supported browsers. The bars follow contrast and transparency preferences. [Material and recordings](docs/guide/platform-motion.md#chrome-material)
 - Updated the Toast, Chip, Skeleton and Progress motion guides and removed obsolete Web transition rules. [Motion guide](docs/guide/motion.md)

@@ -8,9 +8,14 @@ import {
 import { useCatalogLocale } from '../../catalog/shared/locale'
 const { locale } = useCatalogLocale()
 const pt = computed(() => locale.value === 'pt')
-const stops = ref(Array.from({ length: 1000 }, (_, i) => i + 1))
+const initialStops = () => Array.from({ length: 1000 }, (_, i) => i + 1)
+const stops = ref(initialStops())
 const list = ref<WebVirtualListHandle>()
 const commits = ref(0)
+function resetOrder() {
+  stops.value = initialStops()
+  commits.value = 0
+}
 const label = (n: number) => (pt.value ? 'Parada ' : 'Stop ') + n
 const options: WebVirtualReorderOptions = {
   handle: '.route-grip',
@@ -62,14 +67,7 @@ const options: WebVirtualReorderOptions = {
     <button type="button" id="advance-last" @click="list?.moveUp(stops.at(-1)!)">
       {{ pt ? 'Antecipar última parada' : 'Move last stop up' }}
     </button>
-    <button
-      type="button"
-      id="reset-order"
-      @click="
-        stops = Array.from({ length: 1000 }, (_, i) => i + 1)
-        commits = 0
-      "
-    >
+    <button type="button" id="reset-order" @click="resetOrder">
       {{ pt ? 'Restaurar ordem' : 'Restore order' }}
     </button>
   </main>

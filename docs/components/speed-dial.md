@@ -33,7 +33,7 @@ Actions fan out from the trigger: the one nearest the trigger arrives first and 
 
 <<< @/../examples/catalog/shared/demos/SpeedDialDemo.vue
 
-Opening or closing the dial turns the trigger glyph into its next state. The trigger keeps its accessible name and expanded state during the change.
+Opening or closing the dial turns the trigger glyph into its next state. The trigger keeps its accessible name and expanded state during the change. On iOS and Android, the panel aligns with the visible trigger even when its containing row spans the screen.
 
 ## Desktop
 
