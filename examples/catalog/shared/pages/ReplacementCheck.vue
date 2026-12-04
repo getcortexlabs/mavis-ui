@@ -20,7 +20,7 @@ function change() {
 }
 </script>
 <template>
-  <MScreen scrollable contentPadding="none">
+  <MScreen scroll>
     <MColumn padding="md" gap="sm">
       <MText :text="copy('Field journal', 'Diário de campo')" variant="heading" />
       <MRow align="center" gap="sm">
@@ -43,7 +43,6 @@ function change() {
         <MText id="replacement-content" :text="copy('Photo ready', 'Foto revelada')" />
       </MSkeleton>
       <MSteps
-        id="replacement-steps"
         :label="copy('Photo progress', 'Etapas da foto')"
         modelValue="review"
         :steps="steps"
