@@ -72,12 +72,17 @@ test('the comparison handle stretches while held and the hint never changes the 
   const handle = page.locator('.m-image-compare-handle')
   const line = handle.locator('xpath=..')
   const positions = new Set<string>()
-  for (let index = 0; index < 10; index++) {
-    positions.add(await line.evaluate((node) => (node as HTMLElement).style.left))
-    await expect(slider).toHaveAttribute('aria-valuenow', '50')
-    await page.waitForTimeout(90)
-  }
-  expect(positions.size).toBeGreaterThan(2)
+  // The hint starts once both photos decode, which can take longer than the animation itself.
+  await expect
+    .poll(
+      async () => {
+        positions.add(await line.evaluate((node) => (node as HTMLElement).style.left))
+        await expect(slider).toHaveAttribute('aria-valuenow', '50')
+        return positions.size
+      },
+      { intervals: [16] },
+    )
+    .toBeGreaterThan(2)
   await expect.poll(() => line.evaluate((node) => (node as HTMLElement).style.left)).toBe('50%')
   await expect(page.locator('#compare-value')).toHaveText('50')
 
