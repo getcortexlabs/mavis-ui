@@ -16,6 +16,7 @@ import { reviveDetachedEffects } from './detached-effects.js'
 export function useMotionSurface(
   surface: () => MotionSurface | undefined,
   plainText: () => boolean = () => false,
+  context = useMotionContext(),
 ) {
   const element = shallowRef<HTMLElement>()
   const connected = computed(() => (surface() ? element.value : undefined))
@@ -35,7 +36,7 @@ export function useMotionSurface(
   }
   useConnectedMotion(
     connected,
-    useMotionContext(),
+    context,
     (runtime, target) => {
       // Responsive layout can resize a declared surface before an animation ends.
       // Keep Jolt's geometry lease alive until every playback has been released.

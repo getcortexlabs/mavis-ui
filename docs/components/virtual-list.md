@@ -48,7 +48,7 @@ For a keyed shared-photo return, call `realizeKey({ key, tag, signal })` on the 
 
 ## Rows of different heights
 
-With `rowHeight="auto"` each row takes the height of its content: text that wraps, a picture whose size is known only once it loads, replies that open. Give `estimatedRowHeight` the height of a typical row; rows not measured yet count at that height, so the scroll bar can change length as you scroll.
+With `rowHeight="auto"` each row takes the height of its content: text that wraps, a picture whose size is known only once it loads, replies that open. Give `estimatedRowHeight` the height of a typical row; rows not measured yet count at that height, so the scroll bar can change length as you scroll. On WebKit, a jump to a measured row uses the nearest scroll position the browser can represent, including when the preceding rows have fractional heights.
 
 ```vue
 <MVirtualList

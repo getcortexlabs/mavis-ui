@@ -61,7 +61,12 @@ export const MImage = defineComponent({
       held.value = undefined
       handing.value = false
     })
-    const handoverMotion = useMotionSurface(() => (handing.value ? handover : undefined))
+    const context = useMotionContext()
+    const handoverMotion = useMotionSurface(
+      () => (handing.value ? handover : undefined),
+      undefined,
+      context,
+    )
     const status = ref<'loading' | 'ready' | 'error'>('loading')
     const shared = useSharedTag(
       () => (status.value === 'ready' ? props.sharedTag : undefined),
@@ -73,8 +78,10 @@ export const MImage = defineComponent({
       releaseImage: (() => void) | undefined,
       committing: string | undefined
     const zooms = () => props.zoom > 1
-    const motion = useMotionSurface(() =>
-      status.value === 'ready' && !zooms() ? (props.motionSurface ?? reveal) : undefined,
+    const motion = useMotionSurface(
+      () => (status.value === 'ready' && !zooms() ? (props.motionSurface ?? reveal) : undefined),
+      undefined,
+      context,
     )
     const photo = shallowRef<HTMLImageElement>()
     const syncPhoto = () => {
@@ -104,7 +111,7 @@ export const MImage = defineComponent({
         void nextTick(syncPhoto)
       },
     )
-    useConnectedMotion(photo, useMotionContext(), (runtime, target) => {
+    useConnectedMotion(photo, context, (runtime, target) => {
       const image = target as HTMLImageElement
       const zoom = runtime.zoomable(image, {
         viewport: image.parentElement!,
@@ -246,7 +253,7 @@ export const MImage = defineComponent({
                   width: '100%',
                   height: '100%',
                   objectFit: props.fit,
-                  opacity: 1,
+                  visibility: 'visible',
                 },
               })
             : null,
@@ -321,7 +328,7 @@ export const MImage = defineComponent({
                   width: '100%',
                   height: '100%',
                   objectFit: props.fit,
-                  opacity: status.value === 'ready' ? 1 : 0,
+                  visibility: status.value === 'ready' ? 'visible' : 'hidden',
                 },
               })
             : null,
