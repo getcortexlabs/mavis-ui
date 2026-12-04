@@ -33,6 +33,8 @@ Actions fan out from the trigger: the one nearest the trigger arrives first and 
 
 <<< @/../examples/catalog/shared/demos/SpeedDialDemo.vue
 
+Opening or closing the dial turns the trigger glyph into its next state. The trigger keeps its accessible name and expanded state during the change.
+
 ## Desktop
 
 MSpeedDial is a primary button that opens a menu of its actions inside the window, the same on the Mac and on Windows, with the keyboard of a menu. `direction` places the menu below or above the button. See [Desktop components](../guide/desktop-components#mspeeddial).

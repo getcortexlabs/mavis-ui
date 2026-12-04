@@ -1,3 +1,5 @@
+declare const __REPLACEMENT_CHECK__: boolean
+if (__REPLACEMENT_CHECK__) require('./replacement-check')
 declare const __CHROME_CHECK__: boolean
 if (__CHROME_CHECK__) require('./chrome-check')
 declare const __PREFERENCE_CHECK__: boolean
@@ -66,6 +68,7 @@ declare const __PERFORMANCE_CHECK__: boolean
 if (__PERFORMANCE_CHECK__) require('./performance-check')
 
 const app = createApp(App)
+if (__REPLACEMENT_CHECK__) app.config.errorHandler = require('./replacement-check').recordError
 if (__CHROME_CHECK__) app.config.errorHandler = require('./chrome-check').recordError
 if (__ADVANCED_CHECK__) app.config.errorHandler = require('./advanced-check').recordError
 if (__LIST_DETAIL_CHECK__) app.config.errorHandler = require('./list-detail-check').recordError
@@ -95,7 +98,7 @@ app
   .provide(
     catalogLocaleKey,
     createCatalogLocale(
-      __CHROME_CHECK__
+      __CHROME_CHECK__ || __REPLACEMENT_CHECK__
         ? 'en'
         : __EFFECTS_CHECK__
           ? require('./effects-check').language

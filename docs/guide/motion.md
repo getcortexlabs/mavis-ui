@@ -87,7 +87,7 @@ Declared Button/Card surfaces observe their border-box geometry through Jolt. Re
 
 ## Continuous values and drag
 
-Alpha.4 introduced `motionValue`, `springValue`, `bind` and one-axis `drag` to the same surface, on **Button and Card**. Use **Jolt 0.1.0-rc.21** for both renderers. Reinstall dependencies and rebuild native applications after upgrading from alpha.3.
+Alpha.4 introduced `motionValue`, `springValue`, `bind` and one-axis `drag` to the same surface, on **Button and Card**. Use **Jolt 0.1.0-rc.22** for both renderers. Reinstall dependencies and rebuild native applications after upgrading from alpha.3.
 
 ```ts
 const surface = markRaw(createMotionSurface())
@@ -276,7 +276,7 @@ See [Add a platform](./adopt-platforms) for the RC.12 APIs: `--add-native`/`--ad
 
 ## Repeating a motion
 
-For a tween or spring, `repeat` counts extra plays after the first. Use an integer from 0 to 1000 or `Infinity`. Set `repeatType` to `reverse` to alternate directions and `repeatDelay` to hold at the end of each pass for a number of milliseconds. The default repeats from the start. Pause, resume and stop act on the whole playback. An endless playback has no finite progress to seek. Gravity and shared navigation each run once. Direct gradient animation accepts finite repeats. To rotate continuously, bind the angle to a repeating motion value.
+For a tween or spring, `repeat` counts extra plays after the first. Use an integer from 0 to 1000 or `Infinity`. Set `repeatType` to `reverse` to alternate directions and `repeatDelay` to hold at the end of each pass for a number of milliseconds. The default repeats from the start. Pause, resume and stop act on the whole playback. An endless playback has no finite progress to seek. Gravity and shared navigation each run once. Gradients also accept `repeat: Infinity`. On a linear or conic gradient starting at zero, animate the angle to 360 for one turn per cycle.
 
 ```ts
 const pulse = surface.animate({ opacity: [1, 0.5, 1] }, { duration: 1600, repeat: Infinity })
@@ -284,3 +284,15 @@ pulse.pause()
 pulse.resume()
 pulse.stop()
 ```
+
+## Replacing content in place
+
+The field journal shows helper text becoming an error, a new photograph arriving over its predecessor and a badge rolling from 9 to 10. A step that changes status retains the outgoing icon’s colour during its exit. Reduced motion settles the new state without travel. <a href="/playground/#/checks/replacements?lang=en">Open the field journal</a>.
+
+**iOS simulator**
+
+<video controls playsinline preload="none" aria-label="iOS simulator" src="/media/replacements-ios-en.mp4" style="width:100%;max-width:390px"></video>
+
+**Android emulator**
+
+<video controls playsinline preload="none" aria-label="Android emulator" src="/media/replacements-android-en.mp4" style="width:100%;max-width:390px"></video>

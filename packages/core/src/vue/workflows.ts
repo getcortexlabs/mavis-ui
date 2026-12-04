@@ -1,11 +1,11 @@
 import {
   layoutKeys,
   useComponentLayout,
-  useComponentContent,
   useComponentMoment,
   useComponentSelection,
   useComponentState,
 } from './component-motion.js'
+import { createTurn, useReplacement } from './replacement.js'
 import {
   computed,
   defineComponent,
@@ -35,26 +35,28 @@ interface Primitives {
   Button: Component
   Box: Component
   Icon: Component
+  /** A field message that eases its height and crosses one text into the next. */
+  FieldMessage: Component
   preserveFocus?: (root: unknown) => ((currentId: string, loading: boolean) => void) | undefined
   holdsFocus?: (root: unknown) => boolean
 }
 
 /** Composed controls share behavior; each supplied primitive owns its platform rendering. */
 export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
+  const Turn = createTurn(ui)
   const MFormGroup = defineComponent({
     name: 'MFormGroup',
     inheritAttrs: false,
     props: formGroupProps,
     setup(props, { attrs, slots }) {
       const generatedId = `m-form-group-${useId()}`
-      const layout = useComponentLayout(() => Boolean(props.description), false)
       return () => {
         if (!props.label.trim()) throw new TypeError('Form groups require a visible label.')
         const id = props.id ?? generatedId
         return h(
           ui.Column,
           mergeProps(
-            { gap: 'md', id, motionRegion: layout },
+            { gap: 'md', id },
             attrs,
             platform === 'web'
               ? {
@@ -66,9 +68,13 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
           ),
           () => [
             h(ui.Text, { id: `${id}-label`, as: 'h2', variant: 'heading', text: props.label }),
-            props.description
-              ? h(ui.Text, { id: `${id}-description`, tone: 'muted', text: props.description })
-              : null,
+            h(ui.FieldMessage, {
+              id: `${id}-description`,
+              text: props.description,
+              tone: 'muted',
+              variant: 'body',
+              gap: 'md',
+            }),
             slots.default?.(),
           ],
         )
@@ -88,7 +94,15 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
         void revision.value
         return props.form.state.errors.map((error, index) => `${error.field}:${index}`)
       })
-      const arrival = useComponentContent(undefined, true)
+      // One summary that follows its errors in place, then leaves the way it arrived.
+      const panel = useReplacement(
+        () => {
+          void revision.value
+          const { errors } = props.form.state
+          return errors.length ? errors.slice() : null
+        },
+        { motion: 'panel', appear: true, same: () => true },
+      )
       let release: (() => void) | undefined
       watch(
         () => props.form,
@@ -104,40 +118,51 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
       onScopeDispose(() => release?.())
       return () => {
         void revision.value
-        const { errors } = props.form.state
-        if (!errors.length) return null
-        return h(
-          ui.Column,
-          mergeProps(
-            {
-              gap: 'sm',
-              padding: 'md',
-              radius: 'md',
-              backgroundColor: theme.value.colors.surface,
-              motionRegion: layout,
-              motionSurface: arrival,
-            },
-            attrs,
-            platform === 'web'
-              ? { role: props.announce ? 'alert' : 'region', 'aria-labelledby': id }
-              : {},
-          ),
-          () => [
-            h(ui.Text, { id, as: 'h2', variant: 'heading', tone: 'danger', text: props.title }),
-            ...errors.map((error, index) =>
-              h(ui.Button, {
-                key: `${error.field}:${index}`,
-                variant: 'ghost',
-                disabled: !props.form.has(error.field),
-                text: props.form.label(error.field)
-                  ? `${props.form.label(error.field)}: ${error.message}`
-                  : error.message,
-                onClick: async () => {
-                  emit('focus', error.field, await props.form.focusError(error.field))
-                },
-              }),
-            ),
-          ],
+        if (!panel.value.length) return null
+        return h(ui.Box, attrs, () =>
+          panel.value.map((copy) => {
+            const live = !copy.leaving
+            return h(
+              ui.Column,
+              {
+                key: copy.key,
+                gap: 'sm',
+                padding: 'md',
+                radius: 'md',
+                backgroundColor: theme.value.colors.surface,
+                motionRegion: live ? layout : undefined,
+                motionSurface: copy.surface,
+                // A summary on its way out is no longer read, and its buttons do nothing.
+                ...(live
+                  ? platform === 'web'
+                    ? { role: props.announce ? 'alert' : 'region', 'aria-labelledby': id }
+                    : {}
+                  : { accessibilityHidden: true }),
+              },
+              () => [
+                h(ui.Text, {
+                  id: live ? id : undefined,
+                  as: 'h2',
+                  variant: 'heading',
+                  tone: 'danger',
+                  text: props.title,
+                }),
+                ...copy.value.map((error, index) =>
+                  h(ui.Button, {
+                    key: `${error.field}:${index}`,
+                    variant: 'ghost',
+                    disabled: !props.form.has(error.field),
+                    text: props.form.label(error.field)
+                      ? `${props.form.label(error.field)}: ${error.message}`
+                      : error.message,
+                    onClick: async () => {
+                      if (live) emit('focus', error.field, await props.form.focusError(error.field))
+                    },
+                  }),
+                ),
+              ],
+            )
+          }),
         )
       }
     },
@@ -177,102 +202,136 @@ export function createWorkflows(ui: Primitives, platform: 'web' | 'native') {
         const failed = step.status === 'error'
         const done = step.status === 'complete'
         const ink = current ? 'onPrimary' : failed ? 'danger' : done ? 'primary' : 'muted'
-        return h(ui.Column, { gap: 'xs', grow: props.last ? 0 : 1, shrink: 1 }, () => [
-          h(ui.Row, { align: 'center', gap: 'xs' }, () => [
-            h(
-              ui.Button,
-              {
-                variant: 'ghost',
-                size: 'sm',
-                disabled: props.disabled || step.disabled || (props.loading && !current),
-                loading: props.loading && current,
-                loadingText: '',
-                accessibilityLabel: `${index + 1}. ${step.label}${props.status ? `. ${props.status}` : ''}`,
-                ...(platform === 'web'
-                  ? {
-                      'aria-current': current ? 'step' : undefined,
-                      class: 'm-step',
-                      style: { '--m-button-padding-x': '6px', '--m-button-padding-y': '6px' },
-                    }
-                  : {}),
-                onClick: () => emit('choose'),
-              },
-              {
-                leading: () =>
-                  h(
+        return h(
+          ui.Column,
+          { gap: 'xs', grow: props.last ? 0 : 1, shrink: props.last ? 0 : 1 },
+          () => [
+            h(ui.Row, { align: 'center', gap: 'xs' }, () => [
+              h(
+                ui.Button,
+                {
+                  variant: 'ghost',
+                  size: 'sm',
+                  disabled: props.disabled || step.disabled || (props.loading && !current),
+                  loading: props.loading && current,
+                  loadingText: '',
+                  accessibilityLabel: `${index + 1}. ${step.label}${props.status ? `. ${props.status}` : ''}`,
+                  ...(platform === 'web'
+                    ? {
+                        'aria-current': current ? 'step' : undefined,
+                        class: 'm-step',
+                        style: { '--m-button-padding-x': '6px', '--m-button-padding-y': '6px' },
+                      }
+                    : {}),
+                  onClick: () => emit('choose'),
+                },
+                {
+                  leading: () =>
+                    h(
+                      ui.Box,
+                      {
+                        ...mark,
+                        radius: 'full',
+                        backgroundColor: current
+                          ? colors.primary
+                          : done
+                            ? colors.primarySoft
+                            : colors.elevated,
+                        motionSurface: emphasis.surface,
+                        ...(platform === 'web'
+                          ? { class: 'm-step-mark', 'data-state': step.status ?? 'pending' }
+                          : {}),
+                      },
+                      // The number, the loading mark and the outcome turn into one another.
+                      () =>
+                        h(
+                          Turn,
+                          {
+                            ...mark,
+                            value:
+                              props.loading && current
+                                ? 'loading'
+                                : failed
+                                  ? 'error'
+                                  : done
+                                    ? 'complete'
+                                    : 'number',
+                            ink,
+                            label: String(index + 1),
+                          },
+                          {
+                            default: ({
+                              value,
+                              ink: markInk,
+                              label,
+                              leaving,
+                            }: {
+                              value: string
+                              ink: typeof ink
+                              label: string
+                              leaving: boolean
+                            }) =>
+                              h(ui.Row, { ...mark, align: 'center', justify: 'center' }, () =>
+                                value === 'loading'
+                                  ? h(ui.Icon, { name: 'ellipsis', size: 'sm', tone: markInk })
+                                  : value === 'error' || value === 'complete'
+                                    ? h(ui.Icon, {
+                                        name: value === 'error' ? 'circle-alert' : 'check',
+                                        size: 'sm',
+                                        tone: markInk,
+                                        motionSurface: leaving ? undefined : outcome.surface,
+                                      })
+                                    : h(ui.Text, {
+                                        text: label,
+                                        variant: 'caption',
+                                        weight: '700',
+                                        tone: markInk,
+                                      }),
+                              ),
+                          },
+                        ),
+                    ),
+                },
+              ),
+              props.last
+                ? null
+                : h(
                     ui.Box,
                     {
-                      ...mark,
-                      radius: 'full',
-                      backgroundColor: current
-                        ? colors.primary
-                        : done
-                          ? colors.primarySoft
-                          : colors.elevated,
-                      motionSurface: emphasis.surface,
-                      ...(platform === 'web'
-                        ? { class: 'm-step-mark', 'data-state': step.status ?? 'pending' }
-                        : {}),
-                    },
-                    () =>
-                      h(ui.Row, { ...mark, align: 'center', justify: 'center' }, () =>
-                        props.loading && current
-                          ? h(ui.Icon, { name: 'ellipsis', size: 'sm', tone: ink })
-                          : failed || done
-                            ? h(ui.Icon, {
-                                name: failed ? 'circle-alert' : 'check',
-                                size: 'sm',
-                                tone: ink,
-                                motionSurface: outcome.surface,
-                              })
-                            : h(ui.Text, {
-                                text: String(index + 1),
-                                variant: 'caption',
-                                weight: '700',
-                                tone: ink,
-                              }),
-                      ),
-                  ),
-              },
-            ),
-            props.last
-              ? null
-              : h(
-                  ui.Box,
-                  {
-                    grow: 1,
-                    height: 3,
-                    radius: 'full',
-                    backgroundColor: colors.border,
-                    accessibilityHidden: true,
-                  },
-                  () =>
-                    h(ui.Box, {
-                      width: '100%',
+                      grow: 1,
                       height: 3,
                       radius: 'full',
-                      backgroundColor: colors.primary,
-                      motionSurface: progress,
-                      ...(platform === 'web' ? { class: 'm-step-progress' } : {}),
-                    }),
-                ),
-          ]),
-          h(ui.Text, {
-            text: step.label,
-            variant: 'caption',
-            weight: '600',
-            tone: failed ? 'danger' : current || done ? 'text' : 'muted',
-            accessibilityHidden: true,
-          }),
-          props.status
-            ? h(ui.Text, {
-                variant: 'caption',
-                tone: failed ? 'danger' : 'muted',
-                text: props.status,
-                accessibilityHidden: true,
-              })
-            : null,
-        ])
+                      backgroundColor: colors.border,
+                      accessibilityHidden: true,
+                    },
+                    () =>
+                      h(ui.Box, {
+                        width: '100%',
+                        height: 3,
+                        radius: 'full',
+                        backgroundColor: colors.primary,
+                        motionSurface: progress,
+                        ...(platform === 'web' ? { class: 'm-step-progress' } : {}),
+                      }),
+                  ),
+            ]),
+            h(ui.Text, {
+              text: step.label,
+              variant: 'caption',
+              weight: '600',
+              tone: failed ? 'danger' : current || done ? 'text' : 'muted',
+              accessibilityHidden: true,
+            }),
+            props.status
+              ? h(ui.Text, {
+                  variant: 'caption',
+                  tone: failed ? 'danger' : 'muted',
+                  text: props.status,
+                  accessibilityHidden: true,
+                })
+              : null,
+          ],
+        )
       }
     },
   })

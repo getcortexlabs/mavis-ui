@@ -7,6 +7,7 @@ import type { NativeNode } from '../node.js'
 import { MButton } from './actions.js'
 import { MBox, MColumn, MRow } from './layout.js'
 import { MIcon, MText } from './text.js'
+import { FieldMessage } from './field.js'
 
 /** A column that also plays a motion surface: the summary arrives with one. */
 const SurfaceColumn = defineComponent({
@@ -31,7 +32,15 @@ const SurfaceColumn = defineComponent({
 })
 
 const shared = createWorkflows(
-  { Column: SurfaceColumn, Row: MRow, Text: MText, Button: MButton, Box: MBox, Icon: MIcon },
+  {
+    Column: SurfaceColumn,
+    Row: MRow,
+    Text: MText,
+    Button: MButton,
+    Box: MBox,
+    Icon: MIcon,
+    FieldMessage,
+  },
   'native',
 )
 

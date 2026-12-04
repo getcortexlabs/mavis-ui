@@ -3,6 +3,8 @@ import { pivot, useOverlayTransition } from '../overlay-motion.js'
 import {
   defineComponent,
   h,
+  provide,
+  inject,
   mergeProps,
   nextTick,
   onBeforeUnmount,
@@ -16,7 +18,7 @@ import {
   useId,
   watch,
 } from 'vue'
-import { popoverProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { popoverProps, popoverTriggerGlyph, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { placePopover, resolveSpace, type PopoverCloseReason } from '@getcortexlabs/mavis-core'
 import { MButton } from './MButton.js'
 
@@ -32,6 +34,8 @@ function createPopover(glassDial = false) {
       opened: () => true,
     },
     setup(props, { attrs, slots, emit }) {
+      const glyph = inject(popoverTriggerGlyph, undefined)
+      provide(popoverTriggerGlyph, undefined)
       const { theme } = useMavisTheme()
       const presentation = useOverlayTransition({
         grows: () => true,
@@ -246,23 +250,27 @@ function createPopover(glassDial = false) {
           throw new RangeError('Popover width must be positive and finite.')
         const panelId = props.id ?? id
         const triggerButton = () =>
-          h(MButton, {
-            ref: trigger,
-            text: props.triggerLabel,
-            icon: props.icon,
-            variant: glassDial ? 'ghost' : props.variant,
-            disabled: props.disabled,
-            'aria-haspopup': props.role,
-            'aria-expanded': props.open,
-            'aria-controls': panelId,
-            onClick: () => (props.open ? close('trigger') : emit('update:open', true)),
-            onKeydown: (event: KeyboardEvent) => {
-              if (event.key === 'ArrowDown' && !props.open) {
-                event.preventDefault()
-                emit('update:open', true)
-              }
+          h(
+            MButton,
+            {
+              ref: trigger,
+              text: props.triggerLabel,
+              icon: glyph ? undefined : props.icon,
+              variant: glassDial ? 'ghost' : props.variant,
+              disabled: props.disabled,
+              'aria-haspopup': props.role,
+              'aria-expanded': props.open,
+              'aria-controls': panelId,
+              onClick: () => (props.open ? close('trigger') : emit('update:open', true)),
+              onKeydown: (event: KeyboardEvent) => {
+                if (event.key === 'ArrowDown' && !props.open) {
+                  event.preventDefault()
+                  emit('update:open', true)
+                }
+              },
             },
-          })
+            glyph ? { leading: glyph } : undefined,
+          )
         return h(
           'span',
           mergeProps(

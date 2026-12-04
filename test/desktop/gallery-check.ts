@@ -23,6 +23,7 @@ import * as fields from './sections/fields'
 import * as lists from './sections/lists'
 import * as media from './sections/media'
 import * as motion from './sections/motion'
+import * as replaced from './sections/replaced'
 import * as navigation from './sections/navigation'
 import * as overlays from './sections/overlays'
 import * as regions from './sections/regions'
@@ -525,6 +526,7 @@ export async function run(options: { output: string; window: boolean }) {
     lists,
     dates,
     charts,
+    replaced,
     motion,
     regions,
   ]

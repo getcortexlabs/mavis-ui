@@ -115,6 +115,28 @@ In the 10,000-post catalog, after the jump and scroll sequence, the iPhone 15 Pr
 
 In the 10,000-post catalog, entering the list with VoiceOver on the iOS 27 simulator read the three prepended posts in order and then the previous first post. Starting on post 7777 with TalkBack on Android API 36 and swiping right reached 7778 and 7779, including the text and reply controls between them. Typing into an expanded reply on each platform and prepending more posts preserved the draft under its original key. These checks used simulator and emulator keyboards. Physical keyboard layouts and third-party IME composition are still unverified.
 
+## Reordering a thousand rows on the Web
+
+On the Web renderer, pass a stable `reorder` object and update your list in `onCommit`. The event contains `key`, `beforeKey` (or `null` at the end), `fromIndex` and `toIndex`. The dragged row stays mounted while other rows enter and leave the window. Keyboard and pointer input use the same logical order, including measured rows.
+
+```vue
+<MVirtualList
+  :items="stops"
+  itemKey="id"
+  rowHeight="auto"
+  :height="300"
+  label="Stops"
+  :reorder="sort"
+>
+  <template #default="{ item }">
+    <span>{{ item.name }}</span>
+    <button class="grip" :aria-label="item.name">↕</button>
+  </template>
+</MVirtualList>
+```
+
+Define `sort = { handle: ".grip", onCommit }`. Hold a handle to drag. On a keyboard, Space picks up the row, arrows or Home/End move it, and Escape cancels. The Web ref exposes `moveUp(key)`, `moveDown(key)` and `cancelReorder()`. An offscreen item can move without being mounted. <a href="/playground/#/checks/windowed-order?lang=en">Try the thousand-stop list</a>.
+
 ## Desktop
 
 On the Mac and Windows hosts only the rows in view, plus `overscan`, exist as native views. Each row keeps its identity by key while the list scrolls, a row whose control has the keyboard stays until the focus leaves it, and `scrollToIndex` and `scrollToKey` move the native scroll view. With `rowHeight="auto"` a row takes the height Mavis's layout gives its content, and the row you are reading stays in place through changes above it and a new width, as on the Web. `animated` and `motionScroll` are accepted with no effect yet: rows are placed at once. See [Desktop components](../guide/desktop-components#mvirtuallist).

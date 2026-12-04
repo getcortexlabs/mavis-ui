@@ -2,10 +2,13 @@
 
 ## Unreleased
 
+- [Fields, images, placeholders and status marks](docs/guide/motion.md#replacing-content-in-place) cross-fade or turn when content changes in place. Outgoing marks keep their previous ink, and validation and accessible names update immediately. Includes iOS and Android recordings.
+- Adopt Jolt 0.1.0-rc.22. [Web virtual lists](docs/components/virtual-list.md#reordering-a-thousand-rows-on-the-web) keep the dragged row mounted through a continuous reorder. Web layout exits preserve static form values, simple SVG and generated text. Gradients support endless playback, and desktop loops hold when their view detaches.
+
 - AppBar, TabBar and SpeedDial accept `material="glass"` or a shared `chromeMaterial` theme setting. They use Liquid Glass on iOS 26+, system blur on earlier iOS versions, and backdrop filtering on supported browsers. The bars follow contrast and transparency preferences. [Material and recordings](docs/guide/platform-motion.md#chrome-material)
 - Updated the Toast, Chip, Skeleton and Progress motion guides and removed obsolete Web transition rules. [Motion guide](docs/guide/motion.md)
 
-- Desktop hosts use Jolt RC.21 for viewport entrances, translation between measured frames, scroll-linked surfaces, pointer input and endless loops. AppKit also drives numeric spring followers. MAppBar condenses at the scroll offset it shares with the screen. Kanban columns, collection exits and transfers follow keyed changes on desktop. [Desktop motion](docs/guide/desktop-components.md#regions)
+- Desktop hosts use Jolt for viewport entrances, translation between measured frames, scroll-linked surfaces, pointer input and endless loops. AppKit also drives numeric spring followers. MAppBar condenses at the scroll offset it shares with the screen. Kanban columns, collection exits and transfers follow keyed changes on desktop. [Desktop motion](docs/guide/desktop-components.md#regions)
 
 - [ListDetail](docs/components/list-detail.md) pairs a list with the selected record. A narrow container shows one pane at a time with a Back action. Changing width keeps the detail mounted, including an unsent draft.
 - [DataTable](docs/components/data-table.md) supports editing a cell by row key and column. A save can succeed, return a validation message or fail with a retry. External changes preserve a dirty draft and report the conflict.

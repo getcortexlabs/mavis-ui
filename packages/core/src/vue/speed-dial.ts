@@ -4,6 +4,7 @@ import {
   markRaw,
   mergeProps,
   onScopeDispose,
+  provide,
   type Component,
   type PropType,
 } from '@vue/runtime-core'
@@ -14,6 +15,7 @@ import { speedDialProps } from './screen-component-props.js'
 import type { ChoiceValue } from '../choice.js'
 import { useMavisTheme } from './theme.js'
 import { componentMotion, momentStagger } from '../motion.js'
+import { createTurn, popoverTriggerGlyph } from './replacement.js'
 
 export function createSpeedDial(ui: {
   GlassPopover: Component
@@ -24,7 +26,9 @@ export function createSpeedDial(ui: {
   Column: Component
   Box: Component
   Button: Component
+  Icon: Component
 }) {
+  const Turn = createTurn(ui)
   const Action = defineComponent({
     props: {
       index: { type: Number, required: true },
@@ -100,6 +104,17 @@ export function createSpeedDial(ui: {
             emit('close', 'action')
           },
         })
+      // The trigger's plus turns into the close mark and back.
+      provide(popoverTriggerGlyph, () =>
+        h(
+          Turn,
+          { value: props.open ? 'x' : props.icon },
+          {
+            default: ({ value }: { value: string }) =>
+              h(ui.Icon, { name: value, size: 'md', tone: glass() ? 'text' : 'onPrimary' }),
+          },
+        ),
+      )
       return () =>
         h(
           glass() ? ui.GlassPopover : ui.Popover,

@@ -191,7 +191,7 @@ export const MSelect = defineComponent({
             disabled: props.disabled,
             onPress: show,
           }),
-          fieldMessage(theme.value, target, message, Boolean(props.error)),
+          fieldMessage(message, Boolean(props.error)),
           h(
             Anchored,
             {
@@ -361,7 +361,7 @@ export const MMultiSelect = defineComponent({
                 ),
               )
             : null,
-          fieldMessage(theme.value, target, message, Boolean(props.error)),
+          fieldMessage(message, Boolean(props.error)),
           h(
             Anchored,
             {

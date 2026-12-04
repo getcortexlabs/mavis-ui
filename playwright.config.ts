@@ -26,6 +26,7 @@ export default defineConfig({
       name: 'firefox-motion',
       use: { browserName: 'firefox' },
       testMatch: [
+        '**/windowed-order.browser.ts',
         '**/editor-controls.browser.ts',
         '**/inspection.browser.ts',
         '**/scroll-sources.browser.ts',

@@ -2,7 +2,7 @@ import { useScrollMotion } from '../scroll-motion.js'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { useMotionContext } from '../motion-context.js'
 import { useConnectedMotion } from '../connected-motion.js'
-import type { ListChanges } from '@rafaelaugusto/jolt/web'
+import type { ListChanges, WebReorder, WebReorderOptions } from '@rafaelaugusto/jolt/web'
 import type { VirtualListComponent } from '@getcortexlabs/mavis-core/vue'
 import {
   computed,
@@ -16,6 +16,7 @@ import {
   onDeactivated,
   onMounted,
   onUpdated,
+  type PropType,
   ref,
   shallowRef,
   watch,
@@ -37,6 +38,17 @@ import {
 } from '@getcortexlabs/mavis-core'
 import { MText } from './MText.js'
 
+export type WebVirtualReorderOptions = Pick<
+  WebReorderOptions<ChoiceValue>,
+  'onCommit' | 'onStart' | 'onCancel' | 'handle' | 'longPress' | 'edge' | 'accessibility'
+>
+
+export interface WebVirtualListHandle extends VirtualListHandle {
+  moveUp(key: ChoiceValue): boolean
+  moveDown(key: ChoiceValue): boolean
+  cancelReorder(): void
+}
+
 /** How long after the last scroll event the user counts as no longer scrolling. */
 const scrollRest = 150
 /** Alignment passes a far row gets while the rows around it are measured. */
@@ -45,7 +57,7 @@ const alignPasses = 8
 const VirtualList = defineComponent({
   name: 'MVirtualList',
   inheritAttrs: false,
-  props: virtualListProps,
+  props: { ...virtualListProps, reorder: Object as PropType<WebVirtualReorderOptions> },
   setup(props, { attrs, slots, expose }) {
     const instance = getCurrentInstance()!
     const { theme } = useMavisTheme()
@@ -56,6 +68,11 @@ const VirtualList = defineComponent({
       root,
       () => props.motionScroll,
       () => !!props.motionScroll,
+    )
+    let order: WebReorder<ChoiceValue> | undefined
+    const retained = ref<ChoiceValue>()
+    const retainedIndex = computed(() =>
+      retained.value === undefined ? -1 : keys.value.indexOf(retained.value),
     )
     let controller: ListChanges<unknown> | undefined
     let notifyRecycling: ((target: HTMLElement) => void) | undefined
@@ -360,9 +377,54 @@ const VirtualList = defineComponent({
         if (controller === owned) controller = undefined
       }
     })
+    const reorderRoot = computed(() => (props.reorder ? root.value : undefined))
+    useConnectedMotion(reorderRoot, useMotionContext(), (runtime, target) => {
+      const stop = watch(
+        () => props.reorder,
+        (options, _, cleanup) => {
+          if (!options) return
+          const owned = runtime.reorder<ChoiceValue>(target, {
+            ...options,
+            items: () => {
+              const rows = target.querySelector(':scope > [role="list"]')?.children ?? []
+              return Array.from(rows, (row) => ({
+                key: keys.value[Number(row.getAttribute('aria-posinset')) - 1]!,
+                target: row as HTMLElement,
+              }))
+            },
+            virtual: {
+              keys: () => keys.value,
+              offsetAt: (index) => (model ? model.top(index) + model.shift : index * fixedHeight()),
+              indexAt: (offset) =>
+                model
+                  ? model.indexAt(offset - model.shift)
+                  : Math.max(
+                      0,
+                      Math.min(keys.value.length - 1, Math.floor(offset / fixedHeight())),
+                    ),
+              retain(key) {
+                retained.value = key
+                return () => {
+                  retained.value = undefined
+                }
+              },
+            },
+          })
+          order = owned
+          cleanup(() => {
+            owned.dispose()
+            order = undefined
+          })
+        },
+        { immediate: true, flush: 'post' },
+      )
+      return stop
+    })
+    onUpdated(() => order?.refresh())
     watch(
       () => props.items.map((item) => ({ item, key: virtualKeys([item], props.itemKey)[0]! })),
       () => {
+        order?.cancel()
         const next = virtualKeys(props.items, props.itemKey)
         if (focusedKey.value && !next.some((key) => choiceKey(key) === focusedKey.value)) {
           if (root.value?.contains(document.activeElement))
@@ -381,6 +443,7 @@ const VirtualList = defineComponent({
     watch(
       () => [props.rowHeight, props.estimatedRowHeight, props.height] as const,
       ([rowHeight, estimate], [previousHeight, previousEstimate]) => {
+        order?.cancel()
         controller?.stop()
         const rebuilt =
           (rowHeight === 'auto') !== (previousHeight === 'auto') ||
@@ -426,6 +489,9 @@ const VirtualList = defineComponent({
       measureFresh()
     }
     expose({
+      moveUp: (key) => order?.moveUp(key) ?? false,
+      moveDown: (key) => order?.moveDown(key) ?? false,
+      cancelReorder: () => order?.cancel(),
       async realizeKey(context) {
         const list = root.value
         const win = list?.ownerDocument.defaultView
@@ -498,7 +564,7 @@ const VirtualList = defineComponent({
         scrollTo(index, alignment)
         return true
       },
-    } satisfies VirtualListHandle)
+    } satisfies WebVirtualListHandle)
     return () => {
       if (!props.label.trim()) throw new TypeError('Virtual lists require a label.')
       if (!Number.isInteger(props.initialIndex) || props.initialIndex < 0)
@@ -512,6 +578,7 @@ const VirtualList = defineComponent({
         const focused = keys.value.findIndex((key) => choiceKey(key) === focusedKey.value)
         if (focused >= 0) indices.add(focused)
       }
+      if (retainedIndex.value >= 0) indices.add(retainedIndex.value)
       const measured = model
       const shift = measured?.shift ?? 0
       return h(
@@ -644,4 +711,7 @@ const VirtualList = defineComponent({
   },
 })
 
-export const MVirtualList = VirtualList as unknown as VirtualListComponent
+export const MVirtualList = VirtualList as unknown as VirtualListComponent<
+  { reorder?: WebVirtualReorderOptions },
+  WebVirtualListHandle
+>

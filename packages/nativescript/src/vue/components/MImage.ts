@@ -12,6 +12,7 @@ import type { EventData, View, ImageSource, Image } from '@nativescript/core'
 import {
   createArrival,
   imageProps,
+  useHandover,
   useImageReturn,
   useImageReveal,
   useMavisTheme,
@@ -44,9 +45,39 @@ export const MImage = defineComponent({
       () => props.src,
       () => props.returnEntry,
     )
-    const reveal = useImageReveal(() => props.reveal, false)
+    // The picture shown before a new source: it stays under the next one until that one settles.
+    const held = shallowRef<{ key: number; source: ImageSource }>()
+    const handing = ref(false)
+    let handed: number | undefined
+    const reveal = useImageReveal(
+      () => props.reveal,
+      false,
+      () => held.value !== undefined,
+    )
+    const handover = useHandover(() => {
+      if (held.value?.key !== handed) return
+      held.value = undefined
+      handing.value = false
+    })
+    const handoverMotion = useMotionSurface(() => (handing.value ? handover : undefined))
     const image = shallowRef<ImageSource | null>(null)
     const status = ref<'loading' | 'ready' | 'error'>('loading')
+    watch(
+      status,
+      (value) => {
+        if (!held.value || value === 'loading') return
+        handed = held.value.key
+        handing.value = true
+        void nextTick(() => {
+          // Nothing to fade where motion is not connected: the next picture takes over at once.
+          if (handing.value && !handover.available) {
+            held.value = undefined
+            handing.value = false
+          }
+        })
+      },
+      { flush: 'post' },
+    )
     let generation = 0,
       loaded = false
     let releaseImage: (() => void) | undefined,
@@ -99,6 +130,24 @@ export const MImage = defineComponent({
       },
     )
     async function load() {
+      const shown = currentImage
+      if (
+        status.value === 'ready' &&
+        image.value &&
+        shown &&
+        props.zoom <= 1 &&
+        props.reveal !== 'none'
+      ) {
+        // The view that showed the picture stays as decoration; the component lets go of it.
+        held.value = { key: generation, source: image.value }
+        handing.value = false
+        releaseZoom()
+        motion.onUnloaded()
+        releaseImage?.()
+        releaseImage = undefined
+        currentImage = undefined
+        handoverMotion.onLoaded({ object: shown, eventName: 'loaded' } as EventData)
+      }
       const current = ++generation,
         src = props.src
       image.value = null
@@ -127,6 +176,8 @@ export const MImage = defineComponent({
       loaded = false
       generation++
       image.value = null
+      held.value = undefined
+      handing.value = false
     }
     watch(
       () => props.src,
@@ -175,8 +226,21 @@ export const MImage = defineComponent({
           },
           onUnloaded: unload,
         }),
-        () =>
-          image.value
+        () => [
+          held.value
+            ? h('Image', {
+                key: held.value.key,
+                imageSource: held.value.source,
+                width: '100%',
+                height: '100%',
+                stretch: props.fit === 'cover' ? 'aspectFill' : 'aspectFit',
+                borderRadius: radius,
+                accessible: false,
+                accessibilityHidden: true,
+                onUnloaded: handoverMotion.onUnloaded,
+              })
+            : null,
+          ...(image.value
             ? [
                 h('Image', {
                   sharedTransitionTag: props.sharedTag,
@@ -232,40 +296,43 @@ export const MImage = defineComponent({
                   },
                 }),
               ]
-            : [
-                ...(status.value === 'loading' && props.reveal === 'settle'
-                  ? [
-                      h(LoadingDecoration, {
-                        key: 'shimmer',
-                        kind: 'shimmer',
-                        width: '100%',
-                        height: '100%',
-                        radius: 'none',
-                      }),
-                    ]
-                  : []),
-                (() => {
-                  const label = h(MText, {
-                    text: status.value === 'error' ? props.errorLabel : props.loadingLabel,
-                    tone: 'muted',
-                    variant: 'caption',
-                    accessibilityHidden: true,
-                    style: { textAlignment: 'center', verticalAlignment: 'middle', padding: 16 },
-                  })
-                  return props.reveal === 'settle'
-                    ? h(
-                        Arrival,
-                        {
-                          key: `${status.value}:${generation}`,
-                          animated: status.value === 'error',
-                          verticalAlignment: 'middle',
-                          isUserInteractionEnabled: false,
-                        },
-                        () => label,
-                      )
-                    : label
-                })(),
-              ],
+            : held.value && status.value === 'loading'
+              ? []
+              : [
+                  ...(status.value === 'loading' && props.reveal === 'settle'
+                    ? [
+                        h(LoadingDecoration, {
+                          key: 'shimmer',
+                          kind: 'shimmer',
+                          width: '100%',
+                          height: '100%',
+                          radius: 'none',
+                        }),
+                      ]
+                    : []),
+                  (() => {
+                    const label = h(MText, {
+                      text: status.value === 'error' ? props.errorLabel : props.loadingLabel,
+                      tone: 'muted',
+                      variant: 'caption',
+                      accessibilityHidden: true,
+                      style: { textAlignment: 'center', verticalAlignment: 'middle', padding: 16 },
+                    })
+                    return props.reveal === 'settle'
+                      ? h(
+                          Arrival,
+                          {
+                            key: `${status.value}:${generation}`,
+                            animated: status.value === 'error',
+                            verticalAlignment: 'middle',
+                            isUserInteractionEnabled: false,
+                          },
+                          () => label,
+                        )
+                      : label
+                  })(),
+                ]),
+        ],
       )
     }
   },

@@ -1,11 +1,14 @@
-import { defineComponent, h, mergeProps, ref, shallowRef, watch } from 'vue'
+import { defineComponent, h, mergeProps, nextTick, ref, shallowRef, watch } from 'vue'
 import { skeletonPulse, skeletonWave } from '@getcortexlabs/mavis-core'
 import {
   createArrival,
   skeletonProps,
   useMavisTheme,
+  useHandover,
   useMotionLoop,
 } from '@getcortexlabs/mavis-core/vue'
+import { length } from '../style.js'
+import { useMotionSurface } from '../use-motion-surface.js'
 import { useMotionEnvironment } from '../motion-environment.js'
 import { MBox, MColumn } from './layout.js'
 import { LoadingDecoration } from './LoadingDecoration.js'
@@ -35,11 +38,25 @@ export const MSkeleton = defineComponent({
       () => skeletonPulse(wave()),
       () => environment.paused,
     )
+    // The placeholder stays over the arriving content, out of the layout, and fades as it lands.
+    const fading = ref(false)
+    const handover = useHandover(() => {
+      fading.value = false
+    })
+    const handoverMotion = useMotionSurface(() => (fading.value ? handover : undefined))
     watch(
       () => props.loading,
       (loading, before) => {
-        if (before && !loading) handed.value = true
-        else if (loading) handed.value = false
+        if (before && !loading) {
+          handed.value = true
+          fading.value = Boolean(slots.default)
+          void nextTick(() => {
+            if (fading.value && !handover.available) fading.value = false
+          })
+        } else if (loading) {
+          handed.value = false
+          fading.value = false
+        }
       },
     )
     return () => {
@@ -47,15 +64,34 @@ export const MSkeleton = defineComponent({
       if (!props.loading)
         return slots.default
           ? h(
-              Arrival,
+              MBox,
               {
-                animated: handed.value,
-                index: props.index,
                 grow: props.grow,
                 shrink: props.shrink,
-                style: { alignSelf: 'stretch' },
+                style: { alignSelf: 'stretch', position: 'relative' },
               },
-              slots,
+              () => [
+                h(Arrival, { animated: handed.value, index: props.index }, slots),
+                fading.value
+                  ? h(MBox, {
+                      ...handoverMotion,
+                      width: props.width,
+                      height: props.height,
+                      radius: props.radius,
+                      backgroundColor: theme.value.colors.border,
+                      class: 'm-skeleton',
+                      'data-leaving': '',
+                      accessibilityHidden: true,
+                      style: {
+                        position: 'absolute',
+                        top: 0,
+                        insetInlineStart: 0,
+                        width: stretch ? '100%' : length(props.width),
+                        pointerEvents: 'none',
+                      },
+                    })
+                  : null,
+              ],
             )
           : null
       const shimmer = props.effect === 'shimmer'

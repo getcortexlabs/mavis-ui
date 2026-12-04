@@ -5,7 +5,7 @@ description: Superfícies experimentais do Jolt para imagens, partículas, forma
 
 # Imagens, física e movimento de plataforma
 
-Essas integrações são experimentais desde a Mavis RC.12. Este checkout usa o Jolt RC.21 nos renderizadores NativeScript, Web e desktop e nos projetos gerados. Use a mesma versão em todos os pacotes Mavis e recompile os apps nativos ao atualizar. O plugin `@rafaelaugusto/jolt-native` é opcional.
+Essas integrações são experimentais desde a Mavis RC.12. Este checkout usa o Jolt RC.22 nos renderizadores NativeScript, Web e desktop e nos projetos gerados. Use a mesma versão em todos os pacotes Mavis e recompile os apps nativos ao atualizar. O plugin `@rafaelaugusto/jolt-native` é opcional.
 
 <a href="/playground/#/showcase/prism?lang=pt">Prism</a>, <a href="/playground/#/showcase/glyph?lang=pt">Glyph</a> e <a href="/playground/#/showcase/orbit?lang=pt">Orbit</a> compartilham o source Vue entre Web e NativeScript. <a href="/playground/#/showcase/passage?lang=pt">Passage</a> demonstra integração com o roteador Web.
 

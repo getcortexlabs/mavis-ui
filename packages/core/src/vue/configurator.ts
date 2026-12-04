@@ -37,6 +37,8 @@ interface Primitives {
   Chip: Component
   Checkbox: Component
   Sheet: Component
+  /** A field message that eases its height and crosses one text into the next. */
+  FieldMessage: Component
   focusTrigger: (component: unknown) => void
   /** The renderer's reduced-motion reading; MultiSelect skips its chip arrivals under it. */
   reduced?: () => boolean
@@ -331,13 +333,11 @@ export function createConfiguratorControls(ui: Primitives, platform: 'web' | 'na
                 })
               },
             ),
-            props.error || props.helperText
-              ? h(ui.Text, {
-                  text: props.error || props.helperText,
-                  tone: props.error ? 'danger' : 'muted',
-                  variant: 'caption',
-                })
-              : null,
+            h(ui.FieldMessage, {
+              text: props.error || props.helperText,
+              tone: props.error ? 'danger' : 'muted',
+              gap: 'sm',
+            }),
             h(
               ui.Sheet,
               {

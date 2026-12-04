@@ -24,6 +24,7 @@ import { MButton } from './MButton.js'
 import { MIcon } from './MIcon.js'
 import { MSheet } from './MSheet.js'
 import { ChoiceControl } from './ChoiceControl.js'
+import { FieldMessage } from './FieldMessage.js'
 
 const Arrival = createArrival({ Box: MBox, Column: MColumn })
 
@@ -152,13 +153,11 @@ export const MSelect = defineComponent({
                 ],
               },
             ),
-            message
-              ? h(MText, {
-                  text: message,
-                  variant: 'caption',
-                  tone: props.error ? 'danger' : 'muted',
-                })
-              : null,
+            h(FieldMessage, {
+              text: message,
+              tone: props.error ? 'danger' : 'muted',
+              gap: 'sm',
+            }),
             h(
               MSheet,
               {

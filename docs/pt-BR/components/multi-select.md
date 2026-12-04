@@ -31,6 +31,8 @@ Um valor recém-escolhido surge como chip com um pequeno salto, no lugar onde en
 
 <<< @/../examples/catalog/shared/demos/MultiSelectDemo.vue
 
+A ajuda abaixo da seleção dá lugar ao erro enquanto a altura se ajusta. O leitor de tela recebe a descrição atual assim que o erro muda.
+
 ## Desktop
 
 No desktop, as opções abrem numa lista abaixo do campo com uma busca no topo, e as setas e o Return dessa busca agem sobre a lista. Os valores escolhidos ficam como chips abaixo do campo, cada um com seu botão de remover; veja [Componentes de desktop](../guide/desktop-components#mmultiselect).

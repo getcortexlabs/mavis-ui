@@ -51,6 +51,8 @@ A changed `text` gives the badge a small bump while the new value is shown at on
 
 The pulse uses one repeating Jolt playback. Hiding the badge or enabling reduced motion stops the ring while the count keeps its current value.
 
+When a numeric label changes, the new number rolls in as the badge bumps. The accessible value changes immediately. An ordinary text label keeps the bump.
+
 ## Desktop
 
 On the Mac and on Windows the badge keeps its tones, sizes and label. Its entrance and its pulse grow and fade around its centre, as on the other renderers. See [Desktop components](../guide/desktop-components#mbadge).

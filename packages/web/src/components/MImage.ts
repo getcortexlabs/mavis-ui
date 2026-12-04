@@ -10,6 +10,7 @@ import {
 } from 'vue'
 import {
   imageProps,
+  useHandover,
   useImageReturn,
   useImageReveal,
   useMavisTheme,
@@ -46,7 +47,21 @@ export const MImage = defineComponent({
       () => props.src,
       () => props.returnEntry,
     )
-    const reveal = useImageReveal(() => props.reveal, true)
+    // The picture shown before a new source: it stays under the next one until that one settles.
+    const held = shallowRef<{ key: number; src: string; srcset?: string; sizes?: string }>()
+    const handing = ref(false)
+    const reveal = useImageReveal(
+      () => props.reveal,
+      true,
+      () => held.value !== undefined,
+    )
+    let handed: number | undefined
+    const handover = useHandover(() => {
+      if (held.value?.key !== handed) return
+      held.value = undefined
+      handing.value = false
+    })
+    const handoverMotion = useMotionSurface(() => (handing.value ? handover : undefined))
     const status = ref<'loading' | 'ready' | 'error'>('loading')
     const shared = useSharedTag(
       () => (status.value === 'ready' ? props.sharedTag : undefined),
@@ -66,6 +81,22 @@ export const MImage = defineComponent({
       photo.value = status.value === 'ready' && zooms() ? currentImage : undefined
     }
     watch(status, syncPhoto, { flush: 'post' })
+    watch(
+      status,
+      (value) => {
+        if (!held.value || value === 'loading') return
+        handed = held.value.key
+        handing.value = true
+        void nextTick(() => {
+          // Nothing to fade where motion is not connected: the next picture takes over at once.
+          if (handing.value && !handover.available) {
+            held.value = undefined
+            handing.value = false
+          }
+        })
+      },
+      { flush: 'post' },
+    )
     watch(
       () => [props.zoom, props.gesture, props.returnEntry],
       () => {
@@ -121,6 +152,25 @@ export const MImage = defineComponent({
           committing = undefined
           return
         }
+        if (
+          previous &&
+          status.value === 'ready' &&
+          currentImage &&
+          !zooms() &&
+          props.reveal !== 'none'
+        ) {
+          held.value = {
+            key: generation,
+            src: previous[0],
+            srcset: previous[1],
+            sizes: previous[2],
+          }
+          handing.value = false
+          // The picture is decoration now: its reveal, shared tag and zoom move on to the next.
+          motion.onVnodeBeforeUnmount()
+          shared.onVnodeBeforeUnmount()
+          if (photo.value === currentImage) photo.value = undefined
+        }
         generation++
         status.value = props.src.trim() ? 'loading' : 'error'
       },
@@ -171,6 +221,35 @@ export const MImage = defineComponent({
           },
         }),
         [
+          held.value
+            ? h('img', {
+                // The same element that showed the picture: it stays painted, as decoration.
+                key: held.value.key,
+                src: held.value.src,
+                srcset: held.value.srcset,
+                sizes: held.value.sizes,
+                alt: '',
+                'aria-hidden': 'true',
+                onVnodeMounted: handoverMotion.onVnodeMounted,
+                onVnodeUpdated: handoverMotion.onVnodeMounted,
+                onVnodeBeforeUnmount: (node) => {
+                  handoverMotion.onVnodeBeforeUnmount()
+                  if (currentImage === node.el) {
+                    releaseImage?.()
+                    releaseImage = undefined
+                    currentImage = undefined
+                  }
+                },
+                style: {
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: props.fit,
+                  opacity: 1,
+                },
+              })
+            : null,
           src.trim()
             ? h('img', {
                 key: current,
@@ -246,7 +325,7 @@ export const MImage = defineComponent({
                 },
               })
             : null,
-          status.value === 'loading' && props.reveal === 'settle'
+          status.value === 'loading' && props.reveal === 'settle' && !held.value
             ? h(LoadingDecoration, {
                 kind: 'shimmer',
                 width: '100%',
@@ -256,7 +335,7 @@ export const MImage = defineComponent({
                 style: { position: 'absolute', inset: 0 },
               })
             : null,
-          status.value !== 'ready'
+          status.value === 'error' || (status.value === 'loading' && !held.value)
             ? h(
                 'span',
                 {

@@ -66,6 +66,8 @@ As integrações experimentais de imagem, ícone, Sheet e Dialog estão descrita
 
 Alterações em src, srcset ou sizes invalidam resultados antigos de load/decode e preservam a geometria. O navegador escolhe a imagem e quando buscá-la; `loading` não garante o momento da requisição. Os atributos são exclusivos da Web. Ripple/distortion podem usar a imagem selecionada, mas dissolve com troca de fonte rejeita um srcset ativo, pois a aplicação controla a seleção responsiva.
 
+Depois do primeiro carregamento, trocar a fonte mantém a foto anterior visível enquanto a próxima carrega. As duas se cruzam quando a nova fica pronta. A primeira foto segue a entrada configurada em `reveal`.
+
 ## Desktop
 
 No Mac e no Windows o host carrega a imagem fora da thread de desenho, mantém o espaço reservado enquanto ela carrega e mostra o texto de erro se ela falhar. `srcset`, `sizes`, `loading`, `decoding`, `fetchpriority`, `sharedTag`, `returnEntry`, `zoom` e `gesture` são aceitos, mas não têm efeito lá. Veja [Componentes de desktop](../guide/desktop-components#mimage).

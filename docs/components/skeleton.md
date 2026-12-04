@@ -75,6 +75,8 @@ Wrap the real content in the skeleton and switch `loading` when it is ready. The
 </m-skeleton>
 ```
 
+When loading ends, the content takes its place immediately. The placeholder finishes fading over it without reserving a second space.
+
 ## Desktop
 
 On the Mac and on Windows the shapes are hidden from assistive technology, pulse in a wave and hand over to their content. `effect="shimmer"` sweeps a highlight on the Mac; Windows pulses instead, because it does not clip a view to its corners yet. See [Desktop components](../guide/desktop-components#mskeleton).

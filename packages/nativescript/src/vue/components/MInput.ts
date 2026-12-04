@@ -1,4 +1,4 @@
-import { useComponentContent, useComponentState } from '@getcortexlabs/mavis-core/vue'
+import { useComponentState } from '@getcortexlabs/mavis-core/vue'
 import {
   defineComponent,
   h,
@@ -41,6 +41,7 @@ import { MText } from './MText.js'
 import { MIcon } from './MIcon.js'
 import { MButton } from './MButton.js'
 import { MBox } from './layout.js'
+import { FieldMessage } from './FieldMessage.js'
 import { useViewMoment } from '../use-moment.js'
 import { keepEditingOn } from '../../native/input-action'
 import { useNativeViewAttrs } from '../accessibility.js'
@@ -57,7 +58,6 @@ const Input = defineComponent({
   setup(props, { attrs, emit, expose }) {
     useButtonAction()
     const { theme } = useMavisTheme()
-    const helper = useComponentContent(() => props.error || props.helperText, false)
     const shrink = useLayoutShrink()
     provide(layoutDirection, 'column')
     const nativeAttrs = useNativeViewAttrs(props)
@@ -378,16 +378,14 @@ const Input = defineComponent({
                 onUnloaded: clearAction,
               })
             : null,
-          message
-            ? h(MText, {
-                row: 2,
-                style: { marginTop: space.sm },
-                text: message,
-                motionSurface: helper,
-                variant: 'caption',
-                tone: props.error ? 'danger' : 'muted',
-              })
-            : null,
+          // The grid row puts no gap before the message; it keeps its own space above the text.
+          h(FieldMessage, {
+            row: 2,
+            text: message,
+            tone: props.error ? 'danger' : 'muted',
+            gap: 'sm',
+            style: { marginTop: 0 },
+          }),
         ],
       )
     }

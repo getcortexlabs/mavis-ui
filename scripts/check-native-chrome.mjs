@@ -1,4 +1,4 @@
-// Build the catalog with --env.chromeCheck before running this probe.
+// Build the catalog with --env.chromeCheck or --env.replacementCheck, matching the selected probe.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -9,13 +9,14 @@ const [platform, device, ...flags] = process.argv.slice(2)
 if (
   !['ios', 'android'].includes(platform) ||
   !device ||
-  flags.some((flag) => !['--record', '--solid'].includes(flag))
+  flags.some((flag) => !['--record', '--solid', '--replacements', '--reduced'].includes(flag))
 )
   throw new Error(
-    'Usage: node scripts/check-native-chrome.mjs ios|android DEVICE [--record] [--solid]',
+    'Usage: node scripts/check-native-chrome.mjs ios|android DEVICE [--record] [--solid] [--replacements] [--reduced]',
   )
+const probe = flags.includes('--replacements') ? 'replacement' : 'chrome'
 const app = 'com.getcortexlabs.mavis.catalog'
-const out = resolve('artifacts/chrome', device)
+const out = resolve('artifacts', probe, device)
 mkdirSync(out, { recursive: true })
 const run = (cmd, args, input) =>
   execFileSync(cmd, args, {
@@ -47,16 +48,23 @@ function read() {
   try {
     return JSON.parse(
       documents
-        ? readFileSync(resolve(documents, 'chrome-check.json'), 'utf8')
-        : adb('shell', 'run-as', app, 'cat', 'files/chrome-check.json'),
+        ? readFileSync(resolve(documents, `${probe}-check.json`), 'utf8')
+        : adb('shell', 'run-as', app, 'cat', `files/${probe}-check.json`),
     )
   } catch {
     return undefined
   }
 }
 const capture = flags.includes('--record')
-write('chrome-check.json', '{}')
-write('chrome-check-request.json', JSON.stringify({ capture, solid: flags.includes('--solid') }))
+write(`${probe}-check.json`, '{}')
+write(
+  `${probe}-check-request.json`,
+  JSON.stringify({
+    capture,
+    solid: flags.includes('--solid'),
+    reduced: flags.includes('--reduced'),
+  }),
+)
 if (documents) sim('launch', '--terminate-running-process', device, app)
 else adb('shell', 'am', 'start', '-n', app + '/com.tns.NativeScriptActivity')
 let stop
@@ -75,7 +83,7 @@ try {
     if (report.errors.length) process.exitCode = 1
     break
   }
-  if (!read()?.done) throw new Error('Chrome probe timed out: ' + JSON.stringify(read()))
+  if (!read()?.done) throw new Error(probe + ' probe timed out: ' + JSON.stringify(read()))
 } finally {
   await stop?.()
 }

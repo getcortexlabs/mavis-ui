@@ -3,6 +3,7 @@ import { MBox, MColumn, MRow } from './layout.js'
 import { MIcon } from './MIcon.js'
 import { MText } from './MText.js'
 import { MButton } from './MButton.js'
+import { FieldMessage } from './FieldMessage.js'
 
 import { isAndroid, Label, type View } from '@nativescript/core'
 
@@ -64,6 +65,7 @@ export const { MFormGroup, MFormErrors, MSteps, MPagination } = createWorkflows(
     Button: MButton,
     Box: MBox,
     Icon: MIcon,
+    FieldMessage,
     preserveFocus,
   },
   'native',

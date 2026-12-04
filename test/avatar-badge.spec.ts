@@ -27,7 +27,7 @@ import { MAvatar as NativeAvatar } from '../packages/nativescript/src/vue/compon
 import { MBadge as NativeBadge } from '../packages/nativescript/src/vue/components/MBadge.js'
 import { MAvatar as WebAvatar } from '../packages/web/src/components/MAvatar.js'
 import { MBadge as WebBadge } from '../packages/web/src/components/MBadge.js'
-import { node, renderer, find, fire } from './renderer.js'
+import { node, renderer, find, fire, type TestNode } from './renderer.js'
 
 vi.mock('@nativescript/core', () => ({
   isAndroid: true,
@@ -40,6 +40,8 @@ afterEach(() => {
   app = undefined
   load.mockReset()
 })
+// The count is in its own rolling text node inside the badge.
+const textOf = (element: TestNode): string => element.text || element.children.map(textOf).join('')
 const settle = async () => {
   await Promise.resolve()
   await nextTick()
@@ -181,7 +183,7 @@ describe('Badge content and semantics', () => {
       })
       const root = mount(Badge, props),
         element = find(root, tag)
-      expect(platform === 'native' ? element.props.text : element.text).toBe('0')
+      expect(platform === 'native' ? element.props.text : textOf(element)).toBe('0')
       expect(element.props[platform === 'native' ? 'accessibilityLabel' : 'aria-label']).toBe(
         '0 unread messages',
       )
@@ -189,7 +191,7 @@ describe('Badge content and semantics', () => {
       expect(element.props).not.toHaveProperty('tabindex')
       props.value = { text: 'Needs attention', tone: 'danger', size: 'sm' }
       await nextTick()
-      expect(platform === 'native' ? element.props.text : element.text).toBe('Needs attention')
+      expect(platform === 'native' ? element.props.text : textOf(element)).toBe('Needs attention')
       expect(element.props.style).toMatchObject({ color: mavis.colors.danger })
       expect(element.props.style).not.toHaveProperty('height')
       if (platform === 'web') expect(element.props.role).toBeUndefined()

@@ -26,6 +26,7 @@ import { MInput } from './MInput.js'
 import { MBox, MColumn, MRow } from './layout.js'
 import { MIcon, MText } from './text.js'
 import { MCheckbox } from './choices.js'
+import { FieldMessage } from './field.js'
 import { MSlider } from './sliders.js'
 
 /** The shared factories build more than this family; those parts are never rendered here. */
@@ -127,6 +128,7 @@ export const { MNumberInput } = createConfiguratorControls(
     Chip: elsewhere,
     Checkbox: MCheckbox,
     Sheet: elsewhere,
+    FieldMessage,
     focusTrigger: (component) => (component as InputHandle | undefined)?.focus?.(),
   },
   'web',

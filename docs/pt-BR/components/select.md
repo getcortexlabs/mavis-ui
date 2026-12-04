@@ -84,6 +84,8 @@ Os dois temas usam os mesmos tokens do Input. Rótulos longos quebram e a seta m
 
 O primeiro escopo é uma lista local, sem virtualização. A validação cobre listas vazias, com quatro e com 50 opções; 50 é um tamanho testado, não uma garantia de desempenho. Busca, carregamento remoto, seleção múltipla e templates de opção ficam para depois. Prefira [Radio](./radio) para poucas opções que devam ficar visíveis.
 
+Ajuda e erro ocupam o mesmo espaço sob o campo. Na troca, uma linha desaparece enquanto a outra entra. Ao limpar a mensagem, o espaço se fecha.
+
 ## Desktop
 
 No Mac e no Windows, a lista abre logo abaixo do campo, por cima da tela, e dá para navegar e escolher só pelo teclado: setas, Home, End, Return e as primeiras letras da opção. Escape ou um clique fora fecha a lista e o foco volta para o campo; veja [Componentes de desktop](../guide/desktop-components#mselect).

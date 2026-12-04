@@ -4,6 +4,7 @@ import {
   useMavisTheme,
   useMomentPresence,
   useMotionLoop,
+  useTextRoll,
 } from '@getcortexlabs/mavis-core/vue'
 import { badgeColors, badgePulse } from '@getcortexlabs/mavis-core'
 import { useMotionEnvironment } from '../use-motion-environment.js'
@@ -27,6 +28,11 @@ export const MBadge = defineComponent({
       () => props.text,
       () => presence.play('bump'),
       { flush: 'post' },
+    )
+    // The count rolls on the label while it bumps; its text and name change at once.
+    useTextRoll(
+      () => presence.surface,
+      () => props.text,
     )
     return () => {
       if (!presence.present.value) return null

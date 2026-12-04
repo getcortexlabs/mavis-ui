@@ -84,7 +84,7 @@ A Web usa a integração IntersectionObserver do Jolt. O NativeScript observa ev
 
 ## Saída de itens removidos
 
-Nas coleções com `animateLayout`, os dados e o foco mudam assim que a chave sai. Uma cópia visual pode terminar a animação sem receber cliques, foco nem leitura pelo leitor de tela. Na Web, o Jolt pula a cópia de linhas com controles de formulário, SVG ou conteúdo gerado por CSS. A remoção também é imediata se a captura exceder o orçamento de pixels do Jolt. [Limites da captura na Web](https://github.com/rafaelaugustos/jolt/issues/612).
+Nas coleções com `animateLayout`, a remoção atualiza os dados e o foco imediatamente. Na Web, a cópia de saída é inerte e preserva o estado visível de campos de texto e seleção compatíveis, formas SVG simples e texto literal gerado por CSS. Campos de senha e arquivo, mídia ao vivo e conteúdo além do limite de captura saem imediatamente.
 
 ## Identidades compartilhadas
 

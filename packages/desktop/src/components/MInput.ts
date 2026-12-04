@@ -9,6 +9,7 @@ import {
 import { useDesktopHost, useNode } from '../context.js'
 import { familyOf, hostAttrs, typography } from '../style.js'
 import { MIcon } from './text.js'
+import { fieldMessage } from './field.js'
 
 const contentTypes: Record<string, string> = {
   email: 'email',
@@ -150,14 +151,7 @@ export const MInput = defineComponent({
                   : null,
             ],
           ),
-          message
-            ? h('text', {
-                text: message,
-                ...typography(theme.value, host.backend.target, 'caption'),
-                color: props.error ? colors.danger : colors.muted,
-                accessibilityHidden: true,
-              })
-            : null,
+          fieldMessage(message, Boolean(props.error)),
         ],
       )
     }

@@ -25,6 +25,8 @@ Use [Form Errors](./form-errors) para conectar o resumo aos métodos públicos `
 
 <<< @/../examples/catalog/shared/demos/FormDemo.vue
 
+Ao alterar ou limpar a descrição do grupo, o espaço que ela ocupa acompanha a transição. O leitor de tela recebe a descrição atual.
+
 ## Desktop
 
 No desktop, o grupo é lido como um único grupo com o nome do título, e a descrição aparece abaixo na tipografia do tema. Ele não desenha marcas de obrigatório: diga no rótulo do campo que ele é obrigatório; veja [Componentes de desktop](../guide/desktop-components#mformgroup).
