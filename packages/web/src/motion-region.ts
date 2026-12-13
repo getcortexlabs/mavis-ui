@@ -9,10 +9,16 @@ import { createMotionContext, motionContextKey, useMotionContext } from './motio
 import { isComponentMotionRegion } from '@getcortexlabs/mavis-core/vue'
 import { webSurfaceTarget } from './motion-surface.js'
 import { webScrollElement } from './scroll-motion.js'
-import type { WebRuntime, WebDiagnostics } from '@rafaelaugusto/jolt/web'
+import { sequence, type WebRuntime, type WebDiagnostics } from '@rafaelaugusto/jolt/web'
+import { seekableTimeline, timeline } from '@rafaelaugusto/jolt/web/timeline'
 import { useConnectedMotion } from './connected-motion.js'
 import { webCollectionMotion } from './collection-motion.js'
 import { webPlatformMotion } from './platform-motion.js'
+import { diagnostics } from '@rafaelaugusto/jolt/web/diagnostics'
+import { animateLayout as webAnimateLayout } from '@rafaelaugusto/jolt/web/layout'
+import { viewportEnter } from '@rafaelaugusto/jolt/web/scroll'
+import { sharedLayout } from '@rafaelaugusto/jolt/web/shared-layout'
+import { motionStates } from '@rafaelaugusto/jolt/web/states'
 
 const regions = new WeakMap<MotionRegionAdapter, { target: HTMLElement; runtime: WebRuntime }>()
 const collectors = new WeakMap<
@@ -73,14 +79,15 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
   const adapter: MotionRegionAdapter = {
     // Jolt owns the Vue flush boundary and bounded leaving copies, including interruption.
     animateLayout: (change, { transition, ...options }) =>
-      runtime.animateLayout(target, change, { ...transition, ...options }),
+      webAnimateLayout(runtime, target, change, { ...transition, ...options }),
     handoffFocus: (leaving, count) => handoffFocus(target, leaving, count),
     ...webPlatformMotion(runtime, target, resolve),
     ...webCollectionMotion(runtime, target, resolve),
     sequence: (items) =>
-      runtime.sequence(steps(items) as unknown as Parameters<WebRuntime['sequence']>[0]),
+      sequence(runtime, steps(items) as unknown as Parameters<typeof sequence>[1]),
     seekableTimeline: (items, options) =>
-      runtime.seekableTimeline(
+      seekableTimeline(
+        runtime,
         mapMotionScene(items, resolve, ({ owner, value }) => {
           resolve(owner)
           return value as import('@rafaelaugusto/jolt/web').WebMotionValue
@@ -88,7 +95,7 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
         options,
       ),
     timeline: (items) =>
-      runtime.timeline(steps(items) as unknown as Parameters<WebRuntime['timeline']>[0]),
+      timeline(runtime, steps(items) as unknown as Parameters<typeof timeline>[1]),
     states(targets, definitions, options) {
       const timing = (
         input: import('@getcortexlabs/mavis-core/experimental').MotionStateTransition | undefined,
@@ -96,7 +103,8 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
         const { targets, ...transition } = input ?? {}
         return { ...transition, ...targets }
       }
-      const control = runtime.motionStates(
+      const control = motionStates(
+        runtime,
         Object.fromEntries(
           Object.entries(targets).map(([name, surface]) => [name, surface && resolve(surface)]),
         ),
@@ -132,7 +140,7 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
     },
     kind: 'web',
     viewportEnter(surfaces, options) {
-      const control = runtime.viewportEnter(surfaces.map(resolve), {
+      const control = viewportEnter(runtime, surfaces.map(resolve), {
         keyframes: options.frames ?? { opacity: [0, 1], y: [20, 0] },
         transition: {
           ...(options.transition?.type === 'gravity'
@@ -162,7 +170,7 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
       }
     },
     sharedLayout(options) {
-      const control = runtime.sharedLayout(target, options)
+      const control = sharedLayout(runtime, target, options)
       return {
         get active() {
           return control.active
@@ -174,7 +182,7 @@ function regionAdapter(runtime: WebRuntime, target: HTMLElement): MotionRegionAd
       }
     },
     diagnostics(options) {
-      const control = runtime.diagnostics(options)
+      const control = diagnostics(runtime, options)
       const releasing = new Set<() => void>()
       collectors.set(runtime, { control, releasing })
       return {

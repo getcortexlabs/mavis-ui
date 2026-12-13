@@ -40,6 +40,8 @@ import { MButton } from './MButton.js'
 import { MNumberFlow } from './interactive.js'
 import { MMenu } from './navigation.js'
 import { ChartSight } from './ChartSight.js'
+import { dropZones } from '@rafaelaugusto/jolt/web/gestures'
+import { animateLayout } from '@rafaelaugusto/jolt/web/layout'
 
 const Fallback = defineComponent({
   props: { ...dashboardShapeProps, hidden: Boolean },
@@ -195,7 +197,7 @@ const Drag = defineComponent({
       dragging = ref(false),
       { theme } = useMavisTheme()
     let runtime: WebRuntime | undefined,
-      zones: ReturnType<WebRuntime['dropZones']> | undefined,
+      zones: ReturnType<typeof dropZones> | undefined,
       live = false
     const escape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -317,7 +319,7 @@ const Drag = defineComponent({
       const targets = registry.targets(props.cardId)
       if (!targets.length) return
       try {
-        zones = runtime.dropZones(source, {
+        zones = dropZones(runtime, source, {
           targets,
           drag: { handle, snap: [0] },
           onMove({ id, bounds }) {

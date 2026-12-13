@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onDeactivated, ref } from 'vue'
 import { compareHintFrames } from '@getcortexlabs/mavis-core/vue'
 import { useMotionContext } from './motion-context.js'
+import { motionValue } from '@rafaelaugusto/jolt/web/values'
 
 /**
  * A one-time sway of a divider that shows it can move. Only the paint offset travels; the
@@ -10,7 +11,7 @@ export function useCompareHint() {
   const offset = ref(0)
   const context = useMotionContext()
   let lease: ReturnType<typeof context.acquire> | undefined
-  let value: ReturnType<ReturnType<typeof context.acquire>['runtime']['motionValue']> | undefined
+  let value: ReturnType<typeof motionValue> | undefined
   let off: (() => void) | undefined
   let playback: { stop(): void } | undefined
   function stop() {
@@ -31,7 +32,7 @@ export function useCompareHint() {
       stop()
       return
     }
-    value = lease.runtime.motionValue(0)
+    value = motionValue(lease.runtime, 0)
     off = value.subscribe((next) => {
       offset.value = next
     })

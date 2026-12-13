@@ -29,12 +29,12 @@ Veja também as [integrações de efeitos e coleções](./visual-motion) e [movi
 | Arrasto com limites e spring snap                          | `surface.drag()`, handle da Sheet                        | Kinetic, Sheet       |
 | Geometria responsiva                                       | `surface.refresh()` e observação do renderer             | Field Guide          |
 | Scroll vertical e movimento vinculado                      | Fonte de Screen e `scrollLinked`                         | Field Guide          |
-| Altura/largura intrínsecas                                 | Reveal; `scope.animateSize()` na Web                     | Reveal, Afterglow    |
+| Altura/largura intrínsecas                                 | Reveal; `animateSize(scope, …)` na Web                   | Reveal, Afterglow    |
 | Cor, layout/FLIP e cenas com seek                          | Escopo Web; adaptadores do catálogo                      | Afterglow            |
 | Ponteiro e entrada no viewport                             | Regiões e contratos de entrada                           | Afterglow            |
 | Identidade e layout compartilhado                          | `region.sharedLayout()`                                  | Afterglow            |
 | Escopos, suspensão e diagnóstico                           | `surface.use`, regiões, escopo Web, `region.diagnostics` | Testes de lifecycle  |
-| Desenho de traços SVG                                      | `scope.drawPath()` na Web                                | Connections          |
+| Desenho de traços SVG                                      | `drawPath(scope, …)` na Web                              | Connections          |
 
 O Jolt cuida de interpolação, agendamento, velocidade e desenho. O Mavis conecta referências e ownership à apresentação dos componentes. Progresso de animação não representa progresso de upload ou de rede.
 
@@ -88,10 +88,11 @@ A entrada experimental Web atende markup da aplicação dentro de uma Box com re
 
 ```ts
 import { useMavisWebMotion } from '@getcortexlabs/mavis-web/experimental'
+import { drawPath } from '@rafaelaugusto/jolt/web/stroke'
 
 useMavisWebMotion(region, (scope, element) => {
   const path = element.querySelector<SVGPathElement>('#connection')!
-  const drawing = scope.drawPath(path, { progress: 0 })
+  const drawing = drawPath(scope, path, { progress: 0 })
   drawing.animate(1, { duration: 1200 })
 })
 ```
@@ -129,7 +130,7 @@ Isto é só da Web. No NativeScript a preferência é a configuração do própr
 
 Superfícies de Button/Card, regiões de Box e referências de scroll da Screen ficam disponíveis depois da inserção no documento do runtime. O Mavis usa o adaptador Vue do Jolt para inserção tardia, cancelamento e KeepAlive, sem polling ou timeout fixo. Desmontar cancela o trabalho pendente. As APIs imperativas do Jolt continuam exigindo alvos montados.
 
-Para animar a entrada de HTML próprio em Vue/Nuxt, use a factory de diretiva do Jolt no lugar de chamar `runtime.viewportEnter()` diretamente no hook `mounted` de uma diretiva:
+Para animar a entrada de HTML próprio em Vue/Nuxt, use a factory de diretiva do Jolt no lugar de chamar `viewportEnter(runtime, …)` diretamente no hook `mounted` de uma diretiva:
 
 ```vue
 <script setup lang="ts">

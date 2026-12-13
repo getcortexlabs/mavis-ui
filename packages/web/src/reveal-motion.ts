@@ -1,6 +1,7 @@
 import { motionRecipe, type MavisTheme } from '@getcortexlabs/mavis-core'
 import type { RevealHost } from '@getcortexlabs/mavis-core/vue'
 import type { WebMotionContext } from './motion-context.js'
+import { animateSize } from '@rafaelaugusto/jolt/web/layout'
 
 export function revealHost(
   element: HTMLElement,
@@ -22,7 +23,7 @@ export function revealHost(
         runtime.set(element, { opacity: 0 })
       }
       const recipe = motionRecipe(theme(), open ? 'enter' : 'exit')
-      const size = runtime.animateSize(element, { height: open ? 'auto' : 0 }, recipe.transition)
+      const size = animateSize(runtime, element, { height: open ? 'auto' : 0 }, recipe.transition)
       const opacity = runtime.animate(element, { opacity: open ? 1 : 0 }, recipe.transition)
       return {
         finished: size.finished,

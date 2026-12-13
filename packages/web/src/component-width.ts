@@ -3,6 +3,7 @@ import { componentMotion } from '@getcortexlabs/mavis-core'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { useConnectedMotion } from './connected-motion.js'
 import { useMotionContext } from './motion-context.js'
+import { animateSize } from '@rafaelaugusto/jolt/web/layout'
 
 /** The rail owns its width; labels and focus targets retain their natural geometry. */
 export function useComponentWidth(read: () => number) {
@@ -10,11 +11,11 @@ export function useComponentWidth(read: () => number) {
   const { theme } = useMavisTheme()
   useConnectedMotion(element, useMotionContext(), (runtime, target) => {
     target.style.width = `${read()}px`
-    let playback: ReturnType<typeof runtime.animateSize> | undefined
+    let playback: ReturnType<typeof animateSize> | undefined
     const off = watch(
       read,
       (width) => {
-        playback = runtime.animateSize(target, { width }, componentMotion(theme.value, 'layout'))
+        playback = animateSize(runtime, target, { width }, componentMotion(theme.value, 'layout'))
       },
       { flush: 'post' },
     )

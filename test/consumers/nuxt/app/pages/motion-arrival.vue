@@ -4,6 +4,7 @@ import { createMotionRegion, createMotionSurface } from '@getcortexlabs/mavis-co
 import { useMavisWebMotion } from '@getcortexlabs/mavis-web/experimental'
 import { inspectMavisMotion } from '@getcortexlabs/mavis-web/inspector'
 import { MBox, MButton } from '@getcortexlabs/mavis-web'
+import { viewportEnter } from '@rafaelaugusto/jolt/web/scroll'
 definePageMeta({ pageTransition: { name: 'motion-arrival', mode: 'out-in' } })
 const region = markRaw(createMotionRegion())
 const target = markRaw(createMotionSurface())
@@ -15,7 +16,7 @@ inspectMavisMotion(region, { development: true, capacity: 16 }, (inspector) => {
 const active = ref(true)
 const arrivals = ref(0)
 useMavisWebMotion(region, (scope, element) => {
-  scope.viewportEnter(element.querySelector<HTMLElement>('#arrival-button')!, {
+  viewportEnter(scope, element.querySelector<HTMLElement>('#arrival-button')!, {
     keyframes: { y: [22, 0] },
     transition: { duration: 500 },
   })

@@ -31,6 +31,7 @@ import { useSharedTag } from '../shared-navigation.js'
 import { attachMotionGesture } from '@getcortexlabs/mavis-core/experimental'
 import { LoadingDecoration } from './LoadingDecoration.js'
 import { ArrivingContent } from './ArrivingContent.js'
+import { zoomable } from '@rafaelaugusto/jolt/web/zoom'
 
 export const MImage = defineComponent({
   name: 'MImage',
@@ -113,7 +114,7 @@ export const MImage = defineComponent({
     )
     useConnectedMotion(photo, context, (runtime, target) => {
       const image = target as HTMLImageElement
-      const zoom = runtime.zoomable(image, {
+      const zoom = zoomable(runtime, image, {
         viewport: image.parentElement!,
         scale: [1, props.zoom],
         doubleTap: Math.min(2.5, props.zoom),

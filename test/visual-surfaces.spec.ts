@@ -9,6 +9,16 @@ import {
 import { webVisualEffects } from '../packages/web/src/visual-effects.js'
 import { reviveDetachedEffects } from '../packages/web/src/detached-effects.js'
 import { webSurfaceEffects } from '../packages/web/src/surface-effects.js'
+vi.mock('@rafaelaugusto/jolt/web/glass', async (original) =>
+  (await import('./jolt-web-owner.js')).ownerMethods(await original(), ['glass']),
+)
+vi.mock('@rafaelaugusto/jolt/web/effects', async (original) =>
+  (await import('./jolt-web-owner.js')).ownerMethods(await original(), [
+    'particles',
+    'confetti',
+    'gradient',
+  ]),
+)
 
 function backend(supported: boolean) {
   const complete = () => ({ finished: Promise.resolve(true), stop: vi.fn() })

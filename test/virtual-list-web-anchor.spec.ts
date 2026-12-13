@@ -3,6 +3,9 @@ import { h, nextTick, onMounted, onScopeDispose, ref, type Ref } from 'vue'
 import type { WebListChangesOptions } from '@rafaelaugusto/jolt/web'
 import { createListChanges } from '../node_modules/@rafaelaugusto/jolt/dist/core/list-changes.js'
 import { renderer, node, find, fire, type TestNode } from './renderer.js'
+vi.mock('@rafaelaugusto/jolt/web/lists', async (original) =>
+  (await import('./jolt-web-owner.js')).ownerMethods(await original(), ['listChanges']),
+)
 
 const layout = new Set<() => void>()
 vi.doMock('../packages/web/src/connected-motion.js', () => ({

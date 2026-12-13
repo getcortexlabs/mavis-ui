@@ -1,6 +1,7 @@
 import { defineComponent, h, onMounted, ref, watchEffect } from 'vue'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import type { ChromeMaterial } from '@getcortexlabs/mavis-core'
+import { glass as webGlass } from '@rafaelaugusto/jolt/web/glass'
 import { useMotionContext } from '../motion-context.js'
 
 export function useChromeGlass(material: () => ChromeMaterial | undefined) {
@@ -59,7 +60,7 @@ export const ChromeGlass = defineComponent({
         paint.fillRect(0, 0, 1, 1)
         const [red, green, blue] = paint.getImageData(0, 0, 1, 1).data
         const lease = context.acquire(target.ownerDocument)
-        const glass = lease.runtime.glass(target, {
+        const glass = webGlass(lease.runtime, target, {
           amount: 0.85,
           radius: 18,
           tint: `rgba(${red}, ${green}, ${blue}, 0.86)`,

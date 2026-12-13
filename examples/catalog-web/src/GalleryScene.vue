@@ -8,6 +8,9 @@ import {
   type WebNavigationEntry,
   type WebZoomable,
 } from '@rafaelaugusto/jolt/web'
+import { glass as webGlass } from '@rafaelaugusto/jolt/web/glass'
+import { sharedNavigationEntry } from '@rafaelaugusto/jolt/web/shared-navigation'
+import { zoomable } from '@rafaelaugusto/jolt/web/zoom'
 import { formaImage } from '../../catalog/shared/assets/forma-image'
 import { avatarImage } from '../../catalog/shared/assets/avatar-image'
 
@@ -51,7 +54,7 @@ const thumbnail = (key: string) =>
 useMavisWebMotion(region, (scope, element) => {
   let active = true,
     entry: WebNavigationEntry | undefined
-  const glass = scope.glass(toolbar.value!, {
+  const glass = webGlass(scope, toolbar.value!, {
     amount: 0.7,
     tint: 'rgba(30,38,58,0.75)',
     fallbackColor: '#202638',
@@ -84,7 +87,7 @@ useMavisWebMotion(region, (scope, element) => {
       await thumbnail(key)?.decode()
       if (!active) return
       entry?.dispose()
-      entry = scope.sharedNavigationEntry(element, {
+      entry = sharedNavigationEntry(scope, element, {
         tag: key,
         source: () => thumbnail(key),
         detail: () => detail.value,
@@ -136,7 +139,7 @@ useMavisWebMotion(region, (scope, element) => {
       zoom = undefined
       zoomed.value = false
       if (!image || !viewport.value || pending) return
-      const controller = scope.zoomable(image, {
+      const controller = zoomable(scope, image, {
         viewport: viewport.value,
         scale: [1, 3],
         onSettled: (state) => {

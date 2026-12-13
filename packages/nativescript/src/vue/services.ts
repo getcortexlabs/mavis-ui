@@ -1,5 +1,6 @@
 import type { App } from 'nativescript-vue'
 import { isIOS } from '@nativescript/core'
+import { fullEngine } from '@rafaelaugusto/jolt/engine'
 import type { MavisNavigation } from '@getcortexlabs/mavis-core'
 import {
   createThemeContext,
@@ -26,6 +27,7 @@ export type MavisServiceOptions = Omit<ThemeContextOptions, 'source'> & {
 
 /** Application-owned services without global component registration. */
 export function createMavisServices(options: MavisServiceOptions = {}) {
+  fullEngine()
   return {
     install(app: App) {
       app.provide(platformKey, createPlatformContext(isIOS ? 'ios' : 'android'))

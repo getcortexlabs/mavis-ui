@@ -3,6 +3,7 @@ import { toastMotion, toastSwipe } from '@getcortexlabs/mavis-core'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import type { Keyframes, WebRuntime } from '@rafaelaugusto/jolt/web'
 import { useMotionContext } from './motion-context.js'
+import { drag } from '@rafaelaugusto/jolt/web/gestures'
 
 /** Vue transition hooks for one notification: spring in, leave, and follow a sideways swipe out. */
 export function useToastTransition(options: {
@@ -18,7 +19,7 @@ export function useToastTransition(options: {
       lease: ReturnType<typeof context.acquire>
       playback?: ReturnType<WebRuntime['animate']>
       geometry?: ReturnType<WebRuntime['observeGeometry']>
-      drag?: ReturnType<WebRuntime['drag']>
+      drag?: ReturnType<typeof drag>
       generation: number
       swipe: number
       leaving?: () => void
@@ -48,7 +49,7 @@ export function useToastTransition(options: {
   function follow(element: Element) {
     const entry = entries.get(element)
     if (!entry || entry.drag || !options.swipeable() || !element.isConnected) return
-    entry.drag = entry.lease.runtime.drag(element as HTMLElement, {
+    entry.drag = drag(entry.lease.runtime, element as HTMLElement, {
       axis: 'x',
       onStart: () => {
         element.setAttribute('data-dragging', '')

@@ -21,6 +21,8 @@ import {
 import { imageViewerProps, useCachedActivity, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { useMotionContext } from '../motion-context.js'
 import { MButton } from './MButton.js'
+import { sharedLayout } from '@rafaelaugusto/jolt/web/shared-layout'
+import { zoomable } from '@rafaelaugusto/jolt/web/zoom'
 
 export const MImageViewer = defineComponent({
   name: 'MImageViewer',
@@ -94,7 +96,7 @@ export const MImageViewer = defineComponent({
       )
         return
       const owner = ++zoomRevision
-      zoom = lease.runtime.zoomable(photo.value, {
+      zoom = zoomable(lease.runtime, photo.value, {
         viewport: viewport.value,
         backdrop: backdrop.value,
         chrome: chrome.value,
@@ -310,7 +312,7 @@ export const MImageViewer = defineComponent({
     function connect() {
       if (lease) return
       lease = context.acquire(document)
-      shared = lease.runtime.sharedLayout(document.body, {
+      shared = sharedLayout(lease.runtime, document.body, {
         transition: { type: 'spring', duration: 460, bounce: 0.06 },
       })
       sync()

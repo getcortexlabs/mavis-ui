@@ -3,8 +3,9 @@ import { sheetMotion } from '../packages/web/src/sheet-motion.js'
 
 const { bottomSheet } = vi.hoisted(() => ({ bottomSheet: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/web', () => ({
-  createWebRuntime: () => ({ bottomSheet, dispose: vi.fn() }),
+  createWebRuntime: () => ({ dispose: vi.fn() }),
 }))
+vi.mock('@rafaelaugusto/jolt/web/bottom-sheet', () => ({ bottomSheet }))
 
 function fixture(dismissible = true) {
   const settings = { dismissible, fullscreen: false, label: 'Sheet' }
@@ -30,7 +31,7 @@ function fixture(dismissible = true) {
     onDismiss,
   })
   const controllers: ReturnType<typeof controller>[] = []
-  bottomSheet.mockImplementation((_panel, options) => {
+  bottomSheet.mockImplementation((_runtime, _panel, options) => {
     const sheet = controller(options.onDismiss)
     controllers.push(sheet)
     return sheet

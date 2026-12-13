@@ -3,6 +3,8 @@ import { markRaw, nextTick, ref, watch } from 'vue'
 import { createMotionRegion } from '@getcortexlabs/mavis-core/experimental'
 import { useMavisWebMotion } from '@getcortexlabs/mavis-web/experimental'
 import { MBox, MButton, MColumn, MRow, MText } from '@getcortexlabs/mavis-web'
+import { interactiveNavigation } from '@rafaelaugusto/jolt/web/interactive-navigation'
+import { sharedNavigation } from '@rafaelaugusto/jolt/web/shared-navigation'
 
 const props = withDefaults(
   defineProps<{
@@ -27,7 +29,7 @@ useMavisWebMotion(region, (scope, element) => {
     ([target, detail], _, cleanup) => {
       back = undefined
       if (!target || !detail) return
-      const control = scope.interactiveNavigation(target, {
+      const control = interactiveNavigation(scope, target, {
         canBegin: () => !busy.value,
         onState: (value) => {
           backState.value = value
@@ -46,7 +48,7 @@ useMavisWebMotion(region, (scope, element) => {
     },
     { immediate: true, flush: 'post' },
   )
-  const navigation = scope.sharedNavigation(element, {
+  const navigation = sharedNavigation(scope, element, {
     transition: { duration: 650, bounce: 0 },
     navigationTimeout: 5000,
   })

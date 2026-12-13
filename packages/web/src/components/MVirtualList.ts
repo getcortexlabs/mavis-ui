@@ -37,6 +37,8 @@ import {
   type VirtualListHandle,
 } from '@getcortexlabs/mavis-core'
 import { MText } from './MText.js'
+import { listChanges } from '@rafaelaugusto/jolt/web/lists'
+import { reorder } from '@rafaelaugusto/jolt/web/reorder'
 
 export type WebVirtualReorderOptions = Pick<
   WebReorderOptions<ChoiceValue>,
@@ -341,7 +343,7 @@ const VirtualList = defineComponent({
       syncOffset()
     }
     useConnectedMotion(root, useMotionContext(), (runtime, target) => {
-      const owned = runtime.listChanges(target, {
+      const owned = listChanges(runtime, target, {
         key: (item) => choiceKey(virtualKeys([item], props.itemKey)[0]!),
         move: componentMotion(theme.value, 'layout'),
         enter: true,
@@ -386,7 +388,7 @@ const VirtualList = defineComponent({
         () => props.reorder,
         (options, _, cleanup) => {
           if (!options) return
-          const owned = runtime.reorder<ChoiceValue>(target, {
+          const owned = reorder<ChoiceValue>(runtime, target, {
             ...options,
             items: () => {
               const rows = target.querySelector(':scope > [role="list"]')?.children ?? []

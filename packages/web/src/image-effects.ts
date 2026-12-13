@@ -4,6 +4,7 @@ import type {
   MotionPlayback,
 } from '@getcortexlabs/mavis-core/experimental'
 import type { WebRuntime, WebMotionScope } from '@rafaelaugusto/jolt/web'
+import { imageEffect } from '@rafaelaugusto/jolt/web/effects'
 
 type Presentation = {
   current(): boolean
@@ -61,7 +62,7 @@ export async function webImageEffect(
     fit = image.style?.objectFit
   const resized = () =>
     image.clientWidth !== width || image.clientHeight !== height || image.style?.objectFit !== fit
-  const raw = owner.imageEffect(image, name, {
+  const raw = imageEffect(owner, image, name, {
     ...rest,
     ...(destination ? { to: destination } : {}),
   })

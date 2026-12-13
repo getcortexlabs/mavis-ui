@@ -1,12 +1,13 @@
 import { onMounted, onBeforeUnmount, onActivated, onDeactivated, ref, watch } from 'vue'
 import { useMotionContext } from './motion-context.js'
+import { motionValue } from '@rafaelaugusto/jolt/web/values'
 
 /** Jolt owns timing; this adapter writes a numeric layout/clip value at the renderer boundary. */
 export function useAnimatedNumber(read: () => number, direct: () => boolean) {
   const shown = ref(read())
   const context = useMotionContext()
   let lease: ReturnType<typeof context.acquire> | undefined
-  let value: ReturnType<ReturnType<typeof context.acquire>['runtime']['motionValue']> | undefined
+  let value: ReturnType<typeof motionValue> | undefined
   let off: (() => void) | undefined
   let unfollow: (() => void) | undefined
   const settle = () => {
@@ -28,7 +29,7 @@ export function useAnimatedNumber(read: () => number, direct: () => boolean) {
   const attach = () => {
     if (lease) return
     lease = context.acquire(document)
-    value = lease.runtime.motionValue(read())
+    value = motionValue(lease.runtime, read())
     off = value.subscribe((next) => {
       shown.value = next
     })

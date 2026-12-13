@@ -1,6 +1,7 @@
 import { createWebRuntime, type WebBottomSheet } from '@rafaelaugusto/jolt/web'
 import { attachMotionGesture, type MotionGesture } from '@getcortexlabs/mavis-core/experimental'
 import { relateWebGestures } from './gesture-relate.js'
+import { bottomSheet } from '@rafaelaugusto/jolt/web/bottom-sheet'
 
 const springDuration = 420
 
@@ -58,7 +59,7 @@ export function sheetMotion(
     const previous = sheet
     sheet = undefined
     previous?.dispose()
-    const controller: WebBottomSheet = runtime.bottomSheet(panel, {
+    const controller: WebBottomSheet = bottomSheet(runtime, panel, {
       host: dialog,
       handle,
       content,

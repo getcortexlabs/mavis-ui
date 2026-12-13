@@ -7,6 +7,8 @@ import {
 } from '@getcortexlabs/mavis-core/experimental'
 import { webScrollElement } from './scroll-motion.js'
 import { relateWebGestures } from './gesture-relate.js'
+import { reorder } from '@rafaelaugusto/jolt/web/reorder'
+import { scrollHeader } from '@rafaelaugusto/jolt/web/scroll'
 
 export function webCollectionMotion(
   runtime: WebRuntime,
@@ -29,7 +31,7 @@ export function webCollectionMotion(
       }
       let control
       try {
-        control = runtime.scrollHeader(scroll, {
+        control = scrollHeader(runtime, scroll, {
           ...rest,
           header: headerElement,
           artwork: resolve(artwork),
@@ -91,7 +93,7 @@ export function webCollectionMotion(
       )
         throw new TypeError('A horizontal reorder must use the same direction as its container.')
       const read = () => mapMotionItems(items(), resolve)
-      const control = runtime.reorder(row, {
+      const control = reorder(runtime, row, {
         ...rest,
         items: read,
         scrollContainer: webScrollElement(scroll),

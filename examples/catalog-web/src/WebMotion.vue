@@ -3,6 +3,7 @@ import { markRaw, ref } from 'vue'
 import { createMotionRegion, createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import { useMavisWebMotion } from '@getcortexlabs/mavis-web/experimental'
 import type { WebAnimation, WebPathDrawing, WebMotionScope } from '@rafaelaugusto/jolt/web'
+import { drawPath } from '@rafaelaugusto/jolt/web/stroke'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { useCatalogLocale } from '../../catalog/shared/locale'
 import ThemeSwitch from '../../catalog/shared/ThemeSwitch.vue'
@@ -21,7 +22,7 @@ let card: HTMLElement | undefined
 useMavisWebMotion(region, (owner, element) => {
   scope = owner
   card = element.querySelector<HTMLElement>('#web-motion-card')!
-  drawing = owner.drawPath(element.querySelector<SVGPathElement>('#motion-path')!, { progress: 1 })
+  drawing = drawPath(owner, element.querySelector<SVGPathElement>('#motion-path')!, { progress: 1 })
   ready.value = true
   return () => {
     ready.value = false

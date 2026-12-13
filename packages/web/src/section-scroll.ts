@@ -1,12 +1,12 @@
-import type { WebMotionScope } from '@rafaelaugusto/jolt/web'
 import {
   sectionScrollRange,
   type MotionScrollFrames,
   type SectionScrollOptions,
 } from '@getcortexlabs/mavis-core/experimental'
+import { scrollLinked } from '@rafaelaugusto/jolt/web/scroll'
 
 export function webSectionScroll(
-  owner: Pick<WebMotionScope, 'scrollLinked'>,
+  owner: Parameters<typeof scrollLinked>[0],
   source: HTMLElement,
   section: HTMLElement,
   target: HTMLElement,
@@ -16,7 +16,7 @@ export function webSectionScroll(
 ) {
   if (!source.contains(section))
     throw new TypeError('The section must belong to the scrolling MScreen.')
-  let link: ReturnType<WebMotionScope['scrollLinked']> | undefined
+  let link: ReturnType<typeof scrollLinked> | undefined
   let previous = '',
     disposed = false
   const active = new Map(Object.entries(frames))
@@ -47,7 +47,7 @@ export function webSectionScroll(
         )
       : Object.fromEntries(active)
     link?.dispose()
-    link = owner.scrollLinked(source, target, values, {
+    link = scrollLinked(owner, source, target, values, {
       range: measured.range,
       execution: options.execution,
     })

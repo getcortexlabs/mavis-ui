@@ -12,6 +12,7 @@ import type {
   NativeComponentOptions,
 } from './contracts.js'
 import type { MavisTheme } from '@getcortexlabs/mavis-core'
+import { fullEngine } from '@rafaelaugusto/jolt/engine'
 
 export * from './contracts.js'
 export { componentEvents, plainComponentText, type ComponentCallbacks } from './bindings.js'
@@ -122,6 +123,7 @@ export function createNativeComponent<N extends NativeComponentName>(
 }
 
 export function createMavis(options: { theme?: MavisTheme } = {}) {
+  fullEngine()
   const scope = createMavisTheme(options.theme)
   return {
     theme: scope,

@@ -29,6 +29,7 @@ import { webAttrs } from '../style.js'
 import { usePressFeedback } from '../motion.js'
 import { navigationAttrs } from '../navigation.js'
 import { LoadingDecoration } from './LoadingDecoration.js'
+import { animateSize } from '@rafaelaugusto/jolt/web/layout'
 
 export const MButton = defineComponent({
   name: 'MButton',
@@ -48,7 +49,7 @@ export const MButton = defineComponent({
     const enabled = () => !props.disabled && !props.loading
     let stage: { runtime: WebRuntime; host: HTMLElement; owned: Set<HTMLElement> } | undefined
     let before: ReturnType<typeof measure> | undefined
-    let resizing: ReturnType<WebRuntime['animateSize']> | undefined
+    let resizing: ReturnType<typeof animateSize> | undefined
     let sized = false
     // A button that has loaded once keeps its label in an element, so both directions animate.
     let labelled = props.loading
@@ -177,7 +178,8 @@ export const MButton = defineComponent({
       style.width = `${from.width}px`
       style.overflow = 'clip'
       style.whiteSpace = 'nowrap'
-      const size = runtime.animateSize(
+      const size = animateSize(
+        runtime,
         host,
         { width: 'auto' },
         componentMotion(theme.value, 'layout'),

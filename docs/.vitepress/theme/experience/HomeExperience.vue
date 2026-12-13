@@ -2,6 +2,9 @@
 import { computed, ref } from 'vue'
 import { useData } from 'vitepress'
 import { useWebMotion } from '@rafaelaugusto/jolt/web/vue'
+import { pointerFollow } from '@rafaelaugusto/jolt/web/gestures'
+import { viewportEnter } from '@rafaelaugusto/jolt/web/scroll'
+import { bind } from '@rafaelaugusto/jolt/web/values'
 import { defineTheme } from '@getcortexlabs/mavis-core'
 import { componentCategories, releaseVersion } from '../../catalog.mjs'
 import StudioBoard from './StudioBoard.vue'
@@ -27,7 +30,7 @@ const { copy, copied, failed } = useCopy()
 const command = 'npx @getcortexlabs/create-mavis@latest'
 const motion = useWebMotion(root)
 motion.use((scope, element) => {
-  scope.viewportEnter([...element.querySelectorAll('[data-reveal]')], {
+  viewportEnter(scope, [...element.querySelectorAll('[data-reveal]')], {
     keyframes: { y: [26, 0], opacity: [0, 1] },
     transition: { duration: 750, bounce: 0.12 },
     once: true,
@@ -44,9 +47,9 @@ motion.use((scope, element) => {
     { duration: 1000, bounce: 0.12 },
   )
   const character = element.querySelector('.hero-character')
-  const pointer = scope.pointerFollow(character, { range: { x: [-6, 6], y: [-4, 4] } })
+  const pointer = pointerFollow(scope, character, { range: { x: [-6, 6], y: [-4, 4] } })
   const portrait = character.querySelector('.character-portrait')
-  scope.bind(portrait, { x: pointer.x, y: pointer.y })
+  bind(scope, portrait, { x: pointer.x, y: pointer.y })
   // The portrait shrinks at the narrow breakpoints, so Jolt must expect its size to change.
   scope.observeGeometry(portrait)
   scope.animate(
