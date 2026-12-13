@@ -5,11 +5,11 @@ description: Coreografia compartilhada, composição de SVG e HTML e a matriz ve
 
 # Capacidades do Jolt Web
 
-Estas integrações estão disponíveis desde o **Mavis 0.1.0-rc.12**. A Mavis RC.22 usa o **Jolt 0.1.0-rc.23** ([notas da release](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.23)). Continuam experimentais.
+Estas integrações estão disponíveis desde o **Mavis 0.1.0-rc.12**. A Mavis RC.23 usa o **Jolt 0.1.0-rc.24** ([notas da release](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.24)). Continuam experimentais.
 
 A RC.18 permite combinar [valores de movimento](./motion#valores-combinados-com-jolt-rc-15), animar [saídas de itens com orçamento](./adopt-platforms#animar-listas-filtradas-e-reordenadas) e acompanhar [mudanças por chave em listas virtualizadas](../components/virtual-list). A integração com a CollectionView nativa continua em [#185](https://github.com/getcortexlabs/mavis-ui/issues/185).
 
-Veja também as [integrações de efeitos e coleções](./visual-motion) e [movimento de plataforma](./platform-motion). Os templates fixam Mavis RC.22 com Jolt RC.23.
+Veja também as [integrações de efeitos e coleções](./visual-motion) e [movimento de plataforma](./platform-motion). Os templates fixam Mavis RC.23 com Jolt RC.24.
 
 ## Coreografia compartilhada
 
