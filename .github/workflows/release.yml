@@ -68,8 +68,9 @@ jobs:
           RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
         run: node scripts/publish-release.mjs check "$TAG"
 
-  # The release PR already ran the full browser and CLI matrix on this tree; this
-  # rebuilds the exact tarballs that will be published and checks them again.
+  # The release PR already ran the full browser and CLI matrix on this tree; these jobs
+  # rebuild the exact tarballs that will be published and check the tree and the
+  # tarballs again. The checks run alongside the consumer installs, and publish needs both.
   verify:
     needs: tag
     runs-on: ubuntu-latest
@@ -84,6 +85,21 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run format:check && npm run docs:build && npm run typecheck && npm test -- --project unit
+
+  pack:
+    needs: tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.3
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
       - run: node scripts/pack-release.mjs
       - uses: actions/upload-artifact@v4
         with:
@@ -95,7 +111,7 @@ jobs:
           retention-days: 30
 
   consumers:
-    needs: verify
+    needs: pack
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
@@ -120,7 +136,7 @@ jobs:
       - run: node scripts/check-consumer-web.mjs
 
   publish:
-    needs: [tag, consumers]
+    needs: [tag, verify, consumers]
     runs-on: ubuntu-latest
     # The uploads are sequential and one registry wait then confirms every package. An
     # upload that fails waits for its own confirmation, so the bound covers each one doing so.

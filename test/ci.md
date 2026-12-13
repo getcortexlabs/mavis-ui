@@ -155,14 +155,14 @@ GitHub release is published, the same way Jolt does:
    Mark prereleases as pre-releases; stable releases carry the Fairy Tail name in the
    title and are not pre-releases.
 3. The workflow then checks that the tag is on `main` and matches every package
-   version, channel and internal pin; runs formatting, docs, types and the unit suite;
-   packs the tarballs once; installs them in clean Web, NativeScript Webpack and
-   NativeScript Vite apps. Then it uploads those exact tarballs back to back in
-   dependency order (core, NativeScript, Web, Desktop, CLI, React, Angular, Svelte,
-   Solid) with provenance and sets each package's dist-tags right after its upload.
-   It then waits until npm serves every version with the same integrity and tags,
-   and attaches the tarballs, `manifest.json`, `SHA256SUMS` and `registry.json` to
-   the GitHub release.
+   version, channel and internal pin; runs formatting, docs, types and the unit suite
+   while it packs the tarballs once and installs them in clean Web, NativeScript
+   Webpack and NativeScript Vite apps. Once both pass, it uploads those exact
+   tarballs back to back in dependency order (core, NativeScript, Web, Desktop, CLI,
+   React, Angular, Svelte, Solid) with provenance and sets each package's dist-tags
+   right after its upload. It then waits until npm serves every version with the
+   same integrity and tags, and attaches the tarballs, `manifest.json`, `SHA256SUMS`
+   and `registry.json` to the GitHub release.
 
 npm accepts a package before its dependencies are visible, so the uploads do not wait
 for each other. The confirmation reads every package still pending in each round, so
