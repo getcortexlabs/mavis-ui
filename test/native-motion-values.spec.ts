@@ -74,3 +74,16 @@ it('forwards follower stop/jump and haptic requests to Jolt', () => {
   expect(adapter.haptic!('medium')).toEqual({ backend: 'native-impact', status: 'requested' })
   expect(engine.haptic).toHaveBeenCalledWith('medium', { view: target })
 })
+
+it('passes touch prediction to the native drag only when a surface asks for it', async () => {
+  const { drag } = await import('@rafaelaugusto/jolt')
+  const gesture = { pause: vi.fn(), play: vi.fn(), cancel: vi.fn(), dispose: vi.fn() }
+  vi.mocked(drag).mockReturnValue(gesture as never)
+  const target = { on: vi.fn(), off: vi.fn() }
+  const { adapter } = nativeContinuousSurface(target as never, () => true)
+  adapter.drag!({ axis: 'x', predict: true }).dispose()
+  expect(drag).toHaveBeenLastCalledWith(target, expect.objectContaining({ predict: true }))
+  adapter.drag!({ axis: 'x', fromPress: true }).dispose()
+  expect(drag).toHaveBeenLastCalledWith(target, expect.not.objectContaining({ predict: true }))
+  expect(drag).toHaveBeenLastCalledWith(target, expect.not.objectContaining({ fromPress: true }))
+})
