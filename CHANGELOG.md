@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Adopt Jolt 0.1.0-rc.24. The Web, NativeScript and desktop packages declare Jolt `^0.1.0-rc.24`. Jolt's Web feature entries no longer pull each other into shared chunks, so a code-split Mavis page bundles only the motion features it calls. Nothing changes in Mavis behavior: Jolt's compiled motion, native-scrolling sheets, interaction graphs and touch prediction are opt-in and are not used yet.
+
 ## 0.1.0-rc.22 — 2026-12-13
 
 All nine Mavis packages use version **0.1.0-rc.22**. Install **Jolt 0.1.0-rc.23** with the Web, NativeScript or desktop renderer and rebuild native applications after upgrading. Mavis 0.1.0-rc.21 declares Jolt `^0.1.0-rc.22`, a range that also accepts 0.1.0-rc.23; a project that stays on Mavis RC.21 must pin Jolt 0.1.0-rc.22.
