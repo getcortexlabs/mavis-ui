@@ -126,6 +126,8 @@ test('indeterminate motion remains contained, pauses and respects reduced motion
   await page.getByRole('button', { name: 'Ocultar indicador' }).click()
   await expect(track).toHaveCount(0)
   await page.getByRole('button', { name: 'Mostrar indicador' }).click()
+  // Clicking the button can scroll the playground past the indicator, and a loop out of view waits.
+  await track.scrollIntoViewIfNeeded()
   const again = (await bounds()).left
   await expect.poll(async () => (await bounds()).left).not.toBe(again)
 })
