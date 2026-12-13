@@ -6,7 +6,6 @@ All nine Mavis packages use version **0.1.0-rc.22**. Install **Jolt 0.1.0-rc.23*
 
 - Adopt Jolt 0.1.0-rc.23, which moves every Web capability beyond `animate` into its own entry. Mavis calls each feature with the runtime or scope that owns it, so release, KeepAlive and region disposal behave as before. Application code that receives a scope from `useMavisWebMotion` passes it to those functions, for example `drawPath(scope, path)` from `@rafaelaugusto/jolt/web/stroke`. [Web motion](docs/guide/web-motion.md#web-html-and-svg)
 - The NativeScript package installs Jolt's full engine when its native entry or the Vue services load. Press layers, `haptic` arrivals and decorations keep working in the Vue, Angular, React, Solid and Svelte renderers.
-- On the Web, the code behind `motionSurface` and `motionRegion` loads with the first component that declares one. Services and one `MButton` load 90.8 KB gzip with the page instead of 165.3 KB; the motion adapters follow on demand. The first surface becomes available a moment after mount, so start application motion from `onAvailable`. [Motion guide](docs/guide/motion.md#one-application-animation)
 
 ## 0.1.0-rc.21 — 2026-12-04
 
