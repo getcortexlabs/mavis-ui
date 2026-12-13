@@ -1,18 +1,22 @@
-import type { WebRuntime } from '@rafaelaugusto/jolt/web'
-import type {
-  MotionRegionAdapter,
-  MotionSurfaceAdapter,
-} from '@getcortexlabs/mavis-core/experimental'
-import { onKeyboard as webOnKeyboard } from '@rafaelaugusto/jolt/web/keyboard'
+import { followKeyboard, onKeyboard } from '@rafaelaugusto/jolt/web/keyboard'
 import { physicsWorld } from '@rafaelaugusto/jolt/web/physics'
+import type { WebMotionFeature } from '../motion-features.js'
 
-export function webPlatformMotion(
-  runtime: WebRuntime,
-  target: HTMLElement,
-  resolve: (surface: MotionSurfaceAdapter) => HTMLElement,
-): Pick<MotionRegionAdapter, 'onKeyboard' | 'physicsWorld'> {
-  return {
-    onKeyboard: (callback) => webOnKeyboard(runtime, callback),
+/** The on-screen keyboard: regions observe it, surfaces follow its top edge. */
+export const keyboard: WebMotionFeature = {
+  name: 'keyboard',
+  surface: ({ target, owner }) => ({
+    followKeyboard: (options) => followKeyboard(owner, target, options),
+  }),
+  region: ({ runtime }) => ({
+    onKeyboard: (callback) => onKeyboard(runtime, callback),
+  }),
+}
+
+/** Circle bodies that collide, snap and spring inside a region. */
+export const physics: WebMotionFeature = {
+  name: 'physics',
+  region: ({ runtime, target, resolve }) => ({
     async physicsWorld(bodies, options) {
       const world = physicsWorld(
         runtime,
@@ -35,5 +39,5 @@ export function webPlatformMotion(
         dispose: () => world.dispose(),
       }
     },
-  }
+  }),
 }

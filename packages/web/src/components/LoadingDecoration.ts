@@ -1,6 +1,10 @@
 import { defineComponent, h, mergeProps, type PropType } from 'vue'
 import { skeletonProps, useLoadingDecoration } from '@getcortexlabs/mavis-core/vue'
 import { MBox } from './layout.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { loading } from '../features/paint.js'
+
+installMotionFeatures([loading])
 
 export const LoadingDecoration = defineComponent({
   name: 'MavisLoadingDecoration',

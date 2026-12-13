@@ -26,6 +26,8 @@ const compiledConfig = `import vue from '@vitejs/plugin-vue'
 import { jolt } from '@rafaelaugusto/jolt/vite'
 export default { plugins: [jolt(), vue()] }
 `
+// 85.7 KB with Web motion features installed by the components that use them (Jolt 0.1.0-rc.24).
+const selectedInitialBudget = 90_000
 const results = {}
 for (const [name, code] of Object.entries(entries)) {
   const entry = join(root, `.mavis-modular-${name}.ts`)
@@ -56,16 +58,20 @@ for (const [name, code] of Object.entries(entries)) {
     const chunks = output.filter((item) => item.type === 'chunk')
     const js = chunks.map((chunk) => chunk.code).join('\n')
     const modules = chunks.flatMap((chunk) => Object.keys(chunk.modules))
-    const byFile = new Map(chunks.map((chunk) => [chunk.fileName, chunk]))
+    const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]))
     const initial = new Set()
     const load = (chunk) => {
-      if (initial.has(chunk)) return
+      if (!chunk || initial.has(chunk)) return
       initial.add(chunk)
-      for (const file of chunk.imports) if (byFile.has(file)) load(byFile.get(file))
+      for (const name of chunk.imports) load(byName.get(name))
     }
     for (const chunk of chunks) if (chunk.isEntry) load(chunk)
     const initialJs = [...initial].map((chunk) => chunk.code).join('\n')
-    const initialModules = [...initial].flatMap((chunk) => Object.keys(chunk.modules))
+    const initialModules = [...initial].flatMap((chunk) =>
+      Object.entries(chunk.modules)
+        .filter(([, info]) => info.renderedLength > 0)
+        .map(([path]) => path),
+    )
     const assets = output
       .filter((item) => item.type === 'asset')
       .map((asset) => ({ name: asset.fileName, bytes: Buffer.byteLength(asset.source) }))
@@ -98,6 +104,22 @@ for (const [name, code] of Object.entries(entries)) {
       assert(
         !assets.some((asset) => /\.(woff2?|ttf)$/.test(asset.name)),
         'Selective SVG entry bundled the font',
+      )
+      const features = (pattern) =>
+        initialModules.flatMap((path) => path.match(pattern)?.[1] ?? []).sort()
+      assert.deepEqual(
+        features(/@getcortexlabs\/mavis-web\/dist\/features\/([\w-]+)\.js$/),
+        ['paint'],
+        'A page with one Button must install only the Web motion features its components use',
+      )
+      assert.deepEqual(
+        features(/@rafaelaugusto\/jolt\/dist\/web\/features\/([\w-]+)\.js$/),
+        ['hosts', 'loading', 'size'],
+        'A page with one Button must load only the Jolt features its motion uses',
+      )
+      assert(
+        results[name].initialGzipBytes <= selectedInitialBudget,
+        `A page with one Button loads ${results[name].initialGzipBytes} bytes of gzip JavaScript, over its ${selectedInitialBudget} byte budget`,
       )
     }
     if (name === 'compiled') {

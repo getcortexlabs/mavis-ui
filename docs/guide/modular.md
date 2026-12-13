@@ -31,6 +31,48 @@ The existing `createMavis()` still registers the complete catalog. `createMavis(
 
 On the Web, the services entry does not include shared navigation, so it stays free of Jolt. To fly `sharedTag` boxes between routes, also install `createMavisSharedNavigation()` from `@getcortexlabs/mavis-web`; it takes the options `createMavis({ sharedNavigation })` takes. Without it, `useSharedNavigation()` still changes the route, without a flight.
 
+## Web motion features
+
+**In the repository for the next release.** On the Web, a motion surface or region binds when its component mounts, with poses and playback in place: `set`, `animate`, `use`, `refresh` and `supports` on surfaces, `sequence` on regions. A pose taken when a surface binds is applied before the first frame. Every other capability is a feature with its own Jolt code. Each component installs the features it uses, so a page bundles only the motion its components need.
+
+`createMavis()` installs every feature. With `createMavisServices`, pass the features your own surfaces and regions call:
+
+```ts
+import { createMavisServices } from '@getcortexlabs/mavis-web/services'
+import { drag, values } from '@getcortexlabs/mavis-web/motion'
+
+createApp(App)
+  .use(createMavisServices({ motion: [values, drag] }))
+  .mount('#app')
+```
+
+| Feature                                                                      | Methods                                                                                                                            |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `values`                                                                     | `motionValue`, `springValue`, `bind`, `map`, `mapColor`, `scalar`, `readVelocity`, `animateValue`, `stopValue`, `playbackProgress` |
+| `drag`                                                                       | `drag`                                                                                                                             |
+| `pointer`                                                                    | `pointerFollow`; installs `values`                                                                                                 |
+| `decay`                                                                      | `decay`                                                                                                                            |
+| `sensors`                                                                    | `sensor`; installs `values`                                                                                                        |
+| `haptics`                                                                    | `haptic`                                                                                                                           |
+| `scroll`                                                                     | `scrollLinked`, `scrollSection`                                                                                                    |
+| `particles`                                                                  | `particles`, `confetti`                                                                                                            |
+| `blur`, `glass`, `liquid`, `drawing`, `gradient`, `gradientText`, `circular` | The method of the same name                                                                                                        |
+| `shapes`                                                                     | `shape`                                                                                                                            |
+| `imageEffects`                                                               | `imageEffect`                                                                                                                      |
+| `symbolEffects`                                                              | `symbolEffect`                                                                                                                     |
+| `text`                                                                       | `animateText`, `rollTo`                                                                                                            |
+| `loading`                                                                    | `shimmer`, `loader`                                                                                                                |
+| `keyboard`                                                                   | `followKeyboard`; region `onKeyboard`                                                                                              |
+| `layout`                                                                     | Region `animateLayout`                                                                                                             |
+| `sharedLayout`, `states`, `reorder`, `scrollHeader`, `diagnostics`           | The region method of the same name                                                                                                 |
+| `viewport`                                                                   | Region `viewportEnter`                                                                                                             |
+| `timeline`                                                                   | Region `timeline`, `seekableTimeline`                                                                                              |
+| `physics`                                                                    | Region `physicsWorld`                                                                                                              |
+
+`allMotionFeatures` lists them all. Features are installed for the document: a feature installed after a surface bound is available to that surface, and nothing waits for a download. A method whose feature is not installed throws an error that names the feature and where to import it. `inspectMavisMotion` installs `diagnostics`.
+
+A page with one `MButton`, installed with `createMavisServices`, `base.css` and an SVG icon map, loads **85.7 KB** of gzip JavaScript, down from 165.4 KB when every surface carried every capability. It keeps the press layer of Jolt's engine and the shimmer and loader of the loading decoration, without drag, scroll, layout or effects. `createMavis()` grows by 3.9 KB, from 356.0 KB to 359.9 KB, for the installation of each feature. Measured with `scripts/check-modular-consumer.mjs` on packed packages: Vite 6.4.5, esbuild minification, Vue external, Jolt 0.1.0-rc.24. The check fails when the one-Button page goes over 90 KB or loads another feature. About 14 KB of it is the icon font's lookup table, described under [Selective Web icons](#selective-web-icons).
+
 ## Selective Web icons
 
 Pass a map of SVG Vue components keyed by Mavis icon names. Import only the icons your application needs; Mavis does not depend on a second icon package.

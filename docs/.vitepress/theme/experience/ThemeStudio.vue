@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { defineTheme, mavis, midnight } from '@getcortexlabs/mavis-core'
 import { useWebMotion } from '@rafaelaugusto/jolt/web/vue'
+import { MButton, MInput, MSwitch, MThemeProvider } from '@getcortexlabs/mavis-web'
 import { useCopy } from './copy.js'
 
 const props = defineProps({ pt: Boolean })

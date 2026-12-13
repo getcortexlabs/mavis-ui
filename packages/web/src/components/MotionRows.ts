@@ -1,6 +1,10 @@
 import { defineComponent, h, type PropType, type VNode } from 'vue'
 import { useRemovalLayout } from '@getcortexlabs/mavis-core/vue'
 import { useMotionRegion } from '../motion-region.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { layout } from '../features/layout.js'
+
+installMotionFeatures([layout])
 
 /** Semantic rows stay in the table; only their private presentation is transformed. */
 export const MotionRows = defineComponent({

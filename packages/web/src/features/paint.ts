@@ -1,69 +1,31 @@
 import type {
-  WebRuntime,
-  WebMotionScope,
-  WebReadableValue,
   WebColorValue,
   WebGradientBindings,
   WebGradientOptions,
   WebGradientValues,
+  WebReadableValue,
 } from '@rafaelaugusto/jolt/web'
-import { onDetachedRevive } from './detached-effects.js'
-import { webSurfaceEffects } from './surface-effects.js'
-import { webGlyphEffects } from './glyph-effects.js'
+import {
+  conceal,
+  gradient as webGradient,
+  loader,
+  reveal,
+  shimmer,
+} from '@rafaelaugusto/jolt/web/effects'
 import {
   mapGradientBindings,
-  type MotionVisualAdapter,
-  type MotionGlyphAdapter,
   type MotionCircular,
   type MotionPlayback,
 } from '@getcortexlabs/mavis-core/experimental'
-import {
-  conceal as webConceal,
-  gradient,
-  loader,
-  reveal as webReveal,
-  shimmer,
-} from '@rafaelaugusto/jolt/web/effects'
-import { animateText as webAnimateText, rollTo as webRollTo } from '@rafaelaugusto/jolt/web/text'
+import { onDetachedRevive } from '../detached-effects.js'
+import type { WebMotionFeature } from '../motion-features.js'
 
-const circles = new WeakMap<HTMLElement, { dispose(): void }>()
-/** No shadow, or one outer shadow without spread: the shape shared with iOS. */
-function singleShadow(target: HTMLElement) {
-  const shadow = target.ownerDocument.defaultView!.getComputedStyle(target).boxShadow
-  if (!shadow || shadow === 'none') return true
-  const flat = shadow.replace(/\([^)]*\)/g, '')
-  if (flat.includes(',') || /\binset\b/.test(flat)) return false
-  const lengths = flat.match(/-?[\d.]+px/g) ?? []
-  return lengths.length >= 2 && lengths.length <= 4 && parseFloat(lengths[3] ?? '0') === 0
-}
-export function webVisualEffects(
-  owner: WebRuntime | WebMotionScope,
-  target: HTMLElement,
-  sources: WeakMap<object, WebReadableValue>,
-  plainText: () => boolean,
-): MotionVisualAdapter & MotionGlyphAdapter {
-  const text = () => {
-    if (!plainText())
-      throw new TypeError(
-        'Declare a motionSurface on MText with an explicit text prop; rich/slotted text is unsupported.',
-      )
-    return target
-  }
-  return {
-    ...webSurfaceEffects(owner, target),
-    ...webGlyphEffects(owner, target, text),
-    supports: (effect) =>
-      effect === 'text' || effect === 'textGradient'
-        ? plainText()
-        : effect === 'image' || effect === 'liquid'
-          ? target.tagName === 'IMG'
-          : effect === 'shadow'
-            ? singleShadow(target)
-            : effect === 'glass'
-              ? backdropFilter(target)
-              : true,
+/** A linear, radial or conic gradient the surface paints and animates. */
+export const gradient: WebMotionFeature = {
+  name: 'gradient',
+  surface: ({ target, owner, sources }) => ({
     gradient(options) {
-      let paint = gradient(owner, target, options)
+      let paint = webGradient(owner, target, options)
       let held = false,
         ended = false
       const latest: WebGradientValues = {}
@@ -73,7 +35,7 @@ export function webVisualEffects(
       }
       const rebuild = () => {
         if (ended || !paint.disposed || !target.isConnected) return false
-        paint = gradient(owner, target, {
+        paint = webGradient(owner, target, {
           ...options,
           ...latest,
           center: { ...options.center, ...latest.center },
@@ -132,6 +94,13 @@ export function webVisualEffects(
         },
       }
     },
+  }),
+}
+
+/** The shimmer of a placeholder and the dots, bars or ring of a loader. */
+export const loading: WebMotionFeature = {
+  name: 'loading',
+  surface: ({ target, owner }) => ({
     shimmer(options) {
       const effect = shimmer(owner, target, options)
       return { supported: true, dispose: () => effect.dispose() }
@@ -140,8 +109,14 @@ export function webVisualEffects(
       const effect = loader(owner, target, options)
       return { supported: true, dispose: () => effect.dispose() }
     },
-    animateText: (options) => webAnimateText(owner, text(), options),
-    rollTo: (value, options) => webRollTo(owner, text(), value, options),
+  }),
+}
+
+const circles = new WeakMap<HTMLElement, { dispose(): void }>()
+/** A circle that reveals or conceals the surface from an origin. */
+export const circular: WebMotionFeature = {
+  name: 'circular',
+  surface: ({ target, owner }) => ({
     circular() {
       circles.get(target)?.dispose()
       let inert: string | null, hidden: string | null
@@ -169,8 +144,8 @@ export function webVisualEffects(
           throw new Error('Move focus outside the circular surface before conceal().')
         // Jolt validates options before replacing the active circle.
         const handle = open
-          ? webReveal(owner, target, { from: options.origin, duration: options.duration })
-          : webConceal(owner, target, { to: options.origin, duration: options.duration })
+          ? reveal(owner, target, { from: options.origin, duration: options.duration })
+          : conceal(owner, target, { to: options.origin, duration: options.duration })
         const token = ++generation
         active = handle
         writtenVisibility = target.style.visibility
@@ -212,13 +187,5 @@ export function webVisualEffects(
       circles.set(target, control)
       return control
     },
-  }
-}
-
-function backdropFilter(target: HTMLElement) {
-  const css = target.ownerDocument.defaultView?.CSS
-  return Boolean(
-    css?.supports('backdrop-filter', 'blur(1px)') ||
-    css?.supports('-webkit-backdrop-filter', 'blur(1px)'),
-  )
+  }),
 }

@@ -5,6 +5,7 @@ import { useWebMotion } from '@rafaelaugusto/jolt/web/vue'
 import { pointerFollow } from '@rafaelaugusto/jolt/web/gestures'
 import { animateLayout } from '@rafaelaugusto/jolt/web/layout'
 import { bind } from '@rafaelaugusto/jolt/web/values'
+import { MCheckbox, MProgress, MSwitch, MThemeProvider } from '@getcortexlabs/mavis-web'
 
 const props = defineProps({ pt: Boolean })
 const root = ref(null)

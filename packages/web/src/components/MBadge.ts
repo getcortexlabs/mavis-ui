@@ -14,6 +14,10 @@ import { badgeColors } from '@getcortexlabs/mavis-core'
 import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import { webAttrs } from '../style.js'
 import { MText } from './MText.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { text } from '../features/glyphs.js'
+
+installMotionFeatures([text])
 
 const inherit = {
   fontFamily: 'inherit',

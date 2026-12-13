@@ -11,6 +11,12 @@ import { MText } from './MText.js'
 import { MIcon } from './MIcon.js'
 import { MButton } from './MButton.js'
 import { MMenu } from './navigation.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { text } from '../features/glyphs.js'
+import { drag } from '../features/input.js'
+import { layout, reorder } from '../features/layout.js'
+
+installMotionFeatures([drag, layout, reorder, text])
 
 const SortableScroll = defineComponent({
   name: 'MSortableScroll',

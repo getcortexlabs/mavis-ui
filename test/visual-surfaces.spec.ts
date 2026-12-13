@@ -6,9 +6,12 @@ import {
   type MotionGlass,
   type MotionDecoration,
 } from '../packages/core/src/experimental.js'
-import { webVisualEffects } from '../packages/web/src/visual-effects.js'
+import type { WebRuntime } from '@rafaelaugusto/jolt/web'
+import { webMotionSurface } from '../packages/web/src/motion-surface.js'
+import { installMotionFeatures } from '../packages/web/src/motion-features.js'
+import { glass } from '../packages/web/src/features/effects.js'
+import { gradient } from '../packages/web/src/features/paint.js'
 import { reviveDetachedEffects } from '../packages/web/src/detached-effects.js'
-import { webSurfaceEffects } from '../packages/web/src/surface-effects.js'
 vi.mock('@rafaelaugusto/jolt/web/glass', async (original) =>
   (await import('./jolt-web-owner.js')).ownerMethods(await original(), ['glass']),
 )
@@ -19,6 +22,10 @@ vi.mock('@rafaelaugusto/jolt/web/effects', async (original) =>
     'gradient',
   ]),
 )
+
+installMotionFeatures([glass, gradient])
+const webSurface = (owner: object, target: object) =>
+  webMotionSurface(owner as WebRuntime, target as HTMLElement, () => true).adapter
 
 function backend(supported: boolean) {
   const complete = () => ({ finished: Promise.resolve(true), stop: vi.fn() })
@@ -127,16 +134,14 @@ it('rejects glass on a surface whose renderer has no glass adapter', () => {
 })
 
 it('refuses Web glass on a surface whose component writes its own background', () => {
-  const glass = vi.fn(() => ({}))
-  const owner = { glass } as unknown as Parameters<typeof webSurfaceEffects>[0]
+  const create = vi.fn(() => ({}))
+  const owner = { glass: create }
   const painted = { style: { backgroundColor: 'rgb(34, 28, 61)', backgroundImage: '' } }
-  expect(() => webSurfaceEffects(owner, painted as unknown as HTMLElement).glass({})).toThrow(
-    /without backgroundColor/,
-  )
-  expect(glass).not.toHaveBeenCalled()
-  const bare = { style: { backgroundColor: '', backgroundImage: '' } } as unknown as HTMLElement
-  webSurfaceEffects(owner, bare).glass({ amount: 0.5 })
-  expect(glass).toHaveBeenCalledWith(bare, { amount: 0.5 })
+  expect(() => webSurface(owner, painted).glass({})).toThrow(/without backgroundColor/)
+  expect(create).not.toHaveBeenCalled()
+  const bare = { style: { backgroundColor: '', backgroundImage: '' } }
+  webSurface(owner, bare).glass({ amount: 0.5 })
+  expect(create).toHaveBeenCalledWith(bare, { amount: 0.5 })
 })
 
 it('recreates a scoped gradient when a deactivated presentation comes back', () => {
@@ -211,17 +216,16 @@ it('revives the last accepted gradient after a rejected color replacement', () =
     },
   }))
   const target = { isConnected: true } as HTMLElement
-  const owner = { gradient: create } as unknown as Parameters<typeof webVisualEffects>[0]
-  const effects = webVisualEffects(owner, target, new WeakMap(), () => false)
+  const effects = webSurface({ gradient: create }, target)
   const colors = ['#010101', '#fefefe']
-  const gradient = effects.gradient({ type: 'linear', colors })
-  expect(() => gradient.set({ stops: [0] })).toThrow()
-  expect(() => gradient.animate({ colors: ['#abc'] })).toThrow()
+  const paint = effects.gradient({ type: 'linear', colors })
+  expect(() => paint.set({ stops: [0] })).toThrow()
+  expect(() => paint.animate({ colors: ['#abc'] })).toThrow()
   create.mock.results[0]!.value.dispose()
   reviveDetachedEffects(target)
   expect(create).toHaveBeenLastCalledWith(target, expect.objectContaining({ colors }))
   expect(create.mock.calls.at(-1)).not.toEqual(
     expect.arrayContaining([expect.objectContaining({ stops: [0] })]),
   )
-  gradient.dispose()
+  paint.dispose()
 })

@@ -4,8 +4,13 @@ import {
   bindMotionSurface,
   createMotionSurface,
   type MotionReadable,
+  type MotionSurfaceAdapter,
 } from '../packages/core/src/experimental.js'
 import { webMotionSurface } from '../packages/web/src/motion-surface.js'
+import { installMotionFeatures } from '../packages/web/src/motion-features.js'
+import { values } from '../packages/web/src/features/values.js'
+
+installMotionFeatures([values])
 
 const cleanups: (() => void)[] = []
 afterEach(() => {
@@ -38,7 +43,11 @@ function host() {
   const runtime = createWebRuntime(document as unknown as Document)
   cleanups.push(() => runtime.dispose())
   const surface = createMotionSurface()
-  const adapter = webMotionSurface(runtime, {} as HTMLElement, () => true).adapter
+  const adapter: MotionSurfaceAdapter = webMotionSurface(
+    runtime,
+    {} as HTMLElement,
+    () => true,
+  ).adapter
   const release = bindMotionSurface(surface, adapter)
   cleanups.push(release)
   return {

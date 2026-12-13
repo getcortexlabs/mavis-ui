@@ -8,6 +8,10 @@ import { MCheckbox } from './MCheckbox.js'
 import { MSheet } from './MSheet.js'
 import { FieldMessage } from './FieldMessage.js'
 import { MBox, MColumn, MRow } from './layout.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { layout } from '../features/layout.js'
+
+installMotionFeatures([layout])
 
 export const { MNumberInput, MMultiSelect } = createConfiguratorControls(
   {

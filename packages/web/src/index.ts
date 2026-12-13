@@ -71,6 +71,7 @@ import { MChip } from './components/MChip.js'
 import { MEmptyState } from './components/MEmptyState.js'
 import type { App, Component } from 'vue'
 import { createMavisServices, type MavisServiceOptions } from './services.js'
+import { allMotionFeatures } from './features/index.js'
 import { createWebSharedNavigation } from './shared-navigation.js'
 import type { SharedNavigationOptions } from '@getcortexlabs/mavis-core/experimental'
 export { createMavisServices } from './services.js'
@@ -254,12 +255,15 @@ export function createMavisSharedNavigation(options: SharedNavigationOptions = {
   }
 }
 
-/** Create one plugin per application; `system` appearance follows `prefers-color-scheme`. */
+/**
+ * Create one plugin per application; `system` appearance follows `prefers-color-scheme`. It
+ * registers every component and installs every Web motion feature.
+ */
 export function createMavis(options: MavisOptions = {}) {
   return {
     install(app: App) {
       const { components, sharedNavigation, ...services } = options
-      createMavisServices(services).install(app)
+      createMavisServices({ ...services, motion: allMotionFeatures }).install(app)
       createMavisSharedNavigation(sharedNavigation).install(app)
       if (components === false) return
       for (const [name, component] of Object.entries(

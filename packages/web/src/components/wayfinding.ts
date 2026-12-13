@@ -17,6 +17,12 @@ import { MSelect } from './MSelect.js'
 import { MReveal } from './MReveal.js'
 import { ChartPlot } from './ChartPlot.js'
 import { ChartSight } from './ChartSight.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { layout, sharedLayout } from '../features/layout.js'
+import { viewport } from '../features/scroll.js'
+
+installMotionFeatures([layout, sharedLayout, viewport])
+
 const ui = {
   railWidth: useComponentWidth,
   reduced: () =>
