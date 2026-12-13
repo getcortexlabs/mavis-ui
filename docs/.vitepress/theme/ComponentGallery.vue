@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import { useWebMotion } from '@rafaelaugusto/jolt/web/vue'
+import { animateLayout } from '@rafaelaugusto/jolt/web/layout'
 import {
   componentCategories,
   componentUpdates,
@@ -44,7 +45,7 @@ motion.use(() => {
   }
 })
 watch([query, selected], () => {
-  if (ready) motion.animateLayout({ duration: 450, bounce: 0.08, size: false })
+  if (ready) animateLayout(motion.scope(), root.value, { duration: 450, bounce: 0.08, size: false })
 })
 function reset() {
   query.value = ''

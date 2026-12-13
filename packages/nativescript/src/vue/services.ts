@@ -1,5 +1,6 @@
 import type { App } from 'nativescript-vue'
 import { isIOS } from '@nativescript/core'
+import { fullEngine } from '@rafaelaugusto/jolt/engine'
 import type { MavisNavigation } from '@getcortexlabs/mavis-core'
 import {
   createThemeContext,
@@ -15,6 +16,8 @@ import { systemAppearance } from '../native/appearance'
 import { systemBackKey, type ClaimSystemBack } from './system-back.js'
 import { createNativeSharedNavigation } from './shared-navigation.js'
 import type { SharedNavigationOptions } from '@getcortexlabs/mavis-core/experimental'
+
+fullEngine()
 
 export type MavisServiceOptions = Omit<ThemeContextOptions, 'source'> & {
   toast?: { closeLabel?: string; countdown?: boolean }

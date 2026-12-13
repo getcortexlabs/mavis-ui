@@ -115,7 +115,7 @@ const rules = [
   ],
   // Unit, contract and type tests; the planner and release tests run in `plan`.
   [
-    /^(test\/[^/]+\.(spec\.ts|test\.mjs)|test\/(renderer|native-vue|desktop-harness)\.ts|test\/types\/.*|test\/tsconfig[^/]*\.json|vitest\.config\.ts|\.github\/workflows\/release\.yml|scripts\/publish-release\.mjs)$/,
+    /^(test\/[^/]+\.(spec\.ts|test\.mjs)|test\/(renderer|native-vue|desktop-harness|jolt-web-owner)\.ts|test\/types\/.*|test\/tsconfig[^/]*\.json|vitest\.config\.ts|\.github\/workflows\/release\.yml|scripts\/publish-release\.mjs)$/,
     [],
   ],
   // Native protocols use their dedicated workflow or are run by hand.

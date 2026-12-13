@@ -471,8 +471,11 @@ export const Windows = strict('Windows', {
       // A file whose name says how large its picture is, or one that cannot be opened.
       GetFileFromPathAsync(path: string) {
         files.push(path)
-        // The folder remote and inline pictures are fetched into holds one pixel each here.
-        const size = /(\d+)x(\d+)/.exec(path) ?? (path.includes('mavis-images') ? [0, 1, 1] : null)
+        // The folder remote and inline pictures are fetched into holds one pixel each here. Only
+        // the file name says a size: the temporary folder's own name can contain digits too.
+        const size = path.includes('mavis-images')
+          ? [0, 1, 1]
+          : /(\d+)x(\d+)/.exec(path.split(/[\\/]/).pop()!)
         return size
           ? Promise.resolve({
               OpenAsync: () => Promise.resolve({ size: [Number(size[1]), Number(size[2])] }),

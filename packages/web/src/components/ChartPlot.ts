@@ -24,9 +24,10 @@ import {
   type ChartGeometry,
   type ChartPoint,
 } from '@getcortexlabs/mavis-core'
+import { motionValue } from '@rafaelaugusto/jolt/web/values'
 
 type Lease = ReturnType<ReturnType<typeof useMotionContext>['acquire']>
-type Value = ReturnType<Lease['runtime']['motionValue']>
+type Value = ReturnType<typeof motionValue>
 
 /** SVG is presentation only; the shared selects and data list own assistive interaction. */
 export const ChartPlot = defineComponent({
@@ -201,9 +202,9 @@ export const ChartPlot = defineComponent({
           if (reduced) settle()
         }),
       )
-      progress = lease.runtime.motionValue(0)
-      reveal = lease.runtime.motionValue(shown)
-      focus = lease.runtime.motionValue(1)
+      progress = motionValue(lease.runtime, 0)
+      reveal = motionValue(lease.runtime, shown)
+      focus = motionValue(lease.runtime, 1)
       offs.push(progress.subscribe(repaint))
       offs.push(
         reveal.subscribe((value) => {

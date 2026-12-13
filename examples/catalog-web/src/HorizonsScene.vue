@@ -4,6 +4,9 @@ import { createMotionRegion } from '@getcortexlabs/mavis-core/experimental'
 import { useMavisWebMotion } from '@getcortexlabs/mavis-web/experimental'
 import { MBox, MButton, MCard, MColumn, MRow, MText } from '@getcortexlabs/mavis-web'
 import { createViewportEnterDirective } from '@rafaelaugusto/jolt/web/vue'
+import { animateItems } from '@rafaelaugusto/jolt/web/lists'
+import { scrollLinked, scrollValue } from '@rafaelaugusto/jolt/web/scroll'
+import { bind } from '@rafaelaugusto/jolt/web/values'
 
 withDefaults(defineProps<{ locale?: 'en' | 'pt' }>(), { locale: 'en' })
 const region = markRaw(createMotionRegion())
@@ -31,7 +34,8 @@ useMavisWebMotion(region, (scope, element) => {
       key: page.value * 3 + index,
       target,
     }))
-  const entries = scope.animateItems(
+  const entries = animateItems(
+    scope,
     rows(),
     { opacity: [0, 1], y: [24, 0] },
     {
@@ -44,7 +48,7 @@ useMavisWebMotion(region, (scope, element) => {
     scope.set(row.target, { y: 0 })
     scope.observeGeometry(row.target)
   }
-  const position = scope.scrollValue(rail, { axis: 'x' })
+  const position = scrollValue(scope, rail, { axis: 'x' })
   let geometry: ReturnType<typeof scope.scope> | undefined
   let range: number | undefined
   const refresh = () => {
@@ -55,8 +59,9 @@ useMavisWebMotion(region, (scope, element) => {
     geometry?.dispose()
     geometry = scope.scope()
     const progress = geometry.map(position, [0, end], [0.08, 1])
-    geometry.bind(bar, { scaleX: progress })
-    geometry.scrollLinked(
+    bind(geometry, bar, { scaleX: progress })
+    scrollLinked(
+      geometry,
       rail,
       element.querySelector<HTMLElement>('.horizons-orbit')!,
       {

@@ -1,6 +1,9 @@
 import { expect, it, vi } from 'vitest'
 import { scrollGeometry } from '../packages/web/src/scroll-geometry.js'
 import { webSectionScroll } from '../packages/web/src/section-scroll.js'
+vi.mock('@rafaelaugusto/jolt/web/scroll', async (original) =>
+  (await import('./jolt-web-owner.js')).ownerMethods(await original(), ['scrollLinked']),
+)
 
 it('coalesces geometry changes outside resize delivery and cancels pending work on disposal', () => {
   let height = 400

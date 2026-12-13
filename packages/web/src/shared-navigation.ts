@@ -10,8 +10,9 @@ import {
   type SharedNavigationOptions,
 } from '@getcortexlabs/mavis-core/experimental'
 import { sharedNavigationKey, type SharedNavigationProvider } from '@getcortexlabs/mavis-core/vue'
+import { sharedNavigation } from '@rafaelaugusto/jolt/web/shared-navigation'
 
-type Navigation = ReturnType<WebRuntime['sharedNavigation']>
+type Navigation = ReturnType<typeof sharedNavigation>
 
 /**
  * One flight owner per application. It borrows no page runtime, so the source page can unmount
@@ -32,7 +33,7 @@ export function createWebSharedNavigation(
     if (disposed || !document?.body) return undefined
     if (!control) {
       runtime ??= createWebRuntime(document)
-      control = runtime.sharedNavigation(document.body, {
+      control = sharedNavigation(runtime, document.body, {
         navigationTimeout: options.navigationTimeout ?? 3000,
         ...(options.transition ? { transition: options.transition as never } : {}),
       })

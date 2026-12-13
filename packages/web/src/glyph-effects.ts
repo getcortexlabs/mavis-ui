@@ -1,6 +1,8 @@
 import type { WebRuntime, WebMotionScope } from '@rafaelaugusto/jolt/web'
 import type { MotionGlyphAdapter } from '@getcortexlabs/mavis-core/experimental'
 import { onDetachedRevive } from './detached-effects.js'
+import { gradientText } from '@rafaelaugusto/jolt/web/effects'
+import { drawBatch } from '@rafaelaugusto/jolt/web/shapes'
 
 export function webGlyphEffects(
   owner: WebRuntime | WebMotionScope,
@@ -9,12 +11,12 @@ export function webGlyphEffects(
 ): MotionGlyphAdapter {
   return {
     gradientText(options) {
-      let paint = owner.gradientText(text(), options)
+      let paint = gradientText(owner, text(), options)
       let held = false,
         ended = false
       const rebuild = () => {
         if (ended || !paint.disposed || !target.isConnected) return false
-        paint = owner.gradientText(text(), options)
+        paint = gradientText(owner, text(), options)
         return true
       }
       const forget = onDetachedRevive(target, () => {
@@ -47,7 +49,7 @@ export function webGlyphEffects(
       }
     },
     drawing(options) {
-      const drawing = owner.drawBatch(target, options)
+      const drawing = drawBatch(owner, target, options)
       return {
         get suspended() {
           return drawing.suspended

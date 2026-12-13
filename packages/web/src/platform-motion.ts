@@ -3,6 +3,8 @@ import type {
   MotionRegionAdapter,
   MotionSurfaceAdapter,
 } from '@getcortexlabs/mavis-core/experimental'
+import { onKeyboard as webOnKeyboard } from '@rafaelaugusto/jolt/web/keyboard'
+import { physicsWorld } from '@rafaelaugusto/jolt/web/physics'
 
 export function webPlatformMotion(
   runtime: WebRuntime,
@@ -10,9 +12,10 @@ export function webPlatformMotion(
   resolve: (surface: MotionSurfaceAdapter) => HTMLElement,
 ): Pick<MotionRegionAdapter, 'onKeyboard' | 'physicsWorld'> {
   return {
-    onKeyboard: (callback) => runtime.onKeyboard(callback),
+    onKeyboard: (callback) => webOnKeyboard(runtime, callback),
     async physicsWorld(bodies, options) {
-      const world = runtime.physicsWorld(
+      const world = physicsWorld(
+        runtime,
         target,
         bodies.map(({ target, ...body }) => ({ ...body, view: resolve(target) })),
         options,

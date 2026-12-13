@@ -7,14 +7,24 @@ import type {
   WebMotionValue,
 } from '@rafaelaugusto/jolt/web'
 import { motionKeyframes, type MotionSurfaceAdapter } from '@getcortexlabs/mavis-core/experimental'
-import { webRegion } from './motion-region.js'
+import { boundPaint, surfaces, takeShadow, webRegion } from './motion-registry.js'
 import { webVisualEffects } from './visual-effects.js'
 import { watchPointerAvailability } from './pointer-availability.js'
 import { explainSurfaceConflicts } from './surface-diagnostics.js'
 import { replaySensor } from '@rafaelaugusto/jolt/web/testing'
 import { relateWebGestures as relateGestures } from './gesture-relate.js'
+import { drag as webDrag, pointerFollow } from '@rafaelaugusto/jolt/web/gestures'
+import { haptic } from '@rafaelaugusto/jolt/web/haptics'
+import { decay } from '@rafaelaugusto/jolt/web/physics'
+import { scrollLinked } from '@rafaelaugusto/jolt/web/scroll'
+import { sensor as webSensor } from '@rafaelaugusto/jolt/web/sensors'
+import {
+  bind,
+  motionValue as webMotionValue,
+  playbackProgress as webPlaybackProgress,
+  springValue,
+} from '@rafaelaugusto/jolt/web/values'
 
-const boundPaint = new WeakMap<HTMLElement, Map<string, number>>()
 const paintKeys = new Set([
   'backgroundColor',
   'borderColor',
@@ -22,40 +32,6 @@ const paintKeys = new Set([
   'borderRadius',
   'borderWidth',
 ])
-// The shadow the component declared when application motion took it, and the last one rendered.
-const movedShadow = new WeakMap<HTMLElement, string | undefined>()
-const declaredShadow = new WeakMap<HTMLElement, string | undefined>()
-/**
- * Vue may rerender slots while an application value owns paint on this element. A shadow the
- * application animated stays until the component declares a different one: then the theme wins.
- */
-export function preserveBoundPaint(target: HTMLElement | undefined, shadow?: string) {
-  if (!target) return {}
-  const paint: Record<string, string> = Object.fromEntries(
-    [...(boundPaint.get(target)?.keys() ?? [])].map((key) => [
-      key,
-      target.style[key as 'backgroundColor'],
-    ]),
-  )
-  if (movedShadow.has(target)) {
-    const current = target.style.boxShadow
-    if (movedShadow.get(target) !== shadow) movedShadow.delete(target)
-    else if (current && current !== shadow) paint.boxShadow = current
-  }
-  declaredShadow.set(target, shadow)
-  return paint
-}
-const takeShadow = (target: HTMLElement, values: object) => {
-  if (!movedShadow.has(target) && Object.keys(values).some((key) => key.startsWith('shadow')))
-    movedShadow.set(target, declaredShadow.get(target))
-}
-
-const targets = new WeakMap<MotionSurfaceAdapter, { runtime: WebRuntime; target: HTMLElement }>()
-export function webSurfaceTarget(adapter: MotionSurfaceAdapter) {
-  const target = targets.get(adapter)
-  if (!target) throw new TypeError('Use a Web motion surface.')
-  return target
-}
 
 /** Application motion uses the same Jolt context as this component's press layer. */
 export function webMotionSurface(
@@ -74,10 +50,10 @@ export function webMotionSurface(
   const adapter: MotionSurfaceAdapter = {
     ...webVisualEffects(owner, target, sources, plainText),
     haptic(style) {
-      return runtime.haptic(style)
+      return haptic(runtime, style)
     },
     sensor(kind, options) {
-      const sensor = owner.sensor(kind, options)
+      const sensor = webSensor(owner, kind, options)
       const wrap = (value: WebReadableValue) => {
         const borrowed = { get: () => value.get(), dispose() {} }
         sources.set(borrowed, value)
@@ -151,7 +127,7 @@ export function webMotionSurface(
       if (input.runtime !== runtime || input.target === target || !input.target.contains(target))
         throw new TypeError('Use a separate enclosing motion region for pointer input.')
       const { onAvailabilityChange, ...inputOptions } = options
-      const pointer = owner.pointerFollow(input.target, {
+      const pointer = pointerFollow(owner, input.target, {
         ...inputOptions,
         disabled: options.disabled || !enabled(),
       })
@@ -225,7 +201,7 @@ export function webMotionSurface(
     },
     scrollLinked(source, frames, options) {
       interrupt(Object.keys(frames))
-      return owner.scrollLinked(webScrollElement(source), target, frames, options)
+      return scrollLinked(owner, webScrollElement(source), target, frames, options)
     },
     map(source, input, output, options) {
       const value = sources.get(source) ?? (source as WebReadableValue)
@@ -256,7 +232,11 @@ export function webMotionSurface(
     readVelocity: (source) => (sources.get(source) ?? (source as WebReadableValue)).getVelocity(),
     springValue(source, options) {
       // Keep the runtime's private value identity; it rejects values from other contexts.
-      const spring = owner.springValue(sources.get(source) ?? (source as WebReadableValue), options)
+      const spring = springValue(
+        owner,
+        sources.get(source) ?? (source as WebReadableValue),
+        options,
+      )
       const wrapper = {
         get: () => spring.get(),
         getVelocity: () => spring.getVelocity(),
@@ -280,10 +260,10 @@ export function webMotionSurface(
       owner.animate(value as WebMotionValue, frames, options),
     stopValue: (value, options) => runtime.stop(value as WebMotionValue, options),
     playbackProgress: (handle) =>
-      owner.playbackProgress(handle as Parameters<WebRuntime['playbackProgress']>[0]),
+      webPlaybackProgress(owner, handle as Parameters<typeof webPlaybackProgress>[1]),
     decay(velocity, options) {
       interrupt(Object.keys(velocity))
-      return owner.decay(target, velocity, options)
+      return decay(owner, target, velocity, options)
     },
     animate(values, options) {
       interrupt(Object.keys(values))
@@ -297,15 +277,16 @@ export function webMotionSurface(
       takeShadow(target, values)
       return playback
     },
-    motionValue: (initial) => owner.motionValue(initial),
+    motionValue: (initial) => webMotionValue(owner, initial),
     bind(values) {
       interrupt(Object.keys(values))
       // Spring wrappers retain their public handle, rather than registering a second clock.
-      const binding = owner.bind(
+      const binding = bind(
+        owner,
         target,
         Object.fromEntries(
           Object.entries(values).map(([key, value]) => [key, sources.get(value) ?? value]),
-        ) as Parameters<WebRuntime['bind']>[1],
+        ) as Parameters<typeof bind>[2],
       )
       let counts = boundPaint.get(target)
       if (!counts) boundPaint.set(target, (counts = new Map()))
@@ -335,7 +316,7 @@ export function webMotionSurface(
       // Only a direct child qualifies: nested controls keep their own pointer input.
       const handle = target.querySelector<HTMLElement>(':scope > .m-card-action') ?? undefined
       const { fromPress, ...dragOptions } = options
-      const drag = owner.drag(target, {
+      const drag = webDrag(owner, target, {
         ...dragOptions,
         handle,
         dragFromPress: fromPress,
@@ -401,7 +382,7 @@ export function webMotionSurface(
     'scrollLinked',
     'scrollSection',
   ])
-  targets.set(adapter, { runtime, target })
+  surfaces.set(adapter, { runtime, target })
   return {
     adapter,
     refresh: () => {

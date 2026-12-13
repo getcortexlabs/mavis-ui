@@ -9,7 +9,7 @@ import {
 } from '@getcortexlabs/mavis-core/experimental'
 import { useConnectedMotion } from './connected-motion.js'
 import { useMotionContext } from './motion-context.js'
-import { webMotionSurface } from './motion-surface.js'
+import { surfaceFeatures } from './lazy-motion.js'
 import { reviveDetachedEffects } from './detached-effects.js'
 
 /** A declared non-press surface; Jolt owns connection and KeepAlive observation. */
@@ -19,6 +19,7 @@ export function useMotionSurface(
   context = useMotionContext(),
 ) {
   const element = shallowRef<HTMLElement>()
+  const later = surfaceFeatures()
   const connected = computed(() => (surface() ? element.value : undefined))
   const initial = surface()
   // Read once: a cached view either keeps its surface's resources or releases them.
@@ -47,29 +48,33 @@ export function useMotionSurface(
         geometry = runtime.observeGeometry(target)
       }
       let release: (() => void) | undefined
+      let cancel = () => {}
       let stop: () => void
       try {
         stop = watch(
           surface,
           (reference) => {
+            cancel()
             release?.()
             release = undefined
             if (reference)
-              release = bindMotionSurface(
-                reference,
-                retainedShapes(
-                  webMotionSurface(
-                    runtime,
-                    target,
-                    () => true,
-                    runtime,
-                    undefined,
-                    undefined,
-                    plainText,
-                  ).adapter,
-                  retained,
-                ),
-              )
+              cancel = later(({ webMotionSurface }) => {
+                release = bindMotionSurface(
+                  reference,
+                  retainedShapes(
+                    webMotionSurface(
+                      runtime,
+                      target,
+                      () => true,
+                      runtime,
+                      undefined,
+                      undefined,
+                      plainText,
+                    ).adapter,
+                    retained,
+                  ),
+                )
+              })
           },
           { immediate: true, flush: 'post' },
         )
@@ -79,6 +84,7 @@ export function useMotionSurface(
       }
       return () => {
         stop()
+        cancel()
         try {
           release?.()
         } finally {

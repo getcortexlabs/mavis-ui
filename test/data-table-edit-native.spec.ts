@@ -9,6 +9,7 @@ vi.mock('@rafaelaugusto/jolt/physics', () => ({ physicsWorld: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/reorder', () => ({ ReorderHandle: class {}, reorder: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ sharedNavigation: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/shared-layout', () => ({ sharedLayout: vi.fn() }))
+vi.mock('@rafaelaugusto/jolt/engine', () => ({ fullEngine: () => {} }))
 vi.mock('@nativescript/core', () => ({
   Utils: { dismissKeyboard: vi.fn() },
   isAndroid: true,

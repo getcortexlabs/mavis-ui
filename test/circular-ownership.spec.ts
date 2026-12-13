@@ -1,6 +1,9 @@
 import { expect, it, vi } from 'vitest'
 import type { WebRuntime } from '@rafaelaugusto/jolt/web'
 import { webVisualEffects } from '../packages/web/src/visual-effects.js'
+vi.mock('@rafaelaugusto/jolt/web/effects', async (original) =>
+  (await import('./jolt-web-owner.js')).ownerMethods(await original(), ['reveal', 'conceal']),
+)
 
 it('prevents a replaced circle from changing interaction or starting a new animation', () => {
   const attributes = new Map<string, string>()

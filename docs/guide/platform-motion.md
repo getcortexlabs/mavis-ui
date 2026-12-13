@@ -5,7 +5,7 @@ description: Experimental Jolt surfaces for images, particles, shapes, keyboard,
 
 # Images, physics and platform motion
 
-These integrations have been experimental since Mavis RC.12. This checkout uses Jolt RC.22 in the NativeScript, Web and desktop renderers and in generated projects. Keep all Mavis packages at the same version and rebuild native applications after upgrading. The `@rafaelaugusto/jolt-native` plugin is optional.
+These integrations have been experimental since Mavis RC.12. This checkout uses Jolt RC.23 in the NativeScript, Web and desktop renderers and in generated projects. Keep all Mavis packages at the same version and rebuild native applications after upgrading. The `@rafaelaugusto/jolt-native` plugin is optional.
 
 <a href="/playground/#/showcase/prism?lang=en">Prism</a>, <a href="/playground/#/showcase/glyph?lang=en">Glyph</a> and <a href="/playground/#/showcase/orbit?lang=en">Orbit</a> share their Vue source across Web and NativeScript. <a href="/playground/#/showcase/passage?lang=en">Passage</a> demonstrates Web router integration.
 
@@ -253,7 +253,7 @@ const { status, navigated, committed } = await flight.finished
 - A second request while one is flying resolves `unavailable` / `busy` without calling its route. A rejected route reports `failed` / `navigation-error`; a route that does not settle within `navigationTimeout` (default 3000 ms, `createMavis({ sharedNavigation })`) reports `navigation-timeout` and is not counted as committed.
 - When no flight can start (SSR, no native Frame, a missing source, reduced motion), the route still runs and the destination is intact; the result says `unavailable` and why.
 - Web: one Jolt runtime per application flies a static copy above both routes, so the source page can unmount during the route; the document body contains both screens. NativeScript: one Jolt controller per Frame, with `sharedTransitionTag` on each page; keep one tag per page. Do not put `sharedTag` on an MBox that also has `motionSurface`; wrap the animated one.
-- Live media, form controls and SVG are copied as static snapshots. Browser history buttons and system back are not part of the flight; only routes started through `navigate()` fly. Passage's edge-drag return (`scope.interactiveNavigation()` through `useMavisWebMotion`) remains a Web-only recipe.
+- Live media, form controls and SVG are copied as static snapshots. Browser history buttons and system back are not part of the flight; only routes started through `navigate()` fly. Passage's edge-drag return (`interactiveNavigation(scope, …)` through `useMavisWebMotion`) remains a Web-only recipe.
 
 ### Interactive return in Voyage
 
@@ -387,7 +387,7 @@ void gravity.requestPermission()
 
 Sensors pause under reduced motion by default (`reducedMotion: 'continue'` keeps them). Background, pause/resume, ref replacement, KeepAlive, route changes and a late permission answer after disposal release or ignore exactly what that presentation owned. An emulator, an injected event or a replay is not evidence of physical sensor data; real browser delivery on a physical device is still being validated upstream in [Jolt #385](https://github.com/rafaelaugustos/jolt/issues/385).
 
-Shared screens use `motion.glass()` (above). Gallery uses the Web-only `scope.glass()` through `useMavisWebMotion`, with a solid fallback under forced colors, reduced transparency or missing support. Child controls remain interactive. This is CSS backdrop filtering, not native Liquid Glass. `sharedNavigationEntry()` and `resolveListTarget()` restore the current keyed thumbnail after paging/reordering; deletion focuses a collection heading. Zoom/dismiss uses Jolt's `zoomable()`. Route callbacks check abort signals before committing; the app owns history. Passage also exposes `interactiveNavigation()` for edge drag and button return. These Web recipes do not add a native Frame or glass component adapter.
+Shared screens use `motion.glass()` (above). Gallery uses the Web-only `glass(scope, …)` through `useMavisWebMotion`, with a solid fallback under forced colors, reduced transparency or missing support. Child controls remain interactive. This is CSS backdrop filtering, not native Liquid Glass. `sharedNavigationEntry()` and `resolveListTarget()` restore the current keyed thumbnail after paging/reordering; deletion focuses a collection heading. Zoom/dismiss uses Jolt's `zoomable()`. Route callbacks check abort signals before committing; the app owns history. Passage also exposes `interactiveNavigation()` for edge drag and button return. These Web recipes do not add a native Frame or glass component adapter.
 
 ## Web bar chart comparison
 

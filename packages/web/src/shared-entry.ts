@@ -1,4 +1,6 @@
 import type { WebInteractiveNavigation, WebRuntime } from '@rafaelaugusto/jolt/web'
+import { interactiveNavigation } from '@rafaelaugusto/jolt/web/interactive-navigation'
+import { sharedNavigationEntry } from '@rafaelaugusto/jolt/web/shared-navigation'
 import {
   openSharedEntry,
   regionState,
@@ -29,7 +31,7 @@ export function webSharedEntry(
       options.onState?.(value)
     }
   }
-  const entry = runtime.sharedNavigationEntry(container, {
+  const entry = sharedNavigationEntry(runtime, container, {
     tag: options.tag,
     source: target,
     detail: target,
@@ -90,7 +92,7 @@ export function webSharedEntry(
     const input =
       options.gesture === 'photo'
         ? undefined
-        : runtime.interactiveNavigation(target, {
+        : interactiveNavigation(runtime, target, {
             axis: options.axis,
             navigationTimeout: timeout,
             canBegin: () =>

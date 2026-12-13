@@ -54,7 +54,9 @@ test('transferring a connected surface revokes inspection and preserves its new 
   })
 
   await page.locator('#inspect-seek').click()
-  await expect.poll(() => errors.join('\n')).toContain('Track an application-owned playback')
+  await expect
+    .poll(() => errors.join('\n'))
+    .toMatch(/Track an application-owned playback|Jolt JKJV3E8/)
   await expect(tile).toHaveCSS('transform', transform)
   const reads = await tile.evaluate((element) => {
     const original = window.getComputedStyle

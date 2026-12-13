@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useData } from 'vitepress'
 import { useWebMotion } from '@rafaelaugusto/jolt/web/vue'
+import { viewportEnter } from '@rafaelaugusto/jolt/web/scroll'
 
 const props = defineProps({ featured: Boolean })
 const { lang } = useData()
@@ -94,7 +95,7 @@ const items = computed(() => (props.featured ? scenes.slice(0, 3) : scenes))
 const root = ref(null)
 const motion = useWebMotion(root)
 motion.use((scope, element) =>
-  scope.viewportEnter([...element.querySelectorAll('.showcase-tile')], {
+  viewportEnter(scope, [...element.querySelectorAll('.showcase-tile')], {
     keyframes: { y: [22, 0], opacity: [0, 1] },
     transition: { duration: 650, bounce: 0.1 },
     once: true,

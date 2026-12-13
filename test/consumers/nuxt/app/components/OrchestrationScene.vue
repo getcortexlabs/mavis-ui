@@ -8,6 +8,7 @@ import {
 import { useMavisWebMotion } from '@getcortexlabs/mavis-web/experimental'
 import { MBox, MButton, MColumn, MText } from '@getcortexlabs/mavis-web'
 import type { WebPathDrawing } from '@rafaelaugusto/jolt/web'
+import { drawPath } from '@rafaelaugusto/jolt/web/stroke'
 const region = markRaw(createMotionRegion())
 const surface = markRaw(createMotionSurface())
 const ready = ref(false),
@@ -15,7 +16,7 @@ const ready = ref(false),
 let drawing: WebPathDrawing | undefined
 let group: MotionTimeline | undefined
 useMavisWebMotion(region, (scope, element) => {
-  drawing = scope.drawPath(element.querySelector('path')!, { progress: 1 })
+  drawing = drawPath(scope, element.querySelector('path')!, { progress: 1 })
   ready.value = true
   return () => {
     drawing = undefined

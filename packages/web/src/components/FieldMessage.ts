@@ -1,7 +1,7 @@
 import { defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { fieldMessageProps, useFieldMessage, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { motionRecipe, resolveSpace } from '@getcortexlabs/mavis-core'
-import type { WebRuntime } from '@rafaelaugusto/jolt/web'
+import { animateSize } from '@rafaelaugusto/jolt/web/layout'
 import { useMotionContext } from '../motion-context.js'
 import { MText } from './MText.js'
 
@@ -20,7 +20,7 @@ export const FieldMessage = defineComponent({
     const copies = useFieldMessage(props)
     const box = ref<HTMLElement>()
     let lease: ReturnType<typeof context.acquire> | undefined
-    let size: ReturnType<WebRuntime['animateSize']> | undefined
+    let size: ReturnType<typeof animateSize> | undefined
     let from: number | undefined
     let mounted = false
     const live = () => copies.value.find((copy) => !copy.leaving)?.key
@@ -48,7 +48,8 @@ export const FieldMessage = defineComponent({
         if (!size && start !== undefined && Number.isFinite(start))
           element.style.height = `${start}px`
         try {
-          const operation = lease.runtime.animateSize(
+          const operation = animateSize(
+            lease.runtime,
             element,
             { height: 'auto' },
             motionRecipe(theme.value, key === undefined ? 'exit' : 'enter').transition,

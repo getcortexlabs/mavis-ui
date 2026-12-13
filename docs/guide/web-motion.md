@@ -29,12 +29,12 @@ See also the [visual and collection integrations](./visual-motion) and [platform
 | Bounded drag/spring snap                              | `surface.drag()`, Sheet handle                          | Kinetic, Sheet        |
 | Responsive geometry                                   | `surface.refresh()` and renderer observation            | Field Guide           |
 | Vertical scroll values/linked motion                  | Screen motion source and `scrollLinked`                 | Field Guide           |
-| Intrinsic height and width                            | Reveal; Web `scope.animateSize()`                       | Reveal, Afterglow     |
+| Intrinsic height and width                            | Reveal; Web `animateSize(scope, …)`                     | Reveal, Afterglow     |
 | Paint, layout/FLIP and declarative seekable scenes    | Web scope; catalog platform adapters                    | Afterglow             |
 | Pointer input, viewport entry                         | Regions and pointer/viewport contracts                  | Afterglow             |
 | Shared layout identities and replacement              | `region.sharedLayout()`                                 | Afterglow             |
 | Scoped ownership, suspension, diagnostics             | `surface.use`, regions, Web scope, `region.diagnostics` | Lifecycle checks      |
-| SVG stroke drawing                                    | Web `scope.drawPath()`                                  | Connections           |
+| SVG stroke drawing                                    | Web `drawPath(scope, …)`                                | Connections           |
 
 The runtime owns interpolation, scheduling, velocity and drawing. Mavis supplies component references and presentation ownership. Playback progress is animation progress, not a claim about upload or network completion.
 
@@ -90,10 +90,11 @@ Use the experimental Web entry for application-owned markup inside a declared Ma
 
 ```ts
 import { useMavisWebMotion } from '@getcortexlabs/mavis-web/experimental'
+import { drawPath } from '@rafaelaugusto/jolt/web/stroke'
 
 useMavisWebMotion(region, (scope, element) => {
   const path = element.querySelector<SVGPathElement>('#connection')!
-  const drawing = scope.drawPath(path, { progress: 0 })
+  const drawing = drawPath(scope, path, { progress: 0 })
   drawing.animate(1, { duration: 1200 })
 })
 ```
@@ -131,7 +132,7 @@ This is Web-only. On NativeScript the preference is Jolt's own configuration for
 
 Button/Card surfaces, Box regions and Screen scroll references become available after insertion into their runtime document. Mavis uses Jolt's Vue lifecycle adapter for deferred insertion, cancellation and KeepAlive; it does not poll frames or delay by a fixed timeout. Unmount cancels pending work. The imperative Jolt runtime still requires mounted targets.
 
-For a plain HTML entrance in a Vue/Nuxt component, use Jolt's directive factory instead of calling `runtime.viewportEnter()` directly inside a `mounted` directive:
+For a plain HTML entrance in a Vue/Nuxt component, use Jolt's directive factory instead of calling `viewportEnter(runtime, …)` directly inside a `mounted` directive:
 
 ```vue
 <script setup lang="ts">

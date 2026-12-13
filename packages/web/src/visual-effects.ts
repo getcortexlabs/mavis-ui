@@ -17,6 +17,14 @@ import {
   type MotionCircular,
   type MotionPlayback,
 } from '@getcortexlabs/mavis-core/experimental'
+import {
+  conceal as webConceal,
+  gradient,
+  loader,
+  reveal as webReveal,
+  shimmer,
+} from '@rafaelaugusto/jolt/web/effects'
+import { animateText as webAnimateText, rollTo as webRollTo } from '@rafaelaugusto/jolt/web/text'
 
 const circles = new WeakMap<HTMLElement, { dispose(): void }>()
 /** No shadow, or one outer shadow without spread: the shape shared with iOS. */
@@ -55,7 +63,7 @@ export function webVisualEffects(
               ? backdropFilter(target)
               : true,
     gradient(options) {
-      let paint = owner.gradient(target, options)
+      let paint = gradient(owner, target, options)
       let held = false,
         ended = false
       const latest: WebGradientValues = {}
@@ -65,7 +73,7 @@ export function webVisualEffects(
       }
       const rebuild = () => {
         if (ended || !paint.disposed || !target.isConnected) return false
-        paint = owner.gradient(target, {
+        paint = gradient(owner, target, {
           ...options,
           ...latest,
           center: { ...options.center, ...latest.center },
@@ -125,15 +133,15 @@ export function webVisualEffects(
       }
     },
     shimmer(options) {
-      const effect = owner.shimmer(target, options)
+      const effect = shimmer(owner, target, options)
       return { supported: true, dispose: () => effect.dispose() }
     },
     loader(options) {
-      const effect = owner.loader(target, options)
+      const effect = loader(owner, target, options)
       return { supported: true, dispose: () => effect.dispose() }
     },
-    animateText: (options) => owner.animateText(text(), options),
-    rollTo: (value, options) => owner.rollTo(text(), value, options),
+    animateText: (options) => webAnimateText(owner, text(), options),
+    rollTo: (value, options) => webRollTo(owner, text(), value, options),
     circular() {
       circles.get(target)?.dispose()
       let inert: string | null, hidden: string | null
@@ -161,8 +169,8 @@ export function webVisualEffects(
           throw new Error('Move focus outside the circular surface before conceal().')
         // Jolt validates options before replacing the active circle.
         const handle = open
-          ? owner.reveal(target, { from: options.origin, duration: options.duration })
-          : owner.conceal(target, { to: options.origin, duration: options.duration })
+          ? webReveal(owner, target, { from: options.origin, duration: options.duration })
+          : webConceal(owner, target, { to: options.origin, duration: options.duration })
         const token = ++generation
         active = handle
         writtenVisibility = target.style.visibility

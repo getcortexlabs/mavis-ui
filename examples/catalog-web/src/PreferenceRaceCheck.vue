@@ -7,6 +7,9 @@ import {
   type WebPointerFollow,
   type WebRotationSensor,
 } from '@rafaelaugusto/jolt/web'
+import { pointerFollow } from '@rafaelaugusto/jolt/web/gestures'
+import { sensor as rotationSensor } from '@rafaelaugusto/jolt/web/sensors'
+import { bind } from '@rafaelaugusto/jolt/web/values'
 
 const region = markRaw(createMotionRegion())
 const mounted = ref(false),
@@ -23,17 +26,20 @@ let attached = 0,
 const publicChanges: boolean[] = []
 useMavisWebMotion(region, (scope, element) => {
   attached++
-  const input = scope.sensor('rotation')
-  const follower = scope.pointerFollow(element, {
+  const input = rotationSensor(scope, 'rotation')
+  const follower = pointerFollow(scope, element, {
     spring: false,
     range: { x: [-40, 40], y: [-40, 40] },
   })
   sensor = input
   pointer = follower
-  scope.bind(element.querySelector<HTMLElement>('.race-sensor')!, {
+  bind(scope, element.querySelector<HTMLElement>('.race-sensor')!, {
     rotate: input.z.to([-Math.PI, Math.PI], [-180, 180]),
   })
-  scope.bind(element.querySelector<HTMLElement>('.race-pointer')!, { x: follower.x, y: follower.y })
+  bind(scope, element.querySelector<HTMLElement>('.race-pointer')!, {
+    x: follower.x,
+    y: follower.y,
+  })
   return () => {
     released++
     sensor = undefined

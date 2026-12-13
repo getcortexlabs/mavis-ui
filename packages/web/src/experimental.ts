@@ -2,13 +2,14 @@ import { getCurrentScope, onScopeDispose } from 'vue'
 import type { WebMotionScope, WebMotionResource } from '@rafaelaugusto/jolt/web'
 import { regionState, type MotionRegion } from '@getcortexlabs/mavis-core/experimental'
 import { webRegion } from './motion-region.js'
+import { haptic } from '@rafaelaugusto/jolt/web/haptics'
 
 /** Call from an explicit application action; a request does not prove physical vibration. */
 export function requestMavisWebHaptic(
   region: MotionRegion,
   style: import('@rafaelaugusto/jolt/web').HapticStyle,
 ): import('@rafaelaugusto/jolt/web').WebHapticResult {
-  return webRegion(regionState(region).adapter).runtime.haptic(style)
+  return haptic(webRegion(regionState(region).adapter).runtime, style)
 }
 
 /**

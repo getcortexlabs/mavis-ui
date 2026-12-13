@@ -12,6 +12,9 @@ import type {
   NativeComponentOptions,
 } from './contracts.js'
 import type { MavisTheme } from '@getcortexlabs/mavis-core'
+import { fullEngine } from '@rafaelaugusto/jolt/engine'
+
+fullEngine()
 
 export * from './contracts.js'
 export { componentEvents, plainComponentText, type ComponentCallbacks } from './bindings.js'

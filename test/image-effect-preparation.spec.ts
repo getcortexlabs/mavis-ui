@@ -1,6 +1,9 @@
 import { expect, it, vi } from 'vitest'
 import { registerMotionImage, webImageEffect } from '../packages/web/src/image-effects.js'
 import type { WebRuntime } from '@rafaelaugusto/jolt/web'
+vi.mock('@rafaelaugusto/jolt/web/effects', async (original) =>
+  (await import('./jolt-web-owner.js')).ownerMethods(await original(), ['imageEffect']),
+)
 
 it('does not let an older destination decode replace a newer image operation', async () => {
   const decoded: (() => void)[] = []

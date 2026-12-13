@@ -24,6 +24,7 @@ import {
 import { checkDialogLabels, fontFamily } from '@getcortexlabs/mavis-core'
 import { MButton } from './MButton.js'
 import { MIcon } from './MIcon.js'
+import { interactiveModal } from '@rafaelaugusto/jolt/web/interactive-navigation'
 
 export const MDialog = defineComponent({
   name: 'MDialog',
@@ -115,7 +116,7 @@ export const MDialog = defineComponent({
         entered = done
         lease = context.acquire(dialog.ownerDocument)
         owned = dialog
-        motion = lease.runtime.interactiveModal(dialog, {
+        motion = interactiveModal(lease.runtime, dialog, {
           handle: dialog.querySelector<HTMLElement>('.m-dialog-title')!,
           canBegin: () => props.open && props.dismissible && !props.loading,
           onState(value) {
