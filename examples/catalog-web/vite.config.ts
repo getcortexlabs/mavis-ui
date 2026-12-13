@@ -1,8 +1,10 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { jolt } from '@rafaelaugusto/jolt/vite'
 
 export default defineConfig({
   plugins: [
+    jolt(),
     vue(),
     {
       name: 'check-browser-dependencies',

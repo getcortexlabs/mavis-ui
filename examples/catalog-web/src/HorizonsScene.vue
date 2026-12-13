@@ -3,7 +3,6 @@ import { markRaw, ref, watch } from 'vue'
 import { createMotionRegion } from '@getcortexlabs/mavis-core/experimental'
 import { useMavisWebMotion } from '@getcortexlabs/mavis-web/experimental'
 import { MBox, MButton, MCard, MColumn, MRow, MText } from '@getcortexlabs/mavis-web'
-import { createViewportEnterDirective } from '@rafaelaugusto/jolt/web/vue'
 import { animateItems } from '@rafaelaugusto/jolt/web/lists'
 import { scrollLinked, scrollValue } from '@rafaelaugusto/jolt/web/scroll'
 import { bind } from '@rafaelaugusto/jolt/web/values'
@@ -14,10 +13,6 @@ const rtl = ref(false)
 const page = ref(0)
 const clicks = ref(0)
 const ready = ref(false)
-// Factory belongs to this component/app, including a separate instance per SSR request.
-const vEnter = createViewportEnterDirective({
-  viewport: { keyframes: { y: [18, 0] }, transition: { duration: 500 }, once: true },
-})
 const stories = [
   ['First light', 'Primeira luz'],
   ['The quiet coast', 'A costa tranquila'],
@@ -92,7 +87,7 @@ useMavisWebMotion(region, (scope, element) => {
 <template>
   <MBox :motionRegion="region" class="horizons-scene">
     <MColumn gap="lg">
-      <header v-enter class="horizons-heading">
+      <header class="horizons-heading" v-motion="[{ y: [18, 0] }, { duration: 500 }]">
         <MText variant="overline" tone="accent">16 / HORIZONS</MText>
         <MText as="h1" variant="display">{{
           locale === 'pt' ? 'O próximo horizonte.' : 'The next horizon.'

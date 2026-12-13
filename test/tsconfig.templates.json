@@ -10,6 +10,7 @@
     "../examples/catalog/shared/**/*.ts",
     "../examples/catalog/shared/**/*.vue",
     "../examples/catalog-web/src/Horizons*.vue",
+    "../examples/catalog-web/src/compiled-motion.d.ts",
     "../examples/catalog-web/src/Passage*.vue",
     "../examples/catalog-web/src/WebMotion.vue",
     "../examples/catalog-web/src/InspectorHost.vue",
