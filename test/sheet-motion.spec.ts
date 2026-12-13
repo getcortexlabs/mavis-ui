@@ -207,4 +207,72 @@ describe('Web sheet execution', () => {
     expect(controllers.map((sheet) => sheet.requested)).toEqual(['auto', 'gestures'])
     expect(slot.gesture.attached).toBe(true)
   })
+
+  it('remeasures an open sheet when content inside its body resizes or arrives', () => {
+    const observed: Element[] = []
+    let resize = () => {}
+    let mutate = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resize = callback
+        }
+        observe(element: Element) {
+          observed.push(element)
+        }
+        disconnect() {
+          observed.length = 0
+        }
+      },
+    )
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        constructor(callback: () => void) {
+          mutate = callback
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const first = {} as Element
+    const later = {} as Element
+    const body = { children: [first] }
+    const panel = {
+      ownerDocument: Object.assign(new EventTarget(), { hidden: false }),
+      querySelector: (selector: string) => (selector === '.m-sheet-body' ? body : {}),
+    } as unknown as HTMLElement
+    const remeasure = vi.fn()
+    bottomSheet.mockImplementation(() => ({
+      execution: 'scroll',
+      disposed: false,
+      isOpen: true,
+      open: vi.fn(),
+      dismiss: vi.fn(),
+      dispose: vi.fn(),
+      remeasure,
+    }))
+    const motion = sheetMotion(
+      { dataset: {} } as HTMLDialogElement,
+      panel,
+      panel,
+      () => ({ dismissible: true, fullscreen: false, label: 'Sheet' }),
+      vi.fn(),
+      vi.fn(),
+    )
+    motion.show()
+    expect(observed).toEqual([first])
+    resize()
+    expect(remeasure).toHaveBeenCalledTimes(1)
+    body.children = [first, later]
+    mutate()
+    expect(observed).toEqual([first, later])
+    motion.hide()
+    resize()
+    expect(remeasure).toHaveBeenCalledTimes(1)
+    motion.dispose()
+    expect(observed).toEqual([])
+    vi.unstubAllGlobals()
+  })
 })

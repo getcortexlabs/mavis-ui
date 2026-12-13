@@ -52,6 +52,24 @@ export function sheetMotion(
   })
   let configuration = ''
   let detach = () => {}
+  // Content bounded by the panel keeps its box when it grows, so its children report the change.
+  const resized =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+          if (open && !closing && sheet && !sheet.disposed) sheet.remeasure()
+        })
+      : undefined
+  const observeChildren = () => {
+    if (!resized) return
+    resized.disconnect()
+    for (const child of Array.from(scrollView.children)) resized.observe(child)
+  }
+  const children =
+    resized && typeof MutationObserver === 'function'
+      ? new MutationObserver(observeChildren)
+      : undefined
+  children?.observe(scrollView, { childList: true })
+  observeChildren()
   const connect = () => {
     detach()
     const slot = gesture()
@@ -156,6 +174,8 @@ export function sheetMotion(
       disposed = true
       cancelClose()
       detach()
+      children?.disconnect()
+      resized?.disconnect()
       sheet?.dispose()
       runtime.dispose()
       delete dialog.dataset.motion
