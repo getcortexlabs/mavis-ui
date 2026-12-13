@@ -36,27 +36,12 @@ motion.use((scope, element) => {
     once: true,
     threshold: 0.12,
   })
-  scope.animate(
-    element.querySelector('.hero-display'),
-    { y: [22, 0], opacity: [0, 1] },
-    { duration: 850, bounce: 0.08 },
-  )
-  scope.animate(
-    element.querySelector('.hero-character img'),
-    { y: [24, 0], opacity: [0, 1] },
-    { duration: 1000, bounce: 0.12 },
-  )
   const character = element.querySelector('.hero-character')
   const pointer = pointerFollow(scope, character, { range: { x: [-6, 6], y: [-4, 4] } })
   const portrait = character.querySelector('.character-portrait')
   bind(scope, portrait, { x: pointer.x, y: pointer.y })
   // The portrait shrinks at the narrow breakpoints, so Jolt must expect its size to change.
   scope.observeGeometry(portrait)
-  scope.animate(
-    [...character.querySelectorAll('.character-glints span')],
-    { opacity: [0, 1], scale: [0.7, 1] },
-    { duration: 1200, stagger: 120, bounce: 0 },
-  )
 })
 </script>
 
@@ -69,7 +54,14 @@ motion.use((scope, element) => {
           {{ pt ? 'OPEN SOURCE. CHEIO DE POSSIBILIDADES.' : 'OPEN SOURCE. FULL OF POSSIBILITY.' }}
           <span aria-hidden="true">↗</span></a
         >
-        <h1 id="hero-title" class="hero-display">
+        <h1
+          id="hero-title"
+          class="hero-display"
+          v-motion="[
+            { y: [22, 0], opacity: [0, 1] },
+            { duration: 850, bounce: 0.08 },
+          ]"
+        >
           <span>Interfaces </span><br />{{ pt ? 'com ' : 'with ' }}<br /><em>{{
             pt ? 'personalidade.' : 'character.'
           }}</em
@@ -104,10 +96,23 @@ motion.use((scope, element) => {
         <div class="character-halo" aria-hidden="true"></div>
         <span class="character-spark" aria-hidden="true">✧</span>
         <div class="character-glints" aria-hidden="true">
-          <span>✧</span><span>✦</span><span>✧</span>
+          <span
+            v-for="(glint, index) in ['✧', '✦', '✧']"
+            :key="index"
+            :style="{ '--i': index }"
+            v-motion="[
+              { opacity: [0, 1], scale: [0.7, 1] },
+              { duration: 1200, stagger: 120, bounce: 0 },
+            ]"
+            >{{ glint }}</span
+          >
         </div>
         <div class="character-portrait">
           <img
+            v-motion="[
+              { y: [24, 0], opacity: [0, 1] },
+              { duration: 1000, bounce: 0.12 },
+            ]"
             src="/images/mavis.webp"
             width="472"
             height="734"

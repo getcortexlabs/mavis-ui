@@ -31,11 +31,6 @@ const motion = useWebMotion(root)
 const layout = useWebMotion(list)
 let scope
 motion.use((current, element) => {
-  current.animate(
-    [...element.querySelectorAll('[data-board-piece]')],
-    { y: [24, 0], opacity: [0, 1] },
-    { type: 'spring', duration: 900, bounce: 0.18, stagger: 75 },
-  )
   const pointer = pointerFollow(current, element, { range: { x: [-7, 7], y: [-5, 5] } })
   const orbit = element.querySelector('.board-orbit')
   bind(current, orbit, { x: pointer.x, y: pointer.y })
@@ -78,12 +73,25 @@ function celebrate() {
           <i v-for="n in 8" :key="n" :style="{ rotate: `${n * 45}deg` }"></i><span></span>
         </div>
       </div>
-      <div class="board-note" data-board-piece>
+      <div
+        class="board-note"
+        v-motion="[
+          { y: [24, 0], opacity: [0, 1] },
+          { type: 'spring', duration: 900, bounce: 0.18, stagger: 75 },
+        ]"
+      >
         <span class="note-dot"></span
         ><span>{{ pt ? 'Sua próxima grande ideia' : 'Your next good idea' }}</span
         ><span aria-hidden="true">↗</span>
       </div>
-      <div class="board-main" data-board-piece>
+      <div
+        class="board-main"
+        style="--i: 1"
+        v-motion="[
+          { y: [24, 0], opacity: [0, 1] },
+          { type: 'spring', duration: 900, bounce: 0.18, stagger: 75 },
+        ]"
+      >
         <div class="board-topline">
           <span><span class="tiny-spark" aria-hidden="true">✳︎</span> Sunday studio</span
           ><span class="board-edition">NO. 001</span>
@@ -134,7 +142,14 @@ function celebrate() {
           ><span aria-hidden="true">✧</span>
         </div>
       </div>
-      <div class="board-settings" data-board-piece>
+      <div
+        class="board-settings"
+        style="--i: 2"
+        v-motion="[
+          { y: [24, 0], opacity: [0, 1] },
+          { type: 'spring', duration: 900, bounce: 0.18, stagger: 75 },
+        ]"
+      >
         <MSwitch v-model="compact" :label="pt ? 'Modo compacto' : 'Keep it compact'" /><span>{{
           pt ? 'Um pequeno ajuste. Outra sensação.' : 'One small change. A different feeling.'
         }}</span>
