@@ -2,6 +2,9 @@
 import { computed, ref } from 'vue'
 import { defineTheme } from '@getcortexlabs/mavis-core'
 import { useWebMotion } from '@rafaelaugusto/jolt/web/vue'
+import { pointerFollow } from '@rafaelaugusto/jolt/web/gestures'
+import { animateLayout } from '@rafaelaugusto/jolt/web/layout'
+import { bind } from '@rafaelaugusto/jolt/web/values'
 
 const props = defineProps({ pt: Boolean })
 const root = ref(null)
@@ -33,9 +36,9 @@ motion.use((current, element) => {
     { y: [24, 0], opacity: [0, 1] },
     { type: 'spring', duration: 900, bounce: 0.18, stagger: 75 },
   )
-  const pointer = current.pointerFollow(element, { range: { x: [-7, 7], y: [-5, 5] } })
+  const pointer = pointerFollow(current, element, { range: { x: [-7, 7], y: [-5, 5] } })
   const orbit = element.querySelector('.board-orbit')
-  current.bind(orbit, { x: pointer.x, y: pointer.y })
+  bind(current, orbit, { x: pointer.x, y: pointer.y })
   // The orbit shrinks at the narrow breakpoints, so Jolt must expect its size to change.
   current.observeGeometry(orbit)
   scope = current
@@ -44,7 +47,9 @@ motion.use((current, element) => {
   }
 })
 function shuffle() {
-  layout.animateLayout(
+  animateLayout(
+    layout.scope(),
+    list.value,
     () => {
       tasks.value = [...tasks.value.slice(1), tasks.value[0]]
     },
