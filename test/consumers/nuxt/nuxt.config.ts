@@ -28,6 +28,7 @@ export default defineNuxtConfig({
     '/orchestration-static': { prerender: true },
     '/visuals-static': { prerender: true },
     '/platforms-static': { prerender: true },
+    '/compiled-static': { prerender: true },
   },
   nitro: {
     prerender: {
@@ -54,6 +55,7 @@ export default defineNuxtConfig({
         '/reduced-motion-static',
         '/visuals-static',
         '/platforms-static',
+        '/compiled-static',
       ],
       ignore: [/^\/(?:saved|failure|pending|controls|components|dates|workflows)?$/],
     },
