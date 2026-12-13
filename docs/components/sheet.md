@@ -74,7 +74,7 @@ Routed modals with their own stack remain a vue-router-ns feature; `MSheet` is a
 
 The Web renderer keeps a modal `<dialog>` for focus containment, Escape/backdrop and restoration of the previously focused opener. Jolt moves the inner panel, including entrance, interruption and departure. The backdrop has its own CSS color transition; it does not map drag distance to opacity.
 
-**In the repository for the next release, with Jolt 0.1.0-rc.24, published on npm.** In Chromium and Safari the sheet runs on [native scrolling](#native-scrolling): the browser moves the panel on its own compositor or scrolling thread, so the sheet keeps moving while the page's main thread is busy. Firefox, a sheet with a `gesture` slot and reduced motion keep Jolt's [pointer gestures](#pointer-gestures). Mavis chooses each time the sheet opens, and the dialog's `data-execution` attribute reports `scroll` or `gestures`.
+**In the repository for the next release, with Jolt 0.1.0-rc.26, published on npm.** In Chromium and Safari the sheet runs on [native scrolling](#native-scrolling): the browser moves the panel on its own compositor or scrolling thread, so the sheet keeps moving while the page's main thread is busy. Firefox, a sheet with a `gesture` slot and reduced motion keep Jolt's [pointer gestures](#pointer-gestures). Mavis chooses each time the sheet opens, and the dialog's `data-execution` attribute reports `scroll` or `gestures`.
 
 Spatial playback follows live reduced motion; the backdrop's CSS transition is also removed under that preference. The browser can still force-close a non-dismissible dialog after repeated Escape presses; the bound state follows.
 
@@ -84,7 +84,7 @@ The handle's bar stretches sideways while it is held and springs back when relea
 
 The dialog becomes the scroll container while the sheet is open, and [Jolt's native scrolling](https://jolt.rafaelaugusto.dev/guide/web-native-scrolling#sheet) gives it one snap stop for the open sheet and one for the closed position. Touch drags on the panel, wheels and trackpads move the sheet with the browser's inertia and snapping. Mouse and pen drags follow from script, because browsers do not scroll by dragging them. Calls such as opening and closing start a smooth scroll that the browser also runs off the main thread.
 
-Content that scrolls inside the sheet scrolls first; once it reaches its top, the next gesture moves the sheet, because a browser keeps one scroller per gesture. A mouse drag on the content moves the sheet and leaves the content where it was. The browser's snap and smooth-scroll curves settle the panel, so the timing differs between browsers and from the pointer spring.
+The sheet grows with content that arrives or resizes in its body while it is open, up to its highest position; past that the body scrolls. Content that scrolls inside the sheet scrolls first; once it reaches its top, the next gesture moves the sheet, because a browser keeps one scroller per gesture. A mouse drag on the content moves the sheet and leaves the content where it was. The browser's snap and smooth-scroll curves settle the panel, so the timing differs between browsers and from the pointer spring.
 
 The dialog itself stops taking pointer input; the panel and the scrim keep it. Escape, the scrim, the close button, focus containment, focus return, `dismissible=false` and the close reasons behave as with pointer gestures. A drag or fling that dismisses the sheet reports `swipe` once the scroll settles.
 
