@@ -52,11 +52,18 @@ const router = createRouter({
   ],
 })
 
-const language = new URLSearchParams(location.hash.split('?')[1]).get('lang')
+const query = new URLSearchParams(location.hash.split('?')[1])
+const language = query.get('lang')
 const locale = createCatalogLocale(language === 'en' ? 'en' : 'pt')
 const app = createApp(App)
 app.provide(catalogLocaleKey, locale)
-app.use(createMavis({ theme: mavis, darkTheme: midnight }))
+app.use(
+  createMavis({
+    theme: mavis,
+    darkTheme: midnight,
+    touchPrediction: query.has('touch-prediction'),
+  }),
+)
 app.provide(
   catalogKey,
   createCatalog({

@@ -23,6 +23,7 @@ import {
 } from '../interactive.js'
 import { swipeActionsProps } from './interactive-props.js'
 import { useMavisTheme } from './theme.js'
+import { useTouchPrediction } from './touch-prediction.js'
 
 export function createSwipeActions(
   ui: {
@@ -62,6 +63,7 @@ export function createSwipeActions(
     },
     setup(props, { attrs, slots, emit }) {
       const { theme } = useMavisTheme()
+      const predict = useTouchPrediction()
       const surface = markRaw(createMotionSurface())
       const groups: Record<'start' | 'end', MotionSurface> = {
         start: markRaw(createMotionSurface()),
@@ -138,6 +140,7 @@ export function createSwipeActions(
                 end = props.end.length * props.actionWidth
               const control = owner.drag({
                 axis: 'x',
+                predict,
                 bounds: {
                   left: direction() === 1 ? -end : -start,
                   right: direction() === 1 ? start : end,

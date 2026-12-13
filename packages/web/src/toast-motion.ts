@@ -1,6 +1,6 @@
 import { onScopeDispose } from 'vue'
 import { toastMotion, toastSwipe } from '@getcortexlabs/mavis-core'
-import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
+import { useMavisTheme, useTouchPrediction } from '@getcortexlabs/mavis-core/vue'
 import type { Keyframes, WebRuntime } from '@rafaelaugusto/jolt/web'
 import { useMotionContext } from './motion-context.js'
 import { drag } from '@rafaelaugusto/jolt/web/gestures'
@@ -12,6 +12,7 @@ export function useToastTransition(options: {
   onDrag: (dragging: boolean) => void
 }) {
   const { theme } = useMavisTheme()
+  const predict = useTouchPrediction()
   const context = useMotionContext()
   const entries = new Map<
     Element,
@@ -51,6 +52,7 @@ export function useToastTransition(options: {
     if (!entry || entry.drag || !options.swipeable() || !element.isConnected) return
     entry.drag = drag(entry.lease.runtime, element as HTMLElement, {
       axis: 'x',
+      predict,
       onStart: () => {
         element.setAttribute('data-dragging', '')
         element.ownerDocument.getSelection()?.removeAllRanges()

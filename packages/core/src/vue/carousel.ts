@@ -17,6 +17,7 @@ import { useRollingMotion } from './date-calendar.js'
 import { slideEntrance } from './media-motion.js'
 import { carouselProps } from './discovery-props.js'
 import { useMavisTheme } from './theme.js'
+import { useTouchPrediction } from './touch-prediction.js'
 
 export function createCarousel(
   ui: {
@@ -39,6 +40,7 @@ export function createCarousel(
     emits: { 'update:modelValue': (_value: ChoiceValue) => true },
     setup(props, { attrs, slots, emit }) {
       const { theme } = useMavisTheme()
+      const predict = useTouchPrediction()
       const keys = computed(() => collectionKeys(props.items, props.itemKey))
       const index = computed(() =>
         Math.max(
@@ -89,6 +91,7 @@ export function createCarousel(
               snap: { x: [0] },
               // Slides are often pressable cards; a swipe may start on them.
               fromPress: true,
+              predict,
               ...(bounds && Object.keys(bounds).length ? { bounds, rubberband: true } : {}),
               onRelease: ({ x, velocityX }) => {
                 if (props.disabled) return

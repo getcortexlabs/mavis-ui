@@ -20,7 +20,12 @@ import {
 import { Application, isIOS, Utils, type EventData, type View } from '@nativescript/core'
 import { drag, type Drag } from '@rafaelaugusto/jolt'
 import { JoltTransition } from '@rafaelaugusto/jolt/vue'
-import { toastProps, useMavisTheme, useToastHost } from '@getcortexlabs/mavis-core/vue'
+import {
+  toastProps,
+  useMavisTheme,
+  useToastHost,
+  useTouchPrediction,
+} from '@getcortexlabs/mavis-core/vue'
 import { toastMotion, toastSwipe, type IconName, type ToastTone } from '@getcortexlabs/mavis-core'
 import { useLayerHost } from '../layers.js'
 import { useMotionEnvironment } from '../use-motion-environment.js'
@@ -50,6 +55,7 @@ type Bridge = {
     swipeable: boolean
   }>
   countdown: () => boolean
+  predict: boolean
 }
 const ToastLayer = defineComponent({
   name: 'MToastLayer',
@@ -78,6 +84,7 @@ const ToastLayer = defineComponent({
       if (!props.bridge.props.swipeable) return
       gesture = drag(panel, {
         axis: 'x',
+        predict: props.bridge.predict,
         onStart: () => host.pause('drag', true),
         onCancel: () => host.pause('drag', false),
         onRelease: (event) => {
@@ -338,6 +345,7 @@ export const MToast = defineComponent({
     const host = useToastHost(() => props.controller)
     const context = useMavisTheme()
     const { theme } = context
+    const predict = useTouchPrediction()
     const appToast = useAppToastHost()
     const countdown = () =>
       props.countdown ?? (appToast?.controller === props.controller ? appToast.countdown : false)
@@ -346,7 +354,7 @@ export const MToast = defineComponent({
       if (!remove)
         remove = layers.add({
           component: ToastLayer,
-          props: { bridge: { host, theme, props, context, countdown } },
+          props: { bridge: { host, theme, props, context, countdown, predict } },
           presented: ref(true),
           modal: false,
         })

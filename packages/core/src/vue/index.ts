@@ -29,6 +29,11 @@ export {
   createPlatformContext,
 } from './platform.js'
 export type { MavisPlatform, MavisPlatformTarget, MavisPlatformContext } from './platform.js'
+export {
+  touchPredictionKey,
+  touchPredictionOption,
+  useTouchPrediction,
+} from './touch-prediction.js'
 export type {
   MavisThemeContext,
   Appearance,

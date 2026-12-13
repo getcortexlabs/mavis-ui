@@ -26,6 +26,7 @@ import { swipeDeckProps } from './creative-props.js'
 import type { CreativeUI } from './creative-controls.js'
 import type { ChoiceValue } from '../choice.js'
 import { useMavisTheme } from './theme.js'
+import { useTouchPrediction } from './touch-prediction.js'
 import { componentMotion } from '../motion.js'
 
 export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
@@ -40,6 +41,7 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
     },
     setup(props, { attrs, slots, emit }) {
       const { theme } = useMavisTheme()
+      const predict = useTouchPrediction()
       const surface = markRaw(createMotionSurface())
       const stamps: Record<SwipeDecision, MotionSurface> = {
         accept: markRaw(createMotionSurface()),
@@ -182,6 +184,7 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
               }
               drag = owner.drag({
                 axis: 'x',
+                predict,
                 bounds: { left: -360, right: 360 },
                 onMove: (event) => lean(event.x),
                 onRelease: (event) => {
