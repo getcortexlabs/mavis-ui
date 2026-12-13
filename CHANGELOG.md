@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Adopt Jolt 0.1.0-rc.25. The Web, NativeScript and desktop packages declare Jolt `^0.1.0-rc.25`. A sheet on Jolt's native scrolling gives its panel a definite height again, and a gesture-driven sheet created in a closed dialog stays through document changes. Nothing changes in Mavis behavior, since MSheet still runs on pointer gestures.
+
 ## 0.1.0-rc.23 — 2026-12-13
 
 All nine Mavis packages use version **0.1.0-rc.23**. Install **Jolt 0.1.0-rc.24** with the Web, NativeScript or desktop renderer and rebuild native applications after upgrading. An application that installs Mavis with `createMavisServices` instead of `createMavis()` now passes the Web motion features its own surfaces and regions call; a method whose feature is missing throws an error that names it.
