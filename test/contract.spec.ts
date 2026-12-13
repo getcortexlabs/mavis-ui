@@ -75,6 +75,7 @@ import { renderer, node, find, fire, type TestNode } from './renderer.js'
 
 const applicationEvents = vi.hoisted(() => new Map<string, Set<() => void>>())
 const dismissEditor = vi.hoisted(() => vi.fn())
+vi.mock('@rafaelaugusto/jolt/engine', () => ({ fullEngine: () => {} }))
 vi.mock('@nativescript/core', () => ({
   Utils: { dismissKeyboard: dismissEditor },
   isAndroid: true,

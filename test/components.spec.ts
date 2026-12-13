@@ -58,6 +58,7 @@ const platform = vi.hoisted(() => {
   }
   return { isAndroid: true, isIOS: false, Application }
 })
+vi.mock('@rafaelaugusto/jolt/engine', () => ({ fullEngine: () => {} }))
 vi.mock('@nativescript/core', () => platform)
 vi.mock('@rafaelaugusto/jolt/vue', () => ({ JoltTransition: {} }))
 vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ sharedNavigation: vi.fn() }))

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { View } from '@nativescript/core'
 import { animate, set, stop, configure } from '@rafaelaugusto/jolt'
+import { fullEngine } from '@rafaelaugusto/jolt/engine'
 import { attachPressFeedback } from '../packages/nativescript/src/native/press.js'
 import type { Track } from '../node_modules/@rafaelaugusto/jolt/dist/track.js'
 
@@ -152,6 +153,7 @@ function attach(view: View, scale = 0.96) {
   cleanups.push(remove)
   return remove
 }
+fullEngine()
 beforeEach(() => {
   configure({ reducedMotion: 'user' })
   clock.time = 0

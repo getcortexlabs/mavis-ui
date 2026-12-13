@@ -17,6 +17,8 @@ import { systemBackKey, type ClaimSystemBack } from './system-back.js'
 import { createNativeSharedNavigation } from './shared-navigation.js'
 import type { SharedNavigationOptions } from '@getcortexlabs/mavis-core/experimental'
 
+fullEngine()
+
 export type MavisServiceOptions = Omit<ThemeContextOptions, 'source'> & {
   toast?: { closeLabel?: string; countdown?: boolean }
   claimSystemBack?: ClaimSystemBack
@@ -27,7 +29,6 @@ export type MavisServiceOptions = Omit<ThemeContextOptions, 'source'> & {
 
 /** Application-owned services without global component registration. */
 export function createMavisServices(options: MavisServiceOptions = {}) {
-  fullEngine()
   return {
     install(app: App) {
       app.provide(platformKey, createPlatformContext(isIOS ? 'ios' : 'android'))

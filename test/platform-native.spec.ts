@@ -4,6 +4,12 @@ import { node, renderer } from './renderer.js'
 const native = vi.hoisted(() => ({ ios: false }))
 vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ sharedNavigation: vi.fn() }))
 vi.mock('../packages/nativescript/src/vue/shared-entry.js', () => ({ nativeSharedEntry: vi.fn() }))
+const engine = vi.hoisted(() => ({ installs: 0 }))
+vi.mock('@rafaelaugusto/jolt/engine', () => ({
+  fullEngine: () => {
+    engine.installs++
+  },
+}))
 vi.mock('@nativescript/core', () => ({
   get isIOS() {
     return native.ios
@@ -13,6 +19,10 @@ vi.mock('@nativescript/core', () => ({
 import { createMavisServices } from '../packages/nativescript/src/vue/services.js'
 import { MPlatform, useMavisPlatform } from '../packages/core/src/vue/platform.js'
 describe('automatic native platform services', () => {
+  it('installs the Jolt full engine for press layers, haptics and decorations', () => {
+    expect(engine.installs).toBe(1)
+  })
+
   it.each([true, false])('identifies iOS=%s without Web or a global override', (ios) => {
     native.ios = ios
     let captured: ReturnType<typeof useMavisPlatform> | undefined

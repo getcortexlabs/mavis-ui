@@ -65,6 +65,12 @@ const native = vi.hoisted(() => {
     Utils: { openUrl: vi.fn(() => true) },
   }
 })
+const engine = vi.hoisted(() => ({ installs: 0 }))
+vi.mock('@rafaelaugusto/jolt/engine', () => ({
+  fullEngine: () => {
+    engine.installs++
+  },
+}))
 vi.mock('@nativescript/core', () => native)
 vi.mock('@rafaelaugusto/jolt/shared-navigation', () => ({ sharedNavigation: vi.fn() }))
 vi.mock('../packages/nativescript/src/vue/shared-entry.js', () => ({ nativeSharedEntry: vi.fn() }))
@@ -151,6 +157,10 @@ const editor = (view: MavisNativeView) =>
   )!
 
 describe('direct NativeScript foundations', () => {
+  it('installs the Jolt full engine for press layers, haptics and decorations', () => {
+    expect(engine.installs).toBe(1)
+  })
+
   it('keeps edits controlled, preserves editor identity and emits submit once', async () => {
     const changed = vi.fn(),
       submitted = vi.fn()
