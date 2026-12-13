@@ -97,7 +97,7 @@ useMavisWebMotion(region, (scope, element) => {
 })
 ```
 
-O callback recebe o `WebMotionScope` completo do Jolt: desenho, cor, layout, tamanho intrínseco, timeline com seek, valores, grupos, estados, gestos, scroll e ownership. Ele compartilha o runtime do press dos componentes da região. Use esse escopo filho para trabalhos posteriores; não crie outro runtime sobre as mesmas superfícies nem libere entradas emprestadas. Configurar um runtime Jolt independente continua sendo uma responsabilidade da aplicação/Jolt.
+O callback recebe um `WebMotionScope` do Jolt. Passe-o como primeiro argumento às funções das entradas Web do Jolt, como desenho, cor, layout, tamanho intrínseco, timeline com seek, valores, grupos, estados, gestos e scroll, para que a região seja dona do que elas iniciam. Ele compartilha o runtime do press dos componentes da região. Use esse escopo filho para trabalhos posteriores; não crie outro runtime sobre as mesmas superfícies nem libere entradas emprestadas. Configurar um runtime Jolt independente continua sendo uma responsabilidade da aplicação/Jolt.
 
 O setup não roda durante SSR; o HTML/SVG inicial continua sendo renderizado no servidor. A receita é recriada com a região e o lifecycle do documento. Unmount e desativação de KeepAlive liberam o trabalho pertencente ao escopo. O retorno opcional é uma função de limpeza ou recurso síncrono, nunca uma Promise.
 

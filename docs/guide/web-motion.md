@@ -99,7 +99,7 @@ useMavisWebMotion(region, (scope, element) => {
 })
 ```
 
-The callback receives Jolt's complete `WebMotionScope`: drawing, paint, layout, intrinsic size, seekable timelines, values, groups, states, gestures, scroll and ownership controls. It borrows the same runtime used by the region's component press. Use the supplied child scope for later work; do not create a second runtime over those surfaces or dispose borrowed inputs. Configuration of a standalone Jolt runtime remains an application/Jolt concern.
+The callback receives a Jolt `WebMotionScope`. Pass it first to the functions in Jolt's Web entries, such as drawing, paint, layout, intrinsic size, seekable timelines, values, groups, states, gestures and scroll, so the region owns what they start. It borrows the same runtime used by the region's component press. Use the supplied child scope for later work; do not create a second runtime over those surfaces or dispose borrowed inputs. Configuration of a standalone Jolt runtime remains an application/Jolt concern.
 
 Setup does not execute during SSR. Initial HTML/SVG remains renderable on the server. The callback is recreated with the region and document lifecycle; unmount and KeepAlive deactivation dispose its owned work. A cleanup function or resource can be returned synchronously. Promises are not setup cleanup functions.
 
