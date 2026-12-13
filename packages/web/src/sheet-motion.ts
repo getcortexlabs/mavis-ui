@@ -53,10 +53,15 @@ export function sheetMotion(
   let configuration = ''
   let detach = () => {}
   // Content bounded by the panel keeps its box when it grows, so its children report the change.
+  // Remeasuring resizes boxes Jolt observes above them, so it waits for the next frame.
+  let frame = 0
   const resized =
     typeof ResizeObserver === 'function'
       ? new ResizeObserver(() => {
-          if (open && !closing && sheet && !sheet.disposed) sheet.remeasure()
+          frame ||= requestAnimationFrame(() => {
+            frame = 0
+            if (open && !closing && sheet && !sheet.disposed) sheet.remeasure()
+          })
         })
       : undefined
   const observeChildren = () => {
@@ -176,6 +181,7 @@ export function sheetMotion(
       detach()
       children?.disconnect()
       resized?.disconnect()
+      if (frame) cancelAnimationFrame(frame)
       sheet?.dispose()
       runtime.dispose()
       delete dialog.dataset.motion

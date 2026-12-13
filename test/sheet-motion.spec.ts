@@ -212,6 +212,12 @@ describe('Web sheet execution', () => {
     const observed: Element[] = []
     let resize = () => {}
     let mutate = () => {}
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    )
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    const nextFrame = () => frames.splice(0).forEach((callback) => callback(0))
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -264,12 +270,16 @@ describe('Web sheet execution', () => {
     motion.show()
     expect(observed).toEqual([first])
     resize()
+    resize()
+    expect(remeasure).not.toHaveBeenCalled()
+    nextFrame()
     expect(remeasure).toHaveBeenCalledTimes(1)
     body.children = [first, later]
     mutate()
     expect(observed).toEqual([first, later])
     motion.hide()
     resize()
+    nextFrame()
     expect(remeasure).toHaveBeenCalledTimes(1)
     motion.dispose()
     expect(observed).toEqual([])
