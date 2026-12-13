@@ -9,7 +9,36 @@ import {
   statusLabel,
   statusDescription,
 } from '../catalog.mjs'
-import ComponentArtwork from '../../../examples/catalog/shared/ComponentArtwork.vue'
+import {
+  MAvatar,
+  MBadge,
+  MBox,
+  MColumn,
+  MIcon,
+  MProgress,
+  MRow,
+  MSeparator,
+  MSkeleton,
+  MText,
+} from '@getcortexlabs/mavis-web'
+import SharedArtwork from '../../../examples/catalog/shared/ComponentArtwork.vue'
+
+// The shared artwork resolves Mavis components by name, as the catalog apps register them.
+const ComponentArtwork = {
+  ...SharedArtwork,
+  components: {
+    MAvatar,
+    MBadge,
+    MBox,
+    MColumn,
+    MIcon,
+    MProgress,
+    MRow,
+    MSeparator,
+    MSkeleton,
+    MText,
+  },
+}
 
 const { lang } = useData()
 const pt = computed(() => lang.value === 'pt-BR')

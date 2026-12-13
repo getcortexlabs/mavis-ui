@@ -3,9 +3,8 @@ import { defineAsyncComponent } from 'vue'
 import DefaultTheme from 'vitepress/theme'
 import DocsLayout from './DocsLayout.vue'
 import ComponentPreview from './ComponentPreview.vue'
-import { createMavis } from '@getcortexlabs/mavis-web'
+import { createMavisServices } from '@getcortexlabs/mavis-web/services'
 import '@getcortexlabs/mavis-web/style.css'
-import ComponentGallery from './ComponentGallery.vue'
 import CapabilityTable from './CapabilityTable.vue'
 import ContractReference from './ContractReference.vue'
 import DesktopContract from './DesktopContract.vue'
@@ -15,9 +14,8 @@ import './experience/experience.css'
 export default {
   extends: DefaultTheme,
   enhanceApp({ app }) {
-    app.use(createMavis())
+    app.use(createMavisServices())
     app.component('ComponentPreview', ComponentPreview)
-    app.component('ComponentGallery', ComponentGallery)
     app.component('CapabilityTable', CapabilityTable)
     app.component('ContractReference', ContractReference)
     app.component('DesktopContract', DesktopContract)
