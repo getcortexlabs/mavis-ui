@@ -156,15 +156,6 @@ describe('Web sheet presentation ownership', () => {
     expect(closed).not.toHaveBeenCalled()
     expect(swiped).not.toHaveBeenCalled()
   })
-
-  it('reopens a sheet without dismissal that settles closed instead of reporting a swipe', () => {
-    const { sheet, swiped, closed } = fixture(false)
-    sheet.settle()
-    expect(sheet.open).toHaveBeenCalledTimes(2)
-    expect(sheet.isOpen).toBe(true)
-    expect(swiped).not.toHaveBeenCalled()
-    expect(closed).not.toHaveBeenCalled()
-  })
 })
 
 describe('Web sheet execution', () => {

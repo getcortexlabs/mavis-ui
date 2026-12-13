@@ -88,8 +88,6 @@ export function sheetMotion(
           settledClosed
         )
           return
-        // A sheet created without dismissal never asks to close, whatever settled it closed.
-        if (open && !current.dismissible) return controller.open()
         settledClosed = true
         if (open) swiped()
         else finishClose()
