@@ -7,7 +7,7 @@ import type {
   WebMotionValue,
 } from '@rafaelaugusto/jolt/web'
 import { motionKeyframes, type MotionSurfaceAdapter } from '@getcortexlabs/mavis-core/experimental'
-import { webRegion } from './motion-region.js'
+import { boundPaint, surfaces, takeShadow, webRegion } from './motion-registry.js'
 import { webVisualEffects } from './visual-effects.js'
 import { watchPointerAvailability } from './pointer-availability.js'
 import { explainSurfaceConflicts } from './surface-diagnostics.js'
@@ -25,7 +25,6 @@ import {
   springValue,
 } from '@rafaelaugusto/jolt/web/values'
 
-const boundPaint = new WeakMap<HTMLElement, Map<string, number>>()
 const paintKeys = new Set([
   'backgroundColor',
   'borderColor',
@@ -33,40 +32,6 @@ const paintKeys = new Set([
   'borderRadius',
   'borderWidth',
 ])
-// The shadow the component declared when application motion took it, and the last one rendered.
-const movedShadow = new WeakMap<HTMLElement, string | undefined>()
-const declaredShadow = new WeakMap<HTMLElement, string | undefined>()
-/**
- * Vue may rerender slots while an application value owns paint on this element. A shadow the
- * application animated stays until the component declares a different one: then the theme wins.
- */
-export function preserveBoundPaint(target: HTMLElement | undefined, shadow?: string) {
-  if (!target) return {}
-  const paint: Record<string, string> = Object.fromEntries(
-    [...(boundPaint.get(target)?.keys() ?? [])].map((key) => [
-      key,
-      target.style[key as 'backgroundColor'],
-    ]),
-  )
-  if (movedShadow.has(target)) {
-    const current = target.style.boxShadow
-    if (movedShadow.get(target) !== shadow) movedShadow.delete(target)
-    else if (current && current !== shadow) paint.boxShadow = current
-  }
-  declaredShadow.set(target, shadow)
-  return paint
-}
-const takeShadow = (target: HTMLElement, values: object) => {
-  if (!movedShadow.has(target) && Object.keys(values).some((key) => key.startsWith('shadow')))
-    movedShadow.set(target, declaredShadow.get(target))
-}
-
-const targets = new WeakMap<MotionSurfaceAdapter, { runtime: WebRuntime; target: HTMLElement }>()
-export function webSurfaceTarget(adapter: MotionSurfaceAdapter) {
-  const target = targets.get(adapter)
-  if (!target) throw new TypeError('Use a Web motion surface.')
-  return target
-}
 
 /** Application motion uses the same Jolt context as this component's press layer. */
 export function webMotionSurface(
@@ -417,7 +382,7 @@ export function webMotionSurface(
     'scrollLinked',
     'scrollSection',
   ])
-  targets.set(adapter, { runtime, target })
+  surfaces.set(adapter, { runtime, target })
   return {
     adapter,
     refresh: () => {

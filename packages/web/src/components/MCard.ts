@@ -10,7 +10,7 @@ import {
   type VNode,
   type AriaAttributes,
 } from 'vue'
-import { preserveBoundPaint } from '../motion-surface.js'
+import { preserveBoundPaint } from '../motion-registry.js'
 import {
   useButtonAction,
   cardProps,

@@ -10,7 +10,7 @@ import {
 } from '@getcortexlabs/mavis-core/experimental'
 import { createMotionInspector, type WebMotionInspector } from '@rafaelaugusto/jolt/web/inspector'
 import { webRegion, webRegionDiagnostics } from './motion-region.js'
-import { webSurfaceTarget } from './motion-surface.js'
+import { webSurfaceTarget } from './motion-registry.js'
 
 export { inspectorSpring } from '@rafaelaugusto/jolt/web/inspector'
 
