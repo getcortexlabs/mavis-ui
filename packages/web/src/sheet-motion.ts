@@ -5,7 +5,11 @@ import { bottomSheet } from '@rafaelaugusto/jolt/web/bottom-sheet'
 
 const springDuration = 420
 
-/** Jolt owns snap geometry, keyboard placement, gestures and nested-scroll handoff. */
+/**
+ * Jolt owns snap geometry, keyboard placement, gestures and nested-scroll handoff. The sheet runs
+ * on the browser's scrolling where Jolt supports it, except with a gesture slot, whose relations
+ * need Jolt's recognizers, and under reduced motion, where pointer releases jump to their stop.
+ */
 export function sheetMotion(
   dialog: HTMLDialogElement,
   panel: HTMLElement,
@@ -42,6 +46,10 @@ export function sheetMotion(
     if (owner.hidden) finishClose()
   }
 
+  const settings = () => ({
+    ...options(),
+    execution: gesture() || runtime.reducedMotion() ? ('gestures' as const) : ('auto' as const),
+  })
   let configuration = ''
   let detach = () => {}
   const connect = () => {
@@ -53,9 +61,9 @@ export function sheetMotion(
         : () => {}
   }
   const attach = () => {
-    const settings = options()
-    configuration = JSON.stringify(settings)
-    controllerDismissible = settings.dismissible
+    const current = settings()
+    configuration = JSON.stringify(current)
+    controllerDismissible = current.dismissible
     const previous = sheet
     sheet = undefined
     previous?.dispose()
@@ -64,10 +72,11 @@ export function sheetMotion(
       handle,
       content,
       scrollView,
-      snap: [settings.fullscreen ? '100%' : 'content'],
-      safeArea: { top: settings.fullscreen ? 0 : 24 },
-      dismissible: settings.dismissible,
-      label: settings.label,
+      snap: [current.fullscreen ? '100%' : 'content'],
+      safeArea: { top: current.fullscreen ? 0 : 24 },
+      dismissible: current.dismissible,
+      label: current.label,
+      execution: current.execution,
       spring: { duration: springDuration, bounce: 0 },
       onDismiss() {
         if (
@@ -79,6 +88,8 @@ export function sheetMotion(
           settledClosed
         )
           return
+        // A sheet created without dismissal never asks to close, whatever settled it closed.
+        if (open && !current.dismissible) return controller.open()
         settledClosed = true
         if (open) swiped()
         else finishClose()
@@ -86,6 +97,7 @@ export function sheetMotion(
     })
     sheet = controller
     dialog.dataset.motion = 'jolt-bottom-sheet'
+    dialog.dataset.execution = controller.execution
     connect()
   }
   try {
@@ -95,6 +107,7 @@ export function sheetMotion(
     sheet = undefined
     runtime.dispose()
     dialog.dataset.motion = 'static'
+    delete dialog.dataset.execution
   }
   return {
     show() {
@@ -102,7 +115,7 @@ export function sheetMotion(
       cancelClose()
       open = true
       settledClosed = false
-      if (sheet && (sheet.disposed || JSON.stringify(options()) !== configuration)) attach()
+      if (sheet && (sheet.disposed || JSON.stringify(settings()) !== configuration)) attach()
       sheet?.open()
     },
     hide() {
@@ -127,11 +140,15 @@ export function sheetMotion(
       sheet.dismiss()
     },
     regesture() {
-      if (!disposed) connect()
+      if (disposed) return
+      if (sheet && open && JSON.stringify(settings()) !== configuration) {
+        attach()
+        sheet!.open()
+      } else connect()
     },
     refresh() {
       if (disposed || !sheet || !open) return
-      if (JSON.stringify(options()) !== configuration) {
+      if (JSON.stringify(settings()) !== configuration) {
         attach()
         sheet!.open()
       } else sheet.remeasure()
@@ -144,6 +161,7 @@ export function sheetMotion(
       sheet?.dispose()
       runtime.dispose()
       delete dialog.dataset.motion
+      delete dialog.dataset.execution
     },
   }
 }
