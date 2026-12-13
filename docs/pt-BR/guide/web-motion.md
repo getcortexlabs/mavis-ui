@@ -187,7 +187,7 @@ Chromium em velocidade real. Uma gravação de uma página com dois quadros: a p
 
 Com movimento reduzido, o site desliga as animações CSS e esses elementos aparecem no lugar; antes, o runtime os escondia e os fazia surgir depois da hidratação. No Chromium, Firefox e WebKit, as entradas compiladas se movem desde os primeiros quadros com o JavaScript retido, e a hidratação não as repete (`test/browser/docs-compiled-motion.browser.ts`).
 
-Medido no build de produção da página inicial: o JavaScript inicial não muda, porque o tema já registra todos os componentes do Mavis e o runtime do Jolt. A folha de estilo do site passa de 34,3 para 38,1 KB gzip com as curvas dos quatro movimentos, e o chunk da página inicial fica 64 bytes menor. `scripts/check-modular-consumer.mjs` monta uma página só com os serviços do Mavis e movimento compilado: seus chunks iniciais não têm nenhum módulo do Jolt, e o fallback de `v-motion:inview` só carrega onde faltam view timelines.
+Medido no build de produção da página inicial: o JavaScript inicial não muda, porque o tema já registra todos os componentes do Mavis e o runtime do Jolt. A folha de estilo do site passa de 33,7 para 36,2 KB gzip com as curvas dos quatro movimentos, e o chunk da página inicial fica 64 bytes menor. `scripts/check-modular-consumer.mjs` monta uma página só com os serviços do Mavis e movimento compilado: seus chunks iniciais não têm nenhum módulo do Jolt, e o fallback de `v-motion:inview` só carrega onde faltam view timelines.
 
 Uma entrada compilada não passa sua velocidade para o movimento do runtime, e movimento compilado e do runtime não devem animar o mesmo elemento.
 

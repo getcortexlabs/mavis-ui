@@ -189,7 +189,7 @@ Chromium at real speed. One recording of a page with two frames: the home page b
 
 With reduced motion the site turns CSS animation off, so these elements appear in place; the runtime used to hide them and fade them in after hydration. In Chromium, Firefox and WebKit, the compiled entrances move from the first frames while JavaScript is held back, and hydration does not replay them (`test/browser/docs-compiled-motion.browser.ts`).
 
-Measured on the production build of the home page: its initial JavaScript is unchanged, because the theme already registers every Mavis component and the Jolt runtime. The site stylesheet grows from 34.3 to 38.1 KB gzip with the curves of the four motions, and the home chunk is 64 bytes smaller. `scripts/check-modular-consumer.mjs` builds a page with Mavis services and compiled motion only: its initial chunks contain no Jolt module, and the `v-motion:inview` fallback loads only where view timelines are missing.
+Measured on the production build of the home page: its initial JavaScript is unchanged, because the theme already registers every Mavis component and the Jolt runtime. The site stylesheet grows from 33.7 to 36.2 KB gzip with the curves of the four motions, and the home chunk is 64 bytes smaller. `scripts/check-modular-consumer.mjs` builds a page with Mavis services and compiled motion only: its initial chunks contain no Jolt module, and the `v-motion:inview` fallback loads only where view timelines are missing.
 
 A compiled entrance does not hand its velocity to runtime motion, and compiled and runtime motion must not animate the same element.
 
