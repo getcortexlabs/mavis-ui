@@ -4,6 +4,7 @@
 
 - Adopt Jolt 0.1.0-rc.24. The Web, NativeScript and desktop packages declare Jolt `^0.1.0-rc.24`. Jolt's Web feature entries no longer pull each other into shared chunks, so a code-split Mavis page bundles only the motion features it calls. Nothing changes in Mavis behavior: Jolt's compiled motion, native-scrolling sheets, interaction graphs and touch prediction are opt-in and are not used yet.
 - The documentation home compiles its static entrances with Jolt's Vite plugin, which needs Jolt 0.1.0-rc.24. The heading, portrait, glints and board cards play from the server-rendered CSS at the first paint, and hydration no longer hides and replays them. With reduced motion they appear in place. Mavis components keep the Jolt runtime. [Compiled motion](docs/guide/web-motion.md#static-motion-compiled-at-build-time)
+- On the Web, each component installs the [motion features](docs/guide/modular.md#web-motion-features) it uses, and surfaces and regions bind with their poses and playback. A page with one Button loads 85.7 KB of gzip JavaScript instead of 165.4 KB, and a pose a surface takes when it binds still applies before the first frame. `createMavis()` installs every feature. An application installed with `createMavisServices` passes the features its own surfaces and regions call, such as `createMavisServices({ motion: [values, drag] })` with the features from `@getcortexlabs/mavis-web/motion`.
 
 ## 0.1.0-rc.22 — 2026-12-13
 
