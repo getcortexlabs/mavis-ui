@@ -151,6 +151,48 @@ const vEnter = createViewportEnterDirective({
 
 Create the directive per component or application, including each SSR request. Use it on application-owned HTML; compose motion on Mavis surfaces through their region's borrowed runtime. SSR emits readable content without an animation owner.
 
+## Static motion compiled at build time
+
+Jolt 0.1.0-rc.24 adds build plugins that turn motion made only of literals into CSS. This section describes how the documentation site in this repository uses them.
+
+Mavis components keep the Jolt runtime. Their motion reads the theme, is interrupted by the next state, measures geometry and shares its element with application surfaces, and the plugin skips packages under `node_modules`. Application HTML whose motion is all literals can use `v-motion` next to Mavis components. Register the plugin before Vue:
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { jolt } from '@rafaelaugusto/jolt/vite'
+
+export default defineConfig({ plugins: [jolt(), vue()] })
+```
+
+```vue
+<template>
+  <h1 v-motion="[{ y: [22, 0], opacity: [0, 1] }, { duration: 850, bounce: 0.08 }]">…</h1>
+  <span
+    v-for="(glint, index) in glints"
+    :key="index"
+    :style="{ '--i': index }"
+    v-motion="[{ opacity: [0, 1], scale: [0.7, 1] }, { duration: 1200, stagger: 120, bounce: 0 }]"
+    >{{ glint }}</span
+  >
+</template>
+```
+
+In VitePress, pass it as `vite: { plugins: [jolt()] }`. It runs before VitePress's own Vue plugin.
+
+The home page of this site compiles the entrances of its heading, portrait, glints and the three board cards. They are in the server-rendered stylesheet and start with the first paint. Before, the runtime started them when the page hydrated, so the heading was already visible, disappeared and entered again. Pointer following, the board shuffle, the flower turn and the section reveals keep the runtime: they read the pointer or the layout, can be interrupted, or play once in time when a section scrolls in, where `v-motion:inview` would follow the scroll position instead.
+
+<video controls playsinline preload="none" aria-label="Documentation home · Chromium · runtime entrance and compiled entrance" src="/media/compiled-landing-chromium-en.mp4" style="width:100%;max-width:900px;border-radius:16px"></video>
+
+Chromium at real speed. One recording of a page with two frames: the home page built before (left) and after (right) this change, each with its JavaScript held back for 2.5 s. The recording script writes the moment each page hydrated under its frame. The frames show the heading column.
+
+With reduced motion the site turns CSS animation off, so these elements appear in place; the runtime used to hide them and fade them in after hydration. In Chromium, Firefox and WebKit, the compiled entrances move from the first frames while JavaScript is held back, and hydration does not replay them (`test/browser/docs-compiled-motion.browser.ts`).
+
+Measured on the production build of the home page: its initial JavaScript is unchanged, because the theme already registers every Mavis component and the Jolt runtime. The site stylesheet grows from 33.7 to 36.2 KB gzip with the curves of the four motions, and the home chunk is 64 bytes smaller. `scripts/check-modular-consumer.mjs` builds a page with Mavis services and compiled motion only: its initial chunks contain no Jolt module, and the `v-motion:inview` fallback loads only where view timelines are missing.
+
+A compiled entrance does not hand its velocity to runtime motion, and compiled and runtime motion must not animate the same element.
+
 ## Keyed stories and horizontal scroll
 
 <a href="/playground/#/showcase/horizons?lang=en">Horizons</a> demonstrates the new Web APIs through `useMavisWebMotion`. Three Card presentations are reused for six story identities. `scope.animateItems([{ key, target }], frames, { once: true })` tracks the logical keys; call `update()` after changing the rendered items. Reusing an element for another key permits a new entrance, while returning to a seen key settles without replay. `forget(key)` clears its history. Keys must be unique, and `stagger` is not supported by this per-item entrance API.

@@ -149,6 +149,48 @@ const vEnter = createViewportEnterDirective({
 
 Crie a diretiva por componente ou aplicação, incluindo cada requisição SSR. Use-a no HTML da aplicação; componha movimento nas superfícies Mavis pelo runtime emprestado da região. O SSR entrega conteúdo legível sem criar um dono de animação.
 
+## Movimento estático compilado no build
+
+O Jolt 0.1.0-rc.24 traz plugins de build que transformam em CSS o movimento feito só de literais. Esta seção descreve como o site de documentação deste repositório os usa.
+
+Os componentes do Mavis continuam no runtime do Jolt. O movimento deles lê o tema, é interrompido pelo próximo estado, mede geometria e divide o elemento com superfícies da aplicação, e o plugin ignora pacotes em `node_modules`. HTML da aplicação cujo movimento é todo literal pode usar `v-motion` ao lado dos componentes do Mavis. Registre o plugin antes do Vue:
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { jolt } from '@rafaelaugusto/jolt/vite'
+
+export default defineConfig({ plugins: [jolt(), vue()] })
+```
+
+```vue
+<template>
+  <h1 v-motion="[{ y: [22, 0], opacity: [0, 1] }, { duration: 850, bounce: 0.08 }]">…</h1>
+  <span
+    v-for="(glint, index) in glints"
+    :key="index"
+    :style="{ '--i': index }"
+    v-motion="[{ opacity: [0, 1], scale: [0.7, 1] }, { duration: 1200, stagger: 120, bounce: 0 }]"
+    >{{ glint }}</span
+  >
+</template>
+```
+
+No VitePress, passe `vite: { plugins: [jolt()] }`. Ele roda antes do plugin Vue do próprio VitePress.
+
+A página inicial deste site compila as entradas do título, do retrato, dos brilhos e dos três cartões do quadro. Elas estão na folha de estilo renderizada no servidor e começam com a primeira pintura. Antes, o runtime as iniciava na hidratação: o título já estava visível, sumia e entrava de novo. Seguir o ponteiro, reordenar o quadro, girar a flor e revelar as seções continuam no runtime: leem o ponteiro ou o layout, podem ser interrompidos ou tocam uma vez, no tempo, quando a seção entra na tela, enquanto `v-motion:inview` acompanharia a posição do scroll.
+
+<video controls playsinline preload="none" aria-label="Página inicial da documentação · Chromium · entrada pelo runtime e entrada compilada" src="/media/compiled-landing-chromium-pt.mp4" style="width:100%;max-width:900px;border-radius:16px"></video>
+
+Chromium em velocidade real. Uma gravação de uma página com dois quadros: a página inicial gerada antes (esquerda) e depois (direita) desta mudança, cada uma com o JavaScript retido por 2,5 s. O script da gravação escreve sob cada quadro o momento em que a página hidratou. Os quadros mostram a coluna do título.
+
+Com movimento reduzido, o site desliga as animações CSS e esses elementos aparecem no lugar; antes, o runtime os escondia e os fazia surgir depois da hidratação. No Chromium, Firefox e WebKit, as entradas compiladas se movem desde os primeiros quadros com o JavaScript retido, e a hidratação não as repete (`test/browser/docs-compiled-motion.browser.ts`).
+
+Medido no build de produção da página inicial: o JavaScript inicial não muda, porque o tema já registra todos os componentes do Mavis e o runtime do Jolt. A folha de estilo do site passa de 33,7 para 36,2 KB gzip com as curvas dos quatro movimentos, e o chunk da página inicial fica 64 bytes menor. `scripts/check-modular-consumer.mjs` monta uma página só com os serviços do Mavis e movimento compilado: seus chunks iniciais não têm nenhum módulo do Jolt, e o fallback de `v-motion:inview` só carrega onde faltam view timelines.
+
+Uma entrada compilada não passa sua velocidade para o movimento do runtime, e movimento compilado e do runtime não devem animar o mesmo elemento.
+
 ## Histórias por identidade e scroll horizontal
 
 <a href="/playground/#/showcase/horizons?lang=pt">Horizons</a> demonstra as novas APIs Web por `useMavisWebMotion`. Três apresentações de Card são reutilizadas para seis identidades. `scope.animateItems([{ key, target }], frames, { once: true })` acompanha as chaves lógicas; chame `update()` depois de alterar os itens renderizados. Outra chave no mesmo elemento permite uma nova entrada; voltar à chave já vista aplica o estado final sem repetir. `forget(key)` limpa seu histórico. As chaves precisam ser únicas; essa entrada individual não aceita `stagger`.

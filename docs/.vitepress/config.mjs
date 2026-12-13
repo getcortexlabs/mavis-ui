@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { jolt } from '@rafaelaugusto/jolt/vite'
 import { existsSync } from 'node:fs'
 import { librarySidebar, categoryLabel, guideLink } from './navigation.mjs'
 
@@ -173,7 +174,10 @@ function theme(prefix, pt = false) {
 }
 
 export default defineConfig({
-  vite: { server: { proxy: { '/playground': 'http://127.0.0.1:5173' } } },
+  vite: {
+    plugins: [jolt()],
+    server: { proxy: { '/playground': 'http://127.0.0.1:5173' } },
+  },
   title: 'Mavis UI',
   description:
     'Thoughtful Vue components for Web, iOS and Android, with an experimental Mac target. Interfaces with character.',

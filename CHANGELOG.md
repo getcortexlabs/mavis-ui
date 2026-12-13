@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Adopt Jolt 0.1.0-rc.24. The Web, NativeScript and desktop packages declare Jolt `^0.1.0-rc.24`. Jolt's Web feature entries no longer pull each other into shared chunks, so a code-split Mavis page bundles only the motion features it calls. Nothing changes in Mavis behavior: Jolt's compiled motion, native-scrolling sheets, interaction graphs and touch prediction are opt-in and are not used yet.
+- The documentation home compiles its static entrances with Jolt's Vite plugin, which needs Jolt 0.1.0-rc.24. The heading, portrait, glints and board cards play from the server-rendered CSS at the first paint, and hydration no longer hides and replays them. With reduced motion they appear in place. Mavis components keep the Jolt runtime. [Compiled motion](docs/guide/web-motion.md#static-motion-compiled-at-build-time)
 
 ## 0.1.0-rc.22 — 2026-12-13
 
