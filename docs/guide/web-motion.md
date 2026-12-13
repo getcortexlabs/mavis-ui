@@ -153,7 +153,7 @@ Create the directive per component or application, including each SSR request. U
 
 ## Static motion compiled at build time
 
-Jolt 0.1.0-rc.24 adds build plugins that turn motion made only of literals into CSS. That version is not on npm yet: this section describes the documentation site in the repository.
+Jolt 0.1.0-rc.24 adds build plugins that turn motion made only of literals into CSS. This section describes how the documentation site in this repository uses them.
 
 Mavis components keep the Jolt runtime. Their motion reads the theme, is interrupted by the next state, measures geometry and shares its element with application surfaces, and the plugin skips packages under `node_modules`. Application HTML whose motion is all literals can use `v-motion` next to Mavis components. Register the plugin before Vue:
 

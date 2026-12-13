@@ -151,7 +151,7 @@ Crie a diretiva por componente ou aplicação, incluindo cada requisição SSR. 
 
 ## Movimento estático compilado no build
 
-O Jolt 0.1.0-rc.24 traz plugins de build que transformam em CSS o movimento feito só de literais. Essa versão ainda não está no npm: esta seção descreve o site de documentação no repositório.
+O Jolt 0.1.0-rc.24 traz plugins de build que transformam em CSS o movimento feito só de literais. Esta seção descreve como o site de documentação deste repositório os usa.
 
 Os componentes do Mavis continuam no runtime do Jolt. O movimento deles lê o tema, é interrompido pelo próximo estado, mede geometria e divide o elemento com superfícies da aplicação, e o plugin ignora pacotes em `node_modules`. HTML da aplicação cujo movimento é todo literal pode usar `v-motion` ao lado dos componentes do Mavis. Registre o plugin antes do Vue:
 
