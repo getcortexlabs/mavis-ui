@@ -122,8 +122,8 @@ jobs:
   publish:
     needs: [tag, consumers]
     runs-on: ubuntu-latest
-    # Eight sequential packages can each need several minutes of npm propagation.
-    # Individual registry waits remain bounded by the publication script.
+    # The uploads are sequential and one registry wait then confirms every package. An
+    # upload that fails waits for its own confirmation, so the bound covers each one doing so.
     timeout-minutes: 90
     environment:
       name: npm

@@ -155,17 +155,22 @@ GitHub release is published, the same way Jolt does:
    Mark prereleases as pre-releases; stable releases carry the Fairy Tail name in the
    title and are not pre-releases.
 3. The workflow then checks that the tag is on `main` and matches every package
-   version, channel and internal pin; runs formatting, docs, types and the unit suite; packs the tarballs once;
-   installs them in clean Web, NativeScript Webpack and NativeScript Vite apps; and
-   publishes those exact tarballs in dependency order (core, NativeScript, Web, CLI, React, Angular, Svelte, Solid)
-   with provenance. It waits until npm serves each version with the same integrity,
-   sets the dist-tags, and attaches the tarballs, `manifest.json`, `SHA256SUMS` and
-   `registry.json` to the GitHub release.
+   version, channel and internal pin; runs formatting, docs, types and the unit suite;
+   packs the tarballs once; installs them in clean Web, NativeScript Webpack and
+   NativeScript Vite apps. Then it uploads those exact tarballs back to back in
+   dependency order (core, NativeScript, Web, Desktop, CLI, React, Angular, Svelte,
+   Solid) with provenance and sets each package's dist-tags right after its upload.
+   It then waits until npm serves every version with the same integrity and tags,
+   and attaches the tarballs, `manifest.json`, `SHA256SUMS` and `registry.json` to
+   the GitHub release.
 
-The publication job allows 90 minutes for the eight sequential packages; each
-registry wait polls at most 60 times, with ten seconds between queries. If npm accepts an upload before
-its read endpoints expose it, a failed duplicate upload also waits for matching
-integrity. Missing or different bytes still fail the release.
+npm accepts a package before its dependencies are visible, so the uploads do not wait
+for each other. The confirmation reads every package still pending in each round, so
+their propagation overlaps: it polls at most 60 times, with ten seconds between rounds.
+If npm accepts an upload before its read endpoints expose it, a failed duplicate
+upload waits for matching integrity before the packages that depend on it go out.
+Missing or different bytes still fail the release. The publication job allows 90
+minutes, enough for every upload to need that wait.
 
 Prereleases go to their channel (`rc`, `alpha`, `beta`) and also move `latest` while
 no stable version exists; `latest` never moves back to an older version. Stable
