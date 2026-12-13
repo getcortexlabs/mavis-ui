@@ -20,7 +20,7 @@ export async function checkDirectory({
     arch: process.arch,
     node: process.version,
     runtime: '0.5.0-beta.0',
-    jolt: '0.1.0-rc.23',
+    jolt: '0.1.0-rc.24',
     checks: [],
     input: hostOnly
       ? 'Native control actions/editor; not UI acceptance'
