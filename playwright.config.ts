@@ -68,6 +68,7 @@ export default defineConfig({
         '**/touch-prediction.browser.ts',
         '**/viewer-disposal.browser.ts',
         '**/docs-compiled-motion.browser.ts',
+        '**/catalog-compiled-motion.browser.ts',
         '**/workspace-motion.browser.ts',
         '**/first-frame-motion.browser.ts',
       ],
