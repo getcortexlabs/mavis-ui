@@ -89,9 +89,12 @@ test('a style written outside Jolt surfaces a Mavis diagnostic with its details'
   await expect(report).toContainText('0.5')
   await expect(report).toContainText('Mavis motion surface')
   await expect(report).not.toContainText('runtime.release')
-  // A conflict found by a running frame is reported, not swallowed, with the same details.
+  // A conflict found by a running frame is reported, not swallowed. Production builds of Jolt
+  // replace the message with its error code; the report above keeps the details.
   for (const error of errors)
-    expect(error).toMatch(/^External style changes on div#diagnostic-card: opacity: "1" → "0\.5"/)
+    expect(error).toMatch(
+      /^(External style changes on div#diagnostic-card: opacity: "1" → "0\.5"|Jolt JYBVAOH: )/,
+    )
 })
 
 test('keyboard observation reports an honest Web backend and releases its listeners', async ({
