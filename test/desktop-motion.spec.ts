@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import {
   MAnimatedText,
@@ -70,20 +70,27 @@ function endless(view: ReturnType<typeof harness>) {
 
 describe('desktop motion family', () => {
   it('lifts a line softly around its centre once its last word lands', async () => {
-    const view = harness()
-    await view.mount(() =>
-      h(MScreen, () =>
-        h(MAnimatedText, { id: 'line', text: 'It lands', stagger: 5, settle: true }),
-      ),
-    )
-    const line = view.find('line')
-    const lift = () =>
-      view.log.animations
-        .filter((entry) => entry.node === line && entry.property === 'scaleX')
-        .map((entry) => entry.to)
-    expect(lift()).toEqual([])
-    await wait(80)
-    expect(lift()).toEqual([1, expect.closeTo(1.042, 3), 1])
+    vi.useFakeTimers()
+    try {
+      const view = harness()
+      const mounted = view.mount(() =>
+        h(MScreen, () =>
+          h(MAnimatedText, { id: 'line', text: 'It lands', stagger: 5, settle: true }),
+        ),
+      )
+      await vi.advanceTimersByTimeAsync(0)
+      await mounted
+      const line = view.find('line')
+      const lift = () =>
+        view.log.animations
+          .filter((entry) => entry.node === line && entry.property === 'scaleX')
+          .map((entry) => entry.to)
+      expect(lift()).toEqual([])
+      await vi.advanceTimersByTimeAsync(80)
+      expect(lift()).toEqual([1, expect.closeTo(1.042, 3), 1])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('poses every word of an animated text and lets them land in turn', async () => {

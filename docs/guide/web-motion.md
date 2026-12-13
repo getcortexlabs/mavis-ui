@@ -5,11 +5,11 @@ description: Shared choreography, Web SVG and HTML composition, and the verified
 
 # Jolt Web capabilities
 
-These integrations are available since **Mavis 0.1.0-rc.12**. Mavis RC.21 uses **Jolt 0.1.0-rc.22** ([release notes](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.22)). They remain experimental.
+These integrations are available since **Mavis 0.1.0-rc.12**. Mavis RC.22 uses **Jolt 0.1.0-rc.23** ([release notes](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.23)). They remain experimental.
 
 RC.18 supports [combined motion values](./motion#combined-values-with-jolt-rc-15), [bounded removed-item exits](./adopt-platforms#animate-filtered-and-reordered-lists) and [keyed transitions in virtualized lists](../components/virtual-list). Native CollectionView integration is tracked in [#185](https://github.com/getcortexlabs/mavis-ui/issues/185).
 
-See also the [visual and collection integrations](./visual-motion) and [platform motion](./platform-motion). The templates pin Mavis RC.21 with Jolt RC.19.
+See also the [visual and collection integrations](./visual-motion) and [platform motion](./platform-motion). The templates pin Mavis RC.22 with Jolt RC.23.
 
 ## Shared choreography
 
@@ -99,7 +99,7 @@ useMavisWebMotion(region, (scope, element) => {
 })
 ```
 
-The callback receives Jolt's complete `WebMotionScope`: drawing, paint, layout, intrinsic size, seekable timelines, values, groups, states, gestures, scroll and ownership controls. It borrows the same runtime used by the region's component press. Use the supplied child scope for later work; do not create a second runtime over those surfaces or dispose borrowed inputs. Configuration of a standalone Jolt runtime remains an application/Jolt concern.
+The callback receives a Jolt `WebMotionScope`. Pass it first to the functions in Jolt's Web entries, such as drawing, paint, layout, intrinsic size, seekable timelines, values, groups, states, gestures and scroll, so the region owns what they start. It borrows the same runtime used by the region's component press. Use the supplied child scope for later work; do not create a second runtime over those surfaces or dispose borrowed inputs. Configuration of a standalone Jolt runtime remains an application/Jolt concern.
 
 Setup does not execute during SSR. Initial HTML/SVG remains renderable on the server. The callback is recreated with the region and document lifecycle; unmount and KeepAlive deactivation dispose its owned work. A cleanup function or resource can be returned synchronously. Promises are not setup cleanup functions.
 

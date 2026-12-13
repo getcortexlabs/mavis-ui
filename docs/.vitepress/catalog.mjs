@@ -203,61 +203,12 @@ export const componentCategories = [
 
 // Items already shipped carry the release version. Add an item to the upcoming list for changes after it.
 export const upcomingComponents = []
-export const componentUpdates = {
-  'app-bar': 'updated',
-  avatar: 'updated',
-  'avatar-group': 'updated',
-  badge: 'updated',
-  carousel: 'updated',
-  chip: 'updated',
-  'data-table': 'updated',
-  'donut-chart': 'updated',
-  'empty-state': 'updated',
-  'file-picker': 'updated',
-  'form-errors': 'updated',
-  'form-group': 'updated',
-  'gradient-background': 'updated',
-  image: 'updated',
-  input: 'updated',
-  kanban: 'updated',
-  'list-detail': 'new',
-  marquee: 'updated',
-  masonry: 'updated',
-  'multi-select': 'updated',
-  'notification-center': 'updated',
-  popover: 'updated',
-  progress: 'updated',
-  'range-slider': 'updated',
-  'search-bar': 'updated',
-  'segmented-control': 'updated',
-  select: 'updated',
-  skeleton: 'updated',
-  slider: 'updated',
-  'sortable-list': 'updated',
-  'speed-dial': 'updated',
-  steps: 'updated',
-  'tab-bar': 'updated',
-  tabs: 'updated',
-  timeline: 'updated',
-  toast: 'updated',
-  'transfer-list': 'updated',
-  'tree-select': 'updated',
-  'virtual-list': 'updated',
-}
+export const componentUpdates = {}
 export const upcomingGuides = []
 export const guideUpdates = {
-  foundation: 'updated',
-  'native-adapters': 'updated',
-  'component-contract': 'updated',
-  web: 'updated',
-  nuxt: 'updated',
+  motion: 'updated',
   'platform-motion': 'updated',
   'visual-motion': 'updated',
-  'native-desktop': 'updated',
-  'desktop-components': 'updated',
-  'macos-appkit': 'updated',
-  motion: 'updated',
-  'motion-regions': 'updated',
 }
 const statusText = (status, pt) =>
   status === 'new'
