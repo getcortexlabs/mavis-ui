@@ -6,8 +6,7 @@ import {
   motionCleanupError,
   type MotionSurface,
 } from '@getcortexlabs/mavis-core/experimental'
-import { surfaceFeatures } from './lazy-motion.js'
-import type { webMotionSurface } from './motion-surface.js'
+import { webMotionSurface } from './motion-surface.js'
 import { useMotionContext } from './motion-context.js'
 import { useConnectedMotion } from './connected-motion.js'
 import { attachPointerLight, type PointerLightState } from './pointer-light.js'
@@ -225,8 +224,6 @@ export function usePressFeedback(
 ) {
   const element = shallowRef<HTMLElement | null>(null)
   const context = useMotionContext()
-  const later = surfaceFeatures()
-  let cancel = () => {}
   let attached: HTMLElement | undefined
   let runtime: WebRuntime | undefined
   let feedback: ReturnType<typeof attachWebPress> | undefined
@@ -247,8 +244,6 @@ export function usePressFeedback(
     })
   }
   const release = () => {
-    cancel()
-    cancel = () => {}
     const cleanup = unbind,
       press = feedback,
       host = runtime,
@@ -281,24 +276,20 @@ export function usePressFeedback(
     if (errors.length) throw motionCleanupError(errors, 'Web motion presentation cleanup failed.')
   }
   const bind = () => {
-    cancel()
-    cancel = () => {}
     unbind?.()
     unbind = undefined
     const target = element.value
     const current = runtime
-    const reference = surface?.()
-    if (target && current && reference)
-      cancel = later(({ webMotionSurface }) => {
-        try {
-          feedback?.observeGeometry()
-          application = webMotionSurface(current, target, motionEnabled)
-          unbind = bindMotionSurface(reference, application.adapter)
-        } catch (error) {
-          release()
-          throw error
-        }
-      })
+    if (target && current && surface?.()) {
+      try {
+        feedback?.observeGeometry()
+        application = webMotionSurface(current, target, motionEnabled)
+        unbind = bindMotionSurface(surface()!, application.adapter)
+      } catch (error) {
+        release()
+        throw error
+      }
+    }
   }
   useConnectedMotion(element, context, (host, target) => {
     runtime = host
