@@ -11,6 +11,10 @@ import {
 } from '@getcortexlabs/mavis-core/vue'
 import { boxStyle, webAttrs } from '../style.js'
 import { useContentWidth } from '../content-width.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { layout } from '../features/layout.js'
+
+installMotionFeatures([layout])
 
 const align = {
   start: 'flex-start',

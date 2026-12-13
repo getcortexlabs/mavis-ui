@@ -39,6 +39,10 @@ import { MText } from './MText.js'
 import { MButton } from './MButton.js'
 import { MProgress } from './MProgress.js'
 import { MIcon } from './MIcon.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { layout } from '../features/layout.js'
+
+installMotionFeatures([layout])
 
 const FileMark = defineComponent({
   name: 'MavisFileMark',

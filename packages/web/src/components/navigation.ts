@@ -8,6 +8,11 @@ import { MBadge } from './MBadge.js'
 import { MIcon } from './MIcon.js'
 import { MSeparator } from './MSeparator.js'
 import { MenuItemMotion } from './MenuItemMotion.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { sharedLayout } from '../features/layout.js'
+import { scroll } from '../features/scroll.js'
+
+installMotionFeatures([scroll, sharedLayout])
 
 export const { MAppBar, MTabBar } = createNavigationControls(
   {

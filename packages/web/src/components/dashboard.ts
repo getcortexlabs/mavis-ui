@@ -42,6 +42,12 @@ import { MMenu } from './navigation.js'
 import { ChartSight } from './ChartSight.js'
 import { dropZones } from '@rafaelaugusto/jolt/web/gestures'
 import { animateLayout } from '@rafaelaugusto/jolt/web/layout'
+import { installMotionFeatures } from '../motion-features.js'
+import { particles, shapes } from '../features/effects.js'
+import { gradient } from '../features/paint.js'
+import { values } from '../features/values.js'
+
+installMotionFeatures([gradient, particles, shapes, values])
 
 const Fallback = defineComponent({
   props: { ...dashboardShapeProps, hidden: Boolean },

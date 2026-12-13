@@ -1,9 +1,13 @@
 import { expect, it, vi } from 'vitest'
 import type { WebDragOptions, WebDragRelease, WebRuntime } from '@rafaelaugusto/jolt/web'
 import { webMotionSurface } from '../packages/web/src/motion-surface.js'
+import { installMotionFeatures } from '../packages/web/src/motion-features.js'
+import { drag as dragInput } from '../packages/web/src/features/input.js'
 vi.mock('@rafaelaugusto/jolt/web/gestures', async (original) =>
   (await import('./jolt-web-owner.js')).ownerMethods(await original(), ['drag']),
 )
+
+installMotionFeatures([dragInput])
 
 it('preserves the shared release velocity contract with Jolt RC.9 Web drag events', () => {
   let options!: WebDragOptions

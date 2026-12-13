@@ -29,6 +29,10 @@
       "types": "./dist/services.d.ts",
       "default": "./dist/services.js"
     },
+    "./motion": {
+      "types": "./dist/features/index.d.ts",
+      "default": "./dist/features/index.js"
+    },
     "./base.css": {
       "types": "./src/style.d.ts",
       "default": "./src/base.css"

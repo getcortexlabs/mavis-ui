@@ -32,6 +32,10 @@ import { attachMotionGesture } from '@getcortexlabs/mavis-core/experimental'
 import { LoadingDecoration } from './LoadingDecoration.js'
 import { ArrivingContent } from './ArrivingContent.js'
 import { zoomable } from '@rafaelaugusto/jolt/web/zoom'
+import { installMotionFeatures } from '../motion-features.js'
+import { blur } from '../features/effects.js'
+
+installMotionFeatures([blur])
 
 export const MImage = defineComponent({
   name: 'MImage',

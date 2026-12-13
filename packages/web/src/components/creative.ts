@@ -39,6 +39,11 @@ import { MCheckbox } from './MCheckbox.js'
 import { MNumberFlow } from './interactive.js'
 import { MPopover } from './MPopover.js'
 import { ChartSight } from './ChartSight.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { shapes } from '../features/effects.js'
+import { gradient } from '../features/paint.js'
+
+installMotionFeatures([gradient, shapes])
 
 const GaugeFallback = defineComponent({
   props: {

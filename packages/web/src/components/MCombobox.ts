@@ -44,6 +44,10 @@ import { MIcon } from './MIcon.js'
 import { describedBy, inputAttrs, type InputEditorAttributes } from '../input-attrs.js'
 import { length } from '../style.js'
 import { useHydrationEdit } from '../hydration.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { layout } from '../features/layout.js'
+
+installMotionFeatures([layout])
 
 const Combobox = defineComponent({
   name: 'MCombobox',

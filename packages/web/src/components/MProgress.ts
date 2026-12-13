@@ -27,6 +27,10 @@ import { useMotionContext } from '../motion-context.js'
 import { useMotionAllowed, useMotionEnvironment } from '../motion-environment.js'
 import { useMotionSurface } from '../use-motion-surface.js'
 import { MBox } from './layout.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { particles } from '../features/effects.js'
+
+installMotionFeatures([particles])
 
 const DeterminateFill = defineComponent({
   props: { ratio: { type: Number, required: true }, color: String },

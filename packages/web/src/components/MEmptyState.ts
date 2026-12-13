@@ -13,6 +13,11 @@ import { useMotionEnvironment } from '../motion-environment.js'
 import { MColumn, MRow, MBox } from './layout.js'
 import { MText } from './MText.js'
 import { MIcon } from './MIcon.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { pointer } from '../features/input.js'
+import { layout } from '../features/layout.js'
+
+installMotionFeatures([layout, pointer])
 
 export const MEmptyState = defineComponent({
   name: 'MEmptyState',

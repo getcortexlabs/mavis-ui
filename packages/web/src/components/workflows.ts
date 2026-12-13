@@ -4,6 +4,10 @@ import { MIcon } from './MIcon.js'
 import { MText } from './MText.js'
 import { MButton } from './MButton.js'
 import { FieldMessage } from './FieldMessage.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { layout, sharedLayout } from '../features/layout.js'
+
+installMotionFeatures([layout, sharedLayout])
 
 /** Restore only a focus lost because pagination removed/disabled its own action. */
 function preserveFocus(root: unknown) {

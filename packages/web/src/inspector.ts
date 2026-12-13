@@ -9,8 +9,12 @@ import {
   type MotionSurface,
 } from '@getcortexlabs/mavis-core/experimental'
 import { createMotionInspector, type WebMotionInspector } from '@rafaelaugusto/jolt/web/inspector'
-import { webRegion, webRegionDiagnostics } from './motion-region.js'
+import { webRegion } from './motion-region.js'
+import { diagnostics, webRegionDiagnostics } from './features/diagnostics.js'
+import { installMotionFeatures } from './motion-features.js'
 import { webSurfaceTarget } from './motion-surface.js'
+
+installMotionFeatures([diagnostics])
 
 export { inspectorSpring } from '@rafaelaugusto/jolt/web/inspector'
 

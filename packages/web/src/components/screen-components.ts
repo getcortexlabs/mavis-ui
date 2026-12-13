@@ -23,6 +23,13 @@ import { useChromeGlass } from './ChromeGlass.js'
 import { MGlassDialPopover, MPopover } from './MPopover.js'
 import { MIcon } from './MIcon.js'
 import { LoadingDecoration } from './LoadingDecoration.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { gradientText, text } from '../features/glyphs.js'
+import { layout } from '../features/layout.js'
+import { keyboard } from '../features/platform.js'
+import { scroll, scrollHeader } from '../features/scroll.js'
+
+installMotionFeatures([gradientText, keyboard, layout, scroll, scrollHeader, text])
 
 const Frame = defineComponent({
   name: 'MScrollFrameHost',

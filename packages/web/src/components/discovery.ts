@@ -20,6 +20,10 @@ import { MProgress } from './MProgress.js'
 import { MReveal } from './MReveal.js'
 import { DateCalendar } from './DateCalendar.js'
 import { prefersReducedMotion } from '../reduced-reading.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { drag } from '../features/input.js'
+
+installMotionFeatures([drag])
 
 const ui = {
   Row: MRow,

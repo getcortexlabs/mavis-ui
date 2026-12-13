@@ -39,6 +39,11 @@ import { MSlider } from './MSlider.js'
 import { MPopover } from './MPopover.js'
 import { ChartSight } from './ChartSight.js'
 import { useMotionRegion } from '../motion-region.js'
+import { installMotionFeatures } from '../motion-features.js'
+import { gradient } from '../features/paint.js'
+
+installMotionFeatures([gradient])
+
 const Host = defineComponent({
   inheritAttrs: false,
   props: { label: String },
