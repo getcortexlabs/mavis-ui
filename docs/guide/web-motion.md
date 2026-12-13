@@ -191,6 +191,50 @@ With reduced motion the site turns CSS animation off, so these elements appear i
 
 Measured on the production build of the home page: its initial JavaScript is unchanged, because the theme already registers every Mavis component and the Jolt runtime. The site stylesheet grows from 33.7 to 36.2 KB gzip with the curves of the four motions, and the home chunk is 64 bytes smaller. `scripts/check-modular-consumer.mjs` builds a page with Mavis services and compiled motion only: its initial chunks contain no Jolt module, and the `v-motion:inview` fallback loads only where view timelines are missing.
 
+### Catalog, Nuxt and NativeScript
+
+The Web catalog (`examples/catalog-web/vite.config.ts`) registers `jolt()` before `vue()`. It compiles one motion: the <a href="/playground/#/showcase/horizons?lang=en">Horizons</a> heading, which used `createViewportEnterDirective` to rise 18 px over 500 ms. The heading is application HTML at the top of the scene, its motion is all literals and nothing else animates it, so it now enters from CSS when the scene renders. In the catalog build the Horizons chunk goes from 3,586 to 3,088 bytes gzip and its stylesheet from 603 to 767 bytes gzip. Templates type-check `v-motion` through `examples/catalog-web/src/compiled-motion.d.ts`, because Jolt does not declare the directive for Vue's type checker yet.
+
+The Nuxt fixture (`test/consumers/nuxt`) passes `jolt()` in `vite.plugins` and renders a page with an entrance, a staggered list, hover and press feedback and an in-view section next to an `MButton`, on a server route (`/compiled`) and a prerendered one (`/compiled-static`). `scripts/check-nuxt-compiled.mjs` runs both in Chromium, Firefox and WebKit:
+
+- With Nuxt's JavaScript held back, the entrances run as CSS animations and settle, and the link already answers hover.
+- Hydration keeps the served elements and does not replay or take over the entrances.
+- With reduced motion, no visible element moves: the entrances fade in place.
+- In-view motion follows a view timeline in Chromium and WebKit. Firefox has no view timelines, so Jolt's fallback loads, keeps the section hidden until it scrolls in and plays it once, in time.
+- The Horizons heading of `/horizons-static` enters from the served CSS before hydration.
+
+The NativeScript catalog does not register `JoltWebpackPlugin`. Jolt's scanner finds no preset or `animate()` call with explicit starting values in `examples/catalog/src`, `examples/catalog/shared` or `packages/nativescript/src`: catalog motion goes through Mavis surfaces whose values the components resolve at runtime, so the plugin would register an empty table set and add the lookup to the bundle. `test/native-curve-tables.spec.ts` fails when that changes in either direction.
+
+Motion compiled at build time in this repository:
+
+| Where                  | Motion                                                     |
+| ---------------------- | ---------------------------------------------------------- |
+| Documentation home     | Heading, portrait, glints and board card entrances         |
+| Web catalog, Horizons  | Heading entrance                                           |
+| Nuxt fixture, compiled | Entrance, stagger, hover, press and in-view (test fixture) |
+
+Motion that stays on the runtime, and why:
+
+| Where                                                      | Motion                                                         | Why                                                                                                                                     |
+| ---------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Mavis components                                           | Press, overlays, sheets, charts, tabs, lists and the rest      | They read the theme, are interrupted by the next state, measure geometry and share their element with application surfaces              |
+| Shared catalog screens (Atlas, Tempo, Afterglow, Kinetic…) | Motion on Mavis surfaces and regions                           | The same screens run on NativeScript, the surfaces belong to components with their own motion, and many values come from state          |
+| Horizons                                                   | Story entrances, progress bar and compass                      | Entrances are keyed to story identities on recycled cards; the bar and compass follow the rail's horizontal scroll, measured at runtime |
+| Connections                                                | Path drawing and card colour                                   | The drawing pauses, seeks and reverses; the colour comes from the theme                                                                 |
+| Gallery, Passage                                           | Glass amount, shared navigation                                | The amount is reactive; navigation is interactive and interruptible                                                                     |
+| Nuxt `motion-arrival`                                      | `viewportEnter` on the arrival button                          | The element is a Button surface with its own press motion                                                                               |
+| Documentation home                                         | Pointer following, board shuffle, flower turn, section reveals | They read the pointer or the layout, can be interrupted, or play once in time when a section scrolls in                                 |
+
+<video controls playsinline preload="none" aria-label="Horizons heading · Nuxt · Chromium · runtime entrance and compiled entrance" src="/media/compiled-horizons-chromium-en.mp4" style="width:100%;max-width:900px;border-radius:16px"></video>
+
+Chromium at real speed. One recording of a page with two frames: the Nuxt fixture's prerendered `/horizons-static` page built before (left) and after (right) this change, each with its JavaScript held back for 2.5 s; the clock at the top right counts from the start of the recording and the moment each page hydrated is written under its frame. Plays twice. Left: the heading stays still until hydration, then drops 18 px and rises. Right: it rises from the first paint, and hydration leaves it alone.
+
+<video controls playsinline preload="none" aria-label="Horizons heading · Nuxt · WebKit · runtime entrance and compiled entrance" src="/media/compiled-horizons-webkit-en.mp4" style="width:100%;max-width:900px;border-radius:16px"></video>
+
+The same comparison in WebKit, at real speed. The focus ring that appears at hydration is the page's existing focus handling, in both builds.
+
+A compiled entrance plays when its element renders, so it no longer waits for the heading to scroll into view, and it plays again when the element is inserted again, as when KeepAlive restores the scene. In Playwright's WebKit, a page whose visible text is short is not painted until its scripts have run, and compiled entrances wait with it; the Nuxt fixture page carries a paragraph of text so the check measures a realistic page.
+
 A compiled entrance does not hand its velocity to runtime motion, and compiled and runtime motion must not animate the same element.
 
 ## Keyed stories and horizontal scroll

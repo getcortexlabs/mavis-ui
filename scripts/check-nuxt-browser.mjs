@@ -16,6 +16,7 @@ import { checkNuxtWorkflows } from './check-nuxt-workflows.mjs'
 import { checkNuxtMotion } from './check-nuxt-motion.mjs'
 import { checkNuxtReducedMotion } from './check-nuxt-reduced-motion.mjs'
 import { checkNuxtDates } from './check-nuxt-dates.mjs'
+import { checkNuxtCompiled } from './check-nuxt-compiled.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -403,6 +404,7 @@ try {
   results.push(...(await checkNuxtPortable(origin, 'ssr')))
   results.push(...(await checkNuxtReducedMotion(origin, 'ssr')))
   results.push(...(await checkNuxtMotion(origin, 'ssr')))
+  results.push(...(await checkNuxtCompiled(origin, 'ssr')))
   console.log(JSON.stringify(results, null, 2))
 } finally {
   server.kill('SIGTERM')

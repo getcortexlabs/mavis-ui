@@ -1,3 +1,5 @@
+import { jolt } from '@rafaelaugusto/jolt/vite'
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-02',
   devtools: { enabled: false },
@@ -26,6 +28,7 @@ export default defineNuxtConfig({
     '/orchestration-static': { prerender: true },
     '/visuals-static': { prerender: true },
     '/platforms-static': { prerender: true },
+    '/compiled-static': { prerender: true },
   },
   nitro: {
     prerender: {
@@ -52,11 +55,13 @@ export default defineNuxtConfig({
         '/reduced-motion-static',
         '/visuals-static',
         '/platforms-static',
+        '/compiled-static',
       ],
       ignore: [/^\/(?:saved|failure|pending|controls|components|dates|workflows)?$/],
     },
   },
   vite: {
+    plugins: [jolt()],
     define: { __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: true },
     // Nuxt's async transforms and runtime must resolve unctx the same way in Vite 8.
     ssr: { noExternal: ['unctx'] },

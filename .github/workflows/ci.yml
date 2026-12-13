@@ -223,10 +223,15 @@ jobs:
         if: matrix.mode == 'ssr'
       # Each mode installs and builds its own consumer from the packed tarballs.
       - run: node scripts/check-nuxt-consumer.mjs
+      # Firefox refuses to start as root with a HOME owned by another user.
       - run: node scripts/check-nuxt-browser.mjs
         if: matrix.mode == 'ssr'
+        env:
+          HOME: /root
       - run: node scripts/check-nuxt-static.mjs
         if: matrix.mode == 'static'
+        env:
+          HOME: /root
       - uses: actions/upload-artifact@v4
         if: always()
         with:
