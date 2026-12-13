@@ -141,6 +141,50 @@ On the current Web and NativeScript adapters, pausing or backgrounding a followe
 
 `bind` owns base channels; press remains a separate multiplier. A later `animate`, `set` or binding on the same channel takes that channel over. A drag owns translation while input is active. Prefer separate channels for concurrent effects, as in Kinetic: drag owns `x`, one follower owns `scale` plus mapped `y`/`opacity`, and entry owns `rotate`. `drag.cancel()` freezes input/release; `pause()` also disables recognition until `resume()`. Followers share `pause`/`resume`, `stop()` (hold the current position until `resume()`), `jump()` (settle at the source's current value) and terminal disposal on native and Web. Finite playback still has `stop()`.
 
+### Touch prediction {#touch-prediction}
+
+A dragged surface is drawn one or more frames after the input that moved it, so it trails a moving finger. Jolt can draw it where the platform predicts the finger is heading instead. In Mavis this is off by default, and an application turns it on for the components whose surface follows the finger, MCarousel, MSwipeActions, MSwipeDeck and MToast, with one setting:
+
+```ts
+app.use(createMavis({ touchPrediction: true }))
+// or createMavisServices({ touchPrediction: true })
+```
+
+A surface of your own can pass the same choice to its drag. `useTouchPrediction()` from `@getcortexlabs/mavis-core/vue` reads the application's setting:
+
+```ts
+const predict = useTouchPrediction()
+surface.use((motion) => {
+  const drag = motion.drag({ axis: 'x', predict })
+  return () => drag.dispose()
+})
+```
+
+Only the drawn position leads. Move and release events, release velocity, snapping and every decision a component takes on release (paging, revealing actions, accepting a card, dismissing a toast) use the real input. When no move arrives for 40 ms the surface returns to the real input. On the Web, Jolt reads `PointerEvent.getPredictedEvents()`; only Chromium fills it, so Firefox and Safari keep following the real pointer. On NativeScript, iOS uses UIKit's predicted touches and Android 6.0 and later use `MotionEventPredictor`, which the application adds to `App_Resources/Android/app.gradle` before turning the setting on, because Jolt's drag throws without it:
+
+```groovy
+dependencies {
+  implementation 'androidx.input:input-motionprediction:1.0.1'
+}
+```
+
+MSheet, the drag-to-close of MDialog and interactive navigation run on other Jolt controllers that take no prediction yet, so the setting does not change them.
+
+Measured in headless Chromium 156 (Playwright 1.64.1, 390 × 844 viewport, 60 Hz frames) with input injected through the DevTools protocol every 8 ms (125 Hz). Each row is the mean of three runs per mode; lag compares each frame with where the input was one frame later, when that frame can be on screen, and counts only frames where the input moves faster than 50 px/s. Overshoot is how far the surface passed the input's turning point. The carousel, swipe actions and swipe deck use touch input; the toast uses mouse input, because injected touches on it end in `pointercancel` after a few moves in both modes.
+
+| CSS px              | Slow line, mean lag | Circle, mean lag | Circle, p95 | Zigzag, mean lag | Zigzag overshoot |
+| ------------------- | ------------------: | ---------------: | ----------: | ---------------: | ---------------: |
+| MCarousel, off      |                11.1 |              9.7 |        14.4 |             25.1 |                0 |
+| MCarousel, on       |                 4.9 |              3.4 |         5.5 |             19.6 |             18.0 |
+| MSwipeActions, off  |                11.1 |              5.5 |         7.8 |             21.0 |                0 |
+| MSwipeActions, on   |                 5.9 |              1.9 |         3.0 |             27.7 |             55.5 |
+| MSwipeDeck, off     |                11.2 |              9.8 |        14.9 |             24.9 |                0 |
+| MSwipeDeck, on      |                 4.9 |              3.7 |         6.3 |             18.7 |             16.9 |
+| MToast (mouse), off |                 6.3 |              2.8 |         4.2 |             15.5 |                0 |
+| MToast (mouse), on  |                 1.8 |              0.6 |         1.3 |             12.4 |             18.4 |
+
+The slow line runs at 300 px/s; the circle takes one second (radius 60 px, 32 px for the swipe actions and 30 px for the toast); the zigzag reverses every 84 px at 800 px/s (45 px for the swipe actions, which stop at their 96 px actions). Prediction roughly halves the lag on smooth paths, but at a sharp reversal Chromium's prediction keeps going for a frame or two and throws the surface past the finger, and after the finger stops the surface stays about 4 px ahead for three or four frames. That overshoot is visible, so no component turns prediction on by default. Injected input has no digitizer noise and turns instantly, so these numbers are not a phone measurement; physical iPhone and Android measurements are still pending.
+
 ### Catalog recordings
 
 Changing the target, pausing the spring and resuming to the same destination. The readout samples the direct and doubled velocities.

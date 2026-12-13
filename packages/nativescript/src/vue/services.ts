@@ -10,6 +10,8 @@ import {
   sharedNavigationKey,
   platformKey,
   createPlatformContext,
+  touchPredictionKey,
+  touchPredictionOption,
   type ThemeContextOptions,
 } from '@getcortexlabs/mavis-core/vue'
 import { systemAppearance } from '../native/appearance'
@@ -25,6 +27,12 @@ export type MavisServiceOptions = Omit<ThemeContextOptions, 'source'> & {
   navigation?: MavisNavigation
   /** Experimental Jolt flights between `sharedTag` boxes on two pages of a Frame. */
   sharedNavigation?: SharedNavigationOptions
+  /**
+   * Draws surfaces that follow the finger (carousel, swipe actions, swipe deck, toast) where
+   * iOS or Android predicts the touch is heading. Android needs
+   * `androidx.input:input-motionprediction` in the app. Off by default.
+   */
+  touchPrediction?: boolean
 }
 
 /** Application-owned services without global component registration. */
@@ -32,12 +40,14 @@ export function createMavisServices(options: MavisServiceOptions = {}) {
   return {
     install(app: App) {
       app.provide(platformKey, createPlatformContext(isIOS ? 'ios' : 'android'))
+      app.provide(touchPredictionKey, touchPredictionOption(options.touchPrediction))
       installAppToast(app, options.toast)
       const {
         toast: _toast,
         claimSystemBack,
         navigation,
         sharedNavigation: flights,
+        touchPrediction: _touchPrediction,
         ...theme
       } = options
       const context = createThemeContext({ ...theme, source: systemAppearance() })

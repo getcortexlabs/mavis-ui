@@ -299,6 +299,14 @@ export interface MotionDragOptions {
    */
   fromPress?: boolean
   /**
+   * Draws the surface where the platform predicts the finger is heading while it moves.
+   * Move and release events, release velocity and snapping keep the real input. On the Web it
+   * reads `PointerEvent.getPredictedEvents()`, which only Chromium fills; elsewhere the surface
+   * follows the real pointer. On NativeScript, Android needs `androidx.input:input-motionprediction`.
+   * Defaults to false.
+   */
+  predict?: boolean
+  /**
    * Each input move while the drag is active. Use it only to set decoration on other surfaces;
    * it runs once per pointer or pan event, so it must not change application state.
    */

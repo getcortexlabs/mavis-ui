@@ -65,6 +65,7 @@ export default defineConfig({
         '**/postcard-gallery.browser.ts',
         '**/gesture-relations.browser.ts',
         '**/swipe-actions.browser.ts',
+        '**/touch-prediction.browser.ts',
         '**/viewer-disposal.browser.ts',
         '**/docs-compiled-motion.browser.ts',
         '**/workspace-motion.browser.ts',

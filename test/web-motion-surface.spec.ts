@@ -57,3 +57,13 @@ it('keeps a plain motion surface as its own drag handle', () => {
   adapter.drag!({ axis: 'x' })
   expect(drag).toHaveBeenCalledWith(target, expect.objectContaining({ handle: undefined }))
 })
+
+it('passes touch prediction to Jolt only when a surface asks for it', () => {
+  const target = { querySelector: () => null } as unknown as HTMLElement
+  const drag = vi.fn(() => ({ dispose() {}, update() {}, cancel() {}, dragging: false }))
+  const { adapter } = webMotionSurface({ drag } as unknown as WebRuntime, target, () => true)
+  adapter.drag!({ axis: 'x', predict: true })
+  expect(drag).toHaveBeenLastCalledWith(target, expect.objectContaining({ predict: true }))
+  adapter.drag!({ axis: 'x' })
+  expect(drag).toHaveBeenLastCalledWith(target, expect.not.objectContaining({ predict: true }))
+})

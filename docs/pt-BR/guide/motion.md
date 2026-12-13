@@ -141,6 +141,50 @@ Nos adaptadores atuais para Web e NativeScript, pausar a mola ou enviar o aplica
 
 `bind` controla os canais de base; press continua como multiplicador separado. Um `animate`, `set` ou binding posterior no mesmo canal assume esse canal. Drag controla o deslocamento durante o gesto. Prefira canais separados para efeitos simultâneos, como no Kinetic: drag em `x`, mola em `scale` com mapeamentos de `y`/`opacity` e entrada em `rotate`. `drag.cancel()` interrompe gesto/release na posição atual; `pause()` também desativa a entrada até `resume()`. As molas têm `pause`/`resume`, `stop()` (mantém a posição atual até `resume()`), `jump()` (assenta no valor atual da fonte) e descarte terminal no nativo e na Web. O playback finito mantém `stop()`.
 
+### Predição do toque {#touch-prediction}
+
+Uma superfície arrastada é desenhada um ou mais quadros depois da entrada que a moveu, então fica atrás de um dedo em movimento. O Jolt pode desenhá-la onde a plataforma prevê que o dedo vai estar. No Mavis isso vem desligado, e o aplicativo liga para os componentes cuja superfície acompanha o dedo, MCarousel, MSwipeActions, MSwipeDeck e MToast, com uma única opção:
+
+```ts
+app.use(createMavis({ touchPrediction: true }))
+// ou createMavisServices({ touchPrediction: true })
+```
+
+Uma superfície própria pode passar a mesma escolha para o seu drag. `useTouchPrediction()`, de `@getcortexlabs/mavis-core/vue`, lê a opção do aplicativo:
+
+```ts
+const predict = useTouchPrediction()
+surface.use((motion) => {
+  const drag = motion.drag({ axis: 'x', predict })
+  return () => drag.dispose()
+})
+```
+
+Só a posição desenhada se adianta. Os eventos de movimento e de soltura, a velocidade de soltura, o snap e todas as decisões que um componente toma ao soltar (trocar de slide, revelar ações, aceitar um cartão, dispensar um toast) usam a entrada real. Quando nenhum movimento chega por 40 ms, a superfície volta para a entrada real. Na Web, o Jolt lê `PointerEvent.getPredictedEvents()`; só o Chromium preenche essa lista, então Firefox e Safari continuam seguindo o ponteiro real. No NativeScript, o iOS usa os toques previstos do UIKit e o Android 6.0 ou posterior usa `MotionEventPredictor`, que o aplicativo adiciona em `App_Resources/Android/app.gradle` antes de ligar a opção, porque o drag do Jolt lança um erro sem ele:
+
+```groovy
+dependencies {
+  implementation 'androidx.input:input-motionprediction:1.0.1'
+}
+```
+
+MSheet, o arraste para fechar do MDialog e a navegação interativa rodam em outros controladores do Jolt, que ainda não aceitam predição, então a opção não muda esses componentes.
+
+Medido no Chromium 156 headless (Playwright 1.64.1, viewport de 390 × 844, quadros a 60 Hz), com entrada injetada pelo protocolo do DevTools a cada 8 ms (125 Hz). Cada linha é a média de três execuções por modo; o atraso compara cada quadro com onde a entrada estava um quadro depois, quando esse quadro pode estar na tela, e conta só os quadros em que a entrada passa de 50 px/s. O excesso é quanto a superfície passou do ponto de virada da entrada. Carrossel, ações de deslize e baralho usam toque; o toast usa mouse, porque toques injetados nele terminam em `pointercancel` depois de alguns movimentos, nos dois modos.
+
+| px CSS                    | Linha lenta, atraso médio | Círculo, atraso médio | Círculo, p95 | Zigue-zague, atraso médio | Zigue-zague, excesso |
+| ------------------------- | ------------------------: | --------------------: | -----------: | ------------------------: | -------------------: |
+| MCarousel, desligada      |                      11,1 |                   9,7 |         14,4 |                      25,1 |                    0 |
+| MCarousel, ligada         |                       4,9 |                   3,4 |          5,5 |                      19,6 |                 18,0 |
+| MSwipeActions, desligada  |                      11,1 |                   5,5 |          7,8 |                      21,0 |                    0 |
+| MSwipeActions, ligada     |                       5,9 |                   1,9 |          3,0 |                      27,7 |                 55,5 |
+| MSwipeDeck, desligada     |                      11,2 |                   9,8 |         14,9 |                      24,9 |                    0 |
+| MSwipeDeck, ligada        |                       4,9 |                   3,7 |          6,3 |                      18,7 |                 16,9 |
+| MToast (mouse), desligada |                       6,3 |                   2,8 |          4,2 |                      15,5 |                    0 |
+| MToast (mouse), ligada    |                       1,8 |                   0,6 |          1,3 |                      12,4 |                 18,4 |
+
+A linha lenta anda a 300 px/s; o círculo leva um segundo (raio de 60 px, 32 px nas ações de deslize e 30 px no toast); o zigue-zague vira a cada 84 px a 800 px/s (45 px nas ações de deslize, que param nas ações de 96 px). A predição corta o atraso pela metade em trajetos suaves, mas numa virada brusca a predição do Chromium continua por um ou dois quadros e joga a superfície além do dedo, e depois que o dedo para a superfície fica cerca de 4 px à frente por três ou quatro quadros. Esse excesso é visível, então nenhum componente liga a predição por padrão. A entrada injetada não tem o ruído de um digitalizador e vira instantaneamente, então esses números não são uma medição em celular; as medições em iPhone e Android físicos continuam pendentes.
+
 ### Gravações do catálogo
 
 Alteração do destino, pausa da mola e retomada até a mesma posição final. A leitura exibe as velocidades direta e duplicada.
