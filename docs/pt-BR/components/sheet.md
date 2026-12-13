@@ -72,15 +72,37 @@ Modais com rota e pilha própria continuam sendo um recurso do vue-router-ns; `M
 
 ## Web
 
-O renderizador Web mantém um `<dialog>` modal para conter o foco, tratar Escape/fundo e restaurar o acionador que estava focado. O Jolt controla o deslocamento do painel interno, incluindo entrada, interrupção e saída. O fundo tem sua própria transição CSS de cor; sua opacidade não acompanha a distância do drag.
+O renderizador Web mantém um `<dialog>` modal para conter o foco, tratar Escape/fundo e restaurar o acionador que estava focado. O Jolt move o painel interno, incluindo entrada, interrupção e saída. O fundo tem sua própria transição CSS de cor; sua opacidade não acompanha a distância do drag.
 
-Arraste somente a alça. A posição e a velocidade da soltura levam a mola para aberto ou fechado; uma dispensa completa emite `swipe`. Pegar um snap em andamento continua da posição visível. O botão de fechar oferece o mesmo resultado sem gesto. Se o app rejeitar a solicitação controlada de fechar, o painel volta a abrir. `dismissible=false` desativa a alça e os controles usuais de dispensa. A página para de rolar enquanto o modal está aberto; a rolagem do corpo continua independente da alça.
-
-A origem da transformação fica fixa no canto superior esquerdo. Mudanças de altura do conteúdo, janela ou viewport visual do teclado cancelam o contato, medem novamente os dois destinos e retomam a intenção atual de abrir/fechar. Zoom por pinça mantém a geometria atual. Essa política limitada evita recalcular a âncora; não oferece transferência de rolagem aninhada nem suporte a ancestrais transformados/com zoom. Uma conclusão antiga não fecha uma apresentação reaberta. O nativo mantém sua própria implementação de geometria e gestos.
+**No repositório para a próxima versão, com o Jolt 0.1.0-rc.26, publicado no npm.** No Chromium e no Safari a folha roda sobre a [rolagem nativa](#rolagem-nativa): o navegador move o painel na sua própria thread de composição ou de rolagem, então a folha continua se movendo enquanto a thread principal da página está ocupada. O Firefox, uma folha com o slot `gesture` e o movimento reduzido mantêm os [gestos de ponteiro](#gestos-de-ponteiro) do Jolt. O Mavis escolhe a cada abertura, e o atributo `data-execution` do diálogo informa `scroll` ou `gestures`.
 
 O movimento espacial segue a preferência de movimento reduzido em tempo real; a transição CSS do fundo também é removida nessa preferência. O navegador ainda pode forçar o fechamento de um diálogo não dispensável após Escape repetido; o estado vinculado acompanha.
 
 A barra da alça se estica para os lados enquanto é segurada e volta com uma mola ao soltar, na Web e no NativeScript, então a pegada fica visível antes de o painel se mover. Ela fica parada num Sheet não dispensável e com movimento reduzido. A barra é decoração: nome, ações de teclado e gesto da alça não mudam.
+
+### Rolagem nativa
+
+Enquanto a folha está aberta, o diálogo vira o contêiner de rolagem, e a [rolagem nativa do Jolt](https://jolt.rafaelaugusto.dev/pt-BR/guide/web-native-scrolling#sheet) dá a ele um ponto de encaixe para a folha aberta e outro para a posição fechada. Arrastos por toque no painel, rodas de mouse e trackpads movem a folha com a inércia e o encaixe do navegador. Arrastos de mouse e caneta são acompanhados por script, porque os navegadores não rolam ao arrastá-los. Chamadas como abrir e fechar iniciam uma rolagem suave que o navegador também executa fora da thread principal.
+
+A folha cresce com o conteúdo que chega ou muda de tamanho no corpo enquanto está aberta, até a posição mais alta; a partir daí o corpo rola. O conteúdo que rola dentro da folha rola primeiro; quando chega ao topo, o gesto seguinte move a folha, porque o navegador mantém um único elemento rolando por gesto. Um arrasto de mouse sobre o conteúdo move a folha e deixa o conteúdo onde estava. As curvas de encaixe e de rolagem suave do navegador assentam o painel, então o tempo varia entre navegadores e em relação à mola dos gestos de ponteiro.
+
+O próprio diálogo deixa de receber ponteiro; o painel e o fundo continuam recebendo. Escape, fundo, botão de fechar, contenção e retorno de foco, `dismissible=false` e os motivos de fechamento funcionam como nos gestos de ponteiro. Um arrasto ou lançamento que dispensa a folha informa `swipe` quando a rolagem assenta.
+
+<video controls playsinline preload="none" src="/media/sheet-native-scrolling-chromium-pt.mp4" aria-label="Gravação no Chromium de uma folha sobre a rolagem nativa, com e sem a thread principal bloqueada"></video>
+
+Chromium 156 headless no macOS, em velocidade original, com toque sintetizado pelo protocolo do DevTools; não é um celular. Um toque abre a folha, um arrasto curto na alça volta ao ponto aberto e um lançamento a dispensa. Depois a página bloqueia a thread principal por 2 s duas vezes: logo depois de a folha começar a abrir e 60 ms depois do início de um lançamento por toque. O relógio do script no topo para durante cada bloqueio enquanto o painel continua se movendo; o fundo e o motivo do fechamento se atualizam quando o bloqueio termina. O relógio e o rótulo são desenhados pelo script de gravação.
+
+<video controls playsinline preload="none" src="/media/sheet-native-scrolling-webkit-pt.mp4" aria-label="Gravação no WebKit de uma folha sobre a rolagem nativa, com e sem a thread principal bloqueada"></video>
+
+WebKit 27.2 headless, o motor do Safari, no macOS, em velocidade original, com mouse e roda do Playwright; não é um celular. Um arrasto de mouse na alça volta ao ponto aberto, o fundo fecha a folha e um giro da roda sobre o painel a dispensa. O último fechamento parte do botão de fechar, e a página então bloqueia a thread principal por 2 s: o painel continua descendo na thread de rolagem do WebKit enquanto o relógio do script está parado. Nesta versão do WebKit a folha chega ao ponto aberto sem o movimento de entrada. O relógio e o rótulo são desenhados pelo script de gravação.
+
+### Gestos de ponteiro
+
+O Firefox não tem animações guiadas por rolagem, então mantém os gestos de ponteiro. Uma folha com o slot `gesture` os mantém em qualquer navegador, porque as [relações entre gestos](/pt-BR/guide/platform-motion#relacoes-entre-gestos) precisam dos reconhecedores do Jolt; suas relações se conectam como antes. Com movimento reduzido a folha também os mantém, então uma soltura salta para o ponto de encaixe em vez de seguir o encaixe do navegador.
+
+Arraste somente a alça. A posição e a velocidade da soltura levam a mola para aberto ou fechado; uma dispensa completa emite `swipe`. Pegar um snap em andamento continua da posição visível. O botão de fechar oferece o mesmo resultado sem gesto. Se o app rejeitar a solicitação controlada de fechar, o painel volta a abrir. `dismissible=false` desativa a alça e os controles usuais de dispensa. A página para de rolar enquanto o modal está aberto; a rolagem do corpo continua independente da alça.
+
+A origem da transformação fica fixa no canto superior esquerdo. Mudanças de altura do conteúdo, janela ou viewport visual do teclado cancelam o contato, medem novamente os dois destinos e retomam a intenção atual de abrir/fechar. Zoom por pinça mantém a geometria atual. Essa política limitada evita recalcular a âncora; não oferece transferência de rolagem aninhada nem suporte a ancestrais transformados/com zoom. Uma conclusão antiga não fecha uma apresentação reaberta. O nativo mantém sua própria implementação de geometria e gestos.
 
 ### Interrupção do fechamento pelo aplicativo
 
@@ -99,6 +121,10 @@ No Mac e no Windows, o MSheet abre dentro da janela, centralizado sobre um fundo
 - Pontos de encaixe além da altura do conteúdo e da altura total ainda não são expostos.
 - As ações de acessibilidade Expand e Collapse da alça nativa usam os rótulos em inglês do Jolt.
 - Uma sheet nativa segurada no meio da dispensa volta a abrir e emite `update:open` com `true`.
+- Na rolagem nativa da Web, o WebKit encaixa uma rolagem de roda no próximo ponto na sua direção, então um giro curto da roda em direção à posição fechada sobre o painel dispensa a folha; o Chromium volta ao ponto mais próximo. Isso foi observado com eventos de roda do WebKit do Playwright, não com um trackpad físico.
+- Na rolagem nativa da Web no WebKit 27.2 do Playwright, a folha aparece no ponto aberto sem o movimento de entrada; o Chromium a faz subir rolando. Fechar e dispensar se movem nos dois.
+- Na rolagem nativa da Web no WebKit 27.2 do Playwright, redimensionar a janela enquanto o mouse arrasta a alça pode deixar a folha no ponto fechado e dispensá-la; o Chromium a devolve ao ponto aberto. Como o Jolt documenta, o WebKit no Linux não rola a folha com a roda sobre o painel, porque o diálogo deixa de receber ponteiro; toque, teclado e chamadas continuam movendo a folha.
+- Na rolagem nativa da Web, o conteúdo passa a vez para a folha no gesto seguinte, e não no mesmo contato, e arrastos de mouse e caneta continuam na thread principal.
 
 ## Exemplo completo
 

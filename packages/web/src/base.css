@@ -300,6 +300,7 @@
 .m-sheet::backdrop {
   background: rgba(0, 0, 0, 0);
   transition: background-color 240ms ease-out;
+  pointer-events: auto;
 }
 
 .m-sheet.m-sheet-open::backdrop {
@@ -366,6 +367,12 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+}
+.m-sheet[data-execution='scroll'] .m-sheet-handle {
+  touch-action: pan-y;
+}
+.m-sheet[data-execution='scroll'] .m-sheet-body {
+  overscroll-behavior-y: auto;
 }
 
 html:has(.m-sheet[open]) {

@@ -75,7 +75,13 @@ test('keeps a non-dismissible sheet open and fills the viewport when fullscreen'
   await page.getByRole('button', { name: 'Full screen', exact: true }).click()
   const full = page.getByRole('dialog', { name: 'Details' })
   await expect(full).toBeVisible()
-  await expect(full.locator('.m-sheet-panel')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+  const panel = full.locator('.m-sheet-panel')
+  // Native scrolling moves the panel by scrolling the dialog instead of translating it.
+  if ((await full.getAttribute('data-execution')) === 'gestures')
+    await expect(panel).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+  await expect
+    .poll(() => panel.evaluate((element) => Math.round(element.getBoundingClientRect().top)))
+    .toBe(0)
   const viewport = page.viewportSize()!
   const box = (await full.boundingBox())!
   expect(Math.round(box.height)).toBe(viewport.height)

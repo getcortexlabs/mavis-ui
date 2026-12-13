@@ -40,9 +40,11 @@ for (const language of ['en', 'pt'] as const) {
       sheet
         .locator('.m-sheet-panel')
         .evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)
-    await expect.poll(panelY).toBe(0)
-    // Begin in scrolled content. One pointer crosses the top edge, moves the
-    // sheet, then reverses far enough to return the remaining delta to content.
+    const panelTop = () =>
+      sheet.locator('.m-sheet-panel').evaluate((el) => Math.round(el.getBoundingClientRect().top))
+    const scrolled = () => body.evaluate((el) => el.scrollTop)
+    const native = (await sheet.getAttribute('data-execution')) === 'scroll'
+    await expect.poll(native ? panelTop : panelY).toBe(0)
     const start = await body.evaluate((el) => {
       el.scrollTop = 50
       const rect = el.getBoundingClientRect()
@@ -52,12 +54,29 @@ for (const language of ['en', 'pt'] as const) {
     await page.mouse.move(start.x, start.y)
     await page.mouse.down()
     await page.mouse.move(start.x, start.y + 120, { steps: 16 })
-    await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBe(0)
-    await expect.poll(panelY).toBeGreaterThan(20)
-    await page.mouse.move(start.x, start.y - 35, { steps: 20 })
-    await expect.poll(panelY).toBe(0)
-    await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(10)
-    await page.mouse.up()
+    if (native) {
+      // The browser keeps one scroller per gesture: a mouse drag moves the sheet and leaves the
+      // content where it was, and a wheel scrolls the content first.
+      await expect.poll(panelTop).toBeGreaterThan(20)
+      expect(await scrolled()).toBe(50)
+      await page.mouse.move(start.x, start.y - 35, { steps: 20 })
+      await expect.poll(panelTop).toBe(0)
+      await page.mouse.up()
+      await expect.poll(panelTop).toBe(0)
+      expect(await scrolled()).toBe(50)
+      await page.mouse.wheel(0, -30)
+      await expect.poll(scrolled).toBe(20)
+      expect(await panelTop()).toBe(0)
+    } else {
+      // Begin in scrolled content. One pointer crosses the top edge, moves the
+      // sheet, then reverses far enough to return the remaining delta to content.
+      await expect.poll(scrolled).toBe(0)
+      await expect.poll(panelY).toBeGreaterThan(20)
+      await page.mouse.move(start.x, start.y - 35, { steps: 20 })
+      await expect.poll(panelY).toBe(0)
+      await expect.poll(scrolled).toBeGreaterThan(10)
+      await page.mouse.up()
+    }
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
     expect(errors).toEqual([])

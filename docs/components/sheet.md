@@ -72,15 +72,37 @@ Routed modals with their own stack remain a vue-router-ns feature; `MSheet` is a
 
 ## Web
 
-The Web renderer keeps a modal `<dialog>` for focus containment, Escape/backdrop and restoration of the previously focused opener. Jolt owns the inner panel's translation, including entrance, interruption and departure. The backdrop has its own CSS color transition; it does not map drag distance to opacity.
+The Web renderer keeps a modal `<dialog>` for focus containment, Escape/backdrop and restoration of the previously focused opener. Jolt moves the inner panel, including entrance, interruption and departure. The backdrop has its own CSS color transition; it does not map drag distance to opacity.
 
-Drag only the dedicated handle. Release springs to open or closed using position and velocity; a completed dismissal emits `swipe`. Catching an active snap continues from its visible position. The close button offers the same outcome without a gesture. A rejected controlled dismissal springs back open. `dismissible=false` disables the handle as well as ordinary dismissal controls. Page scrolling pauses while the modal is open; body scrolling remains independent of the handle.
-
-The panel uses a fixed top-left transform origin. Content height, window resize and visual-viewport keyboard changes cancel contact, remeasure the two destinations and retarget the current open/closed intent. Pinch zoom keeps the current geometry. This bounded policy avoids pivot rebasing; it is not nested-scroll handoff or support for transformed/zoomed ancestors. A stale completion cannot close a reopened presentation. Native geometry/gesture implementation remains independent.
+**In the repository for the next release, with Jolt 0.1.0-rc.26, published on npm.** In Chromium and Safari the sheet runs on [native scrolling](#native-scrolling): the browser moves the panel on its own compositor or scrolling thread, so the sheet keeps moving while the page's main thread is busy. Firefox, a sheet with a `gesture` slot and reduced motion keep Jolt's [pointer gestures](#pointer-gestures). Mavis chooses each time the sheet opens, and the dialog's `data-execution` attribute reports `scroll` or `gestures`.
 
 Spatial playback follows live reduced motion; the backdrop's CSS transition is also removed under that preference. The browser can still force-close a non-dismissible dialog after repeated Escape presses; the bound state follows.
 
 The handle's bar stretches sideways while it is held and springs back when released, on Web and NativeScript, so the grab is visible before the panel moves. It stays still on a non-dismissible sheet and under reduced motion. The bar is decoration: the handle's name, keyboard actions and gesture are unchanged.
+
+### Native scrolling
+
+The dialog becomes the scroll container while the sheet is open, and [Jolt's native scrolling](https://jolt.rafaelaugusto.dev/guide/web-native-scrolling#sheet) gives it one snap stop for the open sheet and one for the closed position. Touch drags on the panel, wheels and trackpads move the sheet with the browser's inertia and snapping. Mouse and pen drags follow from script, because browsers do not scroll by dragging them. Calls such as opening and closing start a smooth scroll that the browser also runs off the main thread.
+
+The sheet grows with content that arrives or resizes in its body while it is open, up to its highest position; past that the body scrolls. Content that scrolls inside the sheet scrolls first; once it reaches its top, the next gesture moves the sheet, because a browser keeps one scroller per gesture. A mouse drag on the content moves the sheet and leaves the content where it was. The browser's snap and smooth-scroll curves settle the panel, so the timing differs between browsers and from the pointer spring.
+
+The dialog itself stops taking pointer input; the panel and the scrim keep it. Escape, the scrim, the close button, focus containment, focus return, `dismissible=false` and the close reasons behave as with pointer gestures. A drag or fling that dismisses the sheet reports `swipe` once the scroll settles.
+
+<video controls playsinline preload="none" src="/media/sheet-native-scrolling-chromium-en.mp4" aria-label="Chromium recording of a sheet on native scrolling, with and without a blocked main thread"></video>
+
+Headless Chromium 156 on macOS at original speed, with touch synthesized through the DevTools protocol; not a phone. A tap opens the sheet, a short drag on the handle returns to the open stop and a fling dismisses it. The page then blocks its main thread for 2 s twice: once right after the sheet starts opening, and once 60 ms into a touch fling. The script clock at the top stops during each block while the panel keeps moving; the scrim and the close reason update when the block ends. The clock and the label are drawn by the recording script.
+
+<video controls playsinline preload="none" src="/media/sheet-native-scrolling-webkit-en.mp4" aria-label="WebKit recording of a sheet on native scrolling, with and without a blocked main thread"></video>
+
+Headless WebKit 27.2, the engine Safari uses, on macOS at original speed, with Playwright mouse and wheel input; not a phone. A mouse drag on the handle returns to the open stop, the scrim closes the sheet and a wheel turn over the panel dismisses it. The last close starts from the close button, and the page then blocks its main thread for 2 s: the panel keeps sliding on WebKit's scrolling thread while the script clock is stopped. In this WebKit build the sheet reaches its open stop without an entrance movement. The clock and the label are drawn by the recording script.
+
+### Pointer gestures
+
+Firefox has no scroll-driven animations, so it keeps pointer gestures. A sheet with a `gesture` slot keeps them everywhere, because [gesture relations](/guide/platform-motion#gesture-relations) need Jolt's recognizers; its relations connect as before. Under reduced motion the sheet keeps them too, so a release jumps to its stop instead of following the browser's snapping.
+
+Drag only the dedicated handle. Release springs to open or closed using position and velocity; a completed dismissal emits `swipe`. Catching an active snap continues from its visible position. The close button offers the same outcome without a gesture. A rejected controlled dismissal springs back open. `dismissible=false` disables the handle as well as ordinary dismissal controls. Page scrolling pauses while the modal is open; body scrolling remains independent of the handle.
+
+The panel uses a fixed top-left transform origin. Content height, window resize and visual-viewport keyboard changes cancel contact, remeasure the two destinations and retarget the current open/closed intent. Pinch zoom keeps the current geometry. This bounded policy avoids pivot rebasing; it is not nested-scroll handoff or support for transformed/zoomed ancestors. A stale completion cannot close a reopened presentation. Native geometry/gesture implementation remains independent.
 
 ### Interrupted programmatic close
 
@@ -99,6 +121,10 @@ MSheet opens inside the window on the Mac and on Windows, centred over a scrim, 
 - Snap points other than the content height and the full height are not exposed yet.
 - The Expand and Collapse accessibility actions on the native handle use Jolt's English labels.
 - A native sheet caught mid-dismissal springs back open and emits `update:open` with `true`.
+- On Web native scrolling, WebKit snaps a wheel scroll to the next stop in its direction, so a short wheel turn toward the closed position over the panel dismisses the sheet; Chromium returns it to the nearest stop. This was observed with Playwright's WebKit wheel events, not with a physical trackpad.
+- On Web native scrolling in Playwright's WebKit 27.2, a sheet appears at its open stop without the entrance movement; Chromium scrolls it in. Closing and dismissing move in both.
+- On Web native scrolling in Playwright's WebKit 27.2, resizing the window while a mouse drags the handle can leave the sheet at its closed stop and dismiss it; Chromium returns it to the open stop. WebKit on Linux, as Jolt documents, does not scroll the sheet from a wheel over the panel because the dialog stops taking pointer input; touch, keyboard and calls still move it.
+- On Web native scrolling, content hands over to the sheet on the next gesture rather than within the same contact, and mouse and pen drags still run on the main thread.
 
 ## Full example
 
