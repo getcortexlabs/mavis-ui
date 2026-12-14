@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.24 — 2026-12-13
+
+All nine Mavis packages use version **0.1.0-rc.24**. Install **Jolt 0.1.0-rc.27** with the Web, NativeScript or desktop renderer and rebuild native applications after upgrading. On the Web, MSheet now moves on the browser's own scrolling in Chromium and Safari, so it keeps moving while the main thread is busy.
 
 - Adopt Jolt 0.1.0-rc.27. The Web, NativeScript and desktop packages declare Jolt `^0.1.0-rc.27`. A sheet on Jolt's native scrolling gives its panel a definite height again, measures itself before a mouse drag releases and stays stable in WebKit through resizes and reveals, and a gesture-driven sheet created in a closed dialog stays through document changes. In WebKit, a drag on an interaction graph no longer starts a native drag.
 - On the Web, [MSheet runs on native scrolling](docs/components/sheet.md#native-scrolling) in Chromium and Safari with Jolt 0.1.0-rc.27, so the panel keeps moving while the main thread is busy. Firefox, a sheet with a `gesture` slot and reduced motion keep pointer gestures, and the dialog reports the choice in `data-execution`. Includes Chromium and WebKit recordings.
