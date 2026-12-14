@@ -8,7 +8,7 @@ export const schemaVersion = 2
 
 /** Baseline pins; coordinated releases update Mavis after validating source templates with matching tarballs. */
 export const versions = Object.freeze({
-  mavis: '0.1.0-rc.23',
+  mavis: '0.1.0-rc.24',
   jolt: '0.1.0-rc.27',
   vue: '3.5.44',
   nuxt: '4.6.3',
