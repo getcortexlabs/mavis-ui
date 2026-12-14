@@ -155,6 +155,13 @@ test('keeps Tab and Shift+Tab inside the Sheet when the roving calendar day is m
   await page.goto('/playground/#/checks/date')
   await page.getByRole('button', { name: 'Choose date: Departure', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Departure', exact: true })
+  // WebKit can interrupt the opening scroll when Tab moves focus to the handle.
+  // Exercise the calendar's tab order once the sheet has reached its open snap.
+  await expect(dialog).toHaveAttribute('data-motion', 'jolt-bottom-sheet')
+  const content = dialog.locator('.m-sheet-content')
+  await expect
+    .poll(() => content.evaluate((element) => Math.round(element.getBoundingClientRect().bottom)))
+    .toBe(page.viewportSize()!.height)
   await dialog.locator('[data-date="2024-02-29"]').press('PageDown')
   const active = dialog.locator('[data-date="2024-03-29"]')
   await expect(active).toBeFocused()

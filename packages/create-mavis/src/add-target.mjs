@@ -201,7 +201,7 @@ export async function planTarget(options, cwd = process.cwd()) {
     native ? '@getcortexlabs/mavis' : '@getcortexlabs/mavis-web',
   ])
     manifest.dependencies[name] = mavis
-  manifest.dependencies['@rafaelaugusto/jolt'] = deps['@rafaelaugusto/jolt'] ?? versions.jolt
+  // The isolated host keeps its own Jolt pin. Adding Web must not change the native baseline.
   files.set('package.json', json(manifest))
   if (manager === 'npm') files.set('.npmrc', 'workspaces=false\n')
   let diagnostics = [],

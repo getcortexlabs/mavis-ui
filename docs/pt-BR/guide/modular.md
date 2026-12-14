@@ -33,7 +33,7 @@ Na Web, a entrada services não inclui a navegação compartilhada, então conti
 
 ## Registro global sob demanda {#lazy-catalog}
 
-Na próxima versão, a entrada `/lazy` registra o catálogo global e os serviços básicos. Cada componente carrega os recursos de movimento que usa.
+Na Mavis RC.25, a entrada `/lazy` registra o catálogo global e os serviços básicos. Cada componente carrega os recursos de movimento que usa.
 
 ```ts
 import { createMavis } from '@getcortexlabs/mavis-web/lazy'
@@ -46,11 +46,11 @@ Os 100 nomes ficam registrados. A entrada inclui 17 componentes síncronos, entr
 
 Para superfícies ou regiões do app, passe `createMavis({ motion: [values, drag] })` com os recursos de `@getcortexlabs/mavis-web/motion`. Para animar `sharedTag` entre telas, instale também `app.use(createMavisSharedNavigation())` com a função da entrada principal. O `createMavis()` da entrada principal continua incluindo todos os recursos síncronos.
 
-O teste abaixo mediu **81312 bytes iniciais** em gzip e 401410 com todos os módulos, contra 360196 e 389478 no registro síncrono. A opção compensa quando a sessão usa só parte do catálogo. Para uma tela pequena com componentes conhecidos, prefira `createMavisServices` e imports locais.
+O teste abaixo mediu **81307 bytes iniciais** em gzip e 401273 com todos os módulos, contra 360218 e 389508 no registro síncrono. A opção compensa quando a sessão usa só parte do catálogo. Para uma tela pequena com componentes conhecidos, prefira `createMavisServices` e imports locais.
 
 ## Projetos Web novos {#web-starters}
 
-**No repositório para a próxima versão.** O projeto inicial de Vite e Nuxt já importa os componentes que a tela usa. Ele instala `createMavisServices`, mantém a escolha de tema e fornece dez ícones SVG. O navegador ainda pode baixar a fonte se o aplicativo adicionar um nome sem SVG. No exemplo inicial testado, alternar o tema, marcar tarefas e salvar não solicitaram a fonte de 309 KB.
+**Disponível na Mavis RC.25.** O projeto inicial de Vite e Nuxt já importa os componentes que a tela usa. Ele instala `createMavisServices`, mantém a escolha de tema e fornece dez ícones SVG. O navegador ainda pode baixar a fonte se o aplicativo adicionar um nome sem SVG. No exemplo inicial testado, alternar o tema, marcar tarefas e salvar não solicitaram a fonte de 309 KB.
 
 No Vite, a entrada inicial do exemplo passou de aproximadamente 404 para 146 KB gzip, incluindo o Vue. A comparação usa a tela de boas-vindas e o registro global anterior. Os números das tabelas abaixo isolam a biblioteca e excluem o Vue.
 
@@ -107,7 +107,7 @@ createApp(App)
 | `coreValues`                                                                 | Valores, mapeamentos e vínculos de `values`, exceto `playbackProgress`                                                             |
 | `engine`                                                                     | Camadas da aplicação, caminhos, gravidade e sombras                                                                                |
 | `values`                                                                     | `motionValue`, `springValue`, `bind`, `map`, `mapColor`, `scalar`, `readVelocity`, `animateValue`, `stopValue`, `playbackProgress` |
-| `drag`                                                                       | `drag` (na próxima versão inclui `values` automaticamente)                                                                         |
+| `drag`                                                                       | `drag` (inclui `values` automaticamente desde a Mavis RC.25)                                                                       |
 | `pointer`                                                                    | `pointerFollow`; instala `values`                                                                                                  |
 | `decay`                                                                      | `decay`                                                                                                                            |
 | `sensors`                                                                    | `sensor`; instala `values`                                                                                                         |
@@ -131,11 +131,11 @@ createApp(App)
 
 ### Custo inicial da página
 
-**No repositório para a próxima versão**, com Jolt RC.28, `MButton`, `MChip` e `MCard` simples usam o núcleo do Jolt. Para valores e rolagem, use `createMavisServices({ motion: [coreValues, scroll] })` com os recursos de `@getcortexlabs/mavis-web/motion`. Use `values` se precisar de `playbackProgress`. Para usar camadas próprias ou opções avançadas já no primeiro quadro, inclua `engine` ao instalar os serviços.
+**Na Mavis RC.25**, com Jolt RC.29, `MButton`, `MChip` e `MCard` simples usam o núcleo do Jolt. Para valores e rolagem, use `createMavisServices({ motion: [coreValues, scroll] })` com os recursos de `@getcortexlabs/mavis-web/motion`. Use `values` se precisar de `playbackProgress`. Para usar camadas próprias ou opções avançadas já no primeiro quadro, inclua `engine` ao instalar os serviços.
 
 Ao declarar uma `motionSurface` em um controle pressionável, a Mavis carrega o motor para compor a escala da aplicação com a do toque. Durante o carregamento, o controle responde imediatamente à entrada e só mostra o efeito se ainda estiver pressionado. A decoração de carregamento do botão, a transição de largura e a primeira notificação da tela carregam seus módulos quando usados. A região conserva os valores em movimento e libera o contexto com o último componente.
 
-A tabela compara o JavaScript inicial em bytes na RC.24 com Jolt RC.27 e no repositório com Jolt RC.28. A medição usa Vite 6.4.5 com esbuild e Vue externo. O botão inclui um mapa SVG e `base.css`. CSS, fontes e módulos adiados ficam fora da contagem.
+A tabela compara o JavaScript inicial em bytes na RC.24 com Jolt RC.27 e na Mavis RC.25 com Jolt RC.29. A medição usa Vite 6.4.5 com esbuild e Vue externo. O botão inclui um mapa SVG e `base.css`. CSS, fontes e módulos adiados ficam fora da contagem.
 
 | Página                     | Antes, min. | Agora, min. | Antes, gzip | Agora, gzip |
 | -------------------------- | ----------: | ----------: | ----------: | ----------: |
@@ -143,16 +143,16 @@ A tabela compara o JavaScript inicial em bytes na RC.24 com Jolt RC.27 e no repo
 | MChip                      |      257556 |      146139 |       88437 |       51530 |
 | MCard                      |      165186 |       85479 |       57007 |       30944 |
 | MBox · values → coreValues |      175969 |      103908 |       59131 |       36477 |
-| MScreen · scroll           |      289914 |      175602 |       97966 |       60118 |
-| MScreen · scrollHeader     |      302444 |      271294 |      102768 |       91810 |
+| MScreen · scroll           |      289914 |      175602 |       97966 |       60120 |
+| MScreen · scrollHeader     |      302444 |      271294 |      102768 |       91811 |
 | MSheet                     |      332787 |      128155 |      113284 |       46462 |
-| createMavis()              |     1108175 |     1096894 |      361613 |      360196 |
+| createMavis()              |     1108175 |     1096875 |      361613 |      360218 |
 
 O teste mede todas as dependências de cada entrada. O controlador do `MSheet` carrega na primeira abertura e o efeito de luz carrega no primeiro hover. Veja [as opções de execução do Sheet](../components/sheet#sheet-loading).
 
 ### Quanto custa importar um componente?
 
-As linhas de componentes usam uma página Vite com `createMavisServices` e o componente indicado. A última linha registra a biblioteca inteira. Comparamos a base `0a4f2498` com esta alteração, ambas com Jolt RC.28. Os números são bytes de JavaScript em gzip. O total inclui todos os módulos sob demanda. A linha do botão usa o exemplo com SVG acima.
+As linhas de componentes usam uma página Vite com `createMavisServices` e o componente indicado. A última linha registra a biblioteca inteira. Comparamos a base `0a4f2498` com Jolt RC.28 e a Mavis RC.25 com Jolt RC.29. Os números são bytes de JavaScript em gzip. O total inclui todos os módulos sob demanda. A linha do botão usa o exemplo com SVG acima.
 
 | Página                           | Inicial antes | Inicial agora | Total antes | Total agora |
 | -------------------------------- | ------------: | ------------: | ----------: | ----------: |
@@ -164,17 +164,17 @@ As linhas de componentes usam uma página Vite com `createMavisServices` e o com
 | MButton + MCard + MIcon + MInput |         93992 |         58003 |       97940 |      109017 |
 | MAnimatedText                    |        157451 |         69839 |      157519 |       69839 |
 | MGauge                           |        182774 |         86540 |      199488 |       86638 |
-| MCarousel                        |        161165 |         99161 |      163657 |      106451 |
+| MCarousel                        |        161165 |         99186 |      163657 |      106472 |
 | MNumberFlow                      |        144039 |         79767 |      148140 |       81063 |
 | MCalendar                        |        161167 |         60343 |      163659 |      105839 |
 | MSearchBar                       |        157461 |         99895 |      157530 |      117421 |
-| MKanban                          |        173827 |         72403 |      176453 |      133742 |
+| MKanban                          |        173827 |         72395 |      176453 |      133733 |
 | MDataTable                       |        161156 |         76047 |      163650 |      151880 |
 | MVirtualList                     |         78994 |         30215 |       78994 |       80908 |
-| MSwipeActions                    |        144035 |        107992 |      148139 |      117591 |
-| MSwipeDeck                       |        182776 |        105671 |      199490 |      141321 |
+| MSwipeActions                    |        144035 |        108010 |      148139 |      117610 |
+| MSwipeDeck                       |        182776 |        105705 |      199490 |      141353 |
 | MSheet                           |        111665 |         46462 |      115913 |      117944 |
-| createMavis()                    |        377019 |        360196 |      388535 |      389478 |
+| createMavis()                    |        377019 |        360218 |      388535 |      389508 |
 
 O teste com `<m-button>`, `IconSun`, CSS do botão e `iconNames: ['sun']` usa 30437 bytes iniciais de JavaScript em gzip. O par de controles e o grupo de quatro têm suas próprias medições, pois compartilham dependências.
 
@@ -183,7 +183,7 @@ O teste com `<m-button>`, `IconSun`, CSS do botão e `iconNames: ['sun']` usa 30
 - O `MInput` prepara a animação de altura ao receber foco ou exibir uma mensagem. Se o código ainda estiver chegando, o texto aparece imediatamente e a transição de altura fica para uma mudança posterior.
 - Botões e cartões escutam a soltura global apenas durante uma pressão. O Kanban prepara a superfície de arrasto no primeiro contato com a alça e inclui cartões filtrados nos limites da coluna.
 
-Carregar todos os efeitos pode aumentar o total de um botão, cartão ou campo isolado. O registro completo com RC.28 agora inicia abaixo da RC.24 com Jolt RC.27. O teste `scripts/check-modular-consumer.mjs` registra módulos e tamanhos em `artifacts/release/modular-consumer.json`. Outros empacotadores podem dividir o código de outra forma.
+Carregar todos os efeitos pode aumentar o total de um botão, cartão ou campo isolado. O registro completo com Jolt RC.29 agora inicia abaixo da Mavis RC.24 com Jolt RC.27. O teste `scripts/check-modular-consumer.mjs` registra módulos e tamanhos em `artifacts/release/modular-consumer.json`. Outros empacotadores podem dividir o código de outra forma.
 
 ## Ícones Web seletivos
 
@@ -209,8 +209,8 @@ MIcon e os adornos de Button usam o mesmo mapa por aplicação. Os SVGs recebem 
 
 Na entrada modular, a lista carrega o suporte a mudanças ou reordenação quando ativado. O quadro prepara os destinos de arraste na montagem quando habilitados. Enquanto o módulo chega, use o teclado ou o menu. A tabela prepara a transição das linhas ao receber foco, ao entrar com o ponteiro ou na primeira mudança. Uma alteração anterior ao carregamento entra imediatamente e pode ficar sem animação. Para habilitar tudo na primeira interação, use a entrada síncrona.
 
-Com `mavisWeb()` e o Jolt RC.28, os dois swipes aceitam o primeiro contato com o controlador atual. Quando o Jolt instalado exporta `./web/value-drag`, o plugin escolhe o controlador de um eixo. Com o pacote local do [Jolt #699](https://github.com/rafaelaugustos/jolt/pull/699), os mesmos testes do plugin passaram de 107996 para 81986 bytes iniciais em `MSwipeActions` e de 105675 para 79737 em `MSwipeDeck`. Esse caminho depende de uma versão futura do Jolt.
+Com `mavisWeb()` e o Jolt RC.29, `MSwipeActions` e `MSwipeDeck` podem usar `./web/value-drag` no primeiro contato. No teste com o plugin, começam com 81982 e 79730 bytes gzip, respectivamente. Ambos continuam funcionando se o grafo opcional do deck não carregar. A tabela de componentes acima usa imports diretos sem o plugin.
 
 ### Instalação
 
-Os pacotes `core` e `web` incluem JavaScript e declarações públicas. O pacote Web mantém os estilos e a fonte. Os dois arquivos npm comprimidos somam 1047150 bytes neste teste, sem dependências. Para depurar com mapas de código e declarações, rode `npm run build:debug` no diretório de cada pacote do repositório, primeiro no `core`.
+Os pacotes `core` e `web` incluem JavaScript e declarações públicas. O pacote Web mantém os estilos e a fonte. Os dois arquivos npm comprimidos somam 1047256 bytes neste teste, sem dependências. Para depurar com mapas de código e declarações, rode `npm run build:debug` no diretório de cada pacote do repositório, primeiro no `core`.

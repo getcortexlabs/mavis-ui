@@ -7,6 +7,8 @@ import { Script } from 'node:vm'
 // @ts-expect-error The creator ships JavaScript.
 import { projectFiles } from '../packages/create-mavis/src/scaffold.mjs'
 // @ts-expect-error The creator ships JavaScript.
+import { versions } from '../packages/create-mavis/src/presets.mjs'
+// @ts-expect-error The creator ships JavaScript.
 import { planTarget, applyTarget } from '../packages/create-mavis/src/add-target.mjs'
 
 const temporary: string[] = []
@@ -54,6 +56,8 @@ describe('adopting another renderer in an existing application', () => {
       expect(pkg.scripts.ios).toContain(manager)
       const mobile = JSON.parse(await readFile(join(root, 'apps/mobile/package.json'), 'utf8'))
       expect(mobile.dependencies['nativescript-vue']).toBeDefined()
+      expect(mobile.dependencies['@rafaelaugusto/jolt']).toBe(versions.jolt)
+      expect(pkg.dependencies['@rafaelaugusto/jolt']).toBe(versions.webJolt)
       expect(mobile.dependencies['@getcortexlabs/mavis-web']).toBeUndefined()
       await writeFile(join(root, 'apps/mobile/src/App.vue'), 'my custom native app')
       const repeated = await planTarget({ target: 'mobile' }, root)
@@ -77,6 +81,9 @@ describe('adopting another renderer in an existing application', () => {
         if (file !== 'package.json') expect(await readFile(join(root, file), 'utf8')).toBe(original)
       const pkg = JSON.parse(await readFile(join(root, 'apps/web/package.json'), 'utf8'))
       expect(pkg.dependencies['@getcortexlabs/mavis-web']).toBeDefined()
+      expect(pkg.dependencies['@rafaelaugusto/jolt']).toBe(versions.webJolt)
+      const original = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
+      expect(original.dependencies['@rafaelaugusto/jolt']).toBe(versions.jolt)
       expect(pkg.dependencies['nativescript-vue']).toBeUndefined()
       expect(pkg.dependencies['@nativescript/core']).toBeUndefined()
       expect(await readFile(join(root, 'apps/web/README.md'), 'utf8')).toContain(

@@ -1,6 +1,6 @@
 {
   "name": "@getcortexlabs/mavis-react-nativescript",
-  "version": "0.1.0-rc.24",
+  "version": "0.1.0-rc.25",
   "description": "Direct React components for Mavis UI on NativeScript.",
   "type": "module",
   "sideEffects": [
@@ -23,8 +23,8 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@getcortexlabs/mavis": "0.1.0-rc.24",
-    "@getcortexlabs/mavis-core": "0.1.0-rc.24"
+    "@getcortexlabs/mavis": "0.1.0-rc.25",
+    "@getcortexlabs/mavis-core": "0.1.0-rc.25"
   },
   "peerDependencies": {
     "react": "^18.3.1",

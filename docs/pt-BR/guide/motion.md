@@ -89,7 +89,7 @@ As superfícies declaradas de Button/Card observam a geometria pelo Jolt. Mudan�
 
 ## Valores contínuos e drag
 
-A alpha.4 introduziu `motionValue`, `springValue`, `bind` e `drag` em um eixo à mesma superfície, em **Button e Card**. Use **Jolt 0.1.0-rc.28** para os dois renderizadores. Reinstale dependências e recompile os apps nativos ao atualizar da alpha.3.
+A alpha.4 introduziu `motionValue`, `springValue`, `bind` e `drag` em um eixo à mesma superfície, em **Button e Card**. Use **Jolt 0.1.0-rc.29** na Web e **0.1.0-rc.28** no NativeScript. Reinstale dependências e recompile os apps nativos ao atualizar da alpha.3.
 
 ```ts
 const surface = markRaw(createMotionSurface())
@@ -143,7 +143,7 @@ Nos adaptadores atuais para Web e NativeScript, pausar a mola ou enviar o aplica
 
 ### Posição do arraste {#drag-values}
 
-Na próxima versão, `drag.x` e `drag.y` são valores de leitura na Web e no NativeScript. Use `.to()`, `springValue` e `bind` para ligar efeitos no mesmo contexto de apresentação. Sem `value`, o gesto move a superfície e as coordenadas acompanham as amostras reais e o fim do movimento. Para acompanhar também a previsão opcional e a animação de retorno em cada quadro, passe um valor do eixo escolhido e vincule a translação explicitamente.
+Na Mavis RC.25, `drag.x` e `drag.y` são valores de leitura na Web e no NativeScript. Use `.to()`, `springValue` e `bind` para ligar efeitos no mesmo contexto de apresentação. Sem `value`, o gesto move a superfície e as coordenadas acompanham as amostras reais e o fim do movimento. Para acompanhar também a previsão opcional e a animação de retorno em cada quadro, passe um valor do eixo escolhido e vincule a translação explicitamente.
 
 ```ts
 surface.use((motion) => {

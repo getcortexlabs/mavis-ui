@@ -74,7 +74,7 @@ Alpha.4 adds experimental `motionSurface` on Button. [Read the shared animation 
 - **Loading hand-over (Web).** When `loading` changes, the old label leaves while the new one arrives and the width eases to its new size, in both directions. Keyboard focus stays on the button.
 - **Outcome.** To show how an action went, give the button an outcome surface and play it when the work settles. A confirmation pops, a refusal shakes; both compose with press and add a light/medium haptic where the device supports it.
 
-**In the next release**, the light appears on first contact and Jolt loads pointer tracking on hover. The decorative layer uses the control's local coordinates. Leaving or unmounting releases the binding. Reduced motion or an unavailable module leaves the highlight at its initial position.
+**In Mavis RC.25**, the light appears on first contact and Jolt loads pointer tracking on hover. The decorative layer uses the control's local coordinates. Leaving or unmounting releases the binding. Reduced motion or an unavailable module leaves the highlight at its initial position.
 
 **Chromium on macOS, in English.** The light follows the mouse on buttons and the interactive card. Pressing and leaving change the card shadow.
 

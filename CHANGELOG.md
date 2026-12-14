@@ -2,34 +2,29 @@
 
 ## Unreleased
 
-- Window Web table rows and Kanban lanes with the optional `virtual` viewport. Preserve selection, editing, keyboard focus and controlled card moves across measured windows.
-- Keep the global Web `/lazy` shell synchronous for 17 components. Resolve the other 83 and their motion features as needed. App-owned motion and shared navigation are opt-in with this entry.
-- Defer list, table and Kanban drivers on modular pages. The Vite plugin selects the one-axis swipe driver when Jolt provides it, preserving the RC.28 fallback.
-- Trim core and Web npm payloads, including generated Vue declarations. Use `build:debug` locally for source and declaration maps.
+## 0.1.0-rc.25 — 2026-12-14
 
-- Add optional global Web registration through `@getcortexlabs/mavis-web/lazy` and an explicit `iconNames` subset in the Vite plugin. The main entry retains synchronous registration and the complete icon lookup.
-- Load deck photo support, standalone icon effects and input message sizing when needed. Keep first-contact swipes, accessible errors and the latest icon available while those modules load.
-- Attach global press listeners only during a press. Reuse Kanban search labels and destination menus and start measuring the drag surface on first contact.
+Keep all nine Mavis packages on **0.1.0-rc.25** when updating a host. Web starters use **Jolt 0.1.0-rc.29**. NativeScript and desktop starters keep **0.1.0-rc.28**. A Web-only upgrade leaves existing native apps and lockfiles untouched. Rebuild native applications when upgrading their dependencies.
 
-- Start new Vue + Vite and Nuxt projects with local components, SVG icons and Jolt's compiler. Add a Vite plugin for static Mavis tags, selective control styles and tree-shakeable Lucide components.
-- Load the Web sheet controller on first opening. Keep modal focus and dismissal available during loading and after a network failure. Offer a scroll-only Web entry for compatible hosts.
-- Split board, chart, effects, masonry, heatmap, scheduler and cropper imports. Reuse row indexes during list navigation and table edits and reuse card counts when rendering a board.
+### Web startup and installation
 
-- Reduce Web startup code by separating component registrations, keeping surface setup independent of the motion runtime and indexing Lucide glyphs by code point. The public icon names, codes and alphabetical order stay the same.
-- Expose readable drag coordinates and an optional single-axis value in experimental motion. SwipeActions and the SwipeDeck fallback bind their visual states once, keep release decisions on real input and reset interrupted gestures.
+- Install `createMavisServices` with local controls for small screens. The Vite and Nuxt starters use local imports, SVG icons and Jolt's compiler. `mavisWeb()` resolves static component tags. Choose individual SVG exports, an `iconNames` subset or selective component styles. The 1,998 public icon names and codes retain their original order and types.
+- Register 100 global names with [`@getcortexlabs/mavis-web/lazy`](docs/guide/modular.md#lazy-catalog). Seventeen controls are synchronous and the remaining 83 resolve on first render. Add the features your own motion surfaces need and opt into shared navigation. The default entry remains synchronous.
+- Load the sheet controller on first opening. Focus and dismissal remain available during a delayed or failed download. Compatible screens can use the scroll-only entry. Deck photos, icon effects, input message sizing, list drivers and chart modules load as needed.
+- The core and Web packages ship public declarations, compiled code and required assets. For local source and declaration maps, use `build:debug` in a checkout.
 
-- Bind the Web button and interactive card lights to Jolt on hover. Pointer movement no longer reads the control bounds per event. The tracker loads on demand and releases its bindings on leave (#452).
+### Collections and gestures
 
-- Defer the Web swipe graph until a deck mounts. A drag already in progress keeps its session. Measured lists update row offsets incrementally, and the Web renderer reuses the visible range and focused-row lookup while scrolling. Compare five production Web workloads against the base checkout in CI.
-
-- Use Jolt 0.1.0-rc.28 across the renderers. Rebuild native apps for interaction program format 2. The Web and NativeScript versions of MSwipeDeck share a graph that handles movement and sends one release event to the application. With touch prediction enabled the deck keeps the existing drag session (#514).
-- Load plain Web button, chip and card feedback, `coreValues` and `scroll` without the full engine at startup. Install `engine` with `createMavisServices` for custom layers on first bind. The NativeScript catalog compiles five Tempo curves. See [modular installation](docs/guide/modular.md#initial-page-size) for sizes and tradeoffs (#531).
-- Follow each Web region's motion preference for item arrivals, menu confirmation, the command palette, breadcrumbs and route transitions, including changes while mounted (#458).
-- Keep touch prediction opt-in. Compare four drag surfaces in Chromium and on a physical Android phone with synthetic input. All 48 Android pairs preserved the release and decision. The measured overshoot at stops and reversals rules out enabling it by default (#515).
-
-- On iOS and Android, MGradientBackground and MParticleField keep their declared height in a column, and MConfetti fits its content. A taller stack no longer pushes the next item down (#505).
-
+- Set `virtual` on [MDataTable](docs/components/data-table.md#window) or [MKanban](docs/components/kanban.md#window) to render a measured window on the Web. Selection, drafts, keyboard focus and controlled transfers follow stable keys. Measured lists update row offsets incrementally.
+- Read `drag.x` and `drag.y` as motion values. With `mavisWeb()` the two swipe controls use Jolt's one-axis Web driver from the first contact. The default deck uses a shared interaction graph on Web and NativeScript. An active drag keeps its session when the graph loads (#452, #514).
+- Plain buttons, chips, cards, `coreValues` and `scroll` can run on the Web core. Install `engine` in advance for custom layers. The button and card lights follow the pointer without reading bounds on each move. Global press listeners live only for the active press.
+- Honor motion preferences for arrivals, confirmations, search results, breadcrumbs and route transitions, including changes during playback (#458).
 - [Web route transitions](docs/guide/adopt-platforms.md#web-route-motion-and-touch-back) use the region's Jolt runtime with or without View Transitions. A new navigation starts from the current position. Vue Router and Nuxt accept an optional `outlet` and touch-only `edgeSwipe`. A rejected back gesture restores the page (#456).
+
+### Native and shared behavior
+
+- The NativeScript catalog compiles five Tempo curves. MGradientBackground and MParticleField keep their declared height inside columns on iOS and Android. MConfetti fits its content (#505).
+- Touch prediction remains opt-in. The Chromium and physical Android comparison used synthetic input. All 48 Android pairs kept the same release and decision. The results do not establish a default benefit on other devices (#515).
 
 ## 0.1.0-rc.24 — 2026-12-13
 

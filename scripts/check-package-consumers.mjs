@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path'
 
 const source = resolve('.')
 const registry = process.argv.includes('--registry')
+const nativeJolt = JSON.parse(readFileSync('examples/catalog/package.json', 'utf8')).dependencies['@rafaelaugusto/jolt']
 const jolt = JSON.parse(readFileSync('package.json', 'utf8')).devDependencies['@rafaelaugusto/jolt']
 const version = JSON.parse(readFileSync('packages/core/package.json', 'utf8')).version
 const destination = resolve('artifacts/release/packages')
@@ -55,7 +56,7 @@ for (const platform of ['web', 'native', 'native-vite']) {
       : {
           '@nativescript/core': '9.1.4',
           'nativescript-vue': '3.1.3',
-          '@rafaelaugusto/jolt': jolt,
+          '@rafaelaugusto/jolt': nativeJolt,
         }
   for (const pkg of manifest.filter(
     ({ name }) => name.endsWith('-core') || name === renderer.replace('/vue', ''),

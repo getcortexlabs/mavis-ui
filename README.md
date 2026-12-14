@@ -59,7 +59,7 @@ Edit `shared/Directory.vue`. Run `npm run ios`, `npm run android`, `npm run maco
 **Existing Vue Web app**
 
 ```sh
-npm install @getcortexlabs/mavis-web@rc @rafaelaugusto/jolt@0.1.0-rc.28
+npm install @getcortexlabs/mavis-web@rc @rafaelaugusto/jolt@0.1.0-rc.29
 ```
 
 ```ts

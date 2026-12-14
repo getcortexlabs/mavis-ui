@@ -463,7 +463,7 @@ describe('desktop adoption command', () => {
     return { status: result.status, stdout: result.stdout, stderr: result.stderr }
   }
 
-  it('answers a refused adoption on standard output, as text and as JSON', async () => {
+  it('reports missing roots and entry files on standard output', async () => {
     const cwd = await project()
     const root = invoke(cwd, ['--add-macos', '--shared-root', 'shared'])
     expect(root.status).toBe(1)
@@ -485,7 +485,10 @@ describe('desktop adoption command', () => {
         starter: 'src/shared/Home.vue',
       },
     })
+  })
 
+  it('reports unsupported component properties as text and JSON without writing', async () => {
+    const cwd = await project()
     await writeFile(
       join(cwd, 'src/shared/Directory.vue'),
       '<template>\n  <MButton reorder-handle>Add</MButton>\n  <MButton :reorderHandle="true">Remove</MButton>\n</template>\n',
@@ -512,8 +515,9 @@ describe('desktop adoption command', () => {
         'MButton.reorderHandle is not available on desktop. Retained reorder has no desktop driver yet (#470).',
     })
     await expect(readdir(join(cwd, 'apps'))).rejects.toHaveProperty('code', 'ENOENT')
+  })
 
-    // Every refusal answers on standard output, including the configuration and path checks.
+  it('rejects a newer configuration and invalid starter arguments', async () => {
     const newer = await project()
     const config = JSON.parse(await readFile(join(newer, 'mavis.config.json'), 'utf8'))
     await writeFile(
@@ -524,6 +528,12 @@ describe('desktop adoption command', () => {
     expect(schema.status).toBe(1)
     expect(schema.stdout).toContain('This project was created by a newer creator')
     expect(schema.stderr).toBe('')
+    expect(invoke(newer, ['places', '--starter', '--yes']).stderr).toContain(
+      '--entry, --shared-root and --starter require --add-macos or --add-windows.',
+    )
+  })
+
+  it('reports an unsafe shared path as text and JSON', async () => {
     const linked = await project()
     await rm(join(linked, 'src/shared/Directory.vue'))
     await symlink(join(linked, 'src/shared/Details.vue'), join(linked, 'src/shared/Directory.vue'))
@@ -535,9 +545,6 @@ describe('desktop adoption command', () => {
       code: 'path',
       path: 'src/shared/Directory.vue',
     })
-    expect(invoke(cwd, ['places', '--starter', '--yes']).stderr).toContain(
-      '--entry, --shared-root and --starter require --add-macos or --add-windows.',
-    )
   })
 
   it('writes the starter only when asked and prints the commands to run', async () => {

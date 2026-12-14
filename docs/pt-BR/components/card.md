@@ -68,7 +68,7 @@ Em um card interativo na Web, use `:aria-pressed="selecionado"` para expor a sel
 
 Um card comum fica parado. Um card interativo (ou com `href`) responde ao ponteiro na Web: um brilho suave na cor primária acompanha o cursor e a superfície sobe um nível de sombra no hover e no foco pelo teclado. A pressão afunda o card com a mola compartilhada nos dois renderizadores; em telas de toque, esse é todo o efeito. O brilho e a sombra elevada são camadas decorativas criadas no primeiro hover, então conteúdo, papéis e um `motionSurface` da aplicação mantêm seus próprios transforms. Cores forçadas os escondem e o movimento reduzido assenta a pressão na hora.
 
-**Na próxima versão**, o brilho aparece no primeiro contato e o Jolt carrega o acompanhamento do ponteiro durante o hover. A camada decorativa usa as coordenadas locais do controle. Ao sair ou desmontar o controle, a Mavis libera o vínculo. O brilho fica na posição inicial com movimento reduzido ou se o módulo não carregar.
+**Na Mavis RC.25**, o brilho aparece no primeiro contato e o Jolt carrega o acompanhamento do ponteiro durante o hover. A camada decorativa usa as coordenadas locais do controle. Ao sair ou desmontar o controle, a Mavis libera o vínculo. O brilho fica na posição inicial com movimento reduzido ou se o módulo não carregar.
 
 **Chromium no macOS, interface em inglês.** O brilho acompanha o mouse nos botões e no card interativo. A pressão e a saída do ponteiro mudam a sombra do card.
 

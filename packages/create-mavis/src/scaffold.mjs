@@ -87,7 +87,7 @@ export async function projectFiles(options) {
   const webDir = shared ? 'apps/web' : ''
   const mobileDir = shared ? 'apps/mobile' : ''
   const common = { private: true, version: '0.0.0', engines: { node: '>=22.16' } }
-  const dependencies = { '@getcortexlabs/mavis-core': v.mavis, '@rafaelaugusto/jolt': v.jolt }
+  const dependencies = { '@getcortexlabs/mavis-core': v.mavis }
   if (preset.target !== 'mobile') {
     await copyTemplate(files, preset.web, webDir, {
       ...replacements,
@@ -133,6 +133,7 @@ export async function projectFiles(options) {
         dependencies: {
           ...dependencies,
           '@getcortexlabs/mavis-web': v.mavis,
+          '@rafaelaugusto/jolt': v.webJolt,
           vue: v.vue,
           '@vue/runtime-core': v.vue,
           ...(directory && preset.web === 'vite' ? { 'vue-router': v.router } : {}),
@@ -175,6 +176,7 @@ export async function projectFiles(options) {
         dependencies: {
           ...dependencies,
           '@getcortexlabs/mavis': v.mavis,
+          '@rafaelaugusto/jolt': v.jolt,
           '@nativescript/core': v.nativeCore,
           'nativescript-vue': v.nativeVue,
           ...(directory ? { 'vue-router-ns': v.nativeRouter } : {}),
