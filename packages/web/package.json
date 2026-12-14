@@ -77,6 +77,10 @@
     "./styles/controls.css": {
       "types": "./src/style.d.ts",
       "default": "./dist/controls.css"
+    },
+    "./lazy": {
+      "types": "./dist/lazy.d.ts",
+      "default": "./dist/lazy.js"
     }
   },
   "files": [

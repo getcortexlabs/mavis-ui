@@ -191,21 +191,58 @@ export function createKanban(
         return { ids, counts }
       })
       const countIn = (id: string) => board.value.counts.get(id) ?? 0
-      const visible = computed(() => {
-        const query = props.query.trim().toLowerCase()
-        const lanes = new Map<string, KanbanCard[]>()
-        const cards: KanbanCard[] = []
-        for (const card of board.value.ids.values()) {
-          if (query && !`${card.title} ${card.description ?? ''}`.toLowerCase().includes(query))
-            continue
-          cards.push(card)
-          const lane = lanes.get(card.column)
-          if (lane) lane.push(card)
-          else lanes.set(card.column, [card])
-        }
-        return { cards, lanes }
-      })
+      // Reuse normalized labels across keystrokes and share each lane's destination
+      // choices. Limits include cards hidden by the current query.
+      const searchIndex = computed(() =>
+        props.modelValue.map((card) => ({
+          card,
+          label: (card.title + ' ' + (card.description ?? '')).toLowerCase(),
+        })),
+      )
+      const visible = computed(
+        (previous?: { cards: readonly KanbanCard[]; lanes: Map<string, KanbanCard[]> }) => {
+          const query = props.query.trim().toLowerCase()
+          const cards = query
+            ? searchIndex.value
+                .filter((item) => item.label.includes(query))
+                .map((item) => item.card)
+            : [...props.modelValue]
+          const lanes = new Map<string, KanbanCard[]>()
+          for (const card of cards) {
+            const lane = lanes.get(card.column)
+            if (lane) lane.push(card)
+            else lanes.set(card.column, [card])
+          }
+          if (
+            previous &&
+            previous.lanes.size === lanes.size &&
+            previous.cards.length === cards.length &&
+            cards.every((card, i) => previous.cards[i] === card) &&
+            [...lanes].every(([id, list]) => {
+              const before = previous.lanes.get(id)
+              return before?.length === list.length && list.every((card, i) => before[i] === card)
+            })
+          )
+            return previous
+          return { cards, lanes }
+        },
+      )
       const cardsIn = (id: string) => visible.value.lanes.get(id) ?? []
+      const destinations = computed(() => {
+        const choices = props.columns.map((column) => ({
+          value: column.id,
+          label: column.title,
+          disabled:
+            props.disabled || (column.limit !== undefined && countIn(column.id) >= column.limit),
+        }))
+        return new Map(
+          props.columns.map(({ id }) => [id, choices.filter((item) => item.value !== id)]),
+        )
+      })
+      function choicesFor(card: KanbanCard) {
+        const choices = destinations.value.get(card.column)!
+        return card.disabled ? choices.map((item) => ({ ...item, disabled: true })) : choices
+      }
       const revision = ref(0)
       let session:
         | {
@@ -669,17 +706,7 @@ export function createKanban(
                                             },
                                             triggerLabel: props.moveLabel,
                                             disabled: props.disabled || card.disabled,
-                                            items: props.columns
-                                              .filter((c) => c.id !== card.column)
-                                              .map((c) => ({
-                                                value: c.id,
-                                                label: c.title,
-                                                disabled:
-                                                  props.disabled ||
-                                                  card.disabled ||
-                                                  (c.limit !== undefined &&
-                                                    countIn(c.id) >= c.limit),
-                                              })),
+                                            items: choicesFor(card),
                                             onSelect: (to: string) =>
                                               commit(card.id, { column: to, before: null }),
                                           }),

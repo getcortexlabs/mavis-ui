@@ -2,12 +2,10 @@ import {
   defineComponent,
   h,
   inject,
-  markRaw,
   mergeProps,
   onMounted,
   onBeforeUnmount,
   onDeactivated,
-  onScopeDispose,
   ref,
   watch,
 } from 'vue'
@@ -21,7 +19,6 @@ import {
 } from '@getcortexlabs/mavis-core/vue'
 import { dragMotion } from '@getcortexlabs/mavis-core'
 import { listTransferOptions, listTransferScroll, type WebRuntime } from '@rafaelaugusto/jolt/web'
-import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
 import { MBox, MColumn, MRow } from './layout.js'
 import { useMotionContext } from '../motion-context.js'
 import { useConnectedMotion } from '../connected-motion.js'
@@ -89,7 +86,6 @@ const Drag = defineComponent({
   setup(props, { attrs, slots }) {
     const registry = inject(kanbanRegistryKey)! as KanbanRegistry<HTMLElement>,
       root = ref<HTMLElement>(),
-      surface = markRaw(createMotionSurface()),
       dragging = ref(false),
       { theme } = useMavisTheme()
     let runtime: WebRuntime | undefined,
@@ -174,20 +170,26 @@ const Drag = defineComponent({
       live = false
       dragging.value = false
     }
+    // This wrapper is private to the grip. Claim it synchronously on the first contact,
+    // leaving filtered and untouched rows free of geometry observers and layout reads.
+    let claimed: HTMLElement | undefined
+    let geometry: ReturnType<WebRuntime['observeGeometry']> | undefined
     function rest(animated: boolean) {
-      if (!surface.available) return
-      if (animated && props.animated)
-        surface.animate({ x: 0, y: 0, scale: 1, rotate: 0 }, dragMotion(theme.value).settle)
-      else surface.set({ x: 0, y: 0, scale: 1, rotate: 0 })
+      // KeepAlive can detach the row before its deactivation hooks run. The owner's
+      // release restores its presentation without targeting a detached element.
+      if (!runtime || !claimed?.isConnected) return
+      const pose = { x: 0, y: 0, scale: 1, rotate: 0 }
+      if (animated && props.animated) runtime.animate(claimed, pose, dragMotion(theme.value).settle)
+      else runtime.set(claimed, pose)
     }
     let lean: number | undefined
     function tilt(x: number) {
       const previous = lean
       lean = x
-      if (previous === undefined || !surface.available || !props.animated) return
+      if (previous === undefined || !claimed || !props.animated) return
       if (runtime?.reducedMotion() !== false) return
       const angle = Math.max(-5, Math.min(5, (x - previous) * 0.6))
-      surface.animate({ rotate: angle }, dragMotion(theme.value).lean)
+      runtime.animate(claimed, { rotate: angle }, dragMotion(theme.value).lean)
     }
     function cancel() {
       end(true)
@@ -215,6 +217,11 @@ const Drag = defineComponent({
       const targets = registry.targets(props.cardId)
       if (!targets.length) return
       try {
+        if (!claimed) {
+          runtime.set(source, { scale: 1 })
+          claimed = source
+          geometry = runtime.observeGeometry(source)
+        }
         zones = dropZones(runtime, source, {
           targets,
           drag: { handle, snap: [0] },
@@ -228,7 +235,7 @@ const Drag = defineComponent({
               dragging.value = true
               lift(source)
               watchInput(true)
-              if (surface.available) surface.set({ scale: dragMotion(theme.value).lift })
+              runtime?.set(source, { scale: dragMotion(theme.value).lift })
               lean = undefined
             }
             tilt(bounds.x)
@@ -243,9 +250,9 @@ const Drag = defineComponent({
           onReject() {
             settle()
             registry.finish(props.cardId)
-            if (!surface.available) return
+            if (!runtime || claimed !== source || !source.isConnected) return
             if (props.animated)
-              surface.animate({ scale: 1, rotate: 0 }, dragMotion(theme.value).settle)
+              runtime.animate(source, { scale: 1, rotate: 0 }, dragMotion(theme.value).settle)
             // Jolt starts its return after this callback; without motion the card goes back at once.
             else
               queueMicrotask(() => {
@@ -263,6 +270,10 @@ const Drag = defineComponent({
       return () => {
         cancelImmediately()
         release()
+        geometry?.dispose()
+        geometry = undefined
+        if (claimed) owner.release(claimed)
+        claimed = undefined
         runtime = undefined
       }
     })
@@ -287,12 +298,6 @@ const Drag = defineComponent({
       registry.focus.delete(props.cardId)
     })
     onDeactivated(cancelImmediately)
-    onScopeDispose(
-      surface.use(() => {
-        rest(false)
-        return cancelImmediately
-      }),
-    )
     watch(
       () => props.disabled,
       (value) => {
@@ -323,7 +328,7 @@ const Drag = defineComponent({
           },
         }),
         [
-          h(MBox, { motionSurface: surface }, () =>
+          h(MBox, null, () =>
             h(MColumn, { gap: 'xs' }, () => [
               h(
                 'button',

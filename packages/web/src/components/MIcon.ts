@@ -1,10 +1,4 @@
-import { replaceMotionSymbol } from '@getcortexlabs/mavis-core/experimental'
 import { createIconGlyph } from './IconGlyph.js'
-import { installMotionFeatures } from '../motion-features.js'
-import { symbolEffects } from '../features/effects.js'
+import { iconDriver } from './icon-driver.js'
 
-installMotionFeatures([symbolEffects])
-
-export const MIcon = /* @__PURE__ */ createIconGlyph((surface, options) =>
-  replaceMotionSymbol(surface, options),
-)
+export const MIcon = /* @__PURE__ */ createIconGlyph(iconDriver)

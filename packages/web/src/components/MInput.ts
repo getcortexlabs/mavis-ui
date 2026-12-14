@@ -36,12 +36,15 @@ import {
   type InputActionHandle,
 } from '@getcortexlabs/mavis-core'
 import { length, webAttrs } from '../style.js'
-import { MIcon } from './MIcon.js'
+import { createIconGlyph } from './IconGlyph.js'
 import { MButton } from './MButton.js'
 import { FieldMessage } from './FieldMessage.js'
+import { fieldSize } from './field-size.js'
 import { inputAttrs, describedBy, type InputEditorAttributes } from '../input-attrs.js'
 import { useHydrationEdit } from '../hydration.js'
 
+// The search field lends a transform. Its glyph never replaces artwork.
+const InputGlyph = /* @__PURE__ */ createIconGlyph()
 const Input = defineComponent({
   name: 'MInput',
   inheritAttrs: false,
@@ -272,7 +275,7 @@ const Input = defineComponent({
         if (!name) return null
         // A lent surface owns the icon's transform, so the icon is centred by its offset instead.
         const lent = trailing ? undefined : decoration?.icon
-        return h(MIcon, {
+        return h(InputGlyph, {
           name,
           size: 'md',
           tone: props.error ? 'danger' : 'muted',
@@ -388,6 +391,8 @@ const Input = defineComponent({
                   },
                   onFocus: () => {
                     focused.value = true
+                    // Prepare the optional height transition before validation on blur.
+                    fieldSize()
                     emit('focus')
                   },
                   onBlur: () => {

@@ -23,7 +23,8 @@ export function attachPointerLight(
 ) {
   const document = host.ownerDocument
   const view = document.defaultView!
-  const forced = view.matchMedia('(forced-colors: active)')
+  let colors: MediaQueryList | undefined
+  const forced = () => (colors ??= view.matchMedia('(forced-colors: active)')).matches
   const abort = new view.AbortController()
   let resources: { container: HTMLElement; light: HTMLElement } | undefined
   let tracking: (() => void) | undefined
@@ -86,7 +87,7 @@ export function attachPointerLight(
     disposed || !enabled() || Boolean(host.closest('[inert], [aria-disabled="true"]'))
   function ensure() {
     if (resources) return resources
-    if (forced.matches) return
+    if (forced()) return
     const container = layer(options.className, true)
     const light = container.firstElementChild as HTMLElement
     const size = Math.round(Math.min(420, Math.max(120, host.offsetHeight * 2.4)))
@@ -117,7 +118,7 @@ export function attachPointerLight(
             generation !== current ||
             blocked() ||
             !hovered ||
-            forced.matches ||
+            forced() ||
             runtime.reducedMotion() ||
             !owned.light.isConnected
           )
@@ -138,7 +139,7 @@ export function attachPointerLight(
     runtime.animate(resources.light, { opacity: on ? 1 : 0 }, { duration: on ? 140 : 260 })
   }
   function lift(on: boolean) {
-    if (!options.lift || forced.matches || lifted === on) return
+    if (!options.lift || forced() || lifted === on) return
     if (!shadow) {
       shadow = layer(options.lift, false)
       runtime.set(shadow, { opacity: 0 })

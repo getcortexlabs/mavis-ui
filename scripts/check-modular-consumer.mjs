@@ -19,12 +19,12 @@ const pageWith = (components, feature) => `
 // One component per consumer. Check the startup cost and the cost with lazy chunks.
 const componentBudgets = {
   MSwipeActions: [118_000, 126_000],
-  MSwipeDeck: [128_000, 151_000],
+  MSwipeDeck: [114_000, 149_000],
   MAnimatedText: [76_000, 76_000],
   MGauge: [92_000, 93_000],
   MCarousel: [107_000, 117_000],
   MNumberFlow: [87_000, 87_000],
-  MCalendar: [98_000, 114_000],
+  MCalendar: [66_000, 114_000],
   MSearchBar: [112_000, 125_000],
   MKanban: [128_000, 138_000],
   MSparkline: [114_000, 130_000],
@@ -39,6 +39,11 @@ const entries = {
   ...Object.fromEntries(Object.keys(componentBudgets).map((name) => [name, pageWith(name)])),
   chip: pageWith('MChip'),
   card: pageWith('MCard'),
+  icon: pageWith('MIcon'),
+  input: pageWith('MInput'),
+  pair: pageWith('MButton, MCard'),
+  basics: pageWith('MButton, MCard, MIcon, MInput'),
+  lazy: `import { createMavis } from '@getcortexlabs/mavis-web/lazy'; import '@getcortexlabs/mavis-web/style.css'; export const plugin = createMavis();`,
   coreValues: pageWith('MBox', 'coreValues'),
   scroll: pageWith('MScreen, MBox', 'scroll'),
   header: pageWith('MScreen, MBox', 'scrollHeader'),
@@ -71,11 +76,15 @@ const compiledPage = `<template>
 const compiledConfig = `import vue from '@vitejs/plugin-vue'
 import { jolt } from '@rafaelaugusto/jolt/vite'
 import { mavisWeb } from '@getcortexlabs/mavis-web/vite'
-export default { plugins: [jolt(), vue(), mavisWeb()] }
+export default { plugins: [jolt(), vue(), mavisWeb({iconNames: ['sun']})] }
 `
 // Check the code reachable immediately. Deferred decorations are measured separately.
 const coreBudgets = {
-  auto: 44_000,
+  auto: 33_000,
+  icon: 35_000,
+  input: 58_000,
+  pair: 47_000,
+  basics: 63_000,
   sheet: 52_000,
   scrollSheet: 66_000,
   selected: 44_000,
@@ -84,6 +93,7 @@ const coreBudgets = {
   coreValues: 42_000,
   scroll: 72_000,
 }
+const totalBudgets = { icon: 68_000, input: 111_000, basics: 114_000, auto: 91_000, pair: 109_000 }
 const results = {}
 for (const [name, code] of Object.entries(entries)) {
   const entry = join(root, `.mavis-modular-${name}.ts`)
@@ -242,6 +252,30 @@ for (const [name, code] of Object.entries(entries)) {
     }
     if (['header', 'layers'].includes(name))
       assert.equal(engines.length, 1, `${name} must include exactly one Jolt engine`)
+    if (name === 'lazy') {
+      for (const component of ['MSwipeDeck', 'MKanban', 'MDataTable']) {
+        const isComponent = (file) => file.endsWith('/components/' + component + '.js')
+        assert(modules.some(isComponent), 'Lazy catalog lost ' + component)
+        assert(!initialModules.some(isComponent), 'Lazy catalog eagerly loaded ' + component)
+      }
+      assert(results.lazy.initialGzipBytes < 235_000, 'Lazy catalog must stay below 235 KB gzip')
+      assert(results.lazy.gzipBytes < 420_000, 'Lazy catalog exceeds 420 KB gzip in total')
+    }
+    if (name in totalBudgets)
+      assert(results[name].gzipBytes <= totalBudgets[name], name + ' grew across lazy chunks')
+    if (name === 'icon') {
+      assert(!initialModules.some((file) => file.endsWith('/components/icon-replacement.js')))
+      assert(modules.some((file) => file.endsWith('/components/icon-replacement.js')))
+    }
+    if (name === 'auto')
+      assert(
+        !modules.some((file) => file.endsWith('/mavis-core/dist/icons.js')),
+        'Explicit icon subset kept the full font catalog',
+      )
+    if (name === 'MSwipeDeck') {
+      const photo = (file) => file.endsWith('/components/MImage.js')
+      assert(!initialModules.some(photo) && modules.some(photo), 'Deck photos must load on demand')
+    }
     if (name === 'full') {
       const graph = (path) => path.endsWith('/dist/web/interaction-graph.js')
       assert(!initialModules.some(graph), 'Full registration must defer the deck interpreter')

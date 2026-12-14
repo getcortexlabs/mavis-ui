@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add optional global Web registration through `@getcortexlabs/mavis-web/lazy` and an explicit `iconNames` subset in the Vite plugin. The main entry retains synchronous registration and the complete icon lookup.
+- Load deck photo support, standalone icon effects and input message sizing when needed. Keep first-contact swipes, accessible errors and the latest icon available while those modules load.
+- Attach global press listeners only during a press. Reuse Kanban search labels and destination menus and start measuring the drag surface on first contact.
+
 - Start new Vue + Vite and Nuxt projects with local components, SVG icons and Jolt's compiler. Add a Vite plugin for static Mavis tags, selective control styles and tree-shakeable Lucide components.
 - Load the Web sheet controller on first opening. Keep modal focus and dismissal available during loading and after a network failure. Offer a scroll-only Web entry for compatible hosts.
 - Split board, chart, effects, masonry, heatmap, scheduler and cropper imports. Reuse row indexes during list navigation and table edits and reuse card counts when rendering a board.

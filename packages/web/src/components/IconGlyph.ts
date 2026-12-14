@@ -2,11 +2,11 @@ import { useIconContent } from '../icons.js'
 import { defineComponent, h, mergeProps, shallowRef, watch } from 'vue'
 import { iconProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { resolveIconSize } from '@getcortexlabs/mavis-core'
-import type { replaceMotionSymbol } from '@getcortexlabs/mavis-core/experimental'
+import type { iconDriver } from './icon-driver.js'
 import { webAttrs } from '../style.js'
 import { useMotionSurface } from '../use-motion-surface.js'
 // Internal marks can animate their surface without installing replacement effects.
-export function createIconGlyph(replace?: typeof replaceMotionSymbol) {
+export function createIconGlyph(driver?: typeof iconDriver) {
   return defineComponent({
     name: 'MIcon',
     inheritAttrs: false,
@@ -16,17 +16,32 @@ export function createIconGlyph(replace?: typeof replaceMotionSymbol) {
       const renderIcon = useIconContent()
       const motion = useMotionSurface(() => props.motionSurface)
       const layer = shallowRef<HTMLElement>()
-      if (replace)
+      if (driver) {
+        watch(
+          () => props.motionSurface,
+          (surface) => {
+            if (surface && typeof window !== 'undefined') void driver()
+          },
+          { immediate: true },
+        )
         watch(
           () => props.name,
-          () => {
+          async (_name, _old, onCleanup) => {
             const surface = props.motionSurface
+            if (!props.replace || !surface?.available) return
+            let cancelled = false
+            onCleanup(() => {
+              cancelled = true
+            })
+            const source = driver()
+            const replace = typeof source === 'function' ? source : await source
+            if (cancelled || !replace || props.motionSurface !== surface) return
             const next = layer.value
             const host = next?.parentElement
             if (
               !props.replace ||
               !surface?.available ||
-              !next ||
+              !next?.isConnected ||
               !host ||
               !surface.supports('symbol')
             )
@@ -43,6 +58,7 @@ export function createIconGlyph(replace?: typeof replaceMotionSymbol) {
           },
           { flush: 'post' },
         )
+      }
       return () => {
         const icon = renderIcon(props.name, resolveIconSize(props.size))
         const size = `${resolveIconSize(props.size)}px`
@@ -71,8 +87,12 @@ export function createIconGlyph(replace?: typeof replaceMotionSymbol) {
           props.motionSurface
             ? h(
                 'span',
-                { ref: layer, 'data-jolt-symbol-layer': '', 'aria-hidden': 'true' },
-                icon.content,
+                {
+                  'data-mavis-symbol': '',
+                  style: { display: 'inline-flex' },
+                  'aria-hidden': 'true',
+                },
+                [h('span', { ref: layer, 'data-jolt-symbol-layer': '' }, icon.content)],
               )
             : icon.content,
         )

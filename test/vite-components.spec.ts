@@ -40,3 +40,22 @@ it('preserves local bindings, self references, custom resolvers and third-party 
   expect(plugin.transform(eligible, 'Card.vue?vue&type=style')).toBeNull()
   expect(plugin.transform(eligible, 'card.ts')).toBeNull()
 })
+
+it('only narrows the packed font lookup on request, preserving the original code points', async () => {
+  const { icons } = await import('@getcortexlabs/mavis-core')
+  const code =
+    "import { iconCodes } from './icons.js';\nexport function glyph(name) { return iconCodes()[name] }"
+  const file = '/app/node_modules/@getcortexlabs/mavis-core/dist/icon.js'
+  expect(mavisWeb().transform(code, file)).toBeNull()
+  const plugin = mavisWeb({ iconNames: ['sun', 'sun', 'arrow-right'] })
+  expect(plugin.transform(code, file.replace('icon.js', 'icons.js'))).toBeNull()
+  expect(plugin.transform(code, '/app/src/icon.js')).toBeNull()
+  expect(plugin.transform('export const future = 1', file)).toBeNull()
+  const result = plugin.transform(code, file)!
+  expect(result.code).toContain(
+    JSON.stringify({ sun: icons.sun, 'arrow-right': icons['arrow-right'] }),
+  )
+  expect(result.code).not.toContain('from')
+  expect(result.map.sourcesContent).toEqual([code])
+  expect(() => mavisWeb({ iconNames: ['not-an-icon' as never] })).toThrow(RangeError)
+})

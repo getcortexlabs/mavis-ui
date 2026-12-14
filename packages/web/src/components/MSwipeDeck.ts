@@ -5,11 +5,38 @@ import { createSwipeDeck } from '@getcortexlabs/mavis-core/vue'
 import { MBox, MColumn, MRow } from './layout.js'
 import { MCard } from './MCard.js'
 import { MText } from './MText.js'
-import { MImage } from './MImage.js'
+import { defineAsyncComponent, h, type FunctionalComponent } from 'vue'
+import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { MButton } from './MButton.js'
 import { installMotionFeatures } from '../motion-features.js'
 
 installMotionFeatures([drag])
+
+// A text or slotted deck does not need zoom, image handoff or shimmer. Reserve the photo's
+// geometry immediately and keep the native image readable if its enhancement cannot load.
+const Cover: FunctionalComponent<{ src: string; height: number }> = (props) => {
+  const { theme } = useMavisTheme()
+  return h('img', {
+    src: props.src,
+    alt: '',
+    style: {
+      width: '100%',
+      height: props.height + 'px',
+      objectFit: 'cover',
+      borderRadius: theme.value.radius.md + 'px',
+    },
+  })
+}
+Cover.inheritAttrs = false
+const MImage = /* @__PURE__ */ defineAsyncComponent({
+  loader: () =>
+    import('./MImage.js').then(
+      (m) => m.MImage,
+      () => Cover,
+    ),
+  delay: 0,
+  loadingComponent: Cover,
+})
 
 // Keep the graph interpreter out of applications which register, but never mount, a deck.
 let interaction: typeof import('@rafaelaugusto/jolt/web/interaction').interaction | undefined

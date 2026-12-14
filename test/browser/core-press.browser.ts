@@ -26,6 +26,28 @@ for (const layered of [false, true])
       await page.setContent(
         layered ? '<main id="app" data-layered></main>' : '<main id="app"></main>',
       )
+      // Count live press listeners only. An idle button should not watch the whole window.
+      const moves = await page.evaluateHandle(() => {
+        const signals: AbortSignal[] = []
+        const add = window.addEventListener.bind(window)
+        window.addEventListener = (
+          type: string,
+          listener: EventListenerOrEventListenerObject,
+          options?: boolean | AddEventListenerOptions,
+        ) => {
+          if (
+            type === 'pointermove' &&
+            typeof options === 'object' &&
+            options.signal &&
+            options.capture
+          )
+            signals.push(options.signal)
+          add(type, listener, options)
+        }
+        return signals
+      })
+      const live = () =>
+        moves.evaluate((signals) => signals.filter((signal) => !signal.aborted).length)
       await page.addScriptTag({ content: script.code })
       const button = page.locator('#press-target')
       const pose = () =>
@@ -98,9 +120,12 @@ for (const layered of [false, true])
       await expect.poll(async () => (await pose()).scale).toBeCloseTo(initialScale, 2)
       await expect(button).toBeFocused()
       await expect(page.locator('body')).toHaveAttribute('data-clicks', '1')
+      expect(await live()).toBe(0)
       await button.dispatchEvent('pointerdown', { isPrimary: true, pointerId: 42, button: 0 })
       await expect.poll(async () => (await pose()).scale).toBeLessThan(initialScale - 0.02)
+      expect(await live()).toBeGreaterThan(0)
       await button.dispatchEvent('pointercancel', { isPrimary: true, pointerId: 42 })
+      expect(await live()).toBe(0)
       await expect.poll(async () => (await pose()).scale).toBeCloseTo(initialScale, 2)
       await expect(page.locator('body')).toHaveAttribute('data-clicks', '1')
       await expect.poll(meter).toBeCloseTo(32, 0)

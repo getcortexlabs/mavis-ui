@@ -31,11 +31,26 @@ O `createMavis()` existente continua registrando o catálogo completo. `createMa
 
 Na Web, a entrada services não inclui a navegação compartilhada, então continua sem Jolt. Para fazer as caixas com `sharedTag` voarem entre rotas, instale também `createMavisSharedNavigation()` de `@getcortexlabs/mavis-web`; ele recebe as mesmas opções de `createMavis({ sharedNavigation })`. Sem ele, `useSharedNavigation()` continua trocando de rota, só que sem voo.
 
+## Registro global sob demanda {#lazy-catalog}
+
+Na próxima versão, troque apenas o caminho de importação quando a aplicação usa nomes globais em muitas rotas. Essa entrada conserva os serviços, a navegação compartilhada e todos os recursos de movimento.
+
+```ts
+import { createMavis } from '@getcortexlabs/mavis-web/lazy'
+import '@getcortexlabs/mavis-web/style.css'
+
+app.use(createMavis())
+```
+
+Os 100 nomes ficam registrados. A entrada inclui 27 componentes síncronos, entre eles `MButton`, `MCard` e `MInput`. O Vue resolve os outros 73 na primeira renderização. O servidor aguarda o componente durante o SSR. No cliente, espere a montagem antes de usar uma referência. Para acesso síncrono, mantenha o import principal ou importe diretamente o componente da primeira tela.
+
+O teste abaixo mediu **222576 bytes iniciais** em gzip e 405161 com todos os módulos, contra 356406 e 385607 no registro síncrono. A opção compensa quando a sessão usa só parte do catálogo. Para uma tela pequena com componentes conhecidos, prefira `createMavisServices` e imports locais.
+
 ## Projetos Web novos {#web-starters}
 
 **No repositório para a próxima versão.** O projeto inicial de Vite e Nuxt já importa os componentes que a tela usa. Ele instala `createMavisServices`, mantém a escolha de tema e fornece dez ícones SVG. O navegador ainda pode baixar a fonte se o aplicativo adicionar um nome sem SVG. No exemplo inicial testado, alternar o tema, marcar tarefas e salvar não solicitaram a fonte de 309 KB.
 
-No Vite, a entrada inicial do exemplo passou de aproximadamente 404 para 145 KB gzip, incluindo o Vue. A comparação usa a tela de boas-vindas e o registro global anterior. Os números das tabelas abaixo isolam a biblioteca e excluem o Vue.
+No Vite, a entrada inicial do exemplo passou de aproximadamente 404 para 146 KB gzip, incluindo o Vue. A comparação usa a tela de boas-vindas e o registro global anterior. Os números das tabelas abaixo isolam a biblioteca e excluem o Vue.
 
 ### Imports automáticos e CSS por controle
 
@@ -65,6 +80,7 @@ createApp(App)
 ```
 
 - `mavisWeb()` resolve tags literais como `<m-button>` e `<MButton>` em templates Vue compilados no cliente e no servidor. Imports locais têm prioridade. Mantenha imports explícitos em telas compartilhadas com NativeScript, para checagem de tipos e em componentes dinâmicos. Use o próprio componente em `:is` ou registre o nome no app. O registro global continua disponível com `createMavis()`.
+- Com `mavisWeb({ iconNames: ['sun', 'check'] })`, o Vite restringe a tabela de códigos da fonte ao empacotar o núcleo. Inclua todos os nomes usados por controles, validações e dados dinâmicos. Um nome omitido pode gerar um erro ao consultar a fonte. Se os nomes vierem de uma API aberta, mantenha `mavisWeb()`. A opção preserva a exportação pública `icons` e o arquivo da fonte. Dependências externas no SSR mantêm a tabela completa.
 - `jolt()` compila animações estáticas compatíveis, como `v-motion="'fadeInUp'"`, para CSS. Use os módulos de movimento para valores e gestos definidos em execução. Para navegação compartilhada, instale também `createMavisSharedNavigation()`.
 - As entradas em `@getcortexlabs/mavis-web/styles/` são `button.css`, `card.css`, `input.css`, `sheet.css` e `controls.css`. Cada uma inclui as regras comuns e de acessibilidade pertinentes. A última cobre botões, cartões, campos, badges, links, chips e PIN. Inclua estilos para o conteúdo dos slots. Para telas abertas a componentes arbitrários, use `base.css` com SVG ou `style.css` com fallback de fonte. O botão de teste usou 1.988 bytes de CSS minificado contra 31.855 na base completa.
 - Os nomes dos SVGs seguem `Icon` + PascalCase, por exemplo `arrow-right` vira `IconArrowRight`. Com `iconFallback: 'none'`, forneça todos os ícones, inclusive os usados internamente, ou os ausentes ficarão vazios. Um botão só com ícone continua precisando de `accessibilityLabel`.
@@ -121,14 +137,14 @@ A tabela compara o JavaScript inicial em bytes na RC.24 com Jolt RC.27 e no repo
 
 | Página                     | Antes, min. | Agora, min. | Antes, gzip | Agora, gzip |
 | -------------------------- | ----------: | ----------: | ----------: | ----------: |
-| MButton                    |      249152 |      106552 |       85829 |       39193 |
-| MChip                      |      257556 |      145679 |       88437 |       51416 |
-| MCard                      |      165186 |       85088 |       57007 |       30865 |
+| MButton                    |      249152 |      106873 |       85829 |       39256 |
+| MChip                      |      257556 |      146069 |       88437 |       51503 |
+| MCard                      |      165186 |       85409 |       57007 |       30916 |
 | MBox · values → coreValues |      175969 |      103838 |       59131 |       36447 |
-| MScreen · scroll           |      289914 |      175469 |       97966 |       60077 |
-| MScreen · scrollHeader     |      302444 |      271163 |      102768 |       91768 |
-| MSheet                     |      332787 |      127764 |      113284 |       46381 |
-| createMavis()              |     1108175 |     1086597 |      361613 |      355108 |
+| MScreen · scroll           |      289914 |      175532 |       97966 |       60090 |
+| MScreen · scrollHeader     |      302444 |      271224 |      102768 |       91782 |
+| MSheet                     |      332787 |      128085 |      113284 |       46436 |
+| createMavis()              |     1108175 |     1089354 |      361613 |      356406 |
 
 O teste mede todas as dependências de cada entrada. O controlador do `MSheet` carrega na primeira abertura e o efeito de luz carrega no primeiro hover. Veja [as opções de execução do Sheet](../components/sheet#sheet-loading).
 
@@ -136,22 +152,33 @@ O teste mede todas as dependências de cada entrada. O controlador do `MSheet` c
 
 As linhas de componentes usam uma página Vite com `createMavisServices` e o componente indicado. A última linha registra a biblioteca inteira. Comparamos a base `0a4f2498` com esta alteração, ambas com Jolt RC.28. Os números são bytes de JavaScript em gzip. O total inclui todos os módulos sob demanda. A linha do botão usa o exemplo com SVG acima.
 
-| Página        | Inicial antes | Inicial agora | Total antes | Total agora |
-| ------------- | ------------: | ------------: | ----------: | ----------: |
-| MButton       |         51461 |         39193 |       89797 |       94991 |
-| MCard         |         30687 |         30865 |       60022 |       69951 |
-| MAnimatedText |        157451 |         69814 |      157519 |       69814 |
-| MGauge        |        182774 |         85565 |      199488 |       85565 |
-| MCarousel     |        161165 |         99120 |      163657 |      106484 |
-| MNumberFlow   |        144039 |         79930 |      148140 |       79930 |
-| MCalendar     |        161167 |         89830 |      163659 |      105061 |
-| MSearchBar    |        157461 |        102979 |      157530 |      116579 |
-| MSwipeActions |        144035 |        111024 |      148139 |      117440 |
-| MSwipeDeck    |        182776 |        119866 |      199490 |      140652 |
-| MSheet        |        111665 |         46381 |      115913 |      117870 |
-| createMavis() |        377019 |        355108 |      388535 |      384298 |
+| Página                           | Inicial antes | Inicial agora | Total antes | Total agora |
+| -------------------------------- | ------------: | ------------: | ----------: | ----------: |
+| MButton                          |         51461 |         39256 |       89797 |       95029 |
+| MCard                            |         30687 |         30916 |       60022 |       70010 |
+| MIcon                            |         67951 |         32172 |       67951 |       63949 |
+| MInput                           |         91624 |         53205 |       97502 |      106395 |
+| MButton + MCard                  |         56037 |         44268 |       90553 |       95567 |
+| MButton + MCard + MIcon + MInput |         93992 |         57970 |       97940 |      108980 |
+| MAnimatedText                    |        157451 |         69807 |      157519 |       69807 |
+| MGauge                           |        182774 |         86504 |      199488 |       86603 |
+| MCarousel                        |        161165 |         99187 |      163657 |      106567 |
+| MNumberFlow                      |        144039 |         79738 |      148140 |       81035 |
+| MCalendar                        |        161167 |         60314 |      163659 |      105809 |
+| MSearchBar                       |        157461 |         99868 |      157530 |      117391 |
+| MSwipeActions                    |        144035 |        111093 |      148139 |      117498 |
+| MSwipeDeck                       |        182776 |        106115 |      199490 |      141812 |
+| MSheet                           |        111665 |         46436 |      115913 |      117917 |
+| createMavis()                    |        377019 |        356406 |      388535 |      385607 |
 
-Carregar todos os efeitos pode aumentar o total de um botão ou cartão isolado. O registro completo com RC.28 agora inicia abaixo da RC.24 com Jolt RC.27. O teste `scripts/check-modular-consumer.mjs` registra módulos e tamanhos em `artifacts/release/modular-consumer.json`. Outros empacotadores podem dividir o código de outra forma.
+O teste com `<m-button>`, `IconSun`, CSS do botão e `iconNames: ['sun']` usa 30407 bytes iniciais de JavaScript em gzip. O par de controles e o grupo de quatro têm suas próprias medições, pois compartilham dependências.
+
+- O `MSwipeDeck` modular só busca o componente de imagem quando precisa de uma foto. A imagem HTML ocupa o espaço do cartão enquanto o módulo carrega. O primeiro gesto continua disponível.
+- O `MIcon` modular baixa os efeitos ao receber uma superfície. A troca de desenho respeita o nome mais recente. Para efeitos imediatos, instale `symbolEffects` com os serviços.
+- O `MInput` prepara a animação de altura ao receber foco ou exibir uma mensagem. Se o código ainda estiver chegando, o texto aparece imediatamente e a transição de altura fica para uma mudança posterior.
+- Botões e cartões escutam a soltura global apenas durante uma pressão. O Kanban prepara a superfície de arrasto no primeiro contato com a alça e inclui cartões filtrados nos limites da coluna.
+
+Carregar todos os efeitos pode aumentar o total de um botão, cartão ou campo isolado. O registro completo com RC.28 agora inicia abaixo da RC.24 com Jolt RC.27. O teste `scripts/check-modular-consumer.mjs` registra módulos e tamanhos em `artifacts/release/modular-consumer.json`. Outros empacotadores podem dividir o código de outra forma.
 
 ## Ícones Web seletivos
 

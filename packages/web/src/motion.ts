@@ -106,125 +106,122 @@ export function attachWebPress(
         used = false
       })
   }
-  const cancel = () => {
+  // Only an active press needs global listeners. Thousands of idle buttons can share a
+  // document without each observing every pointer move, scroll or keyboard release.
+  let session: AbortController | undefined
+  function releaseSession() {
+    session?.abort()
+    session = undefined
     pointer = undefined
     key = undefined
+  }
+  const cancel = () => {
+    releaseSession()
     if (!pressed) return
     pressed = false
     apply()
   }
-  const listen = <T extends Event>(
-    node: EventTarget,
-    type: string,
-    callback: (event: T) => void,
-    capture = false,
-  ) =>
-    node.addEventListener(type, callback as EventListener, {
-      signal: abort.signal,
-      capture,
-      passive: true,
-    })
-  listen(target, 'pointerdown', (event: PointerEvent) => {
-    if (
-      event.defaultPrevented ||
-      blocked() ||
-      pointer !== undefined ||
-      key ||
-      !event.isPrimary ||
-      event.button !== 0
+  const start = () => {
+    session = new window.AbortController()
+    const options = { signal: session.signal, capture: true, passive: true }
+    window.addEventListener('blur', cancel, { ...options, capture: false })
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden) cancel()
+      },
+      options,
     )
-      return
-    for (const node of event.composedPath()) {
-      if (ownsAction(node)) break
-      if (
-        node instanceof window.Element &&
-        node.matches('button, a[href], input, select, textarea, [contenteditable], [role="button"]')
+    if (key) {
+      window.addEventListener(
+        'keyup',
+        (event) => {
+          if (event.key === key) cancel()
+        },
+        options,
       )
-        return
+      target.addEventListener('blur', cancel, options)
+    } else {
+      const end = (event: PointerEvent) => {
+        if (event.pointerId === pointer) cancel()
+      }
+      window.addEventListener('pointerup', end, options)
+      window.addEventListener('pointercancel', end, options)
+      target.addEventListener('lostpointercapture', end, { ...options, capture: false })
+      target.addEventListener(
+        'pointerleave',
+        (event) => {
+          if (event.pointerType === 'mouse') end(event)
+        },
+        { ...options, capture: false },
+      )
+      window.addEventListener(
+        'pointermove',
+        (event) => {
+          if (event.pointerId === pointer && !(event.buttons & 1)) cancel()
+        },
+        options,
+      )
+      document.addEventListener(
+        'scroll',
+        (event) => {
+          if (
+            event.target === document ||
+            (event.target instanceof window.Node && event.target.contains(target))
+          )
+            cancel()
+        },
+        options,
+      )
     }
-    pointer = event.pointerId
     pressed = true
     apply()
-  })
-  const end = (event: PointerEvent) => {
-    if (event.pointerId === pointer) cancel()
   }
-  listen(window, 'pointerup', end, true)
-  listen(window, 'pointercancel', end, true)
-  listen(target, 'lostpointercapture', end)
-  listen(target, 'pointerleave', (event: PointerEvent) => {
-    if (event.pointerType === 'mouse') end(event)
-  })
-  listen(
-    window,
-    'pointermove',
-    (event: PointerEvent) => {
-      if (event.pointerId === pointer && !(event.buttons & 1)) cancel()
+  target.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.defaultPrevented || blocked() || pressed || !event.isPrimary || event.button !== 0)
+        return
+      for (const node of event.composedPath()) {
+        if (ownsAction(node)) break
+        if (
+          node instanceof window.Element &&
+          node.matches(
+            'button, a[href], input, select, textarea, [contenteditable], [role="button"]',
+          )
+        )
+          return
+      }
+      pointer = event.pointerId
+      start()
     },
-    true,
+    { signal: abort.signal, passive: true },
   )
   // Capture before the Card's keyboard activation handler prevents the default action.
-  listen(
-    target,
+  target.addEventListener(
     'keydown',
-    (event: KeyboardEvent) => {
+    (event) => {
       if (
         !ownsAction(event.target) ||
         event.defaultPrevented ||
         event.repeat ||
         event.isComposing ||
         blocked() ||
-        pointer !== undefined ||
-        key ||
+        pressed ||
         ![' ', 'Enter'].includes(event.key)
       )
         return
       key = event.key
-      pressed = true
-      apply()
+      start()
     },
-    true,
-  )
-  listen(
-    window,
-    'keyup',
-    (event: KeyboardEvent) => {
-      if (event.key === key) cancel()
-    },
-    true,
-  )
-  listen(
-    target,
-    'blur',
-    () => {
-      if (key) cancel()
-    },
-    true,
-  )
-  listen(window, 'blur', cancel)
-  listen(document, 'visibilitychange', () => {
-    if (document.hidden) cancel()
-  })
-  listen(
-    document,
-    'scroll',
-    (event: Event) => {
-      if (
-        pointer !== undefined &&
-        (event.target === document ||
-          (event.target instanceof window.Node && event.target.contains(target)))
-      )
-        cancel()
-    },
-    true,
+    { signal: abort.signal, passive: true, capture: true },
   )
   return {
     observeGeometry,
     refresh() {
       if (blocked()) {
         pressed = false
-        pointer = undefined
-        key = undefined
+        releaseSession()
         if (used) {
           reset()
           if (!applicationSurface()) {
@@ -238,6 +235,7 @@ export function attachWebPress(
     },
     dispose() {
       disposed = true
+      releaseSession()
       abort.abort()
       if (used && target.isConnected) reset()
       releaseGeometry()

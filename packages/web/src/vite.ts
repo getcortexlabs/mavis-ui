@@ -1,4 +1,4 @@
-import { componentNames } from '@getcortexlabs/mavis-core'
+import { componentNames, icons, type IconName } from '@getcortexlabs/mavis-core'
 import { MagicString, babelParse } from 'vue/compiler-sfc'
 
 // The Vue compiler already knows whether a local binding, directive or custom element wins.
@@ -16,12 +16,38 @@ for (const name of componentNames) {
 }
 
 /** Opt-in template imports for Vue's client and SSR render functions. */
-export function mavisWeb() {
+export function mavisWeb(options: { iconNames?: readonly IconName[] } = {}) {
+  // Limit the internal font lookup only on explicit opt-in. Importing the public catalog
+  // still exposes every name. Keep the original code points even for a one-icon subset.
+  const subset: Record<string, number> = Object.create(null)
+  for (const name of options.iconNames ?? []) {
+    if (!Object.prototype.hasOwnProperty.call(icons, name))
+      throw new RangeError('Unknown Mavis icon: ' + name)
+    subset[name] = icons[name]
+  }
   return {
     name: 'mavis:components',
     enforce: 'post' as const,
     transform(code: string, id: string) {
       const [path, query] = id.split('?')
+      if (options.iconNames && path?.endsWith('/@getcortexlabs/mavis-core/dist/icon.js')) {
+        // Only the packed renderer lookup. The public icons.js and external SSR dependencies
+        // remain untouched. An unfamiliar core version safely retains the complete lookup.
+        const source = /import\s*\{\s*iconCodes\s*\}\s*from\s*['"]\.\/icons\.js['"];?/.exec(code)
+        if (!source) return null
+        const result = new MagicString(code)
+        result.overwrite(
+          source.index,
+          source.index + source[0].length,
+          'const mavisSubset = Object.assign(Object.create(null), ' +
+            JSON.stringify(subset) +
+            '); function iconCodes(){ return mavisSubset }',
+        )
+        return {
+          code: result.toString(),
+          map: result.generateMap({ hires: true, source: id, includeContent: true }),
+        }
+      }
       if (
         !path?.endsWith('.vue') ||
         path.includes('/node_modules/') ||

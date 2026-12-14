@@ -60,6 +60,14 @@ async function board(props: Record<string, unknown> = {}) {
   const ui = Object.fromEntries(
     ['Box', 'Column', 'Row', 'Stack', 'Text', 'Button', 'Menu'].map((name) => [name, pass]),
   )
+  const menus: { disabled?: boolean; items: { value: string; disabled?: boolean }[] }[] = []
+  ui.Menu = defineComponent({
+    inheritAttrs: false,
+    setup(_, { attrs }) {
+      menus.push(attrs as unknown as (typeof menus)[number])
+      return () => null
+    },
+  }) as typeof pass
   const Kanban = createKanban({ ...ui, Zone, Drag } as never, 'web')
   const updates: KanbanCard[][] = [],
     moves: KanbanMove[] = []
@@ -77,10 +85,26 @@ async function board(props: Record<string, unknown> = {}) {
   })
   app.use(createMavis())
   await renderToString(app)
-  return { registry, updates, moves }
+  return { registry, updates, moves, menus }
 }
 
 describe('kanban drop policy', () => {
+  it('counts filtered cards towards limits and keeps every destination disabled for locked cards', async () => {
+    const result = await board({
+      modelValue: [...cards, { id: 'f', title: 'hidden', column: 'doing' }],
+      query: ' a ',
+    })
+    expect(result.menus).toHaveLength(1)
+    expect(result.menus[0]!.items.map((item) => [item.value, Boolean(item.disabled)])).toEqual([
+      ['doing', true],
+      ['done', false],
+    ])
+    const locked = await board({ query: 'D' })
+    expect(locked.menus).toHaveLength(1)
+    expect(locked.menus[0]!.disabled).toBe(true)
+    expect(locked.menus[0]!.items.every((item) => item.disabled)).toBe(true)
+  })
+
   it('offers the mounted columns as targets, in order, with the room below them', async () => {
     const { registry } = await board({ unmounted: 'doing' })
     expect(registry.targets('a').map(({ id, target, padding }) => [id, target, padding])).toEqual([

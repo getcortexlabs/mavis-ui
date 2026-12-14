@@ -83,6 +83,14 @@ export const imageEffects: WebMotionFeature = {
 export const symbolEffects: WebMotionFeature = {
   name: 'symbolEffects',
   surface: ({ target, owner }) => ({
-    symbolEffect: (name, options) => symbolEffect(owner, target, name, options),
+    // Keep WAAPI symbol effects separate from the application surface's transform
+    // and geometry observer, even when a delayed replacement starts before first paint.
+    symbolEffect: (name, options) =>
+      symbolEffect(
+        owner,
+        target.querySelector<HTMLElement>(':scope > [data-mavis-symbol]') ?? target,
+        name,
+        options,
+      ),
   }),
 }
