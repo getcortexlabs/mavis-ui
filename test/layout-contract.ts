@@ -116,6 +116,33 @@ export const nativeLayoutChildren = [
   'box-fixed',
 ]
 
+/** The sign-in layout from #505. A stretched effect host can still leave its inner Box at 300. */
+export function checkEffectLayout(views: Record<string, Bounds>, expanded: boolean): string[] {
+  const { failures, near, bounds, inside } = geometry(views)
+  const stack = bounds('effect-stack')
+  const hero = bounds('effect-hero')
+  const form = bounds('effect-form')
+  const gradient = bounds('gradient')
+  const particles = bounds('particles')
+  const confetti = bounds('confetti')
+  const after = bounds('effect-after')
+  near(gradient.height, expanded ? 240 : 300, 'gradient height')
+  near(hero.height, gradient.height, 'gradient column height')
+  near(gradient.y, stack.y, 'gradient starts at the top')
+  near(form.y - gradient.y - gradient.height, 24, 'gap after gradient')
+  near(particles.y, form.y, 'particles start at the top')
+  near(particles.height, expanded ? 200 : 160, 'particle field height')
+  near(confetti.y - particles.y - particles.height, 24, 'gap after particles')
+  near(confetti.height, bounds('confetti-content').height, 'confetti content height')
+  near(confetti.height, expanded ? 81 : 121, 'confetti resize')
+  near(after.y - confetti.y - confetti.height, 24, 'gap after confetti')
+  near(form.height, 481, 'form height')
+  near(stack.height, gradient.height + 24 + 481, 'stack height')
+  inside(stack, form, 'form')
+  inside(form, after, 'last sibling')
+  return failures
+}
+
 /** Core views and auto-sized Boxes keep their natural height inside a Mavis Column, with or without overflow. */
 export function checkNativeLayout(views: Record<string, Bounds>, scroll = false): string[] {
   const { failures, near, bounds } = geometry(views)
