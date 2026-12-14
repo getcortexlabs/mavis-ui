@@ -1,3 +1,6 @@
+import { interaction } from '@rafaelaugusto/jolt/web/interaction'
+import { motionSurfaceAdapter } from '@getcortexlabs/mavis-core/experimental'
+import { webSurfaceTarget } from '../motion-surface.js'
 import { placement } from '../placement.js'
 import {
   defineComponent,
@@ -263,7 +266,19 @@ const ui = {
 }
 export const MColorPicker = createColorPicker(ui, 'web')
 export const MGauge = createGauge(ui, 'web')
-export const MSwipeDeck = createSwipeDeck(ui, 'web')
+export const MSwipeDeck = createSwipeDeck(ui, 'web', {
+  Card: MCard,
+  attach(document, slots, release) {
+    const { runtime } = webSurfaceTarget(motionSurfaceAdapter(slots.card!))
+    const elements = Object.fromEntries(
+      Object.entries(slots).map(([name, slot]) => [
+        name,
+        webSurfaceTarget(motionSurfaceAdapter(slot)).target,
+      ]),
+    )
+    return interaction(runtime, document, 'deck', elements, { on: { release } })
+  },
+})
 export const MTransferList = createTransferList(
   { ...ui, ...placement, reduced: webMotionPreference },
   'web',

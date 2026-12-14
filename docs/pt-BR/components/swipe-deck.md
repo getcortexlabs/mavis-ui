@@ -34,6 +34,26 @@ Jolt controla arraste, retorno com mola e saída rotacionada. Botões oferecem a
 
 Com `animated`, o card se inclina para o lado em que é arrastado e um carimbo com o rótulo de aceitar ou recusar aparece conforme se aproxima do limite, enquanto os cards de trás sobem em direção à frente. Depois de uma decisão, o próximo card sobe para o lugar. Quando a aplicação restaura o card anterior após `undo`, ele volta pelo lado por onde saiu. No NativeScript, as decisões têm um toque háptico. `animated: false` mantém o card reto e remove os carimbos.
 
+## Ao soltar o cartão
+
+Por padrão, Web e NativeScript usam o mesmo grafo de interação do Jolt para mover juntos o cartão, os carimbos e a pilha. No iOS e no Android, o executor nativo envia um evento ao JavaScript quando o arraste termina, sem chamar o componente a cada quadro. Na Web, o grafo roda no navegador. Se o aplicativo ativar a [previsão de toque](../guide/motion) com `touchPrediction: true`, o componente mantém a sessão de arraste com previsão. O plugin nativo do Jolt precisa aceitar programas de interação no formato 2. Recompile o aplicativo ao atualizar o plugin.
+
+Solte o cartão ao atingir `threshold` ou arraste mais de 12 unidades a uma velocidade superior a 600 unidades por segundo. A unidade é o pixel CSS na Web e o DIP no NativeScript. O componente projeta a posição 80 ms à frente. A direita aceita e a esquerda recusa, inclusive em telas com escrita da direita para a esquerda. Um arraste curto e lento devolve o cartão ao centro. Cancelar o arraste ou desativar o componente não gera decisão. Os botões também permitem escolher sem arrastar, inclusive pelo teclado na Web.
+
+<video controls playsinline preload="none" aria-label="SwipeDeck · Simulador iOS" src="/media/swipe-deck-graph-ios.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+**Simulador iOS** — XCTest em um iPhone 18 Pro simulado, com a tela em inglês. O aplicativo recusa a primeira mudança e um arraste à esquerda avança a pilha. Os contadores mostram 168 quadros do grafo, duas solturas e nenhuma chamada de movimento. O primeiro retorno é breve.
+
+<video controls playsinline preload="none" aria-label="SwipeDeck · Emulador Android" src="/media/swipe-deck-graph-android.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+**Emulador Android** — Android 16 com entrada do sistema via adb e tela em inglês. O aplicativo recusa a mudança após Keep e aceita a próxima após Pass. Os contadores mostram 39 quadros do grafo, duas solturas e nenhuma chamada de movimento. O total de quadros varia conforme o tempo do gesto e a carga do computador.
+
+<video controls playsinline preload="none" aria-label="SwipeDeck · Chromium" src="/media/swipe-deck-graph-chromium.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+**Chromium** — Mouse controlado pelo Playwright na demonstração Web em inglês. O cartão volta ao centro após um arraste curto. Arrastar à direita escolhe Keep, Undo restaura o cartão e arrastar à esquerda escolhe Pass.
+
+## Exemplo
+
 <<< @/../examples/catalog/shared/demos/SwipeDeckDemo.vue
 
 ## Desktop

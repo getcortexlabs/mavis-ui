@@ -34,6 +34,26 @@ Jolt owns dragging, spring return and the rotated exit. Buttons provide the same
 
 With `animated`, the card leans toward the side it is dragged to and a stamp with the accept or reject label fades in as it nears the threshold, while the cards behind rise toward the front. After a decision the next card rises into place. When the application restores the previous card after `undo`, it comes back through the side it left. On NativeScript, decisions add a haptic. `animated: false` keeps the card flat and removes the stamps.
 
+## Releasing a card
+
+The default Web and NativeScript renderers share a Jolt interaction graph. It moves the card, stamps and stack together. On iOS and Android the native executor sends one release event to JavaScript for a completed drag, with no callback per frame. On the Web the graph runs in the browser. If the app opts in to [touch prediction](../guide/motion) with `touchPrediction: true`, the deck keeps using the prediction-capable drag session. Native builds need a Jolt plugin that supports interaction program format 2. Rebuild the app when upgrading the plugin.
+
+Release at or beyond `threshold`, or flick more than 12 units at over 600 units per second. The units are CSS pixels on Web and DIP on NativeScript. The deck projects the release 80 ms ahead. Right accepts and left rejects, including in a right-to-left layout. A shorter, slower drag springs back. Cancelling a drag or disabling the deck makes no decision. To pick a card without dragging, use the labeled buttons, including with the keyboard on Web.
+
+<video controls playsinline preload="none" aria-label="SwipeDeck · iOS simulator" src="/media/swipe-deck-graph-ios.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+**iOS simulator** — XCTest on an iPhone 18 Pro simulator. The app refuses the first change, then a left swipe advances the deck. Reading the counters shows 168 graph frames, two releases and zero move callbacks. The first return is brief.
+
+<video controls playsinline preload="none" aria-label="SwipeDeck · Android emulator" src="/media/swipe-deck-graph-android.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+**Android emulator** — Android 16 with system input from adb. The app refuses Keep and accepts the next change after Pass. The counters show 39 graph frames, two releases and zero move callbacks. Frame counts vary with gesture timing and host load.
+
+<video controls playsinline preload="none" aria-label="SwipeDeck · Chromium" src="/media/swipe-deck-graph-chromium.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
+
+**Chromium** — Playwright mouse input in the Web demo. A short drag returns to center. Dragging right chooses Keep, Undo restores the card and dragging left chooses Pass.
+
+## Example
+
 <<< @/../examples/catalog/shared/demos/SwipeDeckDemo.vue
 
 ## Desktop

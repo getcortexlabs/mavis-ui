@@ -67,6 +67,7 @@ export default defineConfig({
         '**/gesture-relations.browser.ts',
         '**/swipe-actions.browser.ts',
         '**/touch-prediction.browser.ts',
+        '**/deck-graph.browser.ts',
         '**/viewer-disposal.browser.ts',
         '**/docs-compiled-motion.browser.ts',
         '**/catalog-compiled-motion.browser.ts',

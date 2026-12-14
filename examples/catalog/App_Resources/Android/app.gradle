@@ -8,3 +8,8 @@ android {
     generatedDensities = []
   }
 }
+
+dependencies {
+  // /checks/deck compares the graph with the opt-in touch prediction session.
+  implementation 'androidx.input:input-motionprediction:1.0.1'
+}

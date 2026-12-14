@@ -2,6 +2,7 @@ import {
   computed,
   defineComponent,
   h,
+  inject,
   markRaw,
   mergeProps,
   nextTick,
@@ -28,8 +29,15 @@ import type { ChoiceValue } from '../choice.js'
 import { useMavisTheme } from './theme.js'
 import { useTouchPrediction } from './touch-prediction.js'
 import { componentMotion } from '../motion.js'
+import { createComponentRegion } from './component-motion.js'
+import { deckDocument, deckDiagnostics, type DeckGraph, type DeckRenderer } from './deck-graph.js'
+export { deckDiagnostics, type DeckRenderer } from './deck-graph.js'
 
-export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
+export function createSwipeDeck(
+  ui: CreativeUI,
+  platform: 'web' | 'native',
+  renderer?: DeckRenderer,
+) {
   return defineComponent({
     name: 'MSwipeDeck',
     inheritAttrs: false,
@@ -42,6 +50,11 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
     setup(props, { attrs, slots, emit }) {
       const { theme } = useMavisTheme()
       const predict = useTouchPrediction()
+      // A graph follows real contacts. Preserve app opt-in to the prediction-capable session.
+      const executor = predict ? undefined : renderer
+      const diagnostics = inject(deckDiagnostics, undefined)
+      // All graph targets must use one Web runtime, even outside an application region.
+      const motionRegion = executor && platform === 'web' ? createComponentRegion() : undefined
       const surface = markRaw(createMotionSurface())
       const stamps: Record<SwipeDecision, MotionSurface> = {
         accept: markRaw(createMotionSurface()),
@@ -94,7 +107,8 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
         validateCards(props.items).findIndex((item) => item.id === props.modelValue),
       )
       const item = computed(() => props.items[index.value])
-      let drag: MotionDrag | undefined,
+      let graph: DeckGraph | undefined,
+        drag: MotionDrag | undefined,
         playback: MotionPlayback | undefined,
         revision = 0
       function reset() {
@@ -103,11 +117,20 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
         playback?.stop()
         if (surface.available) {
           drag?.cancel()
-          surface.set({ x: 0, y: 0, rotate: 0, opacity: 1, scale: 1 })
+          if (graph) {
+            graph.cancel()
+            graph.to('x', 0, { animated: false })
+            if (!props.disabled) graph.play()
+            surface.set({ y: 0, opacity: 1, scale: 1 })
+          } else surface.set({ x: 0, y: 0, rotate: 0, opacity: 1, scale: 1 })
           if (!props.disabled) drag?.resume()
         }
       }
       function settle() {
+        if (graph) {
+          graph.to('x', 0, { animated: props.animated, velocity: 0 })
+          return
+        }
         if (surface.available) {
           if (props.animated)
             surface.animate({ x: 0, rotate: 0 }, componentMotion(theme.value, 'selection'))
@@ -126,8 +149,15 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
         const back = to === from - 1 ? deckReturn(departures.pop()) : undefined
         if (to < from && !back) departures.length = 0
         if (back) {
-          surface.set({ ...back, opacity: 0 })
-          surface.animate({ x: 0, rotate: 0, opacity: 1 }, spring)
+          if (graph) {
+            graph.to('x', back.x, { animated: false })
+            graph.to('x', 0)
+            surface.set({ opacity: 0 })
+            surface.animate({ opacity: 1 }, spring)
+          } else {
+            surface.set({ ...back, opacity: 0 })
+            surface.animate({ x: 0, rotate: 0, opacity: 1 }, spring)
+          }
         } else if (to === from + 1) {
           surface.set({ scale: 0.94, y: 10 })
           surface.animate({ scale: 1, y: 0 }, spring)
@@ -140,21 +170,17 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
         const token = ++revision,
           next = props.items[index.value + 1]?.id ?? null
         drag?.pause()
+        graph?.pause()
         if (surface.available && props.animated) {
-          playback = surface.animate(
-            {
-              x: decision === 'accept' ? 340 : -340,
-              rotate: decision === 'accept' ? 14 : -14,
-              opacity: 0,
-            },
-            {
-              duration: 220,
-              ease: 'easeIn',
-              ...(platform === 'native'
-                ? { haptic: decision === 'accept' ? ('medium' as const) : ('light' as const) }
-                : {}),
-            },
-          )
+          const exit = deckReturn(decision)!
+          graph?.to('x', exit.x)
+          playback = surface.animate(graph ? { opacity: 0 } : { ...exit, opacity: 0 }, {
+            duration: 220,
+            ease: 'easeIn',
+            ...(platform === 'native'
+              ? { haptic: decision === 'accept' ? ('medium' as const) : ('light' as const) }
+              : {}),
+          })
           await playback.finished
         }
         if (token !== revision || props.disabled || item.value?.id !== current.id) return
@@ -165,35 +191,59 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
         if (token === revision) {
           busy.value = false
           drag?.resume()
+          graph?.play()
           settle()
           if (surface.available) surface.set({ opacity: 1 })
         }
       }
+      function release(x: number, velocity: number) {
+        const token = revision
+        const decision = deckDecision(x, velocity, props.threshold)
+        void nextTick(() => {
+          if (token !== revision || props.disabled || busy.value) return
+          if (decision) void decide(decision)
+          else if (!graph || !props.animated) settle()
+        })
+      }
+      function stopGraph() {
+        graph?.dispose()
+        graph = undefined
+      }
+      // A surface can load before its siblings and unload independently (including KeepAlive).
+      // Wait for the entire visible stack and release the binding as soon as any slot leaves.
+      const mounted = ref(0)
+      for (const slot of [surface, ...layers, stamps.accept, stamps.reject])
+        onScopeDispose(
+          slot.use(() => {
+            mounted.value++
+            return () => {
+              stopGraph()
+              mounted.value++
+            }
+          }),
+        )
       onScopeDispose(
         surface.use((owner) => {
           const stop = watch(
-            () => [props.disabled, props.threshold],
+            () => [props.disabled, props.threshold, props.animated],
             () => {
               drag?.dispose()
               drag = undefined
+              stopGraph()
               if (!Number.isFinite(props.threshold) || props.threshold <= 0)
                 throw new RangeError('Swipe threshold must be positive.')
-              if (props.disabled) {
-                reset()
-                return
-              }
+              reset()
+              rest(false)
+              if (props.disabled || executor) return
               drag = owner.drag({
                 axis: 'x',
                 predict,
                 bounds: { left: -360, right: 360 },
-                onMove: (event) => lean(event.x),
-                onRelease: (event) => {
-                  const decision = deckDecision(event.x, event.velocityX, props.threshold)
-                  void nextTick(() => {
-                    if (decision) void decide(decision)
-                    else settle()
-                  })
+                onMove: (event) => {
+                  diagnostics?.move()
+                  lean(event.x)
                 },
+                onRelease: (event) => release(event.x, event.velocityX),
               })
             },
             { immediate: true },
@@ -203,18 +253,56 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
             busy.value = false
             playback?.stop()
             stop()
+            stopGraph()
             drag?.dispose()
             drag = undefined
           }
         }),
       )
+      if (executor)
+        watch(
+          [
+            mounted,
+            () => props.disabled,
+            () => props.threshold,
+            () => props.animated,
+            index,
+            () => props.items.length,
+          ],
+          () => {
+            stopGraph()
+            if (props.disabled || !surface.available || index.value < 0) return
+            const depth = Math.min(2, props.items.length - index.value - 1)
+            const slots: Record<string, MotionSurface> = { card: surface }
+            if (props.animated) {
+              Object.assign(slots, stamps)
+              for (let i = 1; i <= depth; i++) slots['layer' + i] = layers[i - 1]!
+            }
+            if (!Object.values(slots).every((slot) => slot.available)) return
+            const control = executor.attach(
+              deckDocument(props.threshold, props.animated, depth),
+              slots,
+              () => {
+                if (graph === control) release(control.value('x'), control.velocity('x'))
+              },
+            )
+            graph = control
+            diagnostics?.attach(control)
+          },
+          { flush: 'post' },
+        )
       watch(
         () => [props.modelValue, props.items] as const,
         (next, previous) => {
           const before = previous ? next[1].findIndex((card) => card.id === previous[0]) : -1
           reset()
-          rest(false)
-          enter(before, index.value)
+          if (!graph) rest(false)
+          // A restored back layer mounts in this flush. Let the complete graph own the
+          // entrance, otherwise its initial zero would overwrite the undo animation.
+          const token = revision
+          void nextTick(() => {
+            if (token === revision) enter(before, index.value)
+          })
         },
         { flush: 'post' },
       )
@@ -284,6 +372,7 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
                 ui.Box,
                 {
                   height: props.height + 20,
+                  motionRegion,
                   ...(platform === 'web'
                     ? { style: { display: 'grid', overflow: 'hidden', touchAction: 'pan-y' } }
                     : { clipToBounds: true }),
@@ -312,7 +401,7 @@ export function createSwipeDeck(ui: CreativeUI, platform: 'web' | 'native') {
                               }),
                             ),
                           h(
-                            ui.Card,
+                            executor?.Card ?? ui.Card,
                             {
                               key: 'active',
                               id: props.id ? `${props.id}-card` : undefined,
