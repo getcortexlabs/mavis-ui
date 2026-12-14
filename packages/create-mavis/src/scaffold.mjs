@@ -93,6 +93,14 @@ export async function projectFiles(options) {
       ...replacements,
       SHARED: '#shared-ui',
     })
+    if (!directory) {
+      await copyTemplate(
+        files,
+        'welcome-web',
+        join(webDir, preset.web === 'nuxt' ? 'app' : 'src'),
+        replacements,
+      )
+    }
     if (directory) {
       await copyTemplate(files, `directory/${preset.web}`, webDir, replacements)
       await copyTemplate(

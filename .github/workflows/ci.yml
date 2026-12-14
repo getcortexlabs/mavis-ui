@@ -345,8 +345,9 @@ jobs:
           COREPACK_ENABLE_AUTO_PIN: '0'
           YARN_NPM_PREAPPROVED_PACKAGES: ${{ steps.jolt.outputs.package }}
       - run: npx playwright test --config playwright.sharing.config.ts
-        if: matrix.example == 'directory' && matrix.preset != 'mobile'
+        if: matrix.preset != 'mobile'
         env:
+          MAVIS_CREATOR_EXAMPLE: ${{ matrix.example }}
           MAVIS_CREATOR_CASE: ${{ matrix.preset }}
           MAVIS_CREATOR_PACKAGE_MANAGER: ${{ matrix.package-manager }}
       - uses: actions/upload-artifact@v4

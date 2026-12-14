@@ -1,3 +1,5 @@
+import { jolt } from '@rafaelaugusto/jolt/vite'
+import { mavisWeb } from '@getcortexlabs/mavis-web/vite'
 import { fileURLToPath } from 'node:url'
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-02',
@@ -6,6 +8,7 @@ export default defineNuxtConfig({
     '#mavis': fileURLToPath(new URL('./app/mavis.ts', import.meta.url)),
   },
   vite: {
+    plugins: [jolt(), mavisWeb()],
     // Nuxt's async transforms and runtime must resolve unctx the same way in Vite 8.
     ssr: { noExternal: ['unctx'] },
     resolve: {
