@@ -5,9 +5,15 @@ import { join, resolve } from 'node:path'
 
 const directory = mkdtempSync(join(tmpdir(), 'mavis-nuxt-'))
 cpSync('test/consumers/nuxt', directory, { recursive: true })
-cpSync(
-  'examples/catalog-web/src/ReducedMotionCheck.vue',
+mkdirSync(join(directory, 'app/components/demos'), { recursive: true })
+for (const file of ['MenuDemo.vue', 'TransferListDemo.vue'])
+  cpSync(`examples/catalog/shared/demos/${file}`, join(directory, 'app/components/demos', file))
+writeFileSync(
   join(directory, 'app/components/ReducedMotionCheck.vue'),
+  readFileSync('examples/catalog-web/src/ReducedMotionCheck.vue', 'utf8').replaceAll(
+    '../../catalog/shared/demos/',
+    './demos/',
+  ),
 )
 cpSync(
   'examples/catalog/shared/pages/PlatformMotionCheck.vue',
