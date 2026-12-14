@@ -163,3 +163,114 @@ test('forced colors and reduced motion keep the controls usable without decorati
   await expect(card).toContainText('Opened 1×')
   expect(errors).toEqual([])
 })
+
+for (const kind of ['button', 'card'] as const) {
+  test(`${kind} tracks hover without measuring layout on each move and releases on leave`, async ({
+    page,
+  }) => {
+    const errors = await open(page, kind)
+    const host =
+      kind === 'button'
+        ? page.getByRole('button', { name: 'Next', exact: true })
+        : page.locator('#card-demo-open')
+    const light = host.locator(':scope > :is(.m-button-glow,.m-card-glare) > span')
+    await host.scrollIntoViewIfNeeded()
+    await hover(page, host, 0.18)
+    await expect(light).toHaveCSS('opacity', '1')
+    const width = () => host.evaluate((el) => (el as HTMLElement).offsetWidth)
+    // Include an async module arriving after the first enter.
+    await expect
+      .poll(async () => {
+        await hover(page, host, 0.6)
+        await hover(page, host, 0.74)
+        return (await pose(light)).x / (await width())
+      })
+      .toBeGreaterThan(0.65)
+    const burst = (fraction: number) =>
+      host.evaluate((el, fraction) => {
+        const original = el.getBoundingClientRect
+        const box = original.call(el)
+        let reads = 0
+        el.getBoundingClientRect = () => {
+          reads++
+          return original.call(el)
+        }
+        try {
+          for (let i = 0; i < 120; i++) {
+            el.dispatchEvent(
+              new PointerEvent('pointermove', {
+                pointerType: 'mouse',
+                pointerId: 1,
+                bubbles: true,
+                clientX: box.left + box.width * (0.74 + ((fraction - 0.74) * (i + 1)) / 120),
+                clientY: box.top + box.height / 2,
+              }),
+            )
+          }
+        } finally {
+          el.getBoundingClientRect = original
+        }
+        return reads
+      }, fraction)
+    expect(await burst(0.27)).toBe(0)
+    await expect.poll(async () => (await pose(light)).x / (await width())).toBeCloseTo(0.27, 1)
+    const previous = await width()
+    await host.evaluate(
+      (el, width) => {
+        const target = el as HTMLElement
+        target.style.width = width + 'px'
+        target.style.maxWidth = width + 'px'
+      },
+      Math.round(previous * 0.9),
+    )
+    await expect.poll(width).not.toBe(previous)
+    await hover(page, host, 0.63)
+    await expect.poll(async () => (await pose(light)).x / (await width())).toBeCloseTo(0.63, 1)
+    await page.mouse.move(2, 2)
+    await expect(light).toHaveCSS('opacity', '0')
+    const held = await pose(light)
+    expect(await burst(0.12)).toBe(0)
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+    expect(await pose(light)).toEqual(held)
+    await hover(page, host, 0.51)
+    await expect(light).toHaveCSS('opacity', '1')
+    await expect.poll(async () => (await pose(light)).x / (await width())).toBeCloseTo(0.51, 1)
+    expect(errors).toEqual([])
+  })
+}
+
+test('a delayed pointer feature cannot attach after the user leaves', async ({ page }) => {
+  let release!: () => void
+  const wait = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let request!: () => void
+  const requested = new Promise<void>((resolve) => {
+    request = resolve
+  })
+  await page.route(/\/pointer-tracking-[^/]+\.js$/, async (route) => {
+    request()
+    await wait
+    await route.continue()
+  })
+  const errors = await open(page, 'button')
+  const host = page.getByRole('button', { name: 'Next', exact: true })
+  const light = host.locator('.m-button-glow > span')
+  await hover(page, host, 0.35)
+  await requested
+  await expect(light).toHaveCSS('opacity', '1')
+  await page.mouse.move(1, 1)
+  const loaded = page.waitForResponse(/\/pointer-tracking-[^/]+\.js$/)
+  release()
+  await loaded
+  await expect(light).toHaveCSS('opacity', '0')
+  await hover(page, host, 0.23)
+  await expect(light).toHaveCSS('opacity', '1')
+  await hover(page, host, 0.8)
+  await expect
+    .poll(async () => (await pose(light)).x)
+    .toBeGreaterThan((await host.boundingBox())!.width * 0.65)
+  expect(errors).toEqual([])
+})
