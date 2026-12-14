@@ -20,6 +20,7 @@ const router = createRouter({
     { path: '/showcase/connections', component: () => import('./WebMotion.vue') },
     { path: '/checks/sheet-close', component: () => import('./SheetCloseCheck.vue') },
     { path: '/checks/adoption', component: () => import('./AdoptionCheck.vue') },
+    { path: '/checks/route-motion/:view?', component: () => import('./RouteMotionCheck.vue') },
     { path: '/checks/portable/:view?', component: () => import('./PlatformMotionHost.vue') },
     { path: '/checks/navigation', component: () => import('./NavigationCheck.vue') },
     { path: '/checks/list-detail-route/:id?', component: () => import('./ListDetailRoute.vue') },
@@ -100,7 +101,11 @@ router.afterEach(async () => {
     : 'Componentes · Mavis UI'
   const path = router.currentRoute.value.path
   // These checks move focus themselves when their route changes.
-  if (!path.startsWith('/checks/portable') && !path.startsWith('/checks/list-detail-route'))
+  if (
+    !path.startsWith('/checks/route-motion') &&
+    !path.startsWith('/checks/portable') &&
+    !path.startsWith('/checks/list-detail-route')
+  )
     document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
 })
 router.isReady().then(async () => {

@@ -1,5 +1,8 @@
-import { createMavisNavigation, type WebNavigationRouter } from './router-navigation.js'
-import type { NavigationTransition } from '@getcortexlabs/mavis-core'
+import {
+  createMavisNavigation,
+  type WebNavigationOptions,
+  type WebNavigationRouter,
+} from './router-navigation.js'
 
 export interface NuxtNavigationHost {
   $router: WebNavigationRouter
@@ -8,7 +11,7 @@ export interface NuxtNavigationHost {
 /** Subscribe before confirmation so synchronous and async Nuxt pages cannot miss page:finish. */
 export function createNuxtMavisNavigation(
   app: NuxtNavigationHost,
-  options: { transition?: NavigationTransition; focus?: () => HTMLElement | null } = {},
+  options: Omit<WebNavigationOptions, 'ready'> = {},
 ) {
   return createMavisNavigation(app.$router, {
     ...options,

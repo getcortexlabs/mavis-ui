@@ -216,8 +216,30 @@ app.use(createMavis({ navigation }))
 
 In a Nuxt plugin, use `createNuxtMavisNavigation(nuxtApp, { transition: pageTransition })` from the Web package. It coordinates async page readiness with Nuxt's `page:finish` hook. The Web adapter installs router hooks per app; Mavis services dispose them on unmount. Manually owned instances expose `dispose()`.
 
-Policies are `fade`, `slide` or `none`, with duration in milliseconds. Web uses the browser View Transition API when available; unsupported browsers and reduced motion keep navigation and focus behavior without snapshots. NativeScript delegates transitions, cancellation, interactive back and accessibility focus to vue-router-ns. Web observes confirmed navigation, preserves guard failures and browser history, focuses the new heading, and restores connected or keyed prior focus on back. Use a stable `id` or `data-mavis-focus-key` for a trigger that remounts. An explicit `focus()` callback can select another destination. Deliberate focus changes are respected.
+Policies are `fade`, `slide` or `none`, with duration in milliseconds. NativeScript delegates transitions, cancellation, interactive back and accessibility focus to vue-router-ns. Web observes confirmed navigation, preserves guard failures and browser history, focuses the new heading, and restores connected or keyed prior focus on back. Use a stable `id` or `data-mavis-focus-key` for a trigger that remounts. An explicit `focus()` callback can select another destination. Deliberate focus changes are respected.
 
 These are platform transitions, not a promise of identical pixels or a replacement history stack. Keep native route-level presentation and device gestures in the native router. Test cancellations, redirects, rapid navigation and focus in the routers and hosts used by the application.
+
+### Web route motion and touch back
+
+**Unreleased.** Create the adapter in the motion region's setup to use its reduced motion policy and current theme. Outside a region it follows the system. Jolt fades or slides the live page even in a browser without View Transitions. The default durations come from `motion.enterDuration` and `motion.exitDuration` (back), with `motion.ease`. A slide starts two `motion.enterOffset` units away in CSS pixels. An explicit duration in milliseconds overrides both timings. A second navigation picks up the displayed position. With `none`, zero duration or reduced motion, the router still updates history and focus.
+
+```ts
+const navigation = createMavisNavigation(router, {
+  transition: { name: 'slide' },
+  outlet: () => document.getElementById('pages'),
+  edgeSwipe: { edgeWidth: 28 },
+})
+```
+
+Put `<RouterView />` or `<NuxtPage />` inside a stable wrapper with `id="pages"`. Reserve its opacity and transform for navigation. An explicit outlet avoids a document snapshot. Otherwise the adapter looks for `[data-mavis-route]`, then `main`, then `#app`. Supporting browsers can keep the previous snapshot while the new page becomes ready. Nuxt accepts the same options and waits for `page:finish`. The server never reads the outlet. The router owns scroll restoration, including browser back and forward. Call `dispose()` when removing a manually created adapter.
+
+Touch back is off by default. Use `edgeSwipe: true` for the first 32 CSS pixels at the left edge. Apply `touch-action: pan-y pinch-zoom` to the touch area **inside** the nearest scroller, including an `MScreen`, before the contact starts. Leave horizontal scrollers outside that area. Add `data-mavis-no-swipe` to exclude a nested control. Text entry, buttons and links retain their interactions. Browser tabs on iOS keep the system gesture. The opt-in applies in standalone mode.
+
+A short drag returns to rest. A completed one calls `router.back()` once. A guard refusal or error restores the page. The default requires a previous Vue Router entry. For custom history supply `edgeSwipe: { canGoBack: () => hasPreviousPage() }`. Keep an accessible Back button. Shared-element returns keep their own host.
+
+**Chromium with emulated touch, in English.** The evening page follows a short drag, returns after a guard refuses Back, then leaves after the guard is cleared. The recording covers the browser running on a Mac.
+
+<video controls playsinline preload="none" aria-label="Route transitions and touch back in Chromium" src="/media/route-swipe-chromium-en.mp4" style="width:100%;max-width:390px;border-radius:16px"></video>
 
 In the horizontal scroll check the native and scheduler positions also agreed in RTL. At the leading boundary the iOS simulator reported −24 DIP while the Android emulator reported 0. The numeric mapping held its first value on both platforms. A fixed-row native list uses Jolt’s vertical producer. [List API and recordings](../components/virtual-list#linking-scroll-to-a-surface).

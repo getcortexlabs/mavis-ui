@@ -39,6 +39,7 @@ export default defineConfig({
         '**/list-exits.browser.ts',
         '**/seekable-scene.browser.ts',
         '**/jolt-scroll-execution.browser.ts',
+        '**/route-motion.browser.ts',
         '**/reduced-motion.browser.ts',
         '**/preference-race.browser.ts',
         '**/configurator.browser.ts',

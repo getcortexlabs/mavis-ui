@@ -18,6 +18,7 @@
     "../examples/catalog-web/src/PreferenceRaceCheck.vue",
     "../examples/catalog-web/src/SheetCloseCheck.vue",
     "../examples/catalog-web/src/PlatformMotionHost.vue",
+    "../examples/catalog-web/src/RouteMotionCheck.vue",
     "./types/**/*.vue",
     "./consumers/WebForms.vue"
   ]
