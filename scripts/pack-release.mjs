@@ -90,7 +90,10 @@ const manifest = packed.map((entry, index) => {
       './src/style.css',
       './src/base.css',
       './src/icons.css',
+      './dist/*.css',
     ])
+    for (const group of ['button', 'card', 'controls', 'input', 'sheet'])
+      assert(paths.has(`dist/${group}.css`), group)
     assert(paths.has('src/fonts/lucide.woff2'))
     assert(paths.has('src/fonts/LICENSE'))
   }
