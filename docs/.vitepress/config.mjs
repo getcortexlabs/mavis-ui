@@ -68,10 +68,12 @@ function theme(prefix, pt = false) {
           { text: pt ? 'Layout e texto' : 'Layout and text', link: `${prefix}/guide/layout` },
           { text: pt ? 'Acessibilidade' : 'Accessibility', link: `${prefix}/guide/accessibility` },
           { text: pt ? 'Temas' : 'Themes', link: `${prefix}/guide/themes` },
-          {
-            text: pt ? 'Capacidades Jolt Web' : 'Jolt Web capabilities',
-            link: `${prefix}/guide/web-motion`,
-          },
+          guideLink(
+            prefix,
+            pt,
+            'web-motion',
+            pt ? 'Capacidades Jolt Web' : 'Jolt Web capabilities',
+          ),
           guideLink(prefix, pt, 'web', pt ? 'Compartilhar com a Web' : 'Sharing with the Web'),
           guideLink(prefix, pt, 'nuxt', 'Nuxt, SSR & SSG'),
           guideLink(
