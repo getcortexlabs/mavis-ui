@@ -51,7 +51,7 @@ createApp(App)
 | `coreValues`                                                                 | All the value methods below except `playbackProgress`                                                                              |
 | `engine`                                                                     | Application layers, paths, gravity and shadows                                                                                     |
 | `values`                                                                     | `motionValue`, `springValue`, `bind`, `map`, `mapColor`, `scalar`, `readVelocity`, `animateValue`, `stopValue`, `playbackProgress` |
-| `drag`                                                                       | `drag`                                                                                                                             |
+| `drag`                                                                       | `drag` (automatically includes `values` in the next release)                                                                       |
 | `pointer`                                                                    | `pointerFollow`; installs `values`                                                                                                 |
 | `decay`                                                                      | `decay`                                                                                                                            |
 | `sensors`                                                                    | `sensor`; installs `values`                                                                                                        |
@@ -83,16 +83,37 @@ The table compares initial JavaScript bytes in Mavis RC.24 with Jolt RC.27 and t
 
 | Page                       | Before, min | Now, min | Before, gzip | Now, gzip |
 | -------------------------- | ----------: | -------: | -----------: | --------: |
-| MButton                    |      249152 |   144545 |        85829 |     51577 |
-| MChip                      |      257556 |   159369 |        88437 |     56559 |
-| MCard                      |      165186 |    85062 |        57007 |     30871 |
-| MBox · values → coreValues |      175969 |   103812 |        59131 |     36447 |
-| MScreen · scroll           |      289914 |   189151 |        97966 |     65258 |
-| MScreen · scrollHeader     |      302444 |   284839 |       102768 |     96977 |
-| MSheet                     |      332787 |   331541 |       113284 |    113111 |
-| createMavis()              |     1108175 |  1148861 |       361613 |    377075 |
+| MButton                    |      249152 |   106552 |        85829 |     39185 |
+| MChip                      |      257556 |   145685 |        88437 |     51411 |
+| MCard                      |      165186 |    85088 |        57007 |     30866 |
+| MBox · values → coreValues |      175969 |   103838 |        59131 |     36447 |
+| MScreen · scroll           |      289914 |   175475 |        97966 |     60074 |
+| MScreen · scrollHeader     |      302444 |   271163 |       102768 |     91770 |
+| MSheet                     |      332787 |   295090 |       113284 |    101093 |
+| createMavis()              |     1108175 |  1135827 |       361613 |    371934 |
 
-`scripts/check-modular-consumer.mjs` records initial modules, all modules and total sizes in `artifacts/release/modular-consumer.json`. It keeps the engine out of the first five pages at startup and checks for one copy with explicit layers, a header or a sheet. `MSheet` retains the complete entry to choose between native scrolling and gestures, including relations and reduced motion. Deferring the graph interpreter until a deck mounts reduced initial JavaScript for full registration from 388,599 to 377,075 bytes gzip on this branch. With the deferred code included, the same consumer measures 389,081 bytes gzip. The pointer follower loads on first hover. Including every chunk, the button page measures 99,569 bytes gzip. Other bundlers may split modules differently.
+The consumer test keeps the engine out of the first five pages at startup and checks for one copy with explicit layers, a header or a sheet. `MSheet` retains the complete entry to choose between native scrolling and gestures. The button and card load the pointer light on first hover.
+
+### What does one component cost?
+
+The component rows use a Vite page with `createMavisServices` and the named component. The last row registers the full library. We compare base commit `0a4f2498` with this change, both on Jolt RC.28. The numbers are gzipped JavaScript bytes. The total includes every deferred chunk. The button uses the SVG example above.
+
+| Page          | Initial before | Initial now | Total before | Total now |
+| ------------- | -------------: | ----------: | -----------: | --------: |
+| MButton       |          51461 |       39185 |        89797 |     94981 |
+| MCard         |          30687 |       30866 |        60022 |     69952 |
+| MAnimatedText |         157451 |       69814 |       157519 |     69814 |
+| MGauge        |         182774 |       85565 |       199488 |     85565 |
+| MCarousel     |         161165 |       99155 |       163657 |    106519 |
+| MNumberFlow   |         144039 |       79930 |       148140 |     79930 |
+| MCalendar     |         161167 |       89831 |       163659 |    105062 |
+| MSearchBar    |         157461 |      102969 |       157530 |    116566 |
+| MSwipeActions |         144035 |      111036 |       148139 |    117450 |
+| MSwipeDeck    |         182776 |      119648 |       199490 |    140426 |
+| MSheet        |         111665 |      101093 |       115913 |    117071 |
+| createMavis() |         377019 |      371934 |       388535 |    384190 |
+
+The button loads less code on first visit. If a user activates every effect, pointer tracking and motion support increase the total for the button and card. Full registration shrank on both measures against the base commit and still exceeds RC.24 with Jolt RC.27. The test in `scripts/check-modular-consumer.mjs` records the modules and sizes in `artifacts/release/modular-consumer.json`. Other bundlers may split the code differently.
 
 ## Selective Web icons
 

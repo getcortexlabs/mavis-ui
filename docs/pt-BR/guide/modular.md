@@ -51,7 +51,7 @@ createApp(App)
 | `coreValues`                                                                 | Valores, mapeamentos e vínculos de `values`, exceto `playbackProgress`                                                             |
 | `engine`                                                                     | Camadas da aplicação, caminhos, gravidade e sombras                                                                                |
 | `values`                                                                     | `motionValue`, `springValue`, `bind`, `map`, `mapColor`, `scalar`, `readVelocity`, `animateValue`, `stopValue`, `playbackProgress` |
-| `drag`                                                                       | `drag`                                                                                                                             |
+| `drag`                                                                       | `drag` (na próxima versão inclui `values` automaticamente)                                                                         |
 | `pointer`                                                                    | `pointerFollow`; instala `values`                                                                                                  |
 | `decay`                                                                      | `decay`                                                                                                                            |
 | `sensors`                                                                    | `sensor`; instala `values`                                                                                                         |
@@ -83,16 +83,37 @@ A tabela compara o JavaScript inicial em bytes na RC.24 com Jolt RC.27 e no repo
 
 | Página                     | Antes, min. | Agora, min. | Antes, gzip | Agora, gzip |
 | -------------------------- | ----------: | ----------: | ----------: | ----------: |
-| MButton                    |      249152 |      144545 |       85829 |       51577 |
-| MChip                      |      257556 |      159369 |       88437 |       56559 |
-| MCard                      |      165186 |       85062 |       57007 |       30871 |
-| MBox · values → coreValues |      175969 |      103812 |       59131 |       36447 |
-| MScreen · scroll           |      289914 |      189151 |       97966 |       65258 |
-| MScreen · scrollHeader     |      302444 |      284839 |      102768 |       96977 |
-| MSheet                     |      332787 |      331541 |      113284 |      113111 |
-| createMavis()              |     1108175 |     1148861 |      361613 |      377075 |
+| MButton                    |      249152 |      106552 |       85829 |       39185 |
+| MChip                      |      257556 |      145685 |       88437 |       51411 |
+| MCard                      |      165186 |       85088 |       57007 |       30866 |
+| MBox · values → coreValues |      175969 |      103838 |       59131 |       36447 |
+| MScreen · scroll           |      289914 |      175475 |       97966 |       60074 |
+| MScreen · scrollHeader     |      302444 |      271163 |      102768 |       91770 |
+| MSheet                     |      332787 |      295090 |      113284 |      101093 |
+| createMavis()              |     1108175 |     1135827 |      361613 |      371934 |
 
-O relatório de `scripts/check-modular-consumer.mjs` inclui módulos iniciais, módulos adiados e tamanhos totais em `artifacts/release/modular-consumer.json`. O teste impede que o motor entre no carregamento inicial das cinco primeiras páginas e verifica uma única cópia com camadas explícitas, cabeçalho ou folha. `MSheet` mantém a entrada completa para escolher entre rolagem nativa e gestos, inclusive quando há relações ou movimento reduzido. Adiar o carregamento do executor de grafos até montar um deck reduziu o JavaScript inicial do registro completo de 388.599 para 377.075 bytes gzip nesta branch. Com o código adiado, o mesmo consumidor mede 389.081 bytes gzip. O acompanhamento do ponteiro é carregado no primeiro hover. Somando todos os módulos, a página com um botão mede 99.569 bytes gzip. Outros empacotadores podem dividir os módulos de outra forma.
+O teste de consumo mantém o motor fora da carga inicial das cinco primeiras páginas e exige uma cópia para camadas explícitas, cabeçalho ou folha. O `MSheet` mantém a entrada completa para escolher entre rolagem nativa e gestos. O efeito de luz do botão e do cartão carrega no primeiro hover.
+
+### Quanto custa importar um componente?
+
+As linhas de componentes usam uma página Vite com `createMavisServices` e o componente indicado. A última linha registra a biblioteca inteira. Comparamos a base `0a4f2498` com esta alteração, ambas com Jolt RC.28. Os números são bytes de JavaScript em gzip. O total inclui todos os módulos sob demanda. A linha do botão usa o exemplo com SVG acima.
+
+| Página        | Inicial antes | Inicial agora | Total antes | Total agora |
+| ------------- | ------------: | ------------: | ----------: | ----------: |
+| MButton       |         51461 |         39185 |       89797 |       94981 |
+| MCard         |         30687 |         30866 |       60022 |       69952 |
+| MAnimatedText |        157451 |         69814 |      157519 |       69814 |
+| MGauge        |        182774 |         85565 |      199488 |       85565 |
+| MCarousel     |        161165 |         99155 |      163657 |      106519 |
+| MNumberFlow   |        144039 |         79930 |      148140 |       79930 |
+| MCalendar     |        161167 |         89831 |      163659 |      105062 |
+| MSearchBar    |        157461 |        102969 |      157530 |      116566 |
+| MSwipeActions |        144035 |        111036 |      148139 |      117450 |
+| MSwipeDeck    |        182776 |        119648 |      199490 |      140426 |
+| MSheet        |        111665 |        101093 |      115913 |      117071 |
+| createMavis() |        377019 |        371934 |      388535 |      384190 |
+
+O botão carrega menos código ao abrir a página. Se o usuário ativar todos os efeitos, o rastreamento do ponteiro e o suporte às animações aumentam o total do botão e do cartão. O registro completo ficou menor nas duas medições em relação à base, mas ainda supera a RC.24 com Jolt RC.27. O teste `scripts/check-modular-consumer.mjs` registra os módulos e tamanhos em `artifacts/release/modular-consumer.json`. Outros empacotadores podem dividir o código de outra forma.
 
 ## Ícones Web seletivos
 

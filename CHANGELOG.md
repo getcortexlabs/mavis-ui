@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Reduce Web startup code by separating component registrations, keeping surface setup independent of the motion runtime and indexing Lucide glyphs by code point. The public icon names, codes and alphabetical order stay the same.
+- Expose readable drag coordinates and an optional single-axis value in experimental motion. SwipeActions and the SwipeDeck fallback bind their visual states once, keep release decisions on real input and reset interrupted gestures.
+
 - Bind the Web button and interactive card lights to Jolt on hover. Pointer movement no longer reads the control bounds per event. The tracker loads on demand and releases its bindings on leave (#452).
 
 - Defer the Web swipe graph until a deck mounts. A drag already in progress keeps its session. Measured lists update row offsets incrementally, and the Web renderer reuses the visible range and focused-row lookup while scrolling. Compare five production Web workloads against the base checkout in CI.
