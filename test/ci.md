@@ -64,9 +64,10 @@ Each runner on the Mac reserves its own iPhone and iPad simulators through
 an app installation. The AppKit and generated desktop jobs stay on hosted Macs because
 they drive real windows.
 
-The repository is public. Workflows from outside contributors need a maintainer's approval
-before they run; read a fork's workflow changes before approving, because an approved
-job on a self-hosted runner executes with that Mac user's access.
+The repository is public. Pull requests from forks keep `macos-15` while `IOS_RUNNER` is set,
+and workflows from outside contributors need a maintainer's approval before they run. A fork
+can still edit these workflows to name the Mac's label, so read a fork's workflow changes
+before approving: an approved job on a self-hosted runner executes with that Mac user's access.
 
 | Changed                                                            | Browser                         | Packed consumers | Nuxt | Performance   | CLI installs |
 | ------------------------------------------------------------------ | ------------------------------- | ---------------- | ---- | ------------- | ------------ |

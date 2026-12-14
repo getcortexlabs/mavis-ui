@@ -114,8 +114,8 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
-    # A repository variable can send these jobs to the maintainers' own Mac. See test/ci.md.
-    runs-on: ${{ fromJSON(vars.IOS_RUNNER || '"macos-15"') }}
+    # A repository variable can send these jobs to the maintainers' own Mac; forks stay hosted. See test/ci.md.
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.IOS_RUNNER || '"macos-15"') }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4

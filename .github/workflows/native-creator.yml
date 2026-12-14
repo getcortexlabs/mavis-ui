@@ -52,8 +52,8 @@ jobs:
     # Simulators, emulators and Macs run on request. See "Device acceptance" in test/ci.md.
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'native')
     name: Created ${{ matrix.framework }} on iOS
-    # A repository variable can send these jobs to the maintainers' own Mac. See test/ci.md.
-    runs-on: ${{ fromJSON(vars.IOS_RUNNER || '"macos-15"') }}
+    # A repository variable can send these jobs to the maintainers' own Mac; forks stay hosted. See test/ci.md.
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.IOS_RUNNER || '"macos-15"') }}
     env:
       MAVIS_ADAPTER_APP_ID: org.nativescript.native${{ matrix.framework }}
       MAVIS_ADAPTER_OUTPUT: artifacts/native-creator
