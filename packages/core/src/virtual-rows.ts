@@ -1,3 +1,10 @@
+/** Opt in to measured rows on the Web. Heights are CSS pixels, overscan counts rows. */
+export interface CollectionWindowOptions {
+  height: number
+  estimatedRowHeight?: number
+  overscan?: number
+}
+
 /** A fixed height in CSS px / DIP, or rows that take the height of their content. */
 export type VirtualRowHeight = number | 'auto'
 export type VirtualAlign = 'start' | 'center' | 'end'

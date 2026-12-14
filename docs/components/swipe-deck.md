@@ -42,6 +42,8 @@ Release at or beyond `threshold`, or flick more than 12 units at over 600 units 
 
 On the Web, the first deck requests the interpreter when the card attaches. If the first contact arrives before the code, the card keeps its drag session until reattachment to avoid interrupting the gesture. That session also works if the network request fails. Server rendering and first paint keep the card content.
 
+With prediction enabled or the interpreter still loading, the drag value drives the same maps for tilt, stamp and stack height. Release decisions use the real position and velocity. [Watch both gestures in Chromium](../guide/motion#drag-values).
+
 <video controls playsinline preload="none" aria-label="SwipeDeck · iOS simulator" src="/media/swipe-deck-graph-ios.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
 
 **iOS simulator** — XCTest on an iPhone 18 Pro simulator. The app refuses the first change, then a left swipe advances the deck. Reading the counters shows 166 graph frames, two releases and zero move callbacks. The first return is brief.

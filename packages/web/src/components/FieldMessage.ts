@@ -1,7 +1,8 @@
 import { defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { fieldMessageProps, useFieldMessage, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { motionRecipe, resolveSpace } from '@getcortexlabs/mavis-core'
-import { animateSize } from '@rafaelaugusto/jolt/web/layout'
+import { fieldSize } from './field-size.js'
+import type { animateSize } from '@rafaelaugusto/jolt/web/layout'
 import { useMotionContext } from '../motion-context.js'
 import { MText } from './MText.js'
 
@@ -29,11 +30,12 @@ export const FieldMessage = defineComponent({
       () => {
         const element = box.value
         // A running easing carries its own height into the next one.
-        from = size
-          ? undefined
-          : element?.isConnected
-            ? parseFloat(getComputedStyle(element).height)
-            : 0
+        from =
+          size || !fieldSize()
+            ? undefined
+            : element?.isConnected
+              ? parseFloat(getComputedStyle(element).height)
+              : 0
       },
       { flush: 'pre' },
     )
@@ -44,6 +46,8 @@ export const FieldMessage = defineComponent({
         const start = from
         from = undefined
         if (!mounted || !element?.isConnected) return
+        const animateSize = fieldSize()
+        if (!animateSize || (!size && start === undefined)) return
         lease ??= context.acquire(element.ownerDocument)
         if (!size && start !== undefined && Number.isFinite(start))
           element.style.height = `${start}px`
@@ -70,6 +74,7 @@ export const FieldMessage = defineComponent({
     )
     onMounted(() => {
       mounted = true
+      if (props.text) fieldSize()
     })
     onBeforeUnmount(() => {
       size?.stop({ restore: true })

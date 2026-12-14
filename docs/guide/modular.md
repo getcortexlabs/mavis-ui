@@ -31,6 +31,62 @@ The existing `createMavis()` still registers the complete catalog. `createMavis(
 
 On the Web, the services entry does not include shared navigation, so it stays free of Jolt. To fly `sharedTag` boxes between routes, also install `createMavisSharedNavigation()` from `@getcortexlabs/mavis-web`; it takes the options `createMavis({ sharedNavigation })` takes. Without it, `useSharedNavigation()` still changes the route, without a flight.
 
+## On-demand global registration {#lazy-catalog}
+
+In the next release, `/lazy` registers the global catalog and core services. Each control installs the motion features it uses.
+
+```ts
+import { createMavis } from '@getcortexlabs/mavis-web/lazy'
+import '@getcortexlabs/mavis-web/style.css'
+
+app.use(createMavis())
+```
+
+All 100 names are registered. The entry includes 17 synchronous components, including `MButton`, `MCard` and `MInput`. Vue resolves the other 83 when first rendered. Server rendering waits for the component. On the client, wait for it to mount before using a ref. For synchronous access, keep the main entry or directly import the component on the first screen.
+
+For app-owned surfaces or regions, pass `createMavis({ motion: [values, drag] })` with features from `@getcortexlabs/mavis-web/motion`. For `sharedTag` flights between routes, also call `app.use(createMavisSharedNavigation())` using the function from the main entry. The main `createMavis()` still installs the complete set synchronously.
+
+In the test below the on-demand entry starts at **81312 bytes gzip** and totals 401410 across all chunks, compared with 360196 and 389478 for synchronous registration. This helps sessions that use only part of the catalog. For a small page with known controls, prefer `createMavisServices` with local imports.
+
+## New Web projects {#web-starters}
+
+**In the repository for the next release.** The Vite and Nuxt welcome projects import the controls their screen uses. They install `createMavisServices`, preserve theme switching and provide ten SVG icons. The browser can still fetch the font if an application adds a name without an SVG. Switching themes, checking milestones and saving in the tested starter made no request for the 309 KB font.
+
+The Vite welcome entry went from about 404 to 146 KB gzip including Vue. This compares the welcome screen with its previous global registration. The tables below isolate the library and exclude Vue.
+
+### Automatic imports and control styles
+
+This example covers a screen with a button and two icons. In Nuxt, put `vite: { plugins: [jolt(), mavisWeb()] }` in `nuxt.config.ts`. Nuxt supplies the Vue plugin. Install services in an application plugin for each request.
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { jolt } from '@rafaelaugusto/jolt/vite'
+import { mavisWeb } from '@getcortexlabs/mavis-web/vite'
+
+export default defineConfig({ plugins: [jolt(), vue(), mavisWeb()] })
+```
+
+```ts
+// main.ts
+import { createApp } from 'vue'
+import { createMavisServices } from '@getcortexlabs/mavis-web/services'
+import { IconCheck, IconSun } from '@getcortexlabs/mavis-web/icons'
+import '@getcortexlabs/mavis-web/styles/button.css'
+import App from './App.vue'
+
+createApp(App)
+  .use(createMavisServices({ icons: { sun: IconSun, check: IconCheck }, iconFallback: 'none' }))
+  .mount('#app')
+```
+
+- `mavisWeb()` resolves literal tags such as `<m-button>` and `<MButton>` in compiled client and SSR Vue templates. Local imports take precedence. Keep explicit imports for screens shared with NativeScript, template type checking and dynamic components. Pass a component to `:is` or register the name with the app. Global registration remains available through `createMavis()`.
+- With `mavisWeb({ iconNames: ['sun', 'check'] })`, Vite restricts the font lookup when bundling the core package. Include every name used by controls, validation and dynamic data. A missing name can throw during font lookup. For names from an open-ended API, keep `mavisWeb()`. The public `icons` catalog and the font file stay intact. External SSR dependencies keep their full lookup.
+- `jolt()` compiles supported static effects such as `v-motion="'fadeInUp'"` to CSS. Use motion features for runtime values and gestures. For shared navigation, also install `createMavisSharedNavigation()`.
+- Styles under `@getcortexlabs/mavis-web/styles/` include `button.css`, `card.css`, `input.css`, `sheet.css` and `controls.css`. Each includes relevant shared rules and accessibility overrides. The last one covers buttons, cards, inputs, badges, links, chips and PIN fields. Include styles for any slot content. For arbitrary components use `base.css` with SVGs or `style.css` with the font fallback. The test button used 1,988 bytes of minified CSS versus 31,855 for the full base.
+- SVG export names use `Icon` plus PascalCase, so `arrow-right` becomes `IconArrowRight`. With `iconFallback: 'none'`, supply every icon, including internal control icons, or missing glyphs will be blank. Icon-only buttons still need an `accessibilityLabel`.
+
 ## Web motion features
 
 **Available since Mavis 0.1.0-rc.23.** On the Web, a motion surface or region binds when its component mounts, with poses and playback in place: `set`, `animate`, `use`, `refresh` and `supports` on surfaces, `sequence` on regions. A pose taken when a surface binds is applied before the first frame. Every other capability is a feature with its own Jolt code. Each component installs the features it uses, so a page bundles only the motion its components need.
@@ -51,7 +107,7 @@ createApp(App)
 | `coreValues`                                                                 | All the value methods below except `playbackProgress`                                                                              |
 | `engine`                                                                     | Application layers, paths, gravity and shadows                                                                                     |
 | `values`                                                                     | `motionValue`, `springValue`, `bind`, `map`, `mapColor`, `scalar`, `readVelocity`, `animateValue`, `stopValue`, `playbackProgress` |
-| `drag`                                                                       | `drag`                                                                                                                             |
+| `drag`                                                                       | `drag` (automatically includes `values` in the next release)                                                                       |
 | `pointer`                                                                    | `pointerFollow`; installs `values`                                                                                                 |
 | `decay`                                                                      | `decay`                                                                                                                            |
 | `sensors`                                                                    | `sensor`; installs `values`                                                                                                        |
@@ -83,16 +139,51 @@ The table compares initial JavaScript bytes in Mavis RC.24 with Jolt RC.27 and t
 
 | Page                       | Before, min | Now, min | Before, gzip | Now, gzip |
 | -------------------------- | ----------: | -------: | -----------: | --------: |
-| MButton                    |      249152 |   144352 |        85829 |     51461 |
-| MChip                      |      257556 |   159177 |        88437 |     56448 |
-| MCard                      |      165186 |    84748 |        57007 |     30687 |
-| MBox · values → coreValues |      175969 |   103812 |        59131 |     36447 |
-| MScreen · scroll           |      289914 |   189151 |        97966 |     65258 |
-| MScreen · scrollHeader     |      302444 |   284839 |       102768 |     96977 |
-| MSheet                     |      332787 |   326160 |       113284 |    111665 |
-| createMavis()              |     1108175 |  1148809 |       361613 |    377019 |
+| MButton                    |      249152 |   106943 |        85829 |     39295 |
+| MChip                      |      257556 |   146139 |        88437 |     51530 |
+| MCard                      |      165186 |    85479 |        57007 |     30944 |
+| MBox · values → coreValues |      175969 |   103908 |        59131 |     36477 |
+| MScreen · scroll           |      289914 |   175602 |        97966 |     60118 |
+| MScreen · scrollHeader     |      302444 |   271294 |       102768 |     91810 |
+| MSheet                     |      332787 |   128155 |       113284 |     46462 |
+| createMavis()              |     1108175 |  1096894 |       361613 |    360196 |
 
-`scripts/check-modular-consumer.mjs` records initial modules, all modules and total sizes in `artifacts/release/modular-consumer.json`. It keeps the engine out of the first five pages at startup and checks for one copy with explicit layers, a header or a sheet. `MSheet` retains the complete entry to choose between native scrolling and gestures, including relations and reduced motion. Deferring the graph interpreter until a deck mounts reduced initial JavaScript for full registration from 388,599 to 377,019 bytes gzip on this branch. With the deferred code included, the same consumer measures 388,535 bytes gzip. Other bundlers may split modules differently.
+The consumer test measures all dependencies of each entry. The `MSheet` controller loads on first open and the pointer light loads on first hover. See [Sheet execution options](../components/sheet#sheet-loading).
+
+### What does one component cost?
+
+The component rows use a Vite page with `createMavisServices` and the named component. The last row registers the full library. We compare base commit `0a4f2498` with this change, both on Jolt RC.28. The numbers are gzipped JavaScript bytes. The total includes every deferred chunk. The button uses the SVG example above.
+
+| Page                             | Initial before | Initial now | Total before | Total now |
+| -------------------------------- | -------------: | ----------: | -----------: | --------: |
+| MButton                          |          51461 |       39295 |        89797 |     95064 |
+| MCard                            |          30687 |       30944 |        60022 |     70044 |
+| MIcon                            |          67951 |       32204 |        67951 |     63980 |
+| MInput                           |          91624 |       53225 |        97502 |    106417 |
+| MButton + MCard                  |          56037 |       44302 |        90553 |     95605 |
+| MButton + MCard + MIcon + MInput |          93992 |       58003 |        97940 |    109017 |
+| MAnimatedText                    |         157451 |       69839 |       157519 |     69839 |
+| MGauge                           |         182774 |       86540 |       199488 |     86638 |
+| MCarousel                        |         161165 |       99161 |       163657 |    106451 |
+| MNumberFlow                      |         144039 |       79767 |       148140 |     81063 |
+| MCalendar                        |         161167 |       60343 |       163659 |    105839 |
+| MSearchBar                       |         157461 |       99895 |       157530 |    117421 |
+| MKanban                          |         173827 |       72403 |       176453 |    133742 |
+| MDataTable                       |         161156 |       76047 |       163650 |    151880 |
+| MVirtualList                     |          78994 |       30215 |        78994 |     80908 |
+| MSwipeActions                    |         144035 |      107992 |       148139 |    117591 |
+| MSwipeDeck                       |         182776 |      105671 |       199490 |    141321 |
+| MSheet                           |         111665 |       46462 |       115913 |    117944 |
+| createMavis()                    |         377019 |      360196 |       388535 |    389478 |
+
+The `<m-button>` test with `IconSun`, button styles and `iconNames: ['sun']` starts at 30437 JavaScript bytes gzip. The two-control and four-control rows are measured together because the controls share dependencies.
+
+- A modular `MSwipeDeck` requests the image component when it needs a photo. A native HTML image reserves the cover area during loading. The first swipe stays available.
+- A modular `MIcon` loads effects when given a surface. A replacement respects the latest name. For immediate effects, install `symbolEffects` with services.
+- `MInput` prepares height animation on focus or when showing a message. If the code is still loading, the text appears immediately and a later change can animate the height.
+- Buttons and cards listen for global release only during a press. Kanban prepares its drag surface on first grip contact and counts filtered cards towards column limits.
+
+Loading every effect can increase the total for an isolated button, card or field. Full registration with RC.28 now starts below RC.24 with Jolt RC.27. The test in `scripts/check-modular-consumer.mjs` records modules and sizes in `artifacts/release/modular-consumer.json`. Other bundlers may split the code differently.
 
 ## Selective Web icons
 
@@ -113,3 +204,13 @@ const services = createMavisServices({
 MIcon and Button adornments use the same app-scoped map. SVG components receive width/height and decorative accessibility attributes; MIcon retains the label on its wrapper. Prefer currentColor in custom SVGs. Missing map entries use the existing font by default; `iconFallback: 'none'` renders no glyph for missing entries. Include icons used internally by controls, such as Sheet's `x`, or keep the font fallback.
 
 `style.css` includes all existing styles and the Lucide font definition. `base.css` contains the same component styles without a font URL. Add `icons.css` if you want the font separately. Using base.css with a complete SVG map and no font fallback avoids bundling/downloading the full icon font. The optional fallback JavaScript can remain in bundles; supplying a map alone is not a promise to eliminate its lookup table. NativeScript keeps the bundled font; SVG selection is Web-only.
+
+### When the rest loads
+
+With modular imports, lists load change animations or reordering when enabled. A draggable board prepares drop targets at mount. The keyboard and move menu work while the module loads. The table prepares row transitions on focus, pointer entry or the first change. An earlier change takes effect immediately and may skip its animation. Use synchronous registration when every feature must be ready at first contact.
+
+With `mavisWeb()` and Jolt RC.28, both swipes accept first contact with the existing driver. When the installed Jolt exports `./web/value-drag`, the plugin selects the single-axis driver. With a local package of [Jolt #699](https://github.com/rafaelaugustos/jolt/pull/699), the same plugin tests went from 107996 to 81986 initial bytes for `MSwipeActions` and from 105675 to 79737 for `MSwipeDeck`. This path requires a future Jolt release.
+
+### Installation
+
+The `core` and `web` packages include JavaScript and public declarations. The Web package retains styles and the font. The two compressed npm archives total 1047150 bytes in this test, excluding dependencies. For debugging with source and declaration maps, run `npm run build:debug` inside each package in the repository, starting with `core`.

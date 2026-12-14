@@ -92,3 +92,14 @@ it('prepares each shared runtime once when the engine feature is installed', () 
   prepareMotionRuntime(second)
   expect(prepare.mock.calls).toEqual([[first], [second]])
 })
+
+it('installs an application feature through the lazy catalog without preinstalling the full engine', async () => {
+  const { createMavis } = await import('../packages/web/src/lazy.js')
+  const feature = { name: 'lazy-test' }
+  const app = createSSRApp({ render: () => null })
+  const engine = isMotionFeatureInstalled('engine')
+  app.use(createMavis({ motion: [feature] }))
+  expect(isMotionFeatureInstalled('lazy-test')).toBe(true)
+  expect(isMotionFeatureInstalled('engine')).toBe(engine)
+  expect(app.component('MButton')).toBeTruthy()
+})

@@ -28,6 +28,9 @@ import type {
 
 import { relateNativeGestures as relateGestures } from './gesture-relate.js'
 
+// Values can be mapped on the card and bound on a sibling in the same private
+// presentation. The core verifies ownership before passing the adapter handle.
+const sources = new WeakMap<object, DerivedValue>()
 const sceneInputs = new WeakMap<MotionValueAdapter, ReturnType<typeof motionValue>>()
 export function nativeSceneInput(value: MotionValueAdapter) {
   const input = sceneInputs.get(value)
@@ -40,7 +43,6 @@ export function nativeContinuousSurface(
   enabled: () => boolean,
   plainText: () => boolean = () => false,
 ) {
-  const sources = new WeakMap<object, DerivedValue>()
   const colorSources = new WeakMap<object, import('@rafaelaugusto/jolt').DerivedColor>()
   const refreshes = new Set<() => void>()
   const scrolls = new Set<ReturnType<typeof nativeScrollMotion>>()
@@ -318,19 +320,22 @@ export function nativeContinuousSurface(
       )
       return { dispose }
     },
-    drag({ fromPress: _fromPress, ...options }) {
+    drag({ fromPress: _fromPress, value, snap, ...options }) {
       let paused = false
-      const gesture = drag(target, {
+      const input = {
         ...options,
-        onMove: (event) => {
+        onMove: (event: Parameters<NonNullable<typeof options.onMove>>[0]) => {
           suppressUntil = Date.now() + 500
           options.onMove?.(event)
         },
-        onRelease: (event) => {
+        onRelease: (event: Parameters<NonNullable<typeof options.onRelease>>[0]) => {
           suppressUntil = Date.now() + 500
           options.onRelease?.(event)
         },
-      })
+      }
+      const gesture = value
+        ? drag(target, { ...input, value: nativeSceneInput(value), snap: snap?.[options.axis] })
+        : drag(target, { ...input, snap })
       const refresh = () => (paused || !enabled() ? gesture.pause() : gesture.play())
       refreshes.add(refresh)
       refresh()
@@ -340,6 +345,9 @@ export function nativeContinuousSurface(
       target.on('touch', touch)
       return {
         gesture,
+        get position() {
+          return gesture.position
+        },
         relate: relateGestures,
         get dragging() {
           return gesture.dragging

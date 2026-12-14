@@ -5,7 +5,7 @@ import { decay as webDecay } from '@rafaelaugusto/jolt/web/physics'
 import { sensor } from '@rafaelaugusto/jolt/web/sensors'
 import { replaySensor } from '@rafaelaugusto/jolt/web/testing'
 import { webRegion } from '../motion-region.js'
-import { relateWebGestures } from '../gesture-relate.js'
+import { dragSurface } from './drag-surface.js'
 import { watchPointerAvailability } from '../pointer-availability.js'
 import type { WebMotionFeature, WebSurfaceMotion } from '../motion-features.js'
 import { values } from './values.js'
@@ -22,69 +22,8 @@ const borrow =
 /** One-axis or free drag of a surface, with its card button as the handle. */
 export const drag: WebMotionFeature = {
   name: 'drag',
-  surface: ({ target, owner, enabled, refreshes }) => ({
-    drag(options) {
-      // An interactive Card owns input through its surface button. Jolt must treat that
-      // button as the handle, while translation still belongs to the surrounding card.
-      // Only a direct child qualifies: nested controls keep their own pointer input.
-      const handle = target.querySelector<HTMLElement>(':scope > .m-card-action') ?? undefined
-      const { fromPress, ...dragOptions } = options
-      const control = webDrag(owner, target, {
-        ...dragOptions,
-        handle,
-        dragFromPress: fromPress,
-        disabled: !enabled(),
-        onMove: options.onMove
-          ? (event) =>
-              options.onMove!({
-                x: event.x,
-                y: event.y,
-                velocityX: event.velocity.x,
-                velocityY: event.velocity.y,
-              })
-          : undefined,
-        onRelease: options.onRelease
-          ? (event) =>
-              options.onRelease!({
-                x: event.x,
-                y: event.y,
-                velocityX: event.velocity.x,
-                velocityY: event.velocity.y,
-              })
-          : undefined,
-      })
-      let paused = false
-      const refresh = () => {
-        const disabled = paused || !enabled()
-        control.update({ disabled })
-        if (disabled) control.animation?.stop()
-      }
-      refreshes.set(control, refresh)
-      return {
-        gesture: control,
-        relate: relateWebGestures,
-        get dragging() {
-          return control.dragging
-        },
-        pause() {
-          paused = true
-          refresh()
-        },
-        resume() {
-          paused = false
-          refresh()
-        },
-        cancel() {
-          control.cancel()
-          control.animation?.stop()
-        },
-        dispose() {
-          refreshes.delete(control)
-          control.dispose()
-        },
-      }
-    },
-  }),
+  requires: [values],
+  surface: /* @__PURE__ */ dragSurface(webDrag),
 }
 
 /** Pointer position over an enclosing region, as values a surface binds. */

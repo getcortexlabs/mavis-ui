@@ -179,7 +179,10 @@ export function createDashboardShape(
     },
   })
 }
-export function createDonutChart(ui: DashboardUI, platform: 'web' | 'native') {
+export function createDonutChart(
+  ui: Pick<DashboardUI, 'Box' | 'Column' | 'Text' | 'Button' | 'Shape' | 'Sight' | 'NumberFlow'>,
+  platform: 'web' | 'native',
+) {
   return defineComponent({
     name: 'MDonutChart',
     inheritAttrs: false,
@@ -492,7 +495,10 @@ function tail(d: string | undefined) {
   const last = pairs.at(-1)
   return last ? { x: Number(last[1]), y: Number(last[2]) } : null
 }
-export function createSparkline(ui: DashboardUI, platform: 'web' | 'native') {
+export function createSparkline(
+  ui: Pick<DashboardUI, 'Box' | 'Column' | 'Text' | 'Button' | 'Shape' | 'Sight' | 'Plot'>,
+  platform: 'web' | 'native',
+) {
   const Marker = defineComponent({
     name: 'MSparklineMarker',
     props: {

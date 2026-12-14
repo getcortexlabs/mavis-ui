@@ -143,6 +143,9 @@ function forward<M, A>(
     forwarded[method] = (...args) => {
       const feature =
         installed.get(name) ??
+        (method === 'drag' && (args[0] as { value?: unknown })?.value
+          ? installed.get('swipe')
+          : undefined) ??
         (name === 'values' && method !== 'playbackProgress'
           ? installed.get('coreValues')
           : undefined)

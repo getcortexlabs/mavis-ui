@@ -69,19 +69,10 @@ import { MFilePicker } from './components/MFilePicker.js'
 import { MFormGroup, MFormErrors, MSteps, MPagination } from './components/workflows.js'
 import { MChip } from './components/MChip.js'
 import { MEmptyState } from './components/MEmptyState.js'
-import type { App, Component } from 'vue'
-import { createMavisServices, type MavisServiceOptions } from './services.js'
-import { allMotionFeatures } from './features/index.js'
-import { createWebSharedNavigation } from './shared-navigation.js'
-import type { SharedNavigationOptions } from '@getcortexlabs/mavis-core/experimental'
+import { installCatalog, type MavisOptions } from './catalog.js'
 export { createMavisServices } from './services.js'
 export type { MavisServiceOptions, MavisIconOptions } from './services.js'
-import {
-  MThemeProvider,
-  MSpan,
-  MPlatform,
-  sharedNavigationKey,
-} from '@getcortexlabs/mavis-core/vue'
+import { MThemeProvider, MSpan, MPlatform } from '@getcortexlabs/mavis-core/vue'
 import { MScreen } from './components/MScreen.js'
 import { MBox, MRow, MColumn } from './components/layout.js'
 import { MCard } from './components/MCard.js'
@@ -235,146 +226,111 @@ export type {
 export type { Align, Justify } from './components/layout.js'
 export * from '@getcortexlabs/mavis-core'
 
-export type MavisOptions = MavisServiceOptions & {
-  components?: false | Record<string, Component>
-  /** Experimental Jolt flights between `sharedTag` boxes on two routes. */
-  sharedNavigation?: SharedNavigationOptions
-}
-
-/**
- * Jolt flights between `sharedTag` boxes, for apps that install `createMavisServices` instead of
- * `createMavis`. Without it, `useSharedNavigation()` still routes, without a flight.
- */
-export function createMavisSharedNavigation(options: SharedNavigationOptions = {}) {
-  return {
-    install(app: App) {
-      const shared = createWebSharedNavigation(options)
-      app.provide(sharedNavigationKey, shared)
-      app.onUnmount(() => shared.dispose())
-    },
-  }
-}
-
-/**
- * Create one plugin per application; `system` appearance follows `prefers-color-scheme`. It
- * registers every component and installs every Web motion feature.
- */
+export { createMavisSharedNavigation, type MavisOptions } from './catalog.js'
+/** Install the synchronous Web catalog and every application motion feature. */
 export function createMavis(options: MavisOptions = {}) {
-  return {
-    install(app: App) {
-      const { components, sharedNavigation, ...services } = options
-      createMavisServices({ ...services, motion: allMotionFeatures }).install(app)
-      createMavisSharedNavigation(sharedNavigation).install(app)
-      if (components === false) return
-      for (const [name, component] of Object.entries(
-        components ?? {
-          MTreeSelect,
-          MMasonry,
-          MHeatmap,
-          MImageCropper,
-          MScheduler,
-          MNotificationCenter,
-          MKanban,
-          MDonutChart,
-          MSparkline,
-          MGradientBackground,
-          MParticleField,
-          MConfetti,
-          MColorPicker,
-          MSwipeDeck,
-          MGauge,
-          MTour,
-          MTourTarget,
-          MTransferList,
-          MMarquee,
-          MCollapsibleHeader,
-          MRefreshControl,
-          MTagInput,
-          MAvatarGroup,
-          MSearchBar,
-          MComposer,
-          MSpeedDial,
-          MPinInput,
-          MAnimatedText,
-
-          MImageViewer,
-          MNumberFlow,
-          MSortableList,
-          MSwipeActions,
-          MResizablePanels,
-          MListDetail,
-          MImageCompare,
-          MThemeProvider,
-          MPlatform,
-          MSpan,
-          MScreen,
-          MBox,
-          MRow,
-          MColumn,
-          MStack,
-          MGrid,
-          MLink,
-          MCard,
-          MText,
-          MButton,
-          MSlider,
-          MSwitch,
-          MCheckbox,
-          MRadioGroup,
-          MSelect,
-          MToast,
-          MDialog,
-          MTabs,
-          MSkeleton,
-          MChip,
-          MEmptyState,
-          MProgress,
-          MAccordion,
-          MSegmentedControl,
-          MAlert,
-          MListItem,
-          MSeparator,
-          MAvatar,
-          MBadge,
-          MInput,
-          MIcon,
-          MReveal,
-          MSheet,
-          MDatePicker,
-          MDateRangePicker,
-          MNumberInput,
-          MMultiSelect,
-          MImage,
-          MCombobox,
-          MFilePicker,
-          MFormGroup,
-          MFormErrors,
-          MSteps,
-          MPagination,
-          MPopover,
-          MMenu,
-          MAppBar,
-          MTabBar,
-          MTimePicker,
-          MVirtualList,
-          MDataTable,
-          MCarousel,
-          MRangeSlider,
-          MCalendar,
-          MRating,
-          MTreeView,
-          MCommandPalette,
-          MNavigationRail,
-          MBreadcrumb,
-          MTooltip,
-          MTimeline,
-          MChart,
-        },
-      )) {
-        app.component(name, component)
-      }
-    },
-  }
+  return installCatalog(options, () => ({
+    MTreeSelect,
+    MMasonry,
+    MHeatmap,
+    MImageCropper,
+    MScheduler,
+    MNotificationCenter,
+    MKanban,
+    MDonutChart,
+    MSparkline,
+    MGradientBackground,
+    MParticleField,
+    MConfetti,
+    MColorPicker,
+    MSwipeDeck,
+    MGauge,
+    MTour,
+    MTourTarget,
+    MTransferList,
+    MMarquee,
+    MCollapsibleHeader,
+    MRefreshControl,
+    MTagInput,
+    MAvatarGroup,
+    MSearchBar,
+    MComposer,
+    MSpeedDial,
+    MPinInput,
+    MAnimatedText,
+    MImageViewer,
+    MNumberFlow,
+    MSortableList,
+    MSwipeActions,
+    MResizablePanels,
+    MListDetail,
+    MImageCompare,
+    MThemeProvider,
+    MPlatform,
+    MSpan,
+    MScreen,
+    MBox,
+    MRow,
+    MColumn,
+    MStack,
+    MGrid,
+    MLink,
+    MCard,
+    MText,
+    MButton,
+    MSlider,
+    MSwitch,
+    MCheckbox,
+    MRadioGroup,
+    MSelect,
+    MToast,
+    MDialog,
+    MTabs,
+    MSkeleton,
+    MChip,
+    MEmptyState,
+    MProgress,
+    MAccordion,
+    MSegmentedControl,
+    MAlert,
+    MListItem,
+    MSeparator,
+    MAvatar,
+    MBadge,
+    MInput,
+    MIcon,
+    MReveal,
+    MSheet,
+    MDatePicker,
+    MDateRangePicker,
+    MNumberInput,
+    MMultiSelect,
+    MImage,
+    MCombobox,
+    MFilePicker,
+    MFormGroup,
+    MFormErrors,
+    MSteps,
+    MPagination,
+    MPopover,
+    MMenu,
+    MAppBar,
+    MTabBar,
+    MTimePicker,
+    MVirtualList,
+    MDataTable,
+    MCarousel,
+    MRangeSlider,
+    MCalendar,
+    MRating,
+    MTreeView,
+    MCommandPalette,
+    MNavigationRail,
+    MBreadcrumb,
+    MTooltip,
+    MTimeline,
+    MChart,
+  }))
 }
 
 export * from './files.js'

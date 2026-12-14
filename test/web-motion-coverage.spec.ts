@@ -77,13 +77,26 @@ function analyze() {
     if (/Adapter$/.test((receiver.aliasSymbol ?? receiver.symbol)?.name ?? '')) return
     const found = declarations(node.name)
     if (
-      found.some(
+      !found.some(
         (declaration) =>
           declaration.getSourceFile().fileName.startsWith(core) &&
           publicMotion.test(container(declaration) ?? ''),
       )
     )
-      return feature
+      return
+    if (feature === 'values' && node.name.text !== 'playbackProgress') return 'coreValues'
+    if (feature === 'drag' && ts.isCallExpression(node.parent)) {
+      const options = node.parent.arguments[0]
+      if (
+        options &&
+        ts.isObjectLiteralExpression(options) &&
+        options.properties.some(
+          (prop) => ts.isPropertyAssignment(prop) && prop.name.getText() === 'value',
+        )
+      )
+        return 'swipe'
+    }
+    return feature
   }
   const effectful = (statement: ts.Statement) => {
     if (ts.isExpressionStatement(statement)) return true
@@ -195,6 +208,8 @@ it('installs every Web motion feature a component reaches', { timeout: 120_000 }
     const { required, installed } = reach(path)
     for (const [feature, site] of required) {
       reached.add(feature)
+      if (feature === 'coreValues' && installed.has('values')) continue
+      if (feature === 'swipe' && installed.has('drag')) continue
       if (!installed.has(feature))
         missing.push(`${relative(web, path)} needs "${feature}" (${site})`)
     }
@@ -202,6 +217,14 @@ it('installs every Web motion feature a component reaches', { timeout: 120_000 }
   expect(missing).toEqual([])
   // The analysis must keep seeing the component paths it guards.
   expect([...reached]).toEqual(
-    expect.arrayContaining(['loading', 'layout', 'text', 'drag', 'values', 'symbolEffects']),
+    expect.arrayContaining([
+      'loading',
+      'layout',
+      'text',
+      'drag',
+      'coreValues',
+      'swipe',
+      'symbolEffects',
+    ]),
   )
 })

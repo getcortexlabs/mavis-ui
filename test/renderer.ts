@@ -25,7 +25,9 @@ export function node(tag: string, text = ''): TestNode {
 }
 
 export const renderer = createRenderer<TestNode, TestNode>({
-  createElement: (tag) => node(tag),
+  // The sheet writes loading and fallback states directly on its dialog before the driver binds.
+  createElement: (tag) =>
+    tag === 'dialog' ? Object.assign(node(tag), { dataset: {} }) : node(tag),
   createText: (text) => node('#text', text),
   createComment: (text) => node('#comment', text),
   setText: (el, text) => {

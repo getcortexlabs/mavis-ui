@@ -22,13 +22,13 @@ Included in Mavis 0.1.0-rc.11.1 for Vue + Vite, Nuxt and NativeScript iOS/Androi
 </MSwipeActions>
 ```
 
-| Prop                                   | Type                        | Contract                                                                                  |
-| -------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------- |
-| `modelValue`                           | `'start' \| 'end' \| null`  | Open side; default `null`.                                                                |
-| `start / end`                          | `readonly SwipeAction[]`    | Actions with unique `value`, visible `label`, optional `icon`, `disabled`, `destructive`. |
-| `actionWidth / direction`              | `number / 'ltr' or 'rtl'`   | `96 / ltr`. Width per action and logical reading direction.                               |
-| `disabled / actionsLabel / closeLabel` | `boolean / string / string` | Disable input and localize controls.                                                      |
-| `gesture` | `MotionGesture` | Experimental. Receives the row swipe, for [gesture relations](/guide/platform-motion#gesture-relations). |
+| Prop                                   | Type                        | Contract                                                                                                 |
+| -------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `modelValue`                           | `'start' \| 'end' \| null`  | Open side; default `null`.                                                                               |
+| `start / end`                          | `readonly SwipeAction[]`    | Actions with unique `value`, visible `label`, optional `icon`, `disabled`, `destructive`.                |
+| `actionWidth / direction`              | `number / 'ltr' or 'rtl'`   | `96 / ltr`. Width per action and logical reading direction.                                              |
+| `disabled / actionsLabel / closeLabel` | `boolean / string / string` | Disable input and localize controls.                                                                     |
+| `gesture`                              | `MotionGesture`             | Experimental. Receives the row swipe, for [gesture relations](/guide/platform-motion#gesture-relations). |
 
 Drag horizontally to reveal actions. Jolt follows the gesture and settles the row; release velocity contributes to choosing a side. Swiping never executes an action automatically. The Actions menu exposes every action to keyboard and assistive input. Escape and Close actions return the row to rest. Supply `direction="rtl"` to mirror logical start/end.
 
@@ -39,6 +39,8 @@ While dragging, each action group grows from a faint, smaller pose as the row un
 ## Action width
 
 Each button occupies one `actionWidth` in CSS pixels on the Web or device-independent pixels on NativeScript. With the default width, one action opens the row by 96 and two actions on the same side open it by 192. Choose a larger width if your longest translated word needs more room.
+
+In the next release, the row position drives the scale and opacity of the actions. Each hit target keeps its width. Closed actions stay out of keyboard focus. An interrupted gesture returns to the side selected by the app. [Watch both gestures in Chromium](../guide/motion#drag-values).
 
 <video controls playsinline preload="none" aria-label="Touch gestures reveal Star, Unstar and Archive in Chromium" src="/media/swipe-actions-web.mp4" style="width:100%;max-width:438px;border-radius:16px"></video>
 

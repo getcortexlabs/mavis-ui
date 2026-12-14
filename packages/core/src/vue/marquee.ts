@@ -17,7 +17,10 @@ import { useComponentMoment } from './component-motion.js'
 
 export const marqueeHostProps = { moving: Boolean, fade: Boolean }
 export function createMarquee(
-  ui: CreativeUI & { MarqueeHost: Component; Icon?: Component },
+  ui: Pick<CreativeUI, 'Box' | 'Column' | 'Row' | 'Text' | 'Button' | 'Card' | 'Image'> & {
+    MarqueeHost: Component
+    Icon?: Component
+  },
   platform: 'web' | 'native',
 ) {
   const Glyph = defineComponent({

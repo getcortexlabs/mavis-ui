@@ -1543,6 +1543,7 @@ export const desktopComponents = {
     props: [
       'id',
       'label',
+      'virtual',
       'items',
       'itemKey',
       'columns',
@@ -1575,6 +1576,9 @@ export const desktopComponents = {
         'The editor is a native field: an NSTextField on the Mac, a TextBox on Windows. Tab, Shift-Tab, Escape and Command/Control-Return reach the table before the field; keys an input method is composing with stay with it on the Mac.',
       editLabel: 'The edit hint is the tooltip of the cell button.',
     },
+    inert: {
+      virtual: 'Only the Web renderer windows this collection. Desktop keeps every item mounted.',
+    },
     slots: ['cell', 'actions', 'footer', 'empty'],
   },
   MTreeView: {
@@ -1599,6 +1603,7 @@ export const desktopComponents = {
     props: [
       'id',
       'label',
+      'virtual',
       'columns',
       'modelValue',
       'query',
@@ -1613,6 +1618,9 @@ export const desktopComponents = {
       'onUpdate:modelValue',
       'onMove',
     ],
+    inert: {
+      virtual: 'Only the Web renderer windows this collection. Desktop keeps every item mounted.',
+    },
     slots: ['card'],
   },
   MSortableList: {

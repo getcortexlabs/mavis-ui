@@ -19,13 +19,14 @@
     }
   },
   "files": [
-    "dist",
-    "src",
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "build:debug": "tsc -p tsconfig.build.json --sourceMap --declarationMap"
   },
   "peerDependencies": {
     "@vue/runtime-core": "^3.5.42"

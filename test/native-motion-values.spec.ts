@@ -87,3 +87,34 @@ it('passes touch prediction to the native drag only when a surface asks for it',
   expect(drag).toHaveBeenLastCalledWith(target, expect.not.objectContaining({ predict: true }))
   expect(drag).toHaveBeenLastCalledWith(target, expect.not.objectContaining({ fromPress: true }))
 })
+
+it('drags a borrowed native scalar, projects the active snap axis and binds a sibling', async () => {
+  const { drag, bind } = await import('@rafaelaugusto/jolt')
+  const gesture = { pause: vi.fn(), play: vi.fn(), cancel: vi.fn(), dispose: vi.fn() }
+  vi.mocked(drag).mockReturnValue(gesture as never)
+  const target = { on: vi.fn(), off: vi.fn() }
+  const { adapter } = nativeContinuousSurface(target as never, () => true)
+  const value = adapter.motionValue!(0)
+  const controller = adapter.drag!({
+    axis: 'x',
+    value,
+    snap: { x: [-96, 0, 96], y: [3] },
+    predict: true,
+  })
+  expect(drag).toHaveBeenLastCalledWith(
+    target,
+    expect.objectContaining({
+      axis: 'x',
+      value: engine.input,
+      snap: [-96, 0, 96],
+      predict: true,
+    }),
+  )
+  const sibling = {}
+  const mapped = adapter.map!(value, [0, 96], [0.35, 1])
+  nativeContinuousSurface(sibling as never, () => true).adapter.bind!({ opacity: mapped })
+  expect(bind).toHaveBeenLastCalledWith(sibling, { opacity: engine.mapped })
+  controller.dispose()
+  expect(gesture.dispose).toHaveBeenCalledOnce()
+  expect(target.off).toHaveBeenCalledOnce()
+})

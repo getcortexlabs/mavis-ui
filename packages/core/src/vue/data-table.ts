@@ -1,9 +1,12 @@
+import type { CollectionWindow, CreateCollectionWindow } from './collection-window.js'
 import type { DataTableComponent } from './discovery-components.js'
 import {
   computed,
   defineComponent,
   h,
   mergeProps,
+  watch,
+  onScopeDispose,
   useId,
   type Component,
   type VNodeChild,
@@ -40,10 +43,12 @@ export function createDataTable(
     Progress: Component
     Box: Component
     Icon: Component
+    window?: CreateCollectionWindow
     table: (
       columns: readonly DataColumn[],
       header: VNodeChild[],
       rows: {
+        index: number
         key: string
         cells: VNodeChild[]
         selected: boolean
@@ -54,10 +59,12 @@ export function createDataTable(
       label: string,
       busy: boolean,
       id?: string,
+      viewport?: CollectionWindow,
+      order?: readonly ChoiceValue[],
     ) => VNodeChild
   } & Omit<CellEditUi, 'Row' | 'Column' | 'Text' | 'Button' | 'Icon'> & {
       /** Keyboard moves between the cells of one table, by the id the table gives them. */
-      cellFocus?: (base: () => string) => CellEditFocus
+      cellFocus?: (base: () => string, reveal: (key: string) => boolean) => CellEditFocus
     },
   platform: 'web' | 'native',
 ) {
@@ -75,7 +82,25 @@ export function createDataTable(
       const keys = computed(() => collectionKeys(props.items, props.itemKey))
       const generated = `m-data-table-${useId()}`
       const base = () => props.id ?? generated
-      const editing = useDataCellEditing(props, () => keys.value, ui.cellFocus?.(base) ?? {})
+      const window = computed(() => {
+        const options = props.virtual
+        return options && ui.window?.({ ...options }, [], [])
+      })
+      watch(window, (_, old) => old?.dispose(), { flush: 'sync' })
+      onScopeDispose(() => window.value?.dispose())
+      const viewport = computed(() => {
+        const view = window.value
+        if (view) view.update(keys.value.map(choiceKey), props.items)
+        return view
+      })
+      const editing = useDataCellEditing(
+        props,
+        () => keys.value,
+        ui.cellFocus?.(base, (key) => {
+          viewport.value?.reveal(key)
+          return !!viewport.value
+        }) ?? {},
+      )
       const selectable = computed(() =>
         keys.value.filter((_, index) => !props.rowDisabled?.(props.items[index]!)),
       )
@@ -177,7 +202,9 @@ export function createDataTable(
           )
         }
         const open = editing.active.value
-        const rows = props.items.map((item, index) => {
+        const view = viewport.value
+        const renderRow = (index: number) => {
+          const item = props.items[index]!
           const key = keys.value[index]!
           const cells = props.columns.map((column) => {
             const raw = column.value ? column.value(item) : item[column.key]
@@ -218,13 +245,17 @@ export function createDataTable(
             )
           const selected = selectedIds.value.has(choiceKey(key))
           return {
+            index,
             key: choiceKey(key),
             cells,
             selected,
             tint: selected ? theme.value.colors.primarySoft : undefined,
             editing: open?.row === choiceKey(key) ? open.column : undefined,
           }
-        })
+        }
+        const rows = view
+          ? view.indices(open?.row).map(renderRow)
+          : props.items.map((_, index) => renderRow(index))
         return h(
           ui.Column,
           mergeProps(
@@ -266,7 +297,16 @@ export function createDataTable(
                 props.loading
                   ? h(ui.Progress, { indeterminate: true, label: props.loadingLabel, size: 'sm' })
                   : null,
-                ui.table(columns, headers, rows, props.label, props.loading, `${base()}-region`),
+                ui.table(
+                  columns,
+                  headers,
+                  rows,
+                  props.label,
+                  props.loading,
+                  `${base()}-region`,
+                  view,
+                  keys.value,
+                ),
                 !rows.length
                   ? (slots.empty?.() ??
                     h(ui.Text, {

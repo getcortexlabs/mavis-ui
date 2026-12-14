@@ -31,7 +31,19 @@ import type { AdvancedUI } from './advanced-collections.js'
 import { useMavisTheme } from './theme.js'
 import { useCropGrid } from './media-motion.js'
 export function createImageCropper(
-  ui: AdvancedUI & { CropPreview: Component },
+  ui: Pick<
+    AdvancedUI,
+    | 'Box'
+    | 'Button'
+    | 'Column'
+    | 'Gesture'
+    | 'Host'
+    | 'Measure'
+    | 'Row'
+    | 'Slider'
+    | 'Stack'
+    | 'Text'
+  > & { CropPreview: Component },
   platform: 'web' | 'native',
   load: (src: string) => Promise<CropSource>,
 ) {

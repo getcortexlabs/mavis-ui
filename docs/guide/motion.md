@@ -114,7 +114,7 @@ Import `MotionValue` from `@getcortexlabs/mavis-core/experimental`, and `markRaw
 | Input    | `to(...)`, `get()`, `set(number)`, `disposed`, `dispose()`                                              |
 | Follower | `to(...)`, `get()`, `getVelocity()`, `moving`, `paused`, `pause()`, `resume()`, `disposed`, `dispose()` |
 | Binding  | `disposed`, `dispose()`                                                                                 |
-| Drag     | `dragging`, `pause()`, `resume()`, `cancel()`, `disposed`, `dispose()`                                  |
+| Drag     | `x`, `y`, `dragging`, `pause()`, `resume()`, `cancel()`, `disposed`, `dispose()`                        |
 
 Spring options are `stiffness`, `damping`, `mass`, `initial`, `restDelta` and `restSpeed`. Translation uses CSS pixels or native DIPs; rotation uses degrees, scale is a multiplier and opacity is unitless. Velocity is in source units per second. Pause retains the follower's position/velocity; resume follows the newest input. Disposing an input disposes its followers and bindings. Disposal is idempotent; other operations on a disposed handle throw, including a saved setter. An old generation cannot affect a new mount.
 
@@ -140,6 +140,30 @@ Operands must be finite constants or live numeric values from the same surface/p
 On the current Web and NativeScript adapters, pausing or backgrounding a follower freezes its position. Both `follower.getVelocity()` and `follower.mul(2).velocity().get()` report zero while held. Resuming restores its momentum toward the current target. <a href="/playground/#/checks/combined-values">Try the shared combined-values example</a>.
 
 `bind` owns base channels; press remains a separate multiplier. A later `animate`, `set` or binding on the same channel takes that channel over. A drag owns translation while input is active. Prefer separate channels for concurrent effects, as in Kinetic: drag owns `x`, one follower owns `scale` plus mapped `y`/`opacity`, and entry owns `rotate`. `drag.cancel()` freezes input/release; `pause()` also disables recognition until `resume()`. Followers share `pause`/`resume`, `stop()` (hold the current position until `resume()`), `jump()` (settle at the source's current value) and terminal disposal on native and Web. Finite playback still has `stop()`.
+
+### Drag position {#drag-values}
+
+In the next release, Web and NativeScript expose `drag.x` and `drag.y` as readable values. Use `.to()`, `springValue` and `bind` for effects within the same presentation context. By default, the drag translates its surface and the coordinates report real input samples and the settled position. To follow optional prediction and the return animation continuously, supply a value for the selected axis and bind translation explicitly.
+
+```ts
+surface.use((motion) => {
+  const x = motion.motionValue(0)
+  const drag = motion.drag({
+    axis: 'x',
+    value: x,
+    bounds: { left: -96, right: 96 },
+    snap: { x: [-96, 0, 96] },
+    onCancel: () => x.set(0),
+  })
+  motion.bind({ x: drag.x, rotate: drag.x.to([-96, 96], [-8, 8]) })
+})
+```
+
+Reserve `onMove` for work that a mapping cannot express. It and `onRelease` receive real input in CSS pixels or DIPs even with prediction enabled. When the platform interrupts contact, `onCancel` can restore application state. Calling `cancel()` freezes the position. Disposing the drag releases its axes and their bindings and leaves the supplied value alive. The `use` scope releases its resources when the presentation ends. Respect reduced motion when adding return animations. Web gestures depend on the browser delivering input events.
+
+<video controls playsinline preload="none" aria-label="Chromium · drag values on a row and deck" src="/media/swipe-values-chromium-en.mp4" style="width:100%;max-width:390px;border-radius:16px"></video>
+
+**Chromium, mouse input.** The row reveals Star. The deck changes direction from Keep to Pass before release. This demonstrates the bindings. It does not measure touch prediction.
 
 ### Touch prediction {#touch-prediction}
 

@@ -81,7 +81,10 @@ export const MSortableList = createSortableList(
   { ...ui, Scroll: SortableScroll, ListBody: SortableBody },
   'native',
 )
-export const MSwipeActions = createSwipeActions(ui, 'native')
+export const MSwipeActions = createSwipeActions(
+  { ...ui, onOpen: (surface) => surface.haptic('light') },
+  'native',
+)
 export { MResizablePanels } from './MResizablePanels.js'
 export { MImageCompare } from './MImageCompare.js'
 

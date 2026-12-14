@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Window Web table rows and Kanban lanes with the optional `virtual` viewport. Preserve selection, editing, keyboard focus and controlled card moves across measured windows.
+- Keep the global Web `/lazy` shell synchronous for 17 components. Resolve the other 83 and their motion features as needed. App-owned motion and shared navigation are opt-in with this entry.
+- Defer list, table and Kanban drivers on modular pages. The Vite plugin selects the one-axis swipe driver when Jolt provides it, preserving the RC.28 fallback.
+- Trim core and Web npm payloads, including generated Vue declarations. Use `build:debug` locally for source and declaration maps.
+
+- Add optional global Web registration through `@getcortexlabs/mavis-web/lazy` and an explicit `iconNames` subset in the Vite plugin. The main entry retains synchronous registration and the complete icon lookup.
+- Load deck photo support, standalone icon effects and input message sizing when needed. Keep first-contact swipes, accessible errors and the latest icon available while those modules load.
+- Attach global press listeners only during a press. Reuse Kanban search labels and destination menus and start measuring the drag surface on first contact.
+
+- Start new Vue + Vite and Nuxt projects with local components, SVG icons and Jolt's compiler. Add a Vite plugin for static Mavis tags, selective control styles and tree-shakeable Lucide components.
+- Load the Web sheet controller on first opening. Keep modal focus and dismissal available during loading and after a network failure. Offer a scroll-only Web entry for compatible hosts.
+- Split board, chart, effects, masonry, heatmap, scheduler and cropper imports. Reuse row indexes during list navigation and table edits and reuse card counts when rendering a board.
+
+- Reduce Web startup code by separating component registrations, keeping surface setup independent of the motion runtime and indexing Lucide glyphs by code point. The public icon names, codes and alphabetical order stay the same.
+- Expose readable drag coordinates and an optional single-axis value in experimental motion. SwipeActions and the SwipeDeck fallback bind their visual states once, keep release decisions on real input and reset interrupted gestures.
+
+- Bind the Web button and interactive card lights to Jolt on hover. Pointer movement no longer reads the control bounds per event. The tracker loads on demand and releases its bindings on leave (#452).
+
 - Defer the Web swipe graph until a deck mounts. A drag already in progress keeps its session. Measured lists update row offsets incrementally, and the Web renderer reuses the visible range and focused-row lookup while scrolling. Compare five production Web workloads against the base checkout in CI.
 
 - Use Jolt 0.1.0-rc.28 across the renderers. Rebuild native apps for interaction program format 2. The Web and NativeScript versions of MSwipeDeck share a graph that handles movement and sends one release event to the application. With touch prediction enabled the deck keeps the existing drag session (#514).

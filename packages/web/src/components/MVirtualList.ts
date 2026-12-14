@@ -38,8 +38,7 @@ import {
   type VirtualListHandle,
 } from '@getcortexlabs/mavis-core'
 import { MText } from './MText.js'
-import { listChanges } from '@rafaelaugusto/jolt/web/lists'
-import { reorder } from '@rafaelaugusto/jolt/web/reorder'
+import { listDriver, loadChanges, loadReorder } from '../list-drivers.js'
 
 export type WebVirtualReorderOptions = Pick<
   WebReorderOptions<ChoiceValue>,
@@ -75,8 +74,15 @@ const VirtualList = defineComponent({
     )
     let order: WebReorder<ChoiceValue> | undefined
     const retained = ref<ChoiceValue>()
+    // Reorder and focus share one index. Ordinary scrolling does not allocate it.
+    const positions = computed(() => {
+      const result = new Map<string, number>()
+      ids.value.forEach((id, index) => result.set(id, index))
+      return result
+    })
+    const indexOf = (key: ChoiceValue) => positions.value.get(choiceKey(key)) ?? -1
     const retainedIndex = computed(() =>
-      retained.value === undefined ? -1 : keys.value.indexOf(retained.value),
+      retained.value === undefined ? -1 : indexOf(retained.value),
     )
     let controller: ListChanges<unknown> | undefined
     let notifyRecycling: ((target: HTMLElement) => void) | undefined
@@ -97,7 +103,7 @@ const VirtualList = defineComponent({
     const focusedIndex = computed(() => {
       const key = focusedKey.value
       if (key === undefined) return -1
-      return ids.value.indexOf(key)
+      return positions.value.get(key) ?? -1
     })
     const fixedWindow = () =>
       virtualWindow(
@@ -361,7 +367,43 @@ const VirtualList = defineComponent({
       instance.update()
       syncOffset()
     }
-    useConnectedMotion(root, useMotionContext(), (runtime, target) => {
+    // Keep the anchor and edit pipeline synchronous while a driver is in flight.
+    const changes = shallowRef(listDriver('listChanges'))
+    const ordering = shallowRef(listDriver('reorder'))
+    onMounted(() => {
+      watch(
+        () => props.animated,
+        (enabled) => {
+          if (enabled && !changes.value)
+            void loadChanges().then(
+              (fn) => {
+                changes.value = fn
+              },
+              () => {},
+            )
+        },
+        { immediate: true },
+      )
+      watch(
+        () => props.reorder,
+        (options) => {
+          if (options && !ordering.value)
+            void loadReorder().then(
+              (fn) => {
+                ordering.value = fn
+              },
+              (error) => {
+                root.value?.ownerDocument.defaultView?.reportError(error)
+              },
+            )
+        },
+        { immediate: true },
+      )
+    })
+    const changesRoot = computed(() => (changes.value && props.animated ? root.value : undefined))
+    useConnectedMotion(changesRoot, useMotionContext(), (runtime, target) => {
+      const listChanges = changes.value
+      if (!listChanges) return () => {}
       const owned = listChanges(runtime, target, {
         key: (item) => choiceKey(virtualItemKey(item, props.itemKey)),
         move: componentMotion(theme.value, 'layout'),
@@ -395,18 +437,18 @@ const VirtualList = defineComponent({
         },
       })
       controller = owned
-      if (!props.animated) owned.pause()
       return () => {
         owned.dispose()
         if (controller === owned) controller = undefined
       }
     })
-    const reorderRoot = computed(() => (props.reorder ? root.value : undefined))
+    const reorderRoot = computed(() => (props.reorder && ordering.value ? root.value : undefined))
     useConnectedMotion(reorderRoot, useMotionContext(), (runtime, target) => {
       const stop = watch(
         () => props.reorder,
         (options, _, cleanup) => {
           if (!options) return
+          const reorder = ordering.value!
           const owned = reorder<ChoiceValue>(runtime, target, {
             ...options,
             items: () => {
@@ -458,10 +500,6 @@ const VirtualList = defineComponent({
         else commit(props.items)
       },
       { flush: 'pre' },
-    )
-    watch(
-      () => props.animated,
-      (enabled) => (enabled ? controller?.play() : controller?.pause()),
     )
     watch(
       () => [props.rowHeight, props.estimatedRowHeight, props.height] as const,
@@ -524,7 +562,7 @@ const VirtualList = defineComponent({
         let previous: { target: HTMLElement; rect: DOMRect } | undefined
         const deadline = win.performance.now() + 1500
         while (!context.signal.aborted && win.performance.now() < deadline) {
-          const index = keys.value.indexOf(context.key)
+          const index = indexOf(context.key)
           if (index < 0 || root.value !== list || !list.isConnected) return false
           if (model) {
             if (pending?.key !== key) scrollTo(index, 'start')
@@ -582,7 +620,7 @@ const VirtualList = defineComponent({
       },
       scrollToKey(key: ChoiceValue, options) {
         const alignment = virtualAlignment(options)
-        const index = keys.value.indexOf(key)
+        const index = indexOf(key)
         if (index < 0) return false
         scrollTo(index, alignment)
         return true

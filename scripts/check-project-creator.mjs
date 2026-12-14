@@ -13,6 +13,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { gzipSync } from 'node:zlib'
 import { resolve, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -191,6 +192,7 @@ const { platform } = useMavisPlatform()
     for (const host of new Set([web, native])) await runInstall(manager, host)
   } else await installProject({ destination: app, preset: config })
   const runner = process.platform === 'win32' ? `${manager}.cmd` : manager
+  let initialGzipBytes
   if (config.target !== 'mobile') {
     const host = createRequire(join(web, 'package.json'))
     const vue = createRequire(host.resolve('vue'))
@@ -201,6 +203,30 @@ const { platform } = useMavisPlatform()
       assert.equal(realpathSync(core.resolve(id)), realpathSync(vue.resolve(id)), id)
     }
     run(runner, ['run', 'build'], web)
+    if (
+      config.web === 'vite' &&
+      example === 'welcome' &&
+      !adoption &&
+      process.argv.includes('--local-packages')
+    ) {
+      // Count Vue and every initial script or module preload emitted by this Vite build.
+      // Compress files separately just as a static server would.
+      const dist = join(web, 'dist')
+      const html = readFileSync(join(dist, 'index.html'), 'utf8')
+      const scripts = new Set(
+        [
+          ...html.matchAll(
+            /<(?:script|link)\b[^>]*?\b(?:src|href)=["'](\/assets\/[^"']+\.js)["']/g,
+          ),
+        ].map((m) => m[1]),
+      )
+      assert(scripts.size, 'The Vite starter lost its initial script')
+      initialGzipBytes = 0
+      for (const file of scripts)
+        initialGzipBytes += gzipSync(readFileSync(join(dist, file))).byteLength
+      console.log('Initial Vite welcome JavaScript with Vue (gzip bytes)', initialGzipBytes)
+      assert(initialGzipBytes <= 150_000, 'The Vite welcome page exceeds 150 KB gzip')
+    }
     if (config.web === 'nuxt') {
       run(runner, ['run', 'typecheck'], web)
       if (process.argv.includes('--keep'))
@@ -225,6 +251,7 @@ const { platform } = useMavisPlatform()
         manager,
         config,
         packed: packed.filename,
+        initialGzipBytes,
         passed: true,
         directory: app,
         web,

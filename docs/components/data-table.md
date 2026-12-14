@@ -31,7 +31,7 @@ Included in Mavis 0.1.0-alpha.11 for Vue + Vite, Nuxt and NativeScript iOS/Andro
 | `disabled / loading`                  | `boolean`                                | `false`         | Prevent changes; loading presents a progress indicator.                             |
 | `selectionLabel`                      | `(count) => string`                      | `—`             | Words for how many rows are selected, shown beside the title of a selectable table. |
 
-The table receives the current page. Sorting, filtering, requests and pagination belong to the application; place MPagination in footer. Slots cell and cell:key receive item, itemKey, column, value and index; actions and empty are also available. Web uses an HTML table with headers and aria-sort. Native columns scroll horizontally and cells retain their column labels. Numeric and string identities remain distinct. Cells become editable one column at a time (see [Editing cells](#editing-cells)); this is not a spreadsheet or a virtualized list: paginate large datasets.
+The table receives the current page. Sorting, filtering, requests and pagination belong to the application; place MPagination in footer. Slots cell and cell:key receive item, itemKey, column, value and index; actions and empty are also available. Web uses an HTML table with headers and aria-sort. Native columns scroll horizontally and cells retain their column labels. Numeric and string identities remain distinct. Cells become editable one column at a time (see [Editing cells](#editing-cells)).
 
 Rows keep their identity, so a new sort moves each row to its place instead of redrawing the table. The sort arrow flips with a spring when the direction changes and pops in on the column that just became the key; `aria-sort` and the button name change at once. On Web a selected row's background fades in, and the count from `selectionLabel` gives a small bump on every change. The count is plain text, not a live region: the checkboxes already report each change. Reduced motion keeps every state and drops the movement.
 
@@ -91,9 +91,19 @@ An editable cell is a button named by its value and described by `editLabel`; it
 
 A check pops beside a value that was saved and an alert mark shakes beside a refused draft. The field and the focused cell never move or scale, the text outcome is in place before the motion plays, and reduced motion skips it.
 
-The first delivery edits one cell of a bounded page. Bulk selection, clipboard ranges, formulas, offline sync and virtualized rows are outside it. On iOS and Android a hardware keyboard's Tab and Escape are not mapped; the return key saves single-line fields and the buttons do the rest.
+Editing applies to one cell at a time. Clipboard ranges, formulas and offline sync are outside its scope. On iOS and Android a hardware keyboard's Tab and Escape are not mapped; the return key saves single-line fields and the buttons do the rest.
 
 On Web, iOS and Android, filtering or deleting a keyed row lets the remaining rows close the gap. The empty and loading states also transition when one replaces the other. Under reduced motion the table shows the new state immediately.
+
+## Window Web rows {#window}
+
+Add `:virtual="{ height: 430, estimatedRowHeight: 60, overscan: 3 }"` to `MDataTable`. Give the viewport a positive height in CSS pixels and use stable keys. The table starts with a 60 px estimate, measures the rows and keeps three extra rows on either side by default. The active editor and focused row can stay mounted outside the window to preserve drafts and Tab navigation.
+
+Slot indices, accessible row positions and select-all apply to the supplied items, including those outside the window. The app still fetches and sorts the data. Paginate large collections on other platforms.
+
+<video controls playsinline preload="none" aria-label="Web table with 10,000 rows" src="https://media.rafaelaugusto.dev/jolt/mavis-table-window-web.mp4" style="width:100%;border-radius:16px"></video>
+
+Chromium on macOS with automated mouse and keyboard input. With 10,000 sample rows, Tab advances the editor. Scrolling to the end reveals the last row for selection.
 
 ## Desktop
 

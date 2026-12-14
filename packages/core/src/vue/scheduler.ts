@@ -27,7 +27,25 @@ import { useMavisTheme } from './theme.js'
 import type { AdvancedUI, AdvancedFocus } from './advanced-collections.js'
 const time = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
-export function createScheduler(ui: AdvancedUI, platform: 'web' | 'native', clock: SchedulerClock) {
+export function createScheduler(
+  ui: Pick<
+    AdvancedUI,
+    | 'Box'
+    | 'Button'
+    | 'Canvas'
+    | 'Card'
+    | 'Cell'
+    | 'Column'
+    | 'Gesture'
+    | 'Host'
+    | 'Row'
+    | 'Scroll'
+    | 'Stack'
+    | 'Text'
+  >,
+  platform: 'web' | 'native',
+  clock: SchedulerClock,
+) {
   const Cell = createWorkspaceCell(ui, platform)
   const Marker = createPulseMarker(ui)
   return defineComponent({

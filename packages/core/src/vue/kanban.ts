@@ -20,6 +20,8 @@ import {
   type KanbanColumn,
   type KanbanMove,
 } from '../dashboard.js'
+import { resolveSpace } from '../theme/resolve.js'
+import type { CollectionWindow, CreateCollectionWindow } from './collection-window.js'
 import { kanbanProps } from './dashboard-props.js'
 import { useMavisTheme } from './theme.js'
 import {
@@ -119,7 +121,12 @@ export const kanbanDragProps = {
 }
 
 export function createKanban(
-  ui: DashboardUI & { Zone: Component; Drag: Component; Menu: Component },
+  ui: Pick<DashboardUI, 'Box' | 'Column' | 'Row' | 'Stack' | 'Text' | 'Button'> & {
+    window?: CreateCollectionWindow
+    Zone: Component
+    Drag: Component
+    Menu: Component
+  },
   platform: 'web' | 'native',
   transferOptions?: TransferFactory,
 ) {
@@ -172,15 +179,128 @@ export function createKanban(
         landed = ref<Record<string, number>>({}),
         refusals = ref<Record<string, number>>({})
       let refusing: string | undefined,
-        known = new Set<string>(),
+        known = new Map<string, KanbanCard>(),
         moved: { id: string; from: number; to: number } | undefined
-      const visible = computed(() =>
-        props.modelValue.filter((c) =>
-          `${c.title} ${c.description ?? ''}`
-            .toLowerCase()
-            .includes(props.query.trim().toLowerCase()),
-        ),
+      // A board update walks its cards once. Drag gaps, layout keys and every destination
+      // menu reuse the same counts, including cards hidden by the search query.
+      const board = computed(() => {
+        validateKanban(props.columns, props.modelValue, !!(props.virtual && ui.window))
+        const ids = new Map<string, KanbanCard>()
+        const counts = new Map<string, number>()
+        for (const card of props.modelValue) {
+          ids.set(card.id, card)
+          counts.set(card.column, (counts.get(card.column) ?? 0) + 1)
+        }
+        return { ids, counts }
+      })
+      const countIn = (id: string) => board.value.counts.get(id) ?? 0
+      // Reuse normalized labels across keystrokes and share each lane's destination
+      // choices. Limits include cards hidden by the current query.
+      const searchIndex = computed(() =>
+        props.modelValue.map((card) => ({
+          card,
+          label: (card.title + ' ' + (card.description ?? '')).toLowerCase(),
+        })),
       )
+      const visible = computed(
+        (previous?: { cards: readonly KanbanCard[]; lanes: Map<string, KanbanCard[]> }) => {
+          const query = props.query.trim().toLowerCase()
+          const cards = query
+            ? searchIndex.value
+                .filter((item) => item.label.includes(query))
+                .map((item) => item.card)
+            : [...props.modelValue]
+          const lanes = new Map<string, KanbanCard[]>()
+          for (const card of cards) {
+            const lane = lanes.get(card.column)
+            if (lane) lane.push(card)
+            else lanes.set(card.column, [card])
+          }
+          if (
+            previous &&
+            previous.lanes.size === lanes.size &&
+            previous.cards.length === cards.length &&
+            cards.every((card, i) => previous.cards[i] === card) &&
+            [...lanes].every(([id, list]) => {
+              const before = previous.lanes.get(id)
+              return before?.length === list.length && list.every((card, i) => before[i] === card)
+            })
+          )
+            return previous
+          return { cards, lanes }
+        },
+      )
+      const cardsIn = (id: string) => visible.value.lanes.get(id) ?? []
+      const windows = computed(() => {
+        const result = new Map<string, CollectionWindow>()
+        const options = props.virtual
+        if (options && ui.window)
+          for (const column of props.columns)
+            result.set(
+              column.id,
+              ui.window(
+                { ...options, height: column.scrollHeight ?? options.height },
+                [],
+                [],
+                resolveSpace(theme.value, 'sm'),
+              ),
+            )
+        return result
+      })
+      const dispose = (views: Map<string, CollectionWindow>) => {
+        for (const view of views.values()) view.dispose()
+      }
+      watch(windows, (_, old) => dispose(old), { flush: 'sync' })
+      onScopeDispose(() => dispose(windows.value))
+      const viewports = computed(() => {
+        const views = windows.value
+        for (const [id, view] of views) {
+          const list = cardsIn(id)
+          view.update(
+            list.map((card) => card.id),
+            list,
+          )
+        }
+        // A new order can change the visible range while keeping the same viewport.
+        return { views }
+      })
+      const viewport = (id: string) => viewports.value.views.get(id)
+      function laneRows(id: string) {
+        const list = cardsIn(id)
+        const view = viewport(id)
+        if (!view) return list.map((card, index) => ({ card, index, pad: 0 }))
+        const result: { card?: KanbanCard; index: number; pad: number }[] = []
+        let start = 0
+        const pad = (end: number) => {
+          if (start < end) result.push({ index: start, pad: view.space(start, end) })
+        }
+        for (const index of view.indices(
+          active.value,
+          menuOpen.value,
+          destination.value?.column === id ? destination.value.before : null,
+        )) {
+          pad(index)
+          result.push({ card: list[index]!, index, pad: 0 })
+          start = index + 1
+        }
+        pad(list.length)
+        return result
+      }
+      const destinations = computed(() => {
+        const choices = props.columns.map((column) => ({
+          value: column.id,
+          label: column.title,
+          disabled:
+            props.disabled || (column.limit !== undefined && countIn(column.id) >= column.limit),
+        }))
+        return new Map(
+          props.columns.map(({ id }) => [id, choices.filter((item) => item.value !== id)]),
+        )
+      })
+      function choicesFor(card: KanbanCard) {
+        const choices = destinations.value.get(card.column)!
+        return card.disabled ? choices.map((item) => ({ ...item, disabled: true })) : choices
+      }
       const revision = ref(0)
       let session:
         | {
@@ -200,21 +320,25 @@ export function createKanban(
       })
       function startTransfers(id: string) {
         if (!session || !transferOptions) return
-        const from = props.modelValue.find((card) => card.id === id)?.column
+        const from = board.value.ids.get(id)?.column
         if (!from) return
-        const keys = (column: string) =>
-          visible.value.filter((card) => card.column === column).map((card) => card.id)
+        const sourceKeys = cardsIn(from).map((card) => card.id)
         for (const [column, port] of registry.scrollPorts) {
           if (column === from) continue
+          const targetKeys = cardsIn(column).map((card) => card.id)
           const baseline = port.offset()
           const rows = session.cards.filter((card) => card.column === column)
+          // Validate the real move once, on drop. A stationary pointer at the edge
+          // can ask for many previews while a long destination scrolls beneath it.
+          const limit = props.columns.find((c) => c.id === column)?.limit
           const allowed = (before: string | null) =>
-            !!moveKanban(props.columns, props.modelValue, id, column, before)
+            (limit === undefined || countIn(column) < limit) &&
+            (before === null || board.value.ids.get(before)?.column === column)
           const transfer = transferOptions({
             key: id,
             target: column,
-            sourceKeys: () => keys(from),
-            targetKeys: () => keys(column),
+            sourceKeys: () => sourceKeys,
+            targetKeys: () => targetKeys,
             centers: () => {
               const shift = baseline - port.offset()
               return rows.map(({ id: key, rect }) => ({
@@ -248,32 +372,41 @@ export function createKanban(
             .filter((c) => c.column === column && c.id !== id)
             .sort((a, b) => a.rect.y - b.rect.y)
             .find((c) => y < c.rect.y + c.rect.height / 2)?.id ?? null
-        return moveKanban(props.columns, props.modelValue, id, column, before)
+        return moveKanban(props.columns, props.modelValue, id, column, before, !!viewport(column))
           ? { column, before }
           : null
       }
       function commit(id: string, drop: KanbanDrop) {
         if (props.disabled) return
-        const result = moveKanban(props.columns, props.modelValue, id, drop.column, drop.before)
-        if (!result) return
-        const from = props.columns.findIndex(
-          (c) => c.id === props.modelValue.find((card) => card.id === id)?.column,
+        const result = moveKanban(
+          props.columns,
+          props.modelValue,
+          id,
+          drop.column,
+          drop.before,
+          !!viewport(drop.column),
         )
+        if (!result) return
+        const from = props.columns.findIndex((c) => c.id === board.value.ids.get(id)?.column)
         moved = { id, from, to: props.columns.findIndex((c) => c.id === drop.column) }
         landed.value = { ...landed.value, [id]: (landed.value[id] ?? 0) + 1 }
         emit('update:modelValue', result.cards)
         emit('move', result.move)
         void nextTick(() => {
-          const card = props.modelValue.find((c) => c.id === id),
+          const card = board.value.ids.get(id),
             column = props.columns.find((c) => c.id === card?.column)
           if (card && column) announcement.value = `${card.title} · ${column.title}`
-          registry.focus.get(id)?.()
+          const view = column && viewport(column.id)
+          if (view) {
+            view.reveal(id)
+            void nextTick(() => registry.focus.get(id)?.())
+          } else registry.focus.get(id)?.()
         })
       }
       function keyboard(id: string, direction: 'up' | 'down' | 'left' | 'right') {
-        const card = props.modelValue.find((c) => c.id === id)
+        const card = board.value.ids.get(id)
         if (!card || props.disabled) return
-        const list = visible.value.filter((c) => c.column === card.column),
+        const list = cardsIn(card.column),
           index = list.findIndex((c) => c.id === id)
         if (direction === 'up' && index > 0)
           commit(id, { column: card.column, before: list[index - 1]!.id })
@@ -319,21 +452,19 @@ export function createKanban(
                 ]
           }),
         begin(id, cancel) {
-          if (
-            props.disabled ||
-            !props.draggable ||
-            props.modelValue.find((c) => c.id === id)?.disabled
-          )
-            return false
+          if (props.disabled || !props.draggable || board.value.ids.get(id)?.disabled) return false
           session?.cancel()
           session = {
             id,
             cancel,
             transfers: new Map(),
             drop: null,
-            cards: visible.value.flatMap((card) => {
-              const rect = registry.cards.get(card.id)?.()
-              return rect ? [{ id: card.id, column: card.column, rect }] : []
+            cards: props.columns.flatMap(({ id }) => {
+              const view = viewport(id)
+              return cardsIn(id).flatMap((card, index) => {
+                const rect = registry.cards.get(card.id)?.() ?? view?.rect(index)
+                return rect ? [{ id: card.id, column: card.column, rect }] : []
+              })
             }),
           }
           startTransfers(id)
@@ -358,7 +489,7 @@ export function createKanban(
             !next &&
             over?.limit !== undefined &&
             !props.modelValue.some((c) => c.id === session!.id && c.column === over.id) &&
-            props.modelValue.filter((c) => c.column === over.id).length >= over.limit
+            countIn(over.id) >= over.limit
           if (full && refusing !== over.id) {
             refusing = over.id
             refusals.value = { ...refusals.value, [over.id]: (refusals.value[over.id] ?? 0) + 1 }
@@ -424,17 +555,21 @@ export function createKanban(
         return region
       }
       const laneKeys = (column: KanbanColumn) => {
-        const list = visible.value.filter((card) => card.column === column.id)
-        const count = props.modelValue.filter((card) => card.column === column.id).length
+        const list = cardsIn(column.id)
+        const count = countIn(column.id)
         const gap = destination.value?.column === column.id ? destination.value.before : undefined
         return [
           ':header',
           ...(column.limit !== undefined && count >= column.limit ? [':full'] : []),
-          ...list.flatMap((card) => [...(gap === card.id ? [':gap'] : []), 'card:' + card.id]),
+          ...laneRows(column.id).flatMap(({ card, index }) =>
+            card ? [...(gap === card.id ? [':gap'] : []), 'card:' + card.id] : [':pad:' + index],
+          ),
           ...(gap === null ? [':gap'] : []),
           ...(list.length ? [] : [':empty']),
         ]
       }
+      let lastVisible = visible.value
+      let lastDrop = destination.value
       const playing = new Map<string, MotionPlayback>()
       const lifted = new Map<string, { count: number; restore: () => void }>()
       function unclipWhile(column: string, playback: MotionPlayback) {
@@ -469,6 +604,12 @@ export function createKanban(
             before = new Map(previous as [string, string[]][])
           for (const id of regions.keys())
             if (!lanes.some(([column]) => column === id)) regions.delete(id)
+          // Scroll recycling and measurements are not inserts or removals.
+          const recycling =
+            props.virtual && lastVisible === visible.value && lastDrop === destination.value
+          lastVisible = visible.value
+          lastDrop = destination.value
+          if (recycling) return
           const shown = new Set(lanes.flatMap(([, keys]) => keys))
           for (const [id, keys] of lanes) {
             const prior = before.get(id),
@@ -494,11 +635,10 @@ export function createKanban(
         lifted.clear()
       })
       return () => {
-        validateKanban(props.columns, props.modelValue)
         // Cards that join the board after mount arrive; a move lands where it was dropped.
         const previous = known,
           landing = moved
-        known = new Set(props.modelValue.map((c) => c.id))
+        known = board.value.ids
         moved = undefined
         const joining = (id: string) => settled.value && props.animated && !previous.has(id)
         const gap = (column: string, before: string | null) =>
@@ -542,20 +682,20 @@ export function createKanban(
               },
               () =>
                 props.columns.map((column) => {
-                  const list = visible.value.filter((c) => c.column === column.id),
-                    all = props.modelValue.filter((c) => c.column === column.id),
-                    full = column.limit !== undefined && all.length >= column.limit
+                  const view = viewport(column.id)
+                  const list = cardsIn(column.id),
+                    count = countIn(column.id),
+                    full = column.limit !== undefined && count >= column.limit
                   return h(
                     ui.Zone,
                     {
                       key: column.id,
                       column: column.id,
-                      scrollHeight: column.scrollHeight,
+                      ...view?.attrs,
+                      scrollHeight: view?.height ?? column.scrollHeight,
                       raised:
                         active.value !== null &&
-                        props.modelValue.some(
-                          (c) => c.id === active.value && c.column === column.id,
-                        ),
+                        board.value.ids.get(active.value)?.column === column.id,
                       ...(platform === 'web'
                         ? { style: { flex: '1 1 0', minWidth: 0 } }
                         : { flexGrow: 1 }),
@@ -570,6 +710,7 @@ export function createKanban(
                           backgroundColor: theme.value.colors.elevated,
                           minHeight: 180,
                           motionRegion: regionOf(column.id),
+                          ...(view && { role: 'list', 'aria-label': column.title }),
                         },
                         () => [
                           h(ui.Row, { gap: 'sm', align: 'center' }, () => [
@@ -580,8 +721,8 @@ export function createKanban(
                               shrink: 1,
                             }),
                             h(Count, {
-                              text: `${all.length}${column.limit ? ` / ${column.limit}` : ''}`,
-                              count: all.length,
+                              text: `${count}${column.limit ? ` / ${column.limit}` : ''}`,
+                              count: count,
                               refused: refusals.value[column.id] ?? 0,
                               animated: props.animated,
                             }),
@@ -602,101 +743,108 @@ export function createKanban(
                                   }),
                               )
                             : null,
-                          ...list.flatMap((card, index) => [
-                            gap(column.id, card.id),
-                            h(
-                              ui.Drag,
-                              {
-                                key: card.id,
-                                cardId: card.id,
-                                label: `${props.moveLabel}: ${card.title}`,
-                                disabled: props.disabled || card.disabled || !props.draggable,
-                                animated: props.animated,
-                              },
-                              () =>
-                                h(
-                                  Cell,
-                                  {
-                                    signal: landed.value[card.id] ?? 0,
-                                    appear:
-                                      joining(card.id) ||
-                                      (props.animated &&
-                                        landing?.id === card.id &&
-                                        landing.from !== landing.to),
-                                    from: 'above',
-                                    moment: landing?.id === card.id ? 'bump' : undefined,
-                                  },
-                                  () =>
-                                    h(
-                                      ui.Column,
-                                      {
-                                        gap: 'sm',
-                                        padding: 'md',
-                                        radius: 'md',
-                                        backgroundColor: theme.value.colors.surface,
-                                      },
-                                      () => [
-                                        ...(slots.card?.({ card, column }) ?? [
-                                          h(ui.Text, { text: card.title, variant: 'heading' }),
-                                          card.description
-                                            ? h(ui.Text, {
-                                                text: card.description,
-                                                tone: 'muted',
-                                                variant: 'caption',
-                                              })
-                                            : null,
-                                        ]),
-                                        h(ui.Row, { gap: 'xs', wrap: true }, () => [
-                                          h(ui.Menu, {
-                                            label: `${props.moveLabel}: ${card.title}`,
-                                            open: menuOpen.value === card.id,
-                                            'onUpdate:open': (open: boolean) => {
-                                              menuOpen.value = open ? card.id : null
+                          ...laneRows(column.id).flatMap(({ card, index, pad }) =>
+                            !card
+                              ? [
+                                  h('div', {
+                                    key: index,
+                                    'aria-hidden': 'true',
+                                    style: { height: pad + 'px', flex: 'none' },
+                                  }),
+                                ]
+                              : [
+                                  gap(column.id, card.id),
+                                  h(
+                                    ui.Drag,
+                                    {
+                                      key: card.id,
+                                      cardId: card.id,
+                                      ...(view && {
+                                        ...view.item(index),
+                                        role: 'listitem',
+                                        'aria-posinset': index + 1,
+                                        'aria-setsize': list.length,
+                                      }),
+                                      label: `${props.moveLabel}: ${card.title}`,
+                                      disabled: props.disabled || card.disabled || !props.draggable,
+                                      animated: props.animated,
+                                    },
+                                    () =>
+                                      h(
+                                        Cell,
+                                        {
+                                          signal: landed.value[card.id] ?? 0,
+                                          appear:
+                                            joining(card.id) ||
+                                            (props.animated &&
+                                              landing?.id === card.id &&
+                                              landing.from !== landing.to),
+                                          from: 'above',
+                                          moment: landing?.id === card.id ? 'bump' : undefined,
+                                        },
+                                        () =>
+                                          h(
+                                            ui.Column,
+                                            {
+                                              gap: 'sm',
+                                              padding: 'md',
+                                              radius: 'md',
+                                              backgroundColor: theme.value.colors.surface,
                                             },
-                                            triggerLabel: props.moveLabel,
-                                            disabled: props.disabled || card.disabled,
-                                            items: props.columns
-                                              .filter((c) => c.id !== card.column)
-                                              .map((c) => ({
-                                                value: c.id,
-                                                label: c.title,
-                                                disabled:
-                                                  props.disabled ||
-                                                  card.disabled ||
-                                                  (c.limit !== undefined &&
-                                                    props.modelValue.filter(
-                                                      (v) => v.column === c.id,
-                                                    ).length >= c.limit),
-                                              })),
-                                            onSelect: (to: string) =>
-                                              commit(card.id, { column: to, before: null }),
-                                          }),
-                                          h(ui.Button, {
-                                            icon: 'chevron-up',
-                                            variant: 'ghost',
-                                            size: 'sm',
-                                            accessibilityLabel: `${props.upLabel}: ${card.title}`,
-                                            disabled:
-                                              props.disabled || card.disabled || index === 0,
-                                            onClick: () => keyboard(card.id, 'up'),
-                                          }),
-                                          h(ui.Button, {
-                                            icon: 'chevron-down',
-                                            variant: 'ghost',
-                                            size: 'sm',
-                                            accessibilityLabel: `${props.downLabel}: ${card.title}`,
-                                            disabled:
-                                              props.disabled ||
-                                              card.disabled ||
-                                              index === list.length - 1,
-                                            onClick: () => keyboard(card.id, 'down'),
-                                          }),
-                                        ]),
-                                      ],
-                                    ),
-                                ),
-                            ),
-                          ]),
+                                            () => [
+                                              ...(slots.card?.({ card, column }) ?? [
+                                                h(ui.Text, {
+                                                  text: card.title,
+                                                  variant: 'heading',
+                                                }),
+                                                card.description
+                                                  ? h(ui.Text, {
+                                                      text: card.description,
+                                                      tone: 'muted',
+                                                      variant: 'caption',
+                                                    })
+                                                  : null,
+                                              ]),
+                                              h(ui.Row, { gap: 'xs', wrap: true }, () => [
+                                                h(ui.Menu, {
+                                                  label: `${props.moveLabel}: ${card.title}`,
+                                                  open: menuOpen.value === card.id,
+                                                  'onUpdate:open': (open: boolean) => {
+                                                    menuOpen.value = open ? card.id : null
+                                                  },
+                                                  triggerLabel: props.moveLabel,
+                                                  disabled: props.disabled || card.disabled,
+                                                  items: choicesFor(card),
+                                                  onSelect: (to: string) =>
+                                                    commit(card.id, { column: to, before: null }),
+                                                }),
+                                                h(ui.Button, {
+                                                  icon: 'chevron-up',
+                                                  variant: 'ghost',
+                                                  size: 'sm',
+                                                  accessibilityLabel: `${props.upLabel}: ${card.title}`,
+                                                  disabled:
+                                                    props.disabled || card.disabled || index === 0,
+                                                  onClick: () => keyboard(card.id, 'up'),
+                                                }),
+                                                h(ui.Button, {
+                                                  icon: 'chevron-down',
+                                                  variant: 'ghost',
+                                                  size: 'sm',
+                                                  accessibilityLabel: `${props.downLabel}: ${card.title}`,
+                                                  disabled:
+                                                    props.disabled ||
+                                                    card.disabled ||
+                                                    index === list.length - 1,
+                                                  onClick: () => keyboard(card.id, 'down'),
+                                                }),
+                                              ]),
+                                            ],
+                                          ),
+                                      ),
+                                  ),
+                                ],
+                          ),
                           gap(column.id, null),
                           !list.length
                             ? h(ui.Text, {

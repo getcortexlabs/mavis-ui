@@ -16,14 +16,51 @@ const pageWith = (components, feature) => `
   ${feature ? `import { ${feature} } from '@getcortexlabs/mavis-web/motion'` : ''}
   export const plugin = createMavisServices({ motion: [${feature ?? ''}] })
 `
+// One component per consumer. Check the startup cost and the cost with lazy chunks.
+const componentBudgets = {
+  MSwipeActions: [118_000, 126_000],
+  MSwipeDeck: [114_000, 149_000],
+  MAnimatedText: [76_000, 76_000],
+  MGauge: [92_000, 93_000],
+  MCarousel: [107_000, 117_000],
+  MNumberFlow: [87_000, 87_000],
+  MCalendar: [66_000, 114_000],
+  MSearchBar: [112_000, 125_000],
+  MKanban: [77_000, 138_000],
+  MSparkline: [114_000, 130_000],
+  MHeatmap: [100_000, 115_000],
+  MGradientBackground: [89_000, 89_000],
+  MMasonry: [82_000, 82_000],
+  MTreeSelect: [115_000, 130_000],
+  MDataTable: [81_000, 158_000],
+  MVirtualList: [34_000, 85_000],
+}
 const entries = {
+  ...Object.fromEntries(Object.keys(componentBudgets).map((name) => [name, pageWith(name)])),
   chip: pageWith('MChip'),
   card: pageWith('MCard'),
+  icon: pageWith('MIcon'),
+  input: pageWith('MInput'),
+  pair: pageWith('MButton, MCard'),
+  basics: pageWith('MButton, MCard, MIcon, MInput'),
+  swipeActionsPlugin: pageWith('MSwipeActions'),
+  swipeDeckPlugin: pageWith('MSwipeDeck'),
+  lazy: `import { createMavis } from '@getcortexlabs/mavis-web/lazy'; import '@getcortexlabs/mavis-web/style.css'; export const plugin = createMavis();`,
   coreValues: pageWith('MBox', 'coreValues'),
   scroll: pageWith('MScreen, MBox', 'scroll'),
   header: pageWith('MScreen, MBox', 'scrollHeader'),
   layers: pageWith('MCard', 'engine'),
   sheet: pageWith('MSheet'),
+  scrollSheet: pageWith('MSheet').replace(
+    "from '@getcortexlabs/mavis-web'",
+    "from '@getcortexlabs/mavis-web/scroll-sheet'",
+  ),
+  auto: `import {createMavisServices} from '@getcortexlabs/mavis-web/services'
+  import {IconSun} from '@getcortexlabs/mavis-web/icons'
+  import '@getcortexlabs/mavis-web/styles/button.css'
+  import Page from './.mavis-modular-compiled.vue'
+  export {Page}
+  export const plugin=createMavisServices({icons:{sun:IconSun},iconFallback:'none'})`,
   full: `import { createMavis } from '@getcortexlabs/mavis-web'; import '@getcortexlabs/mavis-web/style.css'; export const plugin = createMavis();`,
   services: `export { createMavisServices } from '@getcortexlabs/mavis-web/services';`,
   selected: `import { createMavisServices } from '@getcortexlabs/mavis-web/services'; import { MButton } from '@getcortexlabs/mavis-web'; import { h } from 'vue'; import '@getcortexlabs/mavis-web/base.css'; export const Button = MButton; export const plugin = createMavisServices({ icons: { search: { render: () => h('svg', { viewBox: '0 0 24 24' }, [h('path', { d: 'M2 2L22 22' })]) } }, iconFallback: 'none' });`,
@@ -40,25 +77,50 @@ const compiledPage = `<template>
 `
 const compiledConfig = `import vue from '@vitejs/plugin-vue'
 import { jolt } from '@rafaelaugusto/jolt/vite'
-export default { plugins: [jolt(), vue()] }
+import { mavisWeb } from '@getcortexlabs/mavis-web/vite'
+export default { plugins: [jolt(), vue(), mavisWeb({iconNames: ['sun']})] }
 `
 // Check the code reachable immediately. Deferred decorations are measured separately.
 const coreBudgets = {
-  selected: 63_000,
+  lazy: 88_000,
+  MVirtualList: 34_000,
+  MKanban: 77_000,
+  MDataTable: 81_000,
+  auto: 33_000,
+  icon: 35_000,
+  input: 58_000,
+  pair: 47_000,
+  basics: 63_000,
+  sheet: 52_000,
+  scrollSheet: 66_000,
+  selected: 44_000,
   chip: 69_000,
   card: 42_000,
   coreValues: 42_000,
   scroll: 72_000,
 }
+const totalBudgets = { icon: 68_000, input: 111_000, basics: 114_000, auto: 91_000, pair: 109_000 }
 const results = {}
 for (const [name, code] of Object.entries(entries)) {
   const entry = join(root, `.mavis-modular-${name}.ts`)
   const page = join(root, '.mavis-modular-compiled.vue')
-  const config = name === 'compiled' ? join(root, '.mavis-modular-compiled.config.mjs') : undefined
+  const config = ['compiled', 'auto', 'swipeActionsPlugin', 'swipeDeckPlugin'].includes(name)
+    ? join(root, '.mavis-modular-compiled.config.mjs')
+    : undefined
   writeFileSync(entry, code)
   if (config) {
-    writeFileSync(page, compiledPage)
-    writeFileSync(config, compiledConfig)
+    writeFileSync(
+      page,
+      name === 'compiled'
+        ? compiledPage
+        : `<template><m-button text="Save" icon="sun" /></template>`,
+    )
+    writeFileSync(
+      config,
+      name.startsWith('swipe')
+        ? compiledConfig.replace("mavisWeb({iconNames: ['sun']})", 'mavisWeb()')
+        : compiledConfig,
+    )
   }
   try {
     const bundle = await build({
@@ -109,6 +171,48 @@ for (const [name, code] of Object.entries(entries)) {
     const engines = initialModules.filter((file) =>
       /@rafaelaugusto\/jolt\/dist\/web\/engine\.js$/.test(file),
     )
+    if (name in componentBudgets) {
+      const [initial, total] = componentBudgets[name]
+      const file =
+        {
+          MCalendar: 'discovery-controls',
+          MSearchBar: 'editor-controls',
+          MSparkline: 'dashboard-charts',
+          MGradientBackground: 'dashboard-effects',
+        }[name] ?? name
+      assert(
+        initialModules.some((path) => path.endsWith('/dist/components/' + file + '.js')),
+        name + ' is missing',
+      )
+      // A virtual list can reorder its own rows. No other entry here needs the Web reorder driver.
+      assert(
+        !modules.some(
+          (path) =>
+            path.endsWith('/dist/components/MSortableList.js') ||
+            (name !== 'MVirtualList' && path.endsWith('/dist/web/reorder.js')),
+        ),
+        name + ' includes unrelated reordering',
+      )
+      const unrelated = {
+        MSparkline: 'MKanban',
+        MKanban: 'dashboard-charts',
+        MHeatmap: 'MScheduler',
+        MGradientBackground: 'dashboard-charts',
+      }[name]
+      if (unrelated)
+        assert(
+          !modules.some((path) => path.endsWith('/dist/components/' + unrelated + '.js')),
+          name + ' includes ' + unrelated,
+        )
+      for (const [key, limit] of [
+        ['initialGzipBytes', initial],
+        ['gzipBytes', total],
+      ])
+        assert(
+          results[name][key] <= limit,
+          name + ' ' + key + ' ' + results[name][key] + ' exceeds ' + limit,
+        )
+    }
     if (name in coreBudgets) {
       assert.equal(engines.length, 0, `${name} pulled in the full Jolt engine`)
       assert(
@@ -116,13 +220,99 @@ for (const [name, code] of Object.entries(entries)) {
         `${name} initially loads ${results[name].initialGzipBytes} bytes gzip, budget ${coreBudgets[name]}`,
       )
     }
-    if (['header', 'layers', 'sheet'].includes(name))
+    if (name === 'sheet' || name === 'scrollSheet') {
+      const auto = (path) => path.endsWith('/dist/web/features/bottom-sheet.js')
+      assert(!initialModules.some(auto), name + ' must keep the auto engine off the startup path')
+      assert.equal(
+        modules.some(auto),
+        name === 'sheet',
+        'Only the automatic entry needs both sheet drivers',
+      )
+      assert(
+        modules.some((path) => path.endsWith('/dist/web/scroll-sheet.js')),
+        name + ' lost native scrolling',
+      )
+      if (name === 'scrollSheet')
+        assert(!modules.some((path) => path.endsWith('/dist/web/features/gesture-sheet.js')))
+      assert(
+        results[name].gzipBytes <= (name === 'sheet' ? 124_000 : 116_000),
+        name + ' grew across lazy chunks',
+      )
+    }
+    if (name === 'auto') {
+      assert(
+        initialModules.some((file) => file.endsWith('/dist/components/MButton.js')),
+        'Template tag was not imported',
+      )
+      assert(
+        initialModules.some((file) => file.endsWith('/dist/icons-svg.js')),
+        'Missing SVG',
+      )
+      assert(
+        !modules.some((file) => file.includes('/components/MSheet.js')),
+        'Unexpected component',
+      )
+      const css = output.find((item) => item.type === 'asset' && item.fileName.endsWith('.css'))
+      assert(
+        css &&
+          String(css.source).includes('.m-button') &&
+          String(css.source).includes('forced-colors'),
+      )
+      assert(!String(css.source).includes('.m-sheet') && Buffer.byteLength(css.source) < 3000)
+      assert(!assets.some((a) => a.name.endsWith('.woff2')))
+    }
+    if (['header', 'layers'].includes(name))
       assert.equal(engines.length, 1, `${name} must include exactly one Jolt engine`)
+    if (name === 'swipeActionsPlugin' || name === 'swipeDeckPlugin') {
+      const coreInput = initialModules.some((path) => path.endsWith('/web/functions/value-drag.js'))
+      // In both builds, pointer input must be available on first contact.
+      assert(coreInput || initialModules.some((path) => path.endsWith('/web/functions/drag.js')))
+      if (coreInput) assert.equal(engines.length, 0, 'Value-only swipe loaded the full engine')
+      assert(results[name].initialGzipBytes <= (coreInput ? 86_000 : 113_000))
+    }
+    if (name === 'lazy') {
+      for (const component of ['MSwipeDeck', 'MKanban', 'MDataTable']) {
+        const isComponent = (file) => file.endsWith('/components/' + component + '.js')
+        assert(modules.some(isComponent), 'Lazy catalog lost ' + component)
+        assert(!initialModules.some(isComponent), 'Lazy catalog eagerly loaded ' + component)
+      }
+      for (const file of [
+        'features/index.js',
+        'components/MStack.js',
+        'components/MToast.js',
+        'components/MImage.js',
+      ]) {
+        assert(
+          !initialModules.some((path) => path.endsWith('/dist/' + file)),
+          'Lazy catalog eagerly loaded ' + file,
+        )
+      }
+      assert(results.lazy.gzipBytes < 420_000, 'Lazy catalog exceeds 420 KB gzip in total')
+    }
+    if (name in totalBudgets)
+      assert(results[name].gzipBytes <= totalBudgets[name], name + ' grew across lazy chunks')
+    if (name === 'icon') {
+      assert(!initialModules.some((file) => file.endsWith('/components/icon-replacement.js')))
+      assert(modules.some((file) => file.endsWith('/components/icon-replacement.js')))
+    }
+    if (name === 'auto')
+      assert(
+        !modules.some((file) => file.endsWith('/mavis-core/dist/icons.js')),
+        'Explicit icon subset kept the full font catalog',
+      )
+    if (name === 'MSwipeDeck') {
+      const photo = (file) => file.endsWith('/components/MImage.js')
+      assert(!initialModules.some(photo) && modules.some(photo), 'Deck photos must load on demand')
+    }
     if (name === 'full') {
       const graph = (path) => path.endsWith('/dist/web/interaction-graph.js')
       assert(!initialModules.some(graph), 'Full registration must defer the deck interpreter')
       assert(modules.some(graph), 'The first mounted deck must be able to load its interpreter')
-      assert(results.full.initialGzipBytes <= 385_000, 'Full Web registration exceeds 385 KB gzip')
+      assert(results.full.initialGzipBytes <= 365_000, 'Full Web registration exceeds 365 KB gzip')
+      assert(
+        results.full.gzipBytes <= 390_500,
+        'Full Web registration exceeds 390.5 KB gzip including deferred chunks',
+      )
     }
     if (name === 'services') {
       assert(
@@ -134,7 +324,16 @@ for (const [name, code] of Object.entries(entries)) {
         'Services must not include motion backends',
       )
     }
+    if (name === 'selected' || name === 'card') {
+      const tracker = (file) => file.endsWith('/dist/pointer-tracking.js')
+      assert(modules.some(tracker), `${name} needs its hover tracker`)
+      assert(!initialModules.some(tracker), `${name} must defer the hover tracker`)
+    }
     if (name === 'selected') {
+      assert(
+        !initialModules.some((path) => path.endsWith('/mavis-core/dist/experimental.js')),
+        'Button loaded the motion surface runtime at startup',
+      )
       assert(
         modules.some((path) => path.includes('/components/MButton')),
         'Selected Button missing',

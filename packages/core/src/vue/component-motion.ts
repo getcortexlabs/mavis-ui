@@ -1,3 +1,4 @@
+import { siblingContexts } from '../surface-binding.js'
 import {
   computed,
   markRaw,
@@ -28,6 +29,14 @@ import {
 } from '../motion.js'
 import type { MavisTheme } from '../theme/types.js'
 import { useMavisTheme } from './theme.js'
+
+// A swipe owns these slots as a group, even though Vue can mount and remove
+// them independently. External surfaces cannot join this private context.
+export function componentSurface(context: object) {
+  const surface = markRaw(createMotionSurface())
+  siblingContexts.set(surface, context)
+  return surface
+}
 
 const componentRegions = new WeakSet<MotionRegion>()
 /** @internal A built-in region that borrows the surrounding motion context and its settings. */

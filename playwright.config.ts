@@ -26,6 +26,7 @@ export default defineConfig({
       name: 'firefox-motion',
       use: { browserName: 'firefox' },
       testMatch: [
+        '**/button-card-motion.browser.ts',
         '**/windowed-order.browser.ts',
         '**/replacements.browser.ts',
         '**/editor-controls.browser.ts',
@@ -51,6 +52,7 @@ export default defineConfig({
         '**/physical-motion.browser.ts',
         '**/adoption.browser.ts',
         '**/kanban-drop.browser.ts',
+        '**/collection-windows.browser.ts',
         '**/kanban-transfer.browser.ts',
         '**/collection-removals.browser.ts',
         '**/layout-motion.browser.ts',

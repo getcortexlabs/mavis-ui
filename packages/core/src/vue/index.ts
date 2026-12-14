@@ -1,3 +1,4 @@
+export type { CollectionWindow, CreateCollectionWindow } from './collection-window.js'
 export { createThemeContext, themeKey, useMavisTheme } from './theme.js'
 export { useMavisListMotion } from './list-motion.js'
 export {

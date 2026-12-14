@@ -206,3 +206,85 @@ describe('shared combined values through Jolt RC.15', () => {
     expect(() => a.add(1)).toThrow(/unavailable/)
   })
 })
+
+describe('drag coordinates', () => {
+  function withDrag() {
+    const root = host()
+    const { adapter, surface } = root
+    const dispose = vi.fn()
+    let handlers!: Parameters<NonNullable<MotionSurfaceAdapter['drag']>>[0]
+    adapter.drag = (input) => {
+      handlers = input
+      return {
+        dragging: false,
+        position: { x: 8, y: -5 },
+        pause() {},
+        resume() {},
+        cancel: () => input.onCancel?.({ x: 0, y: 0 }),
+        dispose,
+      }
+    }
+    const bind = vi.fn(() => ({ dispose: vi.fn() }))
+    adapter.bind = bind
+    return { ...root, surface, dispose, bind, events: () => handlers }
+  }
+
+  it('maps real samples before callbacks and releases the follower and binding with the drag', () => {
+    const { surface, events, dispose, tick } = withDrag()
+    const interrupted = vi.fn()
+    const samples: number[] = []
+    const drag = surface.drag({
+      axis: 'x',
+      onMove: () => samples.push(drag.x.get()),
+      onCancel: interrupted,
+    })
+    expect(drag.x.get()).toBe(8)
+    expect(drag.y.get()).toBe(-5)
+    expect(drag.x).toBe(drag.x)
+    expect('set' in drag.x).toBe(false)
+    const tilt = drag.x.to([-100, 100], [-10, 10])
+    const follower = surface.springValue(tilt, { stiffness: 100, damping: 20 })
+    const bound = surface.bind({ rotate: tilt })
+    const event = { x: 50, y: -5, velocityX: 100, velocityY: 0 }
+    events().onStart!(event)
+    events().onMove!(event)
+    expect(samples).toEqual([50])
+    expect(tilt.get()).toBeCloseTo(5)
+    tick(50)
+    expect(follower.get()).toBeGreaterThan(0.8)
+    events().onCancel!(event)
+    expect(interrupted).toHaveBeenCalledOnce()
+    events().onStart!(event)
+    drag.cancel()
+    expect(interrupted).toHaveBeenCalledOnce()
+    events().onSettle!({ x: 0, y: -5 })
+    expect(tilt.get()).toBeCloseTo(0)
+    drag.dispose()
+    drag.dispose()
+    expect(dispose).toHaveBeenCalledOnce()
+    expect([bound, follower, tilt].every((h) => h.disposed)).toBe(true)
+    expect(() => drag.x).toThrow(/disposed/)
+  })
+
+  it('borrows only a live local input and leaves it writable when the drag ends', () => {
+    const { surface, events, dispose } = withDrag()
+    const position = surface.motionValue(-27)
+    const drag = surface.drag({ axis: 'y', value: position })
+    expect(events().onMove).toBeUndefined()
+    expect(drag.y.get()).toBeCloseTo(-27)
+    position.set(155)
+    expect(drag.y.get()).toBeCloseTo(155)
+    const mapped = drag.y.abs()
+    drag.dispose()
+    expect(mapped.disposed).toBe(true)
+    expect(position.disposed).toBe(false)
+    position.set(10)
+    expect(position.get()).toBe(10)
+    expect(() => host().surface.drag({ axis: 'x', value: position })).toThrow(/live value/)
+    const next = surface.drag({ axis: 'x', value: position })
+    position.dispose()
+    expect(next.disposed).toBe(true)
+    expect(dispose).toHaveBeenCalledTimes(2)
+    expect(() => surface.drag({ axis: 'x', value: position })).toThrow(/live value/)
+  })
+})

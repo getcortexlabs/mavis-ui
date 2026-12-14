@@ -1,3 +1,4 @@
+import type { CollectionWindowOptions } from '../virtual-rows.js'
 import type { PropType } from '@vue/runtime-core'
 import type { ChoiceValue } from '../choice.js'
 import type { VirtualItemKey } from '../collections.js'
@@ -46,6 +47,8 @@ export const calendarProps = {
   invalidRangeLabel: { type: String, default: 'This range includes an unavailable date.' },
 }
 export const dataTableProps = {
+  /** Opt-in measured Web viewport. Other renderers keep their complete accessible list. */
+  virtual: Object as PropType<CollectionWindowOptions>,
   id: String,
   label,
   items: { type: Array as PropType<readonly Record<string, unknown>[]>, required: true as const },

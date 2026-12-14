@@ -48,6 +48,7 @@ const rules = [
     /^(package(-lock)?\.json|tsconfig\.json|\.github\/workflows\/ci\.yml|scripts\/ci-plan\.mjs)$/,
     everything,
   ],
+  [/^scripts\/build-web-assets\.mjs$/, everything],
   [/^packages\/(core|web)\//, everything],
   [
     /^packages\/(nativescript|react-nativescript|angular-nativescript|svelte-nativescript|solid-nativescript)\//,

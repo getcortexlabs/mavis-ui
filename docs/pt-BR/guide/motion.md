@@ -114,7 +114,7 @@ Importe `MotionValue` de `@getcortexlabs/mavis-core/experimental` e `markRaw`/`o
 | Valor de entrada | `to(...)`, `get()`, `set(number)`, `disposed`, `dispose()`                                   |
 | Mola seguidora   | `get()`, `getVelocity()`, `moving`, `paused`, `pause()`, `resume()`, `disposed`, `dispose()` |
 | Binding          | `disposed`, `dispose()`                                                                      |
-| Drag             | `dragging`, `pause()`, `resume()`, `cancel()`, `disposed`, `dispose()`                       |
+| Drag             | `x`, `y`, `dragging`, `pause()`, `resume()`, `cancel()`, `disposed`, `dispose()`             |
 
 As opções da mola são `stiffness`, `damping`, `mass`, `initial`, `restDelta` e `restSpeed`. Deslocamentos usam pixels CSS ou DIPs nativos; rotação usa graus, escala é um multiplicador e opacidade não tem unidade. A velocidade usa unidades da fonte por segundo. Pausar preserva posição/velocidade da mola; retomar segue o destino mais recente. Descartar a entrada descarta suas molas e bindings. `dispose()` pode ser repetido; outras operações em um recurso descartado lançam erro, inclusive setters guardados. Uma geração antiga não altera a nova montagem.
 
@@ -140,6 +140,30 @@ Operandos precisam ser constantes finitas ou valores numéricos vivos da mesma s
 Nos adaptadores atuais para Web e NativeScript, pausar a mola ou enviar o aplicativo ao segundo plano congela sua posição. Tanto `follower.getVelocity()` quanto `follower.mul(2).velocity().get()` retornam zero durante a pausa. Ao retomar, a mola conserva o impulso em direção ao alvo atual. <a href="/playground/#/checks/combined-values">Teste o exemplo compartilhado</a>.
 
 `bind` controla os canais de base; press continua como multiplicador separado. Um `animate`, `set` ou binding posterior no mesmo canal assume esse canal. Drag controla o deslocamento durante o gesto. Prefira canais separados para efeitos simultâneos, como no Kinetic: drag em `x`, mola em `scale` com mapeamentos de `y`/`opacity` e entrada em `rotate`. `drag.cancel()` interrompe gesto/release na posição atual; `pause()` também desativa a entrada até `resume()`. As molas têm `pause`/`resume`, `stop()` (mantém a posição atual até `resume()`), `jump()` (assenta no valor atual da fonte) e descarte terminal no nativo e na Web. O playback finito mantém `stop()`.
+
+### Posição do arraste {#drag-values}
+
+Na próxima versão, `drag.x` e `drag.y` são valores de leitura na Web e no NativeScript. Use `.to()`, `springValue` e `bind` para ligar efeitos no mesmo contexto de apresentação. Sem `value`, o gesto move a superfície e as coordenadas acompanham as amostras reais e o fim do movimento. Para acompanhar também a previsão opcional e a animação de retorno em cada quadro, passe um valor do eixo escolhido e vincule a translação explicitamente.
+
+```ts
+surface.use((motion) => {
+  const x = motion.motionValue(0)
+  const drag = motion.drag({
+    axis: 'x',
+    value: x,
+    bounds: { left: -96, right: 96 },
+    snap: { x: [-96, 0, 96] },
+    onCancel: () => x.set(0),
+  })
+  motion.bind({ x: drag.x, rotate: drag.x.to([-96, 96], [-8, 8]) })
+})
+```
+
+Use `onMove` só para o que não puder ser mapeado. Ele e `onRelease` recebem o movimento real em pixels CSS ou DIP, inclusive com previsão. Se a plataforma interromper o contato, `onCancel` pode restaurar o estado do aplicativo. Chamar `cancel()` congela a posição. Ao descartar o gesto, os eixos e seus vínculos são liberados e o valor fornecido continua disponível. `use` libera os recursos quando a apresentação termina. Respeite a preferência de movimento reduzido ao adicionar animações de retorno. Na Web, o gesto depende da entrega de eventos pelo navegador.
+
+<video controls playsinline preload="none" aria-label="Chromium · ações e cartões ao arrastar" src="/media/swipe-values-chromium-en.mp4" style="width:100%;max-width:390px;border-radius:16px"></video>
+
+**Chromium, catálogo em inglês.** O mouse revela a estrela e muda de direção no cartão antes de soltar. A gravação mostra os efeitos vinculados. O mouse não mede a previsão de toque.
 
 ### Predição do toque {#touch-prediction}
 

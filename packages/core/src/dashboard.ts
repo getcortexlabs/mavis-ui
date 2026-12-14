@@ -49,11 +49,16 @@ function unique(items: readonly { id: string }[], name: string) {
     keys.add(item.id)
   }
 }
-export function validateKanban(columns: readonly KanbanColumn[], cards: readonly KanbanCard[]) {
+export function validateKanban(
+  columns: readonly KanbanColumn[],
+  cards: readonly KanbanCard[],
+  windowed = false,
+) {
   unique(columns, 'Kanban columns')
   unique(cards, 'Kanban cards')
-  if (!columns.length || columns.length > 12 || cards.length > 500)
-    throw new RangeError('Kanban supports 1–12 columns and at most 500 cards.')
+  if (!columns.length || columns.length > 12) throw new RangeError('Kanban supports 1–12 columns.')
+  if (!windowed && cards.length > 500)
+    throw new RangeError('Kanban supports at most 500 cards without a virtual viewport.')
   for (const column of columns) {
     if (
       column.scrollHeight !== undefined &&
@@ -75,8 +80,9 @@ export function moveKanban<T extends KanbanCard>(
   id: string,
   to: string,
   before: string | null = null,
+  windowed = false,
 ): { cards: T[]; move: KanbanMove } | null {
-  validateKanban(columns, cards)
+  validateKanban(columns, cards, windowed)
   const card = cards.find((c) => c.id === id),
     column = columns.find((c) => c.id === to)
   if (!card || card.disabled || !column || before === id) return null

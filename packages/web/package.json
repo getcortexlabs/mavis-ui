@@ -6,7 +6,8 @@
   "sideEffects": [
     "./src/style.css",
     "./src/base.css",
-    "./src/icons.css"
+    "./src/icons.css",
+    "./dist/*.css"
   ],
   "exports": {
     "./inspector": {
@@ -44,16 +45,57 @@
     "./date-format": {
       "types": "./dist/date-format.d.ts",
       "default": "./dist/date-format.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./icons": {
+      "types": "./dist/icons-svg.d.ts",
+      "default": "./dist/icons-svg.js"
+    },
+    "./scroll-sheet": {
+      "types": "./dist/scroll-sheet.d.ts",
+      "default": "./dist/scroll-sheet.js"
+    },
+    "./styles/button.css": {
+      "types": "./src/style.d.ts",
+      "default": "./dist/button.css"
+    },
+    "./styles/card.css": {
+      "types": "./src/style.d.ts",
+      "default": "./dist/card.css"
+    },
+    "./styles/sheet.css": {
+      "types": "./src/style.d.ts",
+      "default": "./dist/sheet.css"
+    },
+    "./styles/input.css": {
+      "types": "./src/style.d.ts",
+      "default": "./dist/input.css"
+    },
+    "./styles/controls.css": {
+      "types": "./src/style.d.ts",
+      "default": "./dist/controls.css"
+    },
+    "./lazy": {
+      "types": "./dist/lazy.d.ts",
+      "default": "./dist/lazy.js"
     }
   },
   "files": [
-    "dist",
-    "src",
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "dist/*.css",
+    "src/*.css",
+    "src/style.d.ts",
+    "src/fonts",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/build-web-assets.mjs",
+    "build:debug": "tsc -p tsconfig.build.json --sourceMap --declarationMap && node ../../scripts/build-web-assets.mjs"
   },
   "dependencies": {
     "@getcortexlabs/mavis-core": "0.1.0-rc.24"

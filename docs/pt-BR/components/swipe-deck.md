@@ -42,6 +42,8 @@ Solte o cartão ao atingir `threshold` ou arraste mais de 12 unidades a uma velo
 
 Na Web, o primeiro deck carrega o executor quando o cartão é conectado. Se o toque chegar antes do código, o cartão preserva a sessão de arraste até a próxima conexão para não interromper o gesto. A sessão também funciona se a rede falhar. SSR e a primeira renderização mantêm o conteúdo do cartão.
 
+Quando a previsão está ativa ou o interpretador ainda está carregando, o deslocamento alimenta os mesmos mapas de inclinação, carimbo e altura da pilha. A decisão ao soltar usa a posição e a velocidade reais. [Veja os dois gestos no Chromium](../guide/motion#drag-values).
+
 <video controls playsinline preload="none" aria-label="SwipeDeck · Simulador iOS" src="/media/swipe-deck-graph-ios.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
 
 **Simulador iOS** — XCTest em um iPhone 18 Pro simulado, com a tela em inglês. O aplicativo recusa a primeira mudança e um arraste à esquerda avança a pilha. Os contadores mostram 166 quadros do grafo, duas solturas e nenhuma chamada de movimento. O primeiro retorno é breve.
