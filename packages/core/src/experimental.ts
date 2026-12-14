@@ -1,4 +1,20 @@
 import {
+  bindMotionSurface,
+  bindings,
+  lifetimes,
+  setups,
+  type Binding,
+  type Resource,
+  type DecorationKind,
+} from './surface-binding.js'
+export {
+  bindMotionSurface,
+  motionSurfaceAdapter,
+  motionSurfaceLifetime,
+  suspendMotionSurface,
+  resumeMotionSurface,
+} from './surface-binding.js'
+import {
   controlledMotionPlayback,
   motionPlaybackAdapter,
   type MotionControlledPlayback,
@@ -24,7 +40,6 @@ import {
   checkMotionDrawing,
   type MotionGlyphSurface,
   type MotionGlyphAdapter,
-  type MotionSurfaceLifetime,
   type MotionSurfaceOptions,
   type MotionTextGradient,
 } from './experimental-drawing.js'
@@ -285,6 +300,8 @@ export type MotionBindings = Partial<
 > &
   Partial<Record<'backgroundColor' | 'borderColor' | 'color', MotionColor>>
 export interface MotionDragOptions {
+  /** Drive this surface's numeric value instead of translating the target. Bind it to the desired channels. */
+  value?: MotionValue
   axis: 'x' | 'y'
   bounds?: { left?: number; right?: number; top?: number; bottom?: number }
   snap?: { x?: readonly number[]; y?: readonly number[] }
@@ -307,13 +324,18 @@ export interface MotionDragOptions {
    */
   predict?: boolean
   /**
-   * Each input move while the drag is active. Use it only to set decoration on other surfaces;
-   * it runs once per pointer or pan event, so it must not change application state.
+   * Prefer drag.x and drag.y for mapped decoration. This callback reports real input,
+   * even with prediction, for work that cannot be expressed as a binding.
    */
   onMove?: (event: { x: number; y: number; velocityX: number; velocityY: number }) => void
   onRelease?: (event: { x: number; y: number; velocityX: number; velocityY: number }) => void
+  /** A contact the renderer interrupted before release. Programmatic cancel() still freezes. */
+  onCancel?: () => void
 }
 export interface MotionDrag extends MotionBinding {
+  /** Current input in logical units. Value-driven drags also follow prediction and release playback. */
+  readonly x: MotionReadable
+  readonly y: MotionReadable
   readonly dragging: boolean
   pause(): void
   resume(): void
@@ -327,7 +349,15 @@ export type MotionSpringAdapter = Pick<
   MotionSpring,
   'get' | 'getVelocity' | 'dispose' | 'moving' | 'paused' | 'pause' | 'resume' | 'stop' | 'jump'
 >
-export type MotionDragAdapter = Omit<MotionDrag, 'disposed'> & {
+type DragPoint = { x: number; y: number }
+type DragInput = Omit<MotionDragOptions, 'value' | 'onCancel'> & {
+  value?: MotionValueAdapter
+  onStart?(point: DragPoint): void
+  onSettle?(point: DragPoint): void
+  onCancel?(point: DragPoint): void
+}
+export type MotionDragAdapter = Omit<MotionDrag, 'disposed' | 'x' | 'y'> & {
+  readonly position?: DragPoint
   /** Opaque recognizer owner and the renderer's relation factory, for `relateMotionGestures`. */
   gesture?: object
   relate?: MotionGestureRelate
@@ -363,7 +393,7 @@ export interface MotionSurfaceAdapter
   }): {
     dispose(): void
   }
-  drag?(options: MotionDragOptions): MotionDragAdapter
+  drag?(options: DragInput): MotionDragAdapter
   refresh?(): void
   scrollLinked?(
     source: MotionScrollAdapter,
@@ -524,18 +554,6 @@ function validateScroll(frames: MotionScrollFrames, options: MotionScrollOptions
     throw new TypeError('Scroll frames need numeric transform/opacity ranges.')
 }
 
-type Resource = { dispose(): void }
-type DecorationKind = 'particles' | 'confetti'
-type Binding = {
-  adapter: MotionSurfaceAdapter
-  active: Set<MotionPlayback>
-  resources: Set<Resource>
-  decorations?: Partial<Record<DecorationKind, MotionBinding>>
-  cleanup: Set<() => void>
-  valid: boolean
-  context: object
-  children: Set<MotionSurface>
-}
 function glassAmount(amount: number) {
   if (!Number.isFinite(amount) || amount < 0 || amount > 1)
     throw new RangeError('Glass amount must be between 0 and 1.')
@@ -554,14 +572,6 @@ function glassOptions(options: import('./experimental-surfaces.js').MotionGlassO
     if (options[key] !== undefined && (typeof options[key] !== 'string' || !options[key]!.trim()))
       throw new TypeError(`Glass ${key} must be a CSS colour string.`)
 }
-const bindings = new WeakMap<MotionSurface, Binding | undefined>()
-/** Renderer bridge; the identity has no platform object in it. */
-export function motionSurfaceAdapter(surface: MotionSurface): MotionSurfaceAdapter {
-  const binding = bindings.get(surface)
-  if (!binding?.valid) throw new Error('Motion surface is unavailable.')
-  return binding.adapter
-}
-const setups = new WeakMap<MotionSurface, Set<() => void | (() => void)>>()
 type ValueState = {
   binding: Binding
   raw: Pick<MotionReadable, 'get' | 'dispose'> | Pick<MotionColor, 'get' | 'dispose'>
@@ -1517,7 +1527,85 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
     drag(options) {
       const binding = current()
       if (!binding.adapter.drag) throw new Error('Drag input is unavailable.')
-      return own(binding, binding.adapter.drag(options))
+      const { value, ...input } = options
+      const parent = value && source(value, binding, true)
+      // Ordinary drags keep Jolt's existing target, press and layout handling. Only
+      // materialize a sampled input if the application actually reads that axis.
+      const sampled: Partial<Record<'x' | 'y', MotionValue>> = {}
+      const axes: Partial<Record<'x' | 'y', MotionReadable>> = {}
+      const read = (key: 'x' | 'y') => {
+        if (axes[key]) return axes[key]
+        let origin = value && key === options.axis ? value : undefined
+        if (!origin) {
+          if (!binding.adapter.motionValue) throw new Error('Continuous motion is unavailable.')
+          const initial = raw.position?.[key] ?? 0
+          origin = sampled[key] = ownValue(binding, binding.adapter.motionValue(initial), true)
+        }
+        // A disposable read-only child must not expose set() or dispose a borrowed input.
+        return (axes[key] = origin.to([-1, 1], [-1, 1], { clamp: false }))
+      }
+      let live = true,
+        contact = false
+      const sample = (point: DragPoint) => {
+        const current = sampled[options.axis]
+        if (live && binding.valid && current && !current.disposed) current.set(point[options.axis])
+      }
+      const raw = binding.adapter.drag({
+        ...input,
+        ...(parent && { value: parent.raw as MotionValueAdapter }),
+        onStart(point) {
+          contact = true
+          sample(point)
+        },
+        onMove: parent
+          ? input.onMove
+          : (event) => {
+              sample(event)
+              input.onMove?.(event)
+            },
+        onRelease(event) {
+          contact = false
+          sample(event)
+          input.onRelease?.(event)
+        },
+        onSettle: sample,
+        onCancel(point) {
+          const interrupted = contact
+          contact = false
+          sample(point)
+          if (live && binding.valid && interrupted) input.onCancel?.()
+        },
+      })
+      const handle: MotionDrag = own(binding, {
+        gesture: raw.gesture,
+        relate: raw.relate,
+        get x() {
+          return read('x')
+        },
+        get y() {
+          return read('y')
+        },
+        get dragging() {
+          return raw.dragging
+        },
+        pause() {
+          contact = false
+          raw.pause()
+        },
+        resume: () => raw.resume(),
+        cancel() {
+          contact = false
+          raw.cancel()
+        },
+        dispose: () => raw.dispose(),
+      })
+      if (parent) depend(parent, handle)
+      onMotionResourceDispose(handle, () => {
+        live = false
+        for (const axis of Object.values(axes)) axis.dispose()
+        for (const axis of Object.values(sampled)) axis.dispose()
+      })
+      return handle
     },
   }
   bindings.set(surface, undefined)
@@ -1532,7 +1620,6 @@ export function createMotionSurface(options: MotionSurfaceOptions = {}): MotionS
   return surface
 }
 
-const lifetimes = new WeakMap<MotionSurface, MotionSurfaceLifetime>()
 const replacements = new WeakMap<MotionSurface, (effect: object) => MotionControlledPlayback>()
 /**
  * Renderer bridge for MIcon: plays a symbol replacement whose artwork the renderer built
@@ -1545,104 +1632,4 @@ export function replaceMotionSymbol(
   const replace = replacements.get(surface)
   if (!replace) throw new TypeError('Use createMotionSurface() to declare a surface.')
   return replace(effect)
-}
-/** Renderer bridge: whether a cached view keeps this surface's resources. */
-export function motionSurfaceLifetime(surface: MotionSurface): MotionSurfaceLifetime {
-  return lifetimes.get(surface) ?? 'presentation'
-}
-type Suspendable = { suspended: boolean; suspend(): void; resume(): void }
-const held = new WeakMap<object, Set<Suspendable>>()
-const suspendable = (resource: object): resource is Suspendable =>
-  typeof (resource as Partial<Suspendable>).suspend === 'function' &&
-  typeof (resource as Partial<Suspendable>).resume === 'function'
-/**
- * Renderer bridge for a retained surface whose view left (KeepAlive, a covered page).
- * Pauses its live resources; one the application had already paused stays paused.
- */
-export function suspendMotionSurface(surface: MotionSurface) {
-  const binding = bindings.get(surface)
-  if (!binding?.valid) return
-  const paused = held.get(binding) ?? new Set<Suspendable>()
-  held.set(binding, paused)
-  for (const resource of binding.resources)
-    if (suspendable(resource) && !resource.suspended) {
-      resource.suspend()
-      paused.add(resource)
-    }
-  for (const child of binding.children) suspendMotionSurface(child)
-}
-/** Resumes only what suspendMotionSurface paused, and only while it is still alive. */
-export function resumeMotionSurface(surface: MotionSurface) {
-  const binding = bindings.get(surface)
-  if (!binding?.valid) return
-  const paused = held.get(binding)
-  held.delete(binding)
-  for (const resource of paused ?? [])
-    if (binding.resources.has(resource as never)) resource.resume()
-  for (const child of binding.children) resumeMotionSurface(child)
-}
-
-/** Renderer-only binding. Replacement invalidates old handles before exposing the new surface. */
-export function bindMotionSurface(
-  surface: MotionSurface,
-  adapter: MotionSurfaceAdapter,
-  context: object = {},
-): () => void {
-  if (!bindings.has(surface)) throw new TypeError('Use createMotionSurface() to declare a surface.')
-  const invalidate = (binding: Binding) => {
-    binding.valid = false
-    const errors: unknown[] = []
-    for (const cleanup of [...binding.cleanup].reverse()) {
-      try {
-        cleanup()
-      } catch (error) {
-        errors.push(error)
-      }
-    }
-    binding.cleanup.clear()
-    for (const playback of binding.active) {
-      try {
-        playback.stop()
-      } catch (error) {
-        errors.push(error)
-      }
-    }
-    binding.active.clear()
-    for (const resource of [...binding.resources].reverse()) {
-      try {
-        resource.dispose()
-      } catch (error) {
-        errors.push(error)
-      }
-    }
-    binding.resources.clear()
-    if (errors.length) throw motionCleanupError(errors, 'Motion cleanup failed.')
-  }
-  const previous = bindings.get(surface)
-  if (previous) invalidate(previous)
-  const binding: Binding = {
-    adapter,
-    active: new Set(),
-    resources: new Set(),
-    cleanup: new Set(),
-    valid: true,
-    context,
-    children: new Set(),
-  }
-  bindings.set(surface, binding)
-  try {
-    // A setup can register a child while the surface is already available. That
-    // child starts immediately; a live Set iteration would run it a second time.
-    for (const setup of [...setups.get(surface)!]) {
-      setup()
-    }
-  } catch (error) {
-    invalidate(binding)
-    throw error
-  }
-  return () => {
-    if (!binding.valid) return
-    invalidate(binding)
-    if (bindings.get(surface) === binding) bindings.set(surface, undefined)
-  }
 }

@@ -3,7 +3,6 @@ import {
   defineComponent,
   h,
   inject,
-  markRaw,
   mergeProps,
   nextTick,
   onScopeDispose,
@@ -11,12 +10,13 @@ import {
   watch,
 } from '@vue/runtime-core'
 import {
-  createMotionSurface,
+  type MotionBindings,
+  type MotionValue,
   type MotionDrag,
   type MotionPlayback,
   type MotionSurface,
 } from '../experimental.js'
-import { deckLean, deckReturn } from '../gesture-motion.js'
+import { deckReturn } from '../gesture-motion.js'
 import {
   deckDecision,
   validateCards,
@@ -29,12 +29,12 @@ import type { ChoiceValue } from '../choice.js'
 import { useMavisTheme } from './theme.js'
 import { useTouchPrediction } from './touch-prediction.js'
 import { componentMotion } from '../motion.js'
-import { createComponentRegion } from './component-motion.js'
+import { componentSurface, createComponentRegion } from './component-motion.js'
 import { deckDocument, deckDiagnostics, type DeckGraph, type DeckRenderer } from './deck-graph.js'
 export { deckDiagnostics, type DeckRenderer } from './deck-graph.js'
 
 export function createSwipeDeck(
-  ui: CreativeUI,
+  ui: Pick<CreativeUI, 'Box' | 'Column' | 'Row' | 'Text' | 'Button' | 'Card' | 'Image'>,
   platform: 'web' | 'native',
   renderer?: DeckRenderer,
 ) {
@@ -55,13 +55,14 @@ export function createSwipeDeck(
       const graphReady = ref(!!executor && !executor.prepare)
       const diagnostics = inject(deckDiagnostics, undefined)
       // All graph targets must use one Web runtime, even outside an application region.
-      const motionRegion = executor && platform === 'web' ? createComponentRegion() : undefined
-      const surface = markRaw(createMotionSurface())
+      const motionRegion = platform === 'web' ? createComponentRegion() : undefined
+      const context = {}
+      const surface = componentSurface(context)
       const stamps: Record<SwipeDecision, MotionSurface> = {
-        accept: markRaw(createMotionSurface()),
-        reject: markRaw(createMotionSurface()),
+        accept: componentSurface(context),
+        reject: componentSurface(context),
       }
-      const layers = [markRaw(createMotionSurface()), markRaw(createMotionSurface())]
+      const layers = [componentSurface(context), componentSurface(context)]
       const departures: SwipeDecision[] = []
       const busy = ref(false)
       const stampRest = (decision: SwipeDecision) => ({
@@ -75,34 +76,42 @@ export function createSwipeDeck(
       layers.forEach((layer, slot) =>
         onScopeDispose(layer.use((owner) => void owner.set(layerRest(slot + 1)))),
       )
-      function lean(x: number) {
-        if (!props.animated || busy.value) return
-        const pose = deckLean(x, props.threshold)
-        if (surface.available) surface.set({ rotate: pose.rotate })
-        for (const decision of ['accept', 'reject'] as const)
-          if (stamps[decision].available)
-            stamps[decision].set({
-              opacity: pose[decision],
-              scale: 0.8 + pose[decision] * 0.2,
-              rotate: (decision === 'accept' ? -10 : 10) * (1 - pose[decision] * 0.4),
-            })
-        const progress = Math.max(pose.accept, pose.reject)
-        layers.forEach((layer, slot) => {
-          if (layer.available)
-            layer.set({ y: (slot + 1 - progress) * 6, scale: 1 + progress * 0.02 * (2 - slot) })
-        })
+      // Use the same pose definitions for predicted input and for the first contact
+      // while the graph chunk is in flight. Mounted siblings can detach independently.
+      let input: MotionValue | undefined
+      let disconnect: (() => void)[] = []
+      function bindStack(owner: MotionSurface, x: MotionValue) {
+        const slots: Record<string, MotionSurface> = {
+          card: owner,
+          ...stamps,
+          layer1: layers[0]!,
+          layer2: layers[1]!,
+        }
+        const { bindings } = deckDocument(props.threshold, props.animated, 2).interactions.deck
+        for (const [name, slot] of Object.entries(slots)) {
+          const channels = bindings.filter((b) => b.target === name)
+          if (!channels.length) continue
+          disconnect.push(
+            slot.use((target) => {
+              const pose: MotionBindings = {}
+              for (const { property, map } of channels) {
+                pose[property] = map ? x.to(map.input, map.output) : x
+              }
+              target.bind(pose)
+              return () => {
+                for (const channel of Object.values(pose)) if (channel !== x) channel.dispose()
+              }
+            }),
+          )
+        }
       }
-      function rest(animate: boolean) {
-        const transition = componentMotion(theme.value, 'selection')
-        for (const decision of ['accept', 'reject'] as const)
-          if (stamps[decision].available)
-            if (animate) stamps[decision].animate(stampRest(decision), transition)
-            else stamps[decision].set(stampRest(decision))
-        layers.forEach((layer, slot) => {
-          if (!layer.available) return
-          if (animate) layer.animate(layerRest(slot + 1), transition)
-          else layer.set(layerRest(slot + 1))
-        })
+      function stopDrag() {
+        drag?.dispose()
+        drag = undefined
+        for (const stop of disconnect) stop()
+        disconnect = []
+        input?.dispose()
+        input = undefined
       }
       const index = computed(() =>
         validateCards(props.items).findIndex((item) => item.id === props.modelValue),
@@ -123,6 +132,9 @@ export function createSwipeDeck(
             graph.to('x', 0, { animated: false })
             if (!props.disabled) graph.play()
             surface.set({ y: 0, opacity: 1, scale: 1 })
+          } else if (input) {
+            input.set(0)
+            surface.set({ y: 0, opacity: 1, scale: 1 })
           } else surface.set({ x: 0, y: 0, rotate: 0, opacity: 1, scale: 1 })
           if (!props.disabled) drag?.resume()
         }
@@ -132,12 +144,10 @@ export function createSwipeDeck(
           graph.to('x', 0, { animated: props.animated, velocity: 0 })
           return
         }
-        if (surface.available) {
-          if (props.animated)
-            surface.animate({ x: 0, rotate: 0 }, componentMotion(theme.value, 'selection'))
-          else surface.set({ x: 0, rotate: 0 })
-        }
-        rest(props.animated)
+        if (!surface.available || !input) return
+        if (props.animated)
+          surface.animateValue(input, 0, componentMotion(theme.value, 'selection'))
+        else input.set(0)
       }
       function enter(from: number, to: number) {
         if (!surface.available || !props.animated || from < 0 || to < 0 || from === to) return
@@ -153,12 +163,12 @@ export function createSwipeDeck(
           if (graph) {
             graph.to('x', back.x, { animated: false })
             graph.to('x', 0)
-            surface.set({ opacity: 0 })
-            surface.animate({ opacity: 1 }, spring)
-          } else {
-            surface.set({ ...back, opacity: 0 })
-            surface.animate({ x: 0, rotate: 0, opacity: 1 }, spring)
+          } else if (input) {
+            input.set(back.x)
+            surface.animateValue(input, 0, spring)
           }
+          surface.set({ opacity: 0 })
+          surface.animate({ opacity: 1 }, spring)
         } else if (to === from + 1) {
           surface.set({ scale: 0.94, y: 10 })
           surface.animate({ scale: 1, y: 0 }, spring)
@@ -175,13 +185,17 @@ export function createSwipeDeck(
         if (surface.available && props.animated) {
           const exit = deckReturn(decision)!
           graph?.to('x', exit.x)
-          playback = surface.animate(graph ? { opacity: 0 } : { ...exit, opacity: 0 }, {
-            duration: 220,
-            ease: 'easeIn',
-            ...(platform === 'native'
-              ? { haptic: decision === 'accept' ? ('medium' as const) : ('light' as const) }
-              : {}),
-          })
+          if (input) surface.animateValue(input, exit.x, { duration: 220, ease: 'easeIn' })
+          playback = surface.animate(
+            { opacity: 0 },
+            {
+              duration: 220,
+              ease: 'easeIn',
+              ...(platform === 'native'
+                ? { haptic: decision === 'accept' ? ('medium' as const) : ('light' as const) }
+                : {}),
+            },
+          )
           await playback.finished
         }
         if (token !== revision || props.disabled || item.value?.id !== current.id) return
@@ -231,22 +245,31 @@ export function createSwipeDeck(
           const stop = watch(
             () => [props.disabled, props.threshold, props.animated, graphReady.value],
             () => {
-              drag?.dispose()
-              drag = undefined
+              stopDrag()
               stopGraph()
               if (!Number.isFinite(props.threshold) || props.threshold <= 0)
                 throw new RangeError('Swipe threshold must be positive.')
               reset()
-              rest(false)
+              for (const decision of ['accept', 'reject'] as const) {
+                if (stamps[decision].available) stamps[decision].set(stampRest(decision))
+              }
+              layers.forEach((layer, slot) => {
+                if (layer.available) layer.set(layerRest(slot + 1))
+              })
               if (props.disabled || graphReady.value) return
+              const x = (input = owner.motionValue(0))
+              bindStack(owner, x)
               drag = owner.drag({
+                value: x,
+                onCancel: () => {
+                  void nextTick(() => {
+                    if (input === x && !busy.value && !drag?.dragging) settle()
+                  })
+                },
                 axis: 'x',
                 predict,
                 bounds: { left: -360, right: 360 },
-                onMove: (event) => {
-                  diagnostics?.move()
-                  lean(event.x)
-                },
+                onMove: diagnostics ? () => diagnostics.move() : undefined,
                 onRelease: (event) => release(event.x, event.velocityX),
               })
             },
@@ -260,8 +283,7 @@ export function createSwipeDeck(
             cancelLoad?.()
             if (executor?.prepare) graphReady.value = false
             stopGraph()
-            drag?.dispose()
-            drag = undefined
+            stopDrag()
           }
         }),
       )
@@ -303,7 +325,6 @@ export function createSwipeDeck(
         (next, previous) => {
           const before = previous ? next[1].findIndex((card) => card.id === previous[0]) : -1
           reset()
-          if (!graph) rest(false)
           // A restored back layer mounts in this flush. Let the complete graph own the
           // entrance, otherwise its initial zero would overwrite the undo animation.
           const token = revision

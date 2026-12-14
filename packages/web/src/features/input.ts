@@ -1,4 +1,4 @@
-import type { WebReadableValue } from '@rafaelaugusto/jolt/web'
+import type { WebMotionValue, WebReadableValue } from '@rafaelaugusto/jolt/web'
 import { drag as webDrag, pointerFollow } from '@rafaelaugusto/jolt/web/gestures'
 import { haptic } from '@rafaelaugusto/jolt/web/haptics'
 import { decay as webDecay } from '@rafaelaugusto/jolt/web/physics'
@@ -22,15 +22,17 @@ const borrow =
 /** One-axis or free drag of a surface, with its card button as the handle. */
 export const drag: WebMotionFeature = {
   name: 'drag',
+  requires: [values],
   surface: ({ target, owner, enabled, refreshes }) => ({
     drag(options) {
       // An interactive Card owns input through its surface button. Jolt must treat that
       // button as the handle, while translation still belongs to the surrounding card.
       // Only a direct child qualifies: nested controls keep their own pointer input.
       const handle = target.querySelector<HTMLElement>(':scope > .m-card-action') ?? undefined
-      const { fromPress, ...dragOptions } = options
+      const { fromPress, value, ...dragOptions } = options
       const control = webDrag(owner, target, {
         ...dragOptions,
+        ...(value && { value: value as WebMotionValue }),
         handle,
         dragFromPress: fromPress,
         disabled: !enabled(),
@@ -62,6 +64,9 @@ export const drag: WebMotionFeature = {
       refreshes.set(control, refresh)
       return {
         gesture: control,
+        get position() {
+          return control.position
+        },
         relate: relateWebGestures,
         get dragging() {
           return control.dragging

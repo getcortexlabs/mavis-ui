@@ -5,12 +5,12 @@ import type { MotionSurface } from '../experimental.js'
 export function deckDocument(threshold: number, animated: boolean, depth: number) {
   type Binding = {
     target: string
-    property: string
+    property: 'x' | 'y' | 'rotate' | 'scale' | 'opacity'
     value: string
     map?: { input: number[]; output: number[]; clamp: boolean }
   }
   const bindings: Binding[] = [{ target: 'card', property: 'x', value: 'x' }]
-  const bind = (target: string, property: string, input: number[], output: number[]) =>
+  const bind = (target: string, property: Binding['property'], input: number[], output: number[]) =>
     bindings.push({ target, property, value: 'x', map: { input, output, clamp: true } })
   if (animated) {
     bind('card', 'rotate', [-1.75 * threshold, 1.75 * threshold], [-14, 14])
