@@ -123,11 +123,11 @@ Failure, cancellation, missing results, and a selected job being skipped all fai
 the gate. Only jobs that the planner did not select may be skipped. Keep `check`
 as the required branch-protection check; individual matrix names vary by run mode.
 
-Yarn creator checks use `npmPreapprovedPackages` for only the exact Jolt version
-pinned in the root manifest, so a reviewed prerelease can be tested during its
-[initial package-age quarantine](https://yarnpkg.com/configuration/yarnrc#npmMinimalAgeGate).
-The workflow derives this descriptor for both creation and platform-adoption checks;
-it does not change Yarn's hardened mode, other dependency gates or generated projects.
+Yarn creator checks limit `npmPreapprovedPackages` to the exact Jolt versions in
+the Web root manifest and the native catalog. Creation and adoption can install
+both hosts during Yarn's [initial package-age quarantine](https://yarnpkg.com/configuration/yarnrc#npmMinimalAgeGate).
+The exception applies only to these CI fixtures. Generated projects keep their
+own package-age policies and Yarn's hardened mode stays enabled.
 
 `Deploy site` runs on `main` only when something in the site changed: the docs, the
 Web playground and what it imports (`packages/core`, `packages/web`, the shared
