@@ -66,7 +66,7 @@ createApp(App)
 
 - `mavisWeb()` resolves literal tags such as `<m-button>` and `<MButton>` in compiled client and SSR Vue templates. Local imports take precedence. Keep explicit imports for screens shared with NativeScript, template type checking and dynamic components. Pass a component to `:is` or register the name with the app. Global registration remains available through `createMavis()`.
 - `jolt()` compiles supported static effects such as `v-motion="'fadeInUp'"` to CSS. Use motion features for runtime values and gestures. For shared navigation, also install `createMavisSharedNavigation()`.
-- Styles under `@getcortexlabs/mavis-web/styles/` include `button.css`, `card.css`, `input.css`, `sheet.css` and `controls.css`. Each includes relevant shared rules and accessibility overrides. The last one covers buttons, cards, inputs, badges, links, chips and PIN fields. Include styles for any slot content. For arbitrary components use `base.css` with SVGs or `style.css` with the font fallback. The test button used 1,988 bytes of minified CSS versus 31,555 for the full base.
+- Styles under `@getcortexlabs/mavis-web/styles/` include `button.css`, `card.css`, `input.css`, `sheet.css` and `controls.css`. Each includes relevant shared rules and accessibility overrides. The last one covers buttons, cards, inputs, badges, links, chips and PIN fields. Include styles for any slot content. For arbitrary components use `base.css` with SVGs or `style.css` with the font fallback. The test button used 1,988 bytes of minified CSS versus 31,855 for the full base.
 - SVG export names use `Icon` plus PascalCase, so `arrow-right` becomes `IconArrowRight`. With `iconFallback: 'none'`, supply every icon, including internal control icons, or missing glyphs will be blank. Icon-only buttons still need an `accessibilityLabel`.
 
 ## Web motion features
@@ -121,14 +121,14 @@ The table compares initial JavaScript bytes in Mavis RC.24 with Jolt RC.27 and t
 
 | Page                       | Before, min | Now, min | Before, gzip | Now, gzip |
 | -------------------------- | ----------: | -------: | -----------: | --------: |
-| MButton                    |      249152 |   106552 |        85829 |     39191 |
+| MButton                    |      249152 |   106552 |        85829 |     39193 |
 | MChip                      |      257556 |   145679 |        88437 |     51416 |
 | MCard                      |      165186 |    85088 |        57007 |     30865 |
 | MBox · values → coreValues |      175969 |   103838 |        59131 |     36447 |
 | MScreen · scroll           |      289914 |   175469 |        97966 |     60077 |
 | MScreen · scrollHeader     |      302444 |   271163 |       102768 |     91768 |
-| MSheet                     |      332787 |   127616 |       113284 |     46337 |
-| createMavis()              |     1108175 |  1086449 |       361613 |    355035 |
+| MSheet                     |      332787 |   127764 |       113284 |     46381 |
+| createMavis()              |     1108175 |  1086597 |       361613 |    355108 |
 
 The consumer test measures all dependencies of each entry. The `MSheet` controller loads on first open and the pointer light loads on first hover. See [Sheet execution options](../components/sheet#sheet-loading).
 
@@ -138,7 +138,7 @@ The component rows use a Vite page with `createMavisServices` and the named comp
 
 | Page          | Initial before | Initial now | Total before | Total now |
 | ------------- | -------------: | ----------: | -----------: | --------: |
-| MButton       |          51461 |       39191 |        89797 |     94988 |
+| MButton       |          51461 |       39193 |        89797 |     94991 |
 | MCard         |          30687 |       30865 |        60022 |     69951 |
 | MAnimatedText |         157451 |       69814 |       157519 |     69814 |
 | MGauge        |         182774 |       85565 |       199488 |     85565 |
@@ -148,8 +148,8 @@ The component rows use a Vite page with `createMavisServices` and the named comp
 | MSearchBar    |         157461 |      102979 |       157530 |    116579 |
 | MSwipeActions |         144035 |      111024 |       148139 |    117440 |
 | MSwipeDeck    |         182776 |      119866 |       199490 |    140652 |
-| MSheet        |         111665 |       46337 |       115913 |    117777 |
-| createMavis() |         377019 |      355035 |       388535 |    384177 |
+| MSheet        |         111665 |       46381 |       115913 |    117870 |
+| createMavis() |         377019 |      355108 |       388535 |    384298 |
 
 Loading every effect can increase the total for an isolated button or card. Full registration with RC.28 now starts below RC.24 with Jolt RC.27. The test in `scripts/check-modular-consumer.mjs` records modules and sizes in `artifacts/release/modular-consumer.json`. Other bundlers may split the code differently.
 

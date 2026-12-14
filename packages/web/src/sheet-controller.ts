@@ -135,13 +135,21 @@ export function controlSheet(
     delete dialog.dataset.execution
   }
   return {
-    show() {
+    show(alreadyVisible = false) {
       if (disposed) return
       cancelClose()
       open = true
       settledClosed = false
       if (sheet && (sheet.disposed || JSON.stringify(settings()) !== configuration)) attach()
-      sheet?.open()
+      if (!sheet) return
+      // A late import takes over a visible panel at rest. The dedicated runtime resumes
+      // the user's motion preference immediately for subsequent drags and dismissal.
+      if (alreadyVisible) runtime.configure({ reducedMotion: 'always' })
+      try {
+        sheet.open()
+      } finally {
+        if (alreadyVisible) runtime.configure({ reducedMotion: 'user' })
+      }
     },
     hide() {
       if (disposed || !open) return

@@ -192,21 +192,36 @@ export function createSheet(load: () => Driver | Promise<Driver>) {
           if (generation !== current || !element) return
           if (typeof element.showModal === 'function' && !element.open) element.showModal()
           focusInitial(element)
+          let alreadyVisible = false
           if (!motion) {
-            // Modal ownership, focus and Escape work even when the motion code is still in flight.
-            // A queued close, deactivation or a second open invalidates this presentation.
+            // Keep the normal entrance for a fast import. A slow connection must never strand
+            // a user in a transparent modal, or paint a bottom sheet at the top of the page.
             let driver: Driver
+            let fallback: ReturnType<typeof setTimeout> | undefined
+            const showStatic = () => {
+              if (generation !== current || !element.open) return
+              element.dataset.motion = 'static'
+              shown.value = true
+              alreadyVisible = true
+            }
             try {
               const request = load()
-              driver = typeof request === 'function' ? request : await request
-            } catch {
-              if (generation === current && element.open) {
-                element.dataset.motion = 'static'
+              if (typeof request === 'function') driver = request
+              else {
+                element.dataset.motion = 'loading'
                 shown.value = true
+                fallback = setTimeout(showStatic, 120)
+                driver = await request
               }
+            } catch {
+              showStatic()
               return
+            } finally {
+              clearTimeout(fallback)
             }
             if (generation !== current || element !== dialog.value || !presented.value) return
+            // Release the fallback's positioning before Jolt measures its own host.
+            delete element.dataset.motion
             motion = driver(
               element,
               panel.value!,
@@ -229,7 +244,7 @@ export function createSheet(load: () => Driver | Promise<Driver>) {
             )
           }
           shown.value = true
-          motion.show()
+          motion.show(alreadyVisible)
         })
       }
       function leave() {

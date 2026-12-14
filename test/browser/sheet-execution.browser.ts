@@ -131,9 +131,12 @@ test('a late sheet driver cannot revive a closed presentation', async ({ page })
   expect(requested).toBe(false)
   const dialog = page.getByRole('dialog', { name: 'Filters' })
   try {
-    await trigger.click()
+    // WebKit does not focus buttons on a mouse click. Start with keyboard focus to test restoration.
+    await trigger.press('Enter')
     await expect(dialog).toBeVisible()
     await expect.poll(() => requested).toBe(true)
+    await expect(dialog).toHaveAttribute('data-motion', 'static')
+    await settled(page, dialog)
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(trigger).toBeFocused()
@@ -142,7 +145,7 @@ test('a late sheet driver cannot revive a closed presentation', async ({ page })
   }
   await loaded
   await expect(page.locator('#sheet-demo-panel')).not.toHaveAttribute('data-execution')
-  await trigger.click()
+  await trigger.press('Enter')
   await expect(dialog).toHaveAttribute('data-motion', 'jolt-bottom-sheet')
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
@@ -152,10 +155,51 @@ test('the modal is keyboard accessible if the motion chunk is offline', async ({
   await page.route(/\/assets\/sheet-motion-[\w-]+\.js$/, (route) => route.abort())
   await page.goto('/playground/#/preview/sheet?lang=en')
   const trigger = page.getByRole('button', { name: 'Open sheet', exact: true })
-  await trigger.click()
+  await trigger.press('Enter')
   const dialog = page.getByRole('dialog', { name: 'Filters' })
   await expect(dialog).toHaveAttribute('data-motion', 'static')
+  await settled(page, dialog)
   await expect(dialog.locator(':focus')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+})
+
+test('a slow controller takes over the visible panel without replaying the entrance', async ({
+  page,
+}) => {
+  let resume!: () => void
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  await page.route(/\/assets\/sheet-motion-[\w-]+\.js$/, async (route) => {
+    await gate
+    await route.continue()
+  })
+  await page.goto('/playground/#/preview/sheet?lang=en')
+  const trigger = page.getByRole('button', { name: 'Open sheet', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Filters' })
+  const search = dialog.getByRole('textbox')
+  try {
+    await trigger.press('Enter')
+    await expect(dialog).toHaveAttribute('data-motion', 'static')
+    await settled(page, dialog)
+    await search.fill('Mavis Studio')
+  } finally {
+    resume()
+  }
+  await expect(dialog).toHaveAttribute('data-motion', 'jolt-bottom-sheet')
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue('Mavis Studio')
+  const bottom = await dialog.locator('.m-sheet-content').evaluate(async (element) => {
+    const frames = []
+    for (let frame = 0; frame < 5; frame++) {
+      await new Promise(requestAnimationFrame)
+      frames.push(Math.round(element.getBoundingClientRect().bottom))
+    }
+    return frames
+  })
+  for (const y of bottom) expect(Math.abs(y - page.viewportSize()!.height)).toBeLessThanOrEqual(1)
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(trigger).toBeFocused()

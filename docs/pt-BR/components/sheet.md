@@ -23,7 +23,7 @@ Os valores e as funções do trecho pertencem ao seu componente. O exemplo compl
 
 ## Carregamento na Web {#sheet-loading}
 
-**Na próxima versão**, o `MSheet` padrão carrega o controlador de movimento na primeira abertura. O diálogo já recebe foco e responde ao teclado durante o download. Se a rede falhar, o diálogo permanece estático e pode ser fechado pelos controles habilitados. Fechar ou desmontar cancela a ativação pendente. A entrada automática continua sendo a indicada para relações de gesto, movimento reduzido e navegadores com recursos diferentes.
+**Na próxima versão**, o `MSheet` padrão carrega o controlador de movimento na primeira abertura. O diálogo já recebe foco e responde ao teclado durante o download. Se a espera passar de 120 ms, o painel aparece na parte inferior e o controlador assume sem repetir a entrada. Se a rede falhar, o diálogo permanece estático e pode ser fechado pelos controles habilitados. Fechar ou desmontar cancela a ativação pendente. A entrada automática continua sendo a indicada para relações de gesto, movimento reduzido e navegadores com recursos diferentes.
 
 Em um ambiente conhecido com rolagem nativa, scroll snap e `scrollend`, use a entrada dedicada para iniciar o controlador de rolagem sem baixar o controlador de gestos. Ela não oferece relações de gesto nem troca de execução. Evite-a no WebKit de toque que exige um fundo separado. Prefira a entrada padrão se precisar de fallback. O estado controlado, o foco, as unidades e os motivos de fechamento continuam os mesmos.
 

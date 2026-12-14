@@ -325,6 +325,21 @@
   box-sizing: border-box;
 }
 
+.m-sheet[data-motion='loading'] .m-sheet-panel {
+  transform: translateY(100dvh);
+}
+.m-sheet[data-motion='static'] .m-sheet-panel {
+  margin-top: auto;
+  max-height: calc(100% - 24px);
+}
+.m-sheet-full[data-motion='static'] .m-sheet-panel {
+  height: 100%;
+  max-height: 100%;
+}
+.m-sheet[data-motion='static'] .m-sheet-handle {
+  cursor: default;
+}
+
 .m-sheet-full .m-sheet-panel {
   border-radius: 0;
 }
