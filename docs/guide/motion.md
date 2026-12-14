@@ -168,7 +168,7 @@ dependencies {
 }
 ```
 
-MSheet, the drag-to-close of MDialog and interactive navigation run on other Jolt controllers that take no prediction yet, so the setting does not change them.
+The setting leaves MSheet, MDialog and interactive navigation unchanged. Jolt's `bottomSheet`, Web `interactiveModal` and `interactiveNavigation` controllers lack a prediction option. Native MDialog uses a separate vertical drag that does not read this setting.
 
 Measured in headless Chromium 156 (Playwright 1.64.1, 390 × 844 viewport, 60 Hz frames) with input injected through the DevTools protocol every 8 ms (125 Hz). Each row is the mean of three runs per mode; lag compares each frame with where the input was one frame later, when that frame can be on screen, and counts only frames where the input moves faster than 50 px/s. Overshoot is how far the surface passed the input's turning point. The carousel, swipe actions and swipe deck use touch input; the toast uses mouse input, because injected touches on it end in `pointercancel` after a few moves in both modes.
 
@@ -183,7 +183,20 @@ Measured in headless Chromium 156 (Playwright 1.64.1, 390 × 844 viewport, 60 Hz
 | MToast (mouse), off |                 6.3 |              2.8 |         4.2 |             15.5 |                0 |
 | MToast (mouse), on  |                 1.8 |              0.6 |         1.3 |             12.4 |             18.4 |
 
-The slow line runs at 300 px/s; the circle takes one second (radius 60 px, 32 px for the swipe actions and 30 px for the toast); the zigzag reverses every 84 px at 800 px/s (45 px for the swipe actions, which stop at their 96 px actions). Prediction roughly halves the lag on smooth paths, but at a sharp reversal Chromium's prediction keeps going for a frame or two and throws the surface past the finger, and after the finger stops the surface stays about 4 px ahead for three or four frames. That overshoot is visible, so no component turns prediction on by default. Injected input has no digitizer noise and turns instantly, so these numbers are not a phone measurement; physical iPhone and Android measurements are still pending.
+The slow line runs at 300 px/s; the circle takes one second (radius 60 px, 32 px for the swipe actions and 30 px for the toast); the zigzag reverses every 84 px at 800 px/s (45 px for the swipe actions, which stop at their 96 px actions). Prediction roughly halves the lag on smooth paths, but at a sharp reversal Chromium's prediction keeps going for a frame or two and throws the surface past the finger, and after the finger stops the surface stays about 4 px ahead for three or four frames. That overshoot is visible, so no component turns prediction on by default. The injected input turns instantly and has no digitizer noise.
+
+#### Android phone
+
+On a physical M2103K19PG (API 36, 90 Hz), the test catalog dispatched synthetic touch events every 8 ms to its own Activity. It used Mavis 0.1.0-rc.24, Jolt 0.1.0-rc.27 and AndroidX 1.0.1. Each cell compares the same drag with prediction **off / on**. The first three columns show the mean absolute horizontal error in dp across three runs per mode. Each frame compares the view's translation with the input one display interval later while moving at least 50 dp/s horizontally. The last column shows the maximum distance past the endpoint of the slow line after stopping.
+
+| Component     |   Slow line |      Circle |        Zigzag | Past stop |
+| ------------- | ----------: | ----------: | ------------: | --------: |
+| MCarousel     | 7.32 / 5.57 | 3.44 / 2.40 | 14.99 / 14.30 |   0 / 2.4 |
+| MSwipeActions | 7.39 / 5.67 | 3.43 / 2.49 | 15.04 / 14.56 |   0 / 2.4 |
+| MSwipeDeck    | 7.53 / 5.79 | 3.42 / 2.46 | 14.78 / 14.22 |   0 / 4.8 |
+| MToast        | 7.17 / 5.74 | 3.46 / 2.42 | 15.27 / 14.12 |   0 / 4.8 |
+
+AndroidX moved the drawn position on 264 of 360 slow line moves and 1,404 of 1,500 circle moves. No frame passed the zigzag endpoints. Only 24 of 1,080 zigzag moves received a horizontal correction, and none of the 84 fast flick moves did. All 48 matched pairs preserved move and release data, snap targets and component events. These results estimate tracking in the app. They exclude the digitizer and display pipeline. A physical iPhone still needs a hand-drawn run with UIKit predictions.
 
 ### Catalog recordings
 
