@@ -40,7 +40,7 @@ Durante o arraste, cada grupo de ações cresce a partir de uma pose menor e mai
 
 Cada botão ocupa a largura definida em `actionWidth`, em pixels CSS na Web ou em pixels independentes de densidade no NativeScript. Com a largura padrão, uma ação desloca a linha em 96 e duas ações no mesmo lado a deslocam em 192. Aumente a largura se a palavra mais longa de uma tradução precisar de mais espaço.
 
-Na próxima versão, o deslocamento da linha controla a escala e a opacidade das ações. A largura de toque permanece fixa. As ações fechadas ficam fora do foco do teclado. Um gesto interrompido volta ao lado escolhido pelo aplicativo. [Veja os dois gestos no Chromium](../guide/motion#drag-values).
+Na Mavis RC.25, o deslocamento da linha controla a escala e a opacidade das ações. A largura de toque permanece fixa. As ações fechadas ficam fora do foco do teclado. Um gesto interrompido volta ao lado escolhido pelo aplicativo. [Veja os dois gestos no Chromium](../guide/motion#drag-values).
 
 <video controls playsinline preload="none" aria-label="Gestos de toque revelam Favoritar, Desmarcar e Arquivar no Chromium" src="/media/swipe-actions-web-pt.mp4" style="width:100%;max-width:438px;border-radius:16px"></video>
 

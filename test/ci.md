@@ -147,14 +147,14 @@ The workflow builds the Mavis packages once on Linux. Native runners restore tho
 
 ## Releases
 
-`Release` (`.github/workflows/release.yml`) publishes the eight packages to npm when a
+`Release` (`.github/workflows/release.yml`) publishes the nine packages to npm when a
 GitHub release is published, the same way Jolt does:
 
-1. Open a `release/x.y.z-rc.n` PR with the version bump in the eight packages, the
+1. Open a `release/x.y.z-rc.n` PR with the version bump in the nine packages, the
    exact `@getcortexlabs/mavis-core` pins, the CLI presets, docs and changelog. The
    branch name runs the full matrix. Merge it.
 2. Create the release on the merge commit, for example
-   `gh release create v0.1.0-rc.24 --target <merge-commit> --prerelease --title "Mavis UI 0.1.0-rc.24" --notes-file notes.md`.
+   `gh release create v0.1.0-rc.25 --target <merge-commit> --prerelease --title "Mavis UI 0.1.0-rc.25" --notes-file notes.md`.
    Mark prereleases as pre-releases; stable releases carry the Fairy Tail name in the
    title and are not pre-releases.
 3. The workflow then checks that the tag is on `main` and matches every package

@@ -89,7 +89,7 @@ Declared Button/Card surfaces observe their border-box geometry through Jolt. Re
 
 ## Continuous values and drag
 
-Alpha.4 introduced `motionValue`, `springValue`, `bind` and one-axis `drag` to the same surface, on **Button and Card**. Use **Jolt 0.1.0-rc.28** for both renderers. Reinstall dependencies and rebuild native applications after upgrading from alpha.3.
+Alpha.4 introduced `motionValue`, `springValue`, `bind` and one-axis `drag` to the same surface, on **Button and Card**. Use **Jolt 0.1.0-rc.29** on the Web and **0.1.0-rc.28** on NativeScript. Reinstall dependencies and rebuild native applications after upgrading from alpha.3.
 
 ```ts
 const surface = markRaw(createMotionSurface())
@@ -143,7 +143,7 @@ On the current Web and NativeScript adapters, pausing or backgrounding a followe
 
 ### Drag position {#drag-values}
 
-In the next release, Web and NativeScript expose `drag.x` and `drag.y` as readable values. Use `.to()`, `springValue` and `bind` for effects within the same presentation context. By default, the drag translates its surface and the coordinates report real input samples and the settled position. To follow optional prediction and the return animation continuously, supply a value for the selected axis and bind translation explicitly.
+In Mavis RC.25, Web and NativeScript expose `drag.x` and `drag.y` as readable values. Use `.to()`, `springValue` and `bind` for effects within the same presentation context. By default, the drag translates its surface and the coordinates report real input samples and the settled position. To follow optional prediction and the return animation continuously, supply a value for the selected axis and bind translation explicitly.
 
 ```ts
 surface.use((motion) => {

@@ -11,6 +11,12 @@ describe('project creator', () => {
     const { version } = JSON.parse(
       await readFile(new URL('../packages/core/package.json', import.meta.url), 'utf8'),
     )
+    const jolt = '@rafaelaugusto/jolt'
+    const webJolt = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+      .devDependencies[jolt]
+    const nativeJolt = JSON.parse(
+      await readFile(new URL('../examples/catalog/package.json', import.meta.url), 'utf8'),
+    ).dependencies[jolt]
     for (const options of [
       { name: 'web', target: 'web' },
       { name: 'mobile', target: 'mobile' },
@@ -33,6 +39,10 @@ describe('project creator', () => {
             pkg.dependencies?.['@getcortexlabs/mavis-core'] === version,
         ),
       ).toBe(true)
+      for (const { dependencies } of manifests) {
+        if (dependencies?.['@getcortexlabs/mavis-web']) expect(dependencies[jolt]).toBe(webJolt)
+        if (dependencies?.['@getcortexlabs/mavis']) expect(dependencies[jolt]).toBe(nativeJolt)
+      }
       if (options.target === 'web')
         expect([...a.files.keys()].some((name: string) => name.includes('App_Resources'))).toBe(
           false,

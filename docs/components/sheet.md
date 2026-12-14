@@ -23,7 +23,7 @@ Values and handlers in this snippet belong to your component. The full example b
 
 ## Web loading {#sheet-loading}
 
-**In the next release**, the default `MSheet` loads its motion controller on first open. The dialog receives focus and accepts keyboard input during loading. If loading takes over 120 ms, the panel appears at the bottom and the controller takes over in place. If the network fails, it remains static and the enabled dismissal controls still work. Closing or unmounting cancels pending activation. Keep the automatic entry for gesture relations, reduced motion and mixed browser capabilities.
+**In Mavis RC.25**, the default `MSheet` loads its motion controller on first open. The dialog receives focus and accepts keyboard input during loading. If loading takes over 120 ms, the panel appears at the bottom and the controller takes over in place. If the network fails, it remains static and the enabled dismissal controls still work. Closing or unmounting cancels pending activation. Keep the automatic entry for gesture relations, reduced motion and mixed browser capabilities.
 
 On a known host with native scrolling, scroll snap and `scrollend`, the dedicated entry starts the scroll controller without downloading the gesture controller. It cannot switch execution or participate in gesture relations. Avoid it on touch WebKit where the host needs a separate backdrop. Use the default entry if you need a fallback. Controlled state, focus, units and close reasons stay the same.
 

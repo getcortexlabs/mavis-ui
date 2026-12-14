@@ -40,7 +40,7 @@ While dragging, each action group grows from a faint, smaller pose as the row un
 
 Each button occupies one `actionWidth` in CSS pixels on the Web or device-independent pixels on NativeScript. With the default width, one action opens the row by 96 and two actions on the same side open it by 192. Choose a larger width if your longest translated word needs more room.
 
-In the next release, the row position drives the scale and opacity of the actions. Each hit target keeps its width. Closed actions stay out of keyboard focus. An interrupted gesture returns to the side selected by the app. [Watch both gestures in Chromium](../guide/motion#drag-values).
+In Mavis RC.25, the row position drives the scale and opacity of the actions. Each hit target keeps its width. Closed actions stay out of keyboard focus. An interrupted gesture returns to the side selected by the app. [Watch both gestures in Chromium](../guide/motion#drag-values).
 
 <video controls playsinline preload="none" aria-label="Touch gestures reveal Star, Unstar and Archive in Chromium" src="/media/swipe-actions-web.mp4" style="width:100%;max-width:438px;border-radius:16px"></video>
 
