@@ -216,8 +216,30 @@ app.use(createMavis({ navigation }))
 
 No plugin Nuxt, use `createNuxtMavisNavigation(nuxtApp, { transition: pageTransition })` do pacote Web. Ele coordena páginas assíncronas com o hook `page:finish`. O adaptador Web registra hooks por aplicação; os serviços Mavis os liberam ao desmontar. Instâncias mantidas manualmente expõem `dispose()`.
 
-As políticas são `fade`, `slide` ou `none`, com duração em milissegundos. A Web usa View Transitions do navegador quando disponíveis; navegadores sem suporte e movimento reduzido mantêm navegação e foco sem os snapshots. NativeScript delega transições, cancelamento, retorno interativo e foco de acessibilidade ao vue-router-ns. A Web observa navegações confirmadas, preserva falhas dos guards e histórico, foca o novo título e restaura o foco anterior conectado ou identificado ao voltar. Use `id` estável ou `data-mavis-focus-key` no acionador que será remontado. `focus()` permite escolher outro destino. Mudanças deliberadas de foco são respeitadas.
+As políticas são `fade`, `slide` ou `none`, com duração em milissegundos. NativeScript delega transições, cancelamento, retorno interativo e foco de acessibilidade ao vue-router-ns. A Web observa navegações confirmadas, preserva falhas dos guards e histórico, foca o novo título e restaura o foco anterior conectado ou identificado ao voltar. Use `id` estável ou `data-mavis-focus-key` no acionador que será remontado. `focus()` permite escolher outro destino. Mudanças deliberadas de foco são respeitadas.
 
 São transições de cada plataforma, sem promessa de pixels idênticos ou uma segunda pilha de histórico. Mantenha apresentações específicas e gestos do aparelho no roteador nativo. Valide cancelamentos, redirecionamentos, navegação rápida e foco nos hosts usados pelo aplicativo.
+
+### Transições na Web e gesto de voltar
+
+**Ainda sem release.** Crie o adaptador no setup da região para seguir a preferência de movimento reduzido e o tema atual. Fora da região, vale a preferência do sistema. O Jolt anima a página em `fade` ou `slide` mesmo sem a API View Transitions. As durações vêm de `motion.enterDuration` e, ao voltar, `motion.exitDuration`. A curva é `motion.ease`. O deslocamento inicial do slide equivale ao dobro de `motion.enterOffset` em pixels CSS. Uma duração explícita em milissegundos vale nos dois sentidos. Se outra navegação começar, ela parte da posição visível. Com `none`, duração zero ou movimento reduzido, o roteador mantém o histórico e o foco.
+
+```ts
+const navigation = createMavisNavigation(router, {
+  transition: { name: 'slide' },
+  outlet: () => document.getElementById('pages'),
+  edgeSwipe: { edgeWidth: 28 },
+})
+```
+
+Envolva `<RouterView />` ou `<NuxtPage />` em um elemento estável com `id="pages"`. Reserve a opacidade e a transformação dele para a navegação. Informar `outlet` evita a captura do documento inteiro. Sem essa opção, o adaptador procura `[data-mavis-route]`, depois `main` e por fim `#app`. Navegadores compatíveis podem manter uma captura da página anterior até a próxima ficar pronta. O Nuxt aceita as mesmas opções e aguarda `page:finish`. O servidor nunca consulta o elemento. O roteador cuida da posição de rolagem, inclusive ao voltar e avançar pelo navegador. Ao remover um adaptador criado manualmente, chame `dispose()`.
+
+O gesto é opcional. Com `edgeSwipe: true`, começa nos primeiros 32 pixels CSS da borda esquerda. Aplique `touch-action: pan-y pinch-zoom` à área do gesto **dentro** do contêiner de rolagem mais próximo, inclusive em um `MScreen`, antes do toque. Deixe a rolagem horizontal fora dessa área. Marque um controle aninhado com `data-mavis-no-swipe` para excluí-lo. Campos de texto, botões e links preservam suas interações. No iOS, abas do navegador mantêm o gesto do sistema. A opção vale no modo independente.
+
+Um arrasto curto volta ao repouso. Um gesto completo chama `router.back()` uma vez. Uma recusa ou erro do roteador restaura a página. Por padrão é preciso ter uma entrada anterior no Vue Router. Para um histórico próprio, use `edgeSwipe: { canGoBack: () => hasPreviousPage() }`. Mantenha um botão Voltar acessível. O retorno de elementos compartilhados conserva seu próprio contêiner.
+
+**Chromium com toque emulado e interface em inglês.** A página acompanha o arrasto curto, retorna após a recusa do roteador e sai quando o bloqueio é retirado. A gravação mostra o navegador em um Mac.
+
+<video controls playsinline preload="none" aria-label="Transições e gesto de voltar no Chromium" src="/media/route-swipe-chromium-en.mp4" style="width:100%;max-width:390px;border-radius:16px"></video>
 
 No teste da rolagem horizontal, as posições do produtor nativo e do scheduler coincidiram também em RTL. Ao tentar ultrapassar o início, o simulador iOS reportou −24 DIP e o emulador Android reportou 0. Nos dois sistemas o vínculo numérico permaneceu no primeiro valor. A lista nativa de linhas fixas usa o produtor vertical do Jolt. [Gravações e API da lista](../components/virtual-list#rolagem-ligada-a-uma-superficie).

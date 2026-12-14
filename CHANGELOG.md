@@ -11,6 +11,8 @@
 
 - On iOS and Android, MGradientBackground and MParticleField keep their declared height in a column, and MConfetti fits its content. A taller stack no longer pushes the next item down (#505).
 
+- [Web route transitions](docs/guide/adopt-platforms.md#web-route-motion-and-touch-back) use the region's Jolt runtime with or without View Transitions. A new navigation starts from the current position. Vue Router and Nuxt accept an optional `outlet` and touch-only `edgeSwipe`. A rejected back gesture restores the page (#456).
+
 ## 0.1.0-rc.24 — 2026-12-13
 
 All nine Mavis packages use version **0.1.0-rc.24**. Install **Jolt 0.1.0-rc.27** with the Web, NativeScript or desktop renderer and rebuild native applications after upgrading. On the Web, MSheet now moves on the browser's own scrolling in Chromium and Safari, so it keeps moving while the main thread is busy.

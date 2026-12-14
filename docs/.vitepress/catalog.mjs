@@ -212,7 +212,9 @@ export const upcomingGuides = ['modular']
 export const guideUpdates = {
   modular: 'updated',
   motion: 'updated',
+  'adopt-platforms': 'updated',
 }
+upcomingGuides.push('adopt-platforms')
 const statusText = (status, pt) =>
   status === 'new'
     ? pt
