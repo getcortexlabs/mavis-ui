@@ -1,3 +1,4 @@
+import { useReducedMotion, type MotionPreference } from './reduced-motion.js'
 import { useComponentLayout, useComponentState } from './component-motion.js'
 import {
   computed,
@@ -28,7 +29,7 @@ export function createTreeView(
     Icon: Component
     Box: Component
     /** The renderer's reduced-motion reading; arriving children are skipped under it. */
-    reduced?: () => boolean
+    reduced?: MotionPreference
     focus?: (id: string) => void
     containsFocus?: (id: string) => boolean
   },
@@ -54,6 +55,7 @@ export function createTreeView(
       ready: Boolean,
     },
     setup(props, { slots }) {
+      const reduced = useReducedMotion(ui.reduced)
       const region = useComponentLayout(() => props.nodes.map((node) => node.key))
       // Children that arrive after the tree first painted, by opening a branch or loading it.
       const seen = new Map<string, number | false>()
@@ -61,7 +63,7 @@ export function createTreeView(
       function arrival(key: ChoiceValue) {
         const id = choiceKey(key)
         if (!seen.has(id)) {
-          const arrives = props.ready && !ui.reduced?.()
+          const arrives = props.ready && !reduced()
           seen.set(id, arrives ? batch++ : false)
           if (arrives) void nextTick(() => (batch = 0))
         }

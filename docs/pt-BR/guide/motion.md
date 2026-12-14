@@ -89,7 +89,7 @@ As superfícies declaradas de Button/Card observam a geometria pelo Jolt. Mudan�
 
 ## Valores contínuos e drag
 
-A alpha.4 introduziu `motionValue`, `springValue`, `bind` e `drag` em um eixo à mesma superfície, em **Button e Card**. Use **Jolt 0.1.0-rc.27** para os dois renderizadores. Reinstale dependências e recompile os apps nativos ao atualizar da alpha.3.
+A alpha.4 introduziu `motionValue`, `springValue`, `bind` e `drag` em um eixo à mesma superfície, em **Button e Card**. Use **Jolt 0.1.0-rc.28** para os dois renderizadores. Reinstale dependências e recompile os apps nativos ao atualizar da alpha.3.
 
 ```ts
 const surface = markRaw(createMotionSurface())
@@ -168,7 +168,7 @@ dependencies {
 }
 ```
 
-MSheet, o arraste para fechar do MDialog e a navegação interativa rodam em outros controladores do Jolt, que ainda não aceitam predição, então a opção não muda esses componentes.
+A opção mantém o comportamento de MSheet, MDialog e navegação interativa. Os controladores `bottomSheet`, `interactiveModal` na Web e `interactiveNavigation` do Jolt ainda não aceitam predição. No nativo, MDialog usa um arraste vertical próprio que não lê essa opção.
 
 Medido no Chromium 156 headless (Playwright 1.64.1, viewport de 390 × 844, quadros a 60 Hz), com entrada injetada pelo protocolo do DevTools a cada 8 ms (125 Hz). Cada linha é a média de três execuções por modo; o atraso compara cada quadro com onde a entrada estava um quadro depois, quando esse quadro pode estar na tela, e conta só os quadros em que a entrada passa de 50 px/s. O excesso é quanto a superfície passou do ponto de virada da entrada. Carrossel, ações de deslize e baralho usam toque; o toast usa mouse, porque toques injetados nele terminam em `pointercancel` depois de alguns movimentos, nos dois modos.
 
@@ -183,7 +183,22 @@ Medido no Chromium 156 headless (Playwright 1.64.1, viewport de 390 × 844, quad
 | MToast (mouse), desligada |                       6,3 |                   2,8 |          4,2 |                      15,5 |                    0 |
 | MToast (mouse), ligada    |                       1,8 |                   0,6 |          1,3 |                      12,4 |                 18,4 |
 
-A linha lenta anda a 300 px/s; o círculo leva um segundo (raio de 60 px, 32 px nas ações de deslize e 30 px no toast); o zigue-zague vira a cada 84 px a 800 px/s (45 px nas ações de deslize, que param nas ações de 96 px). A predição corta o atraso pela metade em trajetos suaves, mas numa virada brusca a predição do Chromium continua por um ou dois quadros e joga a superfície além do dedo, e depois que o dedo para a superfície fica cerca de 4 px à frente por três ou quatro quadros. Esse excesso é visível, então nenhum componente liga a predição por padrão. A entrada injetada não tem o ruído de um digitalizador e vira instantaneamente, então esses números não são uma medição em celular; as medições em iPhone e Android físicos continuam pendentes.
+A linha lenta anda a 300 px/s; o círculo leva um segundo (raio de 60 px, 32 px nas ações de deslize e 30 px no toast); o zigue-zague vira a cada 84 px a 800 px/s (45 px nas ações de deslize, que param nas ações de 96 px). A predição corta o atraso pela metade em trajetos suaves, mas numa virada brusca a predição do Chromium continua por um ou dois quadros e joga a superfície além do dedo, e depois que o dedo para a superfície fica cerca de 4 px à frente por três ou quatro quadros. Esse excesso é visível, então nenhum componente liga a predição por padrão. A entrada injetada muda de direção instantaneamente e não tem o ruído do sensor de toque.
+
+Em outro teste no Chromium 156, os mesmos quatro componentes percorreram um zigue-zague de 60 px a 750 px/s três vezes por modo. O navegador forneceu as próprias previsões. Nas 12 execuções com predição, os componentes ultrapassaram um ponto de virada em 18,00 a 34,06 px. Nenhuma das 12 execuções de controle passou desse ponto. O MToast usou mouse novamente.
+
+#### Celular Android
+
+Em um M2103K19PG físico (API 36, 90 Hz), o catálogo de teste enviou toques sintéticos à própria Activity a cada 8 ms. O teste usou Mavis 0.1.0-rc.24, Jolt 0.1.0-rc.27 e AndroidX 1.0.1. Cada célula compara o mesmo arraste com a predição **desligada / ligada**. As três primeiras colunas mostram o erro horizontal absoluto médio em dp ao longo de três execuções por modo. Cada quadro compara o deslocamento da view com a posição do toque um intervalo de tela depois, enquanto a velocidade horizontal é de pelo menos 50 dp/s. A última coluna mostra a distância máxima além do fim da linha lenta após a parada.
+
+| Componente    | Linha lenta |     Círculo |   Zigue-zague | Excesso na parada |
+| ------------- | ----------: | ----------: | ------------: | ----------------: |
+| MCarousel     | 7,32 / 5,57 | 3,44 / 2,40 | 14,99 / 14,30 |           0 / 2,4 |
+| MSwipeActions | 7,39 / 5,67 | 3,43 / 2,49 | 15,04 / 14,56 |           0 / 2,4 |
+| MSwipeDeck    | 7,53 / 5,79 | 3,42 / 2,46 | 14,78 / 14,22 |           0 / 4,8 |
+| MToast        | 7,17 / 5,74 | 3,46 / 2,42 | 15,27 / 14,12 |           0 / 4,8 |
+
+O AndroidX alterou a posição desenhada em 264 de 360 movimentos na linha lenta e em 1.404 de 1.500 no círculo. Nenhum quadro passou dos extremos do zigue-zague. Só 24 de 1.080 movimentos do zigue-zague receberam correção horizontal, e nenhum dos 84 movimentos de deslize rápido recebeu. Os 48 pares preservaram os dados de movimento e soltura, os destinos de encaixe e os eventos dos componentes. Os resultados estimam o acompanhamento dentro do aplicativo. Ficam de fora o sensor de toque e a exibição física dos quadros. Ainda falta medir gestos manuais em um iPhone físico com previsões do UIKit.
 
 ### Gravações do catálogo
 

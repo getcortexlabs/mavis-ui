@@ -1,3 +1,4 @@
+import { webMotionPreference } from '../reduced-motion.js'
 import { ChromeGlass, useChromeGlass } from './ChromeGlass.js'
 import { createMenu, createNavigationControls } from '@getcortexlabs/mavis-core/vue'
 import { MPopover } from './MPopover.js'
@@ -36,8 +37,7 @@ export const MMenu = createMenu(
     Button: MButton,
     Separator: MSeparator,
     Item: MenuItemMotion,
-    reduced: () =>
-      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
+    reduced: webMotionPreference,
   },
   (input) => {
     const event = input as KeyboardEvent

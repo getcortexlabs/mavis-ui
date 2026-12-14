@@ -1,6 +1,7 @@
 import { inject, type InjectionKey } from 'vue'
 import { createWebRuntime, type WebRuntime } from '@rafaelaugusto/jolt/web'
-import { fullEngine } from '@rafaelaugusto/jolt/web/engine'
+
+import { prepareMotionRuntime } from './motion-features.js'
 
 export interface WebMotionContext {
   acquire(document: Document): { runtime: WebRuntime; release(): void }
@@ -16,7 +17,7 @@ export function createMotionContext(): WebMotionContext {
         throw new Error('A motion region cannot span documents.')
       const context = (current ??= {
         document,
-        runtime: fullEngine(createWebRuntime(document)),
+        runtime: prepareMotionRuntime(createWebRuntime(document)),
         users: 0,
       })
       context.users++

@@ -1,6 +1,12 @@
+import { interaction } from '@rafaelaugusto/jolt/interaction'
+import { GestureSurface } from '@rafaelaugusto/jolt/gestures'
+import { motionSurfaceAdapter, type MotionSurface } from '@getcortexlabs/mavis-core/experimental'
+import { nativeSurfaceTarget } from '../../native/motion-region.js'
+import { useMotionSurface } from '../use-motion-surface.js'
 import { placement } from '../../native/placement.js'
 import {
   defineComponent,
+  registerElement,
   h,
   mergeProps,
   nextTick,
@@ -242,7 +248,39 @@ const ui = {
 }
 export const MColorPicker = createColorPicker(ui, 'native')
 export const MGauge = createGauge(ui, 'native')
-export const MSwipeDeck = createSwipeDeck(ui, 'native')
+// Graph pans need a GestureSurface on Android. Keep this local to the deck, leaving MCard
+// and ordinary MBox layouts (including Android image aspect ratio) unchanged.
+registerElement('MavisDeckSurface', () => GestureSurface, { viewFlags: 4 })
+const DeckCard = defineComponent({
+  inheritAttrs: false,
+  props: { motionSurface: Object as PropType<MotionSurface>, height: Number, id: String },
+  setup(props, { attrs, slots }) {
+    const { onLoaded, onUnloaded } = useMotionSurface(() => props.motionSurface)
+    return () =>
+      h(
+        'MavisDeckSurface',
+        {
+          id: props.id,
+          height: props.height,
+          onLoaded,
+          onUnloaded,
+        },
+        [h(MCard, { ...attrs, height: props.height }, slots)],
+      )
+  },
+})
+export const MSwipeDeck = createSwipeDeck(ui, 'native', {
+  Card: DeckCard,
+  attach(document, slots, release) {
+    const views = Object.fromEntries(
+      Object.entries(slots).map(([name, slot]) => [
+        name,
+        nativeSurfaceTarget(motionSurfaceAdapter(slot)),
+      ]),
+    )
+    return interaction(document, 'deck', views, { on: { release } })
+  },
+})
 export const MTransferList = createTransferList(
   { ...ui, ...placement, reduced: () => reducedMotion() },
   'native',

@@ -1,3 +1,4 @@
+import { useReducedMotion, type MotionPreference } from './reduced-motion.js'
 import {
   computed,
   defineComponent,
@@ -53,7 +54,7 @@ type UI = {
   /** Renderer loader ring; omitted where the renderer has none. */
   Loader?: Component
   /** The renderer's reduced-motion reading; rows skip their arrival under it. */
-  reduced?: () => boolean
+  reduced?: MotionPreference
 }
 type RefreshMark = { name: IconName; tone: 'muted' | 'success' | 'danger' | 'primary' }
 const refreshMarks: Record<RefreshState, RefreshMark> = {
@@ -161,6 +162,7 @@ export function createScrollComponents(ui: UI, platform: 'web' | 'native') {
       error: (_error: unknown) => true,
     },
     setup(props, { slots, attrs, emit, expose }) {
+      const reduced = useReducedMotion(ui.reduced)
       const { theme } = useMavisTheme()
       const active = useCachedActivity()
       const region = createComponentRegion(),
@@ -407,7 +409,7 @@ export function createScrollComponents(ui: UI, platform: 'web' | 'native') {
           }),
           {
             default: () => {
-              const arrives = settled && !ui.reduced?.()
+              const arrives = settled && !reduced()
               let order = 0
               const present = new Set<string>()
               const cells = rows.value.map(({ key, target }, index) => {

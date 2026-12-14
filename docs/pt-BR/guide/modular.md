@@ -48,6 +48,8 @@ createApp(App)
 
 | Recurso                                                                      | Métodos                                                                                                                            |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `coreValues` | Valores, mapeamentos e vínculos de `values`, exceto `playbackProgress` |
+| `engine` | Camadas da aplicação, caminhos, gravidade e sombras |
 | `values`                                                                     | `motionValue`, `springValue`, `bind`, `map`, `mapColor`, `scalar`, `readVelocity`, `animateValue`, `stopValue`, `playbackProgress` |
 | `drag`                                                                       | `drag`                                                                                                                             |
 | `pointer`                                                                    | `pointerFollow`; instala `values`                                                                                                  |
@@ -69,9 +71,28 @@ createApp(App)
 | `timeline`                                                                   | `timeline` e `seekableTimeline` da região                                                                                          |
 | `physics`                                                                    | `physicsWorld` da região                                                                                                           |
 
-`allMotionFeatures` reúne todos. Os recursos valem para o documento: um recurso instalado depois que a superfície se conectou já fica disponível para ela, e nada espera um download. Um método cujo recurso não foi instalado lança um erro que diz qual é o recurso e de onde importá-lo. `inspectMavisMotion` instala `diagnostics`.
+`allMotionFeatures` reúne todos os recursos. Um recurso instalado depois da conexão da superfície fica disponível para ela. Se faltar um recurso, o erro informa qual importar. `inspectMavisMotion` instala `diagnostics`.
 
-Uma página com um `MButton`, instalada com `createMavisServices`, `base.css` e um mapa de ícones SVG, carrega **85,7 KB** de JavaScript gzip, contra 165,4 KB quando toda superfície levava todas as capacidades. Ela mantém a camada de press do motor do Jolt e o shimmer e o loader da decoração de carregamento, sem arrastar, scroll, layout nem efeitos. `createMavis()` cresce 3,9 KB, de 356,0 KB para 359,9 KB, para instalar cada recurso. Medido com `scripts/check-modular-consumer.mjs` sobre os pacotes empacotados: Vite 6.4.5, minificação esbuild, Vue externo, Jolt 0.1.0-rc.24. A verificação falha quando a página de um Button passa de 90 KB ou carrega outro recurso. Cerca de 14 KB disso é a tabela de consulta da fonte de ícones, descrita em [Ícones Web seletivos](#icones-web-seletivos).
+### Custo inicial da página
+
+**No repositório para a próxima versão**, com Jolt RC.28, `MButton`, `MChip` e `MCard` simples usam o núcleo do Jolt. Para valores e rolagem, use `createMavisServices({ motion: [coreValues, scroll] })` com os recursos de `@getcortexlabs/mavis-web/motion`. Use `values` se precisar de `playbackProgress`. Para usar camadas próprias ou opções avançadas já no primeiro quadro, inclua `engine` ao instalar os serviços.
+
+Ao declarar uma `motionSurface` em um controle pressionável, a Mavis carrega o motor para compor a escala da aplicação com a do toque. Durante o carregamento, o controle responde imediatamente à entrada e só mostra o efeito se ainda estiver pressionado. A decoração de carregamento do botão, a transição de largura e a primeira notificação da tela carregam seus módulos quando usados. A região conserva os valores em movimento e libera o contexto com o último componente.
+
+A tabela compara o JavaScript inicial em bytes na RC.24 com Jolt RC.27 e no repositório com Jolt RC.28. A medição usa Vite 6.4.5 com esbuild e Vue externo. O botão inclui um mapa SVG e `base.css`. CSS, fontes e módulos adiados ficam fora da contagem.
+
+| Página | Antes, min. | Agora, min. | Antes, gzip | Agora, gzip |
+| --- | ---: | ---: | ---: | ---: |
+| MButton | 249152 | 144352 | 85829 | 51459 |
+| MChip | 257556 | 159177 | 88437 | 56445 |
+| MCard | 165186 | 84748 | 57007 | 30687 |
+| MBox · values → coreValues | 175969 | 103812 | 59131 | 36447 |
+| MScreen · scroll | 289914 | 189151 | 97966 | 65258 |
+| MScreen · scrollHeader | 302444 | 284839 | 102768 | 96977 |
+| MSheet | 332787 | 326166 | 113284 | 111660 |
+| createMavis() | 1108175 | 1181674 | 361613 | 388600 |
+
+O relatório de `scripts/check-modular-consumer.mjs` inclui módulos iniciais, módulos adiados e tamanhos totais em `artifacts/release/modular-consumer.json`. O teste impede que o motor entre no carregamento inicial das cinco primeiras páginas e verifica uma única cópia com camadas explícitas, cabeçalho ou folha. `MSheet` mantém a entrada completa para escolher entre rolagem nativa e gestos, inclusive quando há relações ou movimento reduzido. A instalação completa cresceu e inclui o executor de grafos de `MSwipeDeck`. Outros empacotadores podem dividir os módulos de outra forma.
 
 ## Ícones Web seletivos
 

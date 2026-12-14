@@ -1,4 +1,6 @@
-import { nextTick } from 'vue'
+import { hasInjectionContext, inject, nextTick } from 'vue'
+import { motionContextKey } from './motion-context.js'
+import { followReducedMotion } from './reduced-motion.js'
 import {
   createRouterNavigation,
   defineNavigationTransition,
@@ -40,11 +42,10 @@ export function createMavisNavigation(
   >()
   const transitions = new Set<ViewTransition>()
   const focusCleanups = new Set<() => void>()
-  const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const preference = () => {
-    if (media.matches) for (const transition of transitions) transition.skipTransition()
-  }
-  media.addEventListener('change', preference)
+  const context = hasInjectionContext() ? inject(motionContextKey, undefined) : undefined
+  const preference = followReducedMotion(context, document, () => {
+    if (preference.reduced) for (const transition of transitions) transition.skipTransition()
+  })
   let cursor = position(),
     disposed = false,
     generation = 0
@@ -69,7 +70,6 @@ export function createMavisNavigation(
     old?.proceed()
     old?.finish()
   }
-  const reduced = () => media.matches
   const stopBefore = router.beforeResolve((to, from) => {
     release(true)
     const outgoing =
@@ -112,7 +112,7 @@ export function createMavisNavigation(
     if (
       policy.name === 'none' ||
       policy.duration === 0 ||
-      reduced() ||
+      preference.reduced ||
       !document.startViewTransition
     ) {
       proceed()
@@ -134,7 +134,7 @@ export function createMavisNavigation(
       void current.transition.finished.catch(() => {})
       void current.transition.ready
         .then(() => {
-          if (disposed || current.generation !== generation || reduced()) {
+          if (disposed || current.generation !== generation || preference.reduced) {
             current.transition?.skipTransition()
             return
           }
@@ -238,7 +238,7 @@ export function createMavisNavigation(
       release(true)
       for (const transition of transitions) transition.skipTransition()
       transitions.clear()
-      media.removeEventListener('change', preference)
+      preference.release()
       stopBefore()
       stopAfter()
       stopError?.()

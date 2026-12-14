@@ -6,6 +6,8 @@ import { webMotionSurface } from '../packages/web/src/motion-surface.js'
 import {
   installMotionFeatures,
   isMotionFeatureInstalled,
+  prepareMotionRuntime,
+  surfaceFeatureMethods,
   type WebMotionFeature,
   type WebSurfaceMotion,
 } from '../packages/web/src/motion-features.js'
@@ -39,6 +41,21 @@ it('takes poses and plays motion as soon as the surface binds, with no feature i
   release()
 })
 
+it('keeps core values available and adds progress when values is installed later', () => {
+  const methods = surfaceFeatureMethods({} as WebSurfaceMotion)
+  const motionValue = vi.fn()
+  const playbackProgress = vi.fn()
+  const core = { name: 'coreValues', surface: () => ({ motionValue }) }
+  installMotionFeatures([core])
+  methods.motionValue(12)
+  expect(motionValue).toHaveBeenCalledWith(12)
+  expect(() => methods.playbackProgress({} as never)).toThrow(/feature "values"/)
+  const full = { name: 'values', surface: () => ({ motionValue, playbackProgress }) }
+  installMotionFeatures([full, core])
+  methods.playbackProgress({} as never)
+  expect(playbackProgress).toHaveBeenCalledOnce()
+})
+
 it('gives a surface that already bound the features installed after it', () => {
   const { surface, target, release } = bound()
   const control = { dragging: false, pause() {}, resume() {}, cancel() {}, dispose: vi.fn() }
@@ -63,4 +80,15 @@ it('installs the application features passed to createMavisServices', () => {
   expect(isMotionFeatureInstalled('haptics')).toBe(true)
   installMotionFeatures([haptics])
   expect(isMotionFeatureInstalled('haptics')).toBe(true)
+})
+
+it('prepares each shared runtime once when the engine feature is installed', () => {
+  const prepare = vi.fn()
+  const first = {} as WebRuntime
+  const second = {} as WebRuntime
+  installMotionFeatures([{ name: 'engine', prepare }])
+  expect(prepareMotionRuntime(first)).toBe(first)
+  prepareMotionRuntime(first)
+  prepareMotionRuntime(second)
+  expect(prepare.mock.calls).toEqual([[first], [second]])
 })

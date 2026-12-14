@@ -1,3 +1,4 @@
+import { fullEngine } from '@rafaelaugusto/jolt/web/engine'
 import type { WebMotionFeature } from '../motion-features.js'
 import { values } from './values.js'
 import { decay, drag, haptics, pointer, sensors } from './input.js'
@@ -10,6 +11,7 @@ import { blur, glass, imageEffects, liquid, particles, shapes, symbolEffects } f
 import { circular, gradient, loading } from './paint.js'
 import { drawing, gradientText, text } from './glyphs.js'
 
+export { coreValues } from './values.js'
 export type { WebMotionFeature } from '../motion-features.js'
 export {
   values,
@@ -44,8 +46,12 @@ export {
   text,
 }
 
+/** Application-owned layers, paths, gravity and shadow channels. */
+export const engine: WebMotionFeature = { name: 'engine', prepare: fullEngine }
+
 /** Every Web motion feature: what `createMavis()` installs. */
 export const allMotionFeatures: readonly WebMotionFeature[] = [
+  engine,
   values,
   decay,
   drag,

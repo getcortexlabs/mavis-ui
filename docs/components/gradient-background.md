@@ -30,6 +30,8 @@ Static by default, including SSR. Setting active starts Jolt angle motion. Palet
 
 On Web and NativeScript, an active gradient binds its angle to a repeating motion value. A full turn takes twice `duration`. Updating the palette during a turn preserves the angle already reached.
 
+In a scrolling NativeScript column, the wrapper keeps the gradient’s requested height. [Watch it resize on iOS and Android](../guide/layout#effect-heights).
+
 ## Desktop
 
 The box paints a native linear gradient; with `active`, a timer turns its angle ten times a second until `active` turns off, motion is reduced or the box is removed. While the window is minimized or covered on the Mac, or hidden on Windows, the angle holds and turns on from there once it shows. See [Desktop components](../guide/desktop-components#mgradientbackground).

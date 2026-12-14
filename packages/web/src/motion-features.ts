@@ -34,6 +34,7 @@ export interface WebRegionMotion {
  */
 export interface WebMotionFeature {
   readonly name: string
+  readonly prepare?: (runtime: WebRuntime) => void
   readonly requires?: readonly WebMotionFeature[]
   readonly surface?: (motion: WebSurfaceMotion) => Partial<MotionSurfaceAdapter>
   readonly region?: (motion: WebRegionMotion) => Partial<MotionRegionAdapter>
@@ -109,6 +110,17 @@ export function installMotionFeatures(features: readonly WebMotionFeature[]) {
   }
 }
 
+/** Advanced application layers must be ready synchronously, even on first bind. */
+const prepared = new WeakSet<WebRuntime>()
+export function prepareMotionRuntime(runtime: WebRuntime) {
+  const prepare = installed.get('engine')?.prepare
+  if (prepare && !prepared.has(runtime)) {
+    prepare(runtime)
+    prepared.add(runtime)
+  }
+  return runtime
+}
+
 export function isMotionFeatureInstalled(name: string) {
   return installed.has(name)
 }
@@ -129,7 +141,11 @@ function forward<M, A>(
   const forwarded: Record<string, (...args: unknown[]) => unknown> = {}
   for (const [method, name] of methods)
     forwarded[method] = (...args) => {
-      const feature = installed.get(name)
+      const feature =
+        installed.get(name) ??
+        (name === 'values' && method !== 'playbackProgress'
+          ? installed.get('coreValues')
+          : undefined)
       const factory = feature && create(feature)
       if (!feature || !factory) throw missing(name, method)
       let implementation = made.get(feature)

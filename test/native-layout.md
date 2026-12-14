@@ -39,6 +39,10 @@ The runner installs the built app, opens the fixture and collects eight samples 
 
 Build with `--env.layoutCheck=native` to open `examples/catalog/src/pages/NativeLayoutCheck.vue` instead. This native-only page places Core `GridLayout` and `StackLayout` views with explicit and content heights, an auto-height Box with a background layer and a fixed Box inside a Column of a Screen without scrolling; the toggle adds a 1200 dp filler so the content overflows. `checkNativeLayout` requires the explicit heights, content heights, the layer filling its Box, column stretching and gaps to hold in every sample, and a Core view with `flexShrink="1"` to keep its height until the bounded Screen overflows (#59). `--env.layoutCheck=native-scroll` runs the same page in a scrolling Screen. The same runner command collects the samples.
 
+The `native-scroll` check also recreates #505. A column in MStack holds a 300 dp MGradientBackground, followed after 24 dp by a 481 dp column with MParticleField, MConfetti and a final sibling. The probe checks the frames before and after resizing the effects and the confetti content. After the last sample it uses `View.measureChild` to offer each effect 805 dp under both `AT_MOST` and `EXACTLY`. The six returned heights are in `effectHeights` in the last sample of `measurements.json`.
+
+To reproduce the English recordings, pass `--env.layoutCheck=native-scroll --env.layoutLanguage=en` to the native build. This changes only the labels of this fixture. The probe activates the resize button at four seconds and restores the heights at eight seconds.
+
 Build with `--env.layoutCheck=rotate` to request landscape after expansion and portrait after contraction. Verify that the recorded widths actually change; an OS can reject orientation requests. Run the normal check separately with larger system fonts and a tablet viewport. Restore device settings when finished. These checks exercise simulators, not physical-device performance or accessibility navigation.
 
 ## NativeScript adapter maintenance

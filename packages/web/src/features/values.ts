@@ -17,8 +17,8 @@ const paintKeys = new Set([
 ])
 
 /** Motion values, followers, mappings and bindings on a surface. */
-export const values: WebMotionFeature = {
-  name: 'values',
+export const coreValues: WebMotionFeature = {
+  name: 'coreValues',
   surface: ({ runtime, target, owner, sources, interrupt }) => {
     const read = (source: object) => sources.get(source) ?? (source as WebReadableValue)
     return {
@@ -71,8 +71,6 @@ export const values: WebMotionFeature = {
       animateValue: (value, frames, options) =>
         owner.animate(value as WebMotionValue, frames, options),
       stopValue: (value, options) => runtime.stop(value as WebMotionValue, options),
-      playbackProgress: (handle) =>
-        playbackProgress(owner, handle as Parameters<typeof playbackProgress>[1]),
       bind(values) {
         interrupt(Object.keys(values))
         // Spring wrappers retain their public handle, rather than registering a second clock.
@@ -107,4 +105,14 @@ export const values: WebMotionFeature = {
       },
     }
   },
+}
+
+/** Progress reads the engine scheduler. Retain it for the original values feature. */
+export const values: WebMotionFeature = {
+  name: 'values',
+  surface: (motion) => ({
+    ...coreValues.surface!(motion),
+    playbackProgress: (handle) =>
+      playbackProgress(motion.owner, handle as Parameters<typeof playbackProgress>[1]),
+  }),
 }

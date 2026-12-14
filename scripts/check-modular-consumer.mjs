@@ -6,8 +6,24 @@ import { build } from 'vite'
 
 const root = process.argv[2]
   ? resolve(process.argv[2])
-  : join(JSON.parse(readFileSync('artifacts/release/consumers-tarballs.json', 'utf8')).directory, 'web')
+  : join(
+      JSON.parse(readFileSync('artifacts/release/consumers-tarballs.json', 'utf8')).directory,
+      'web',
+    )
+const pageWith = (components, feature) => `
+  import { createMavisServices } from '@getcortexlabs/mavis-web/services'
+  export { ${components} } from '@getcortexlabs/mavis-web'
+  ${feature ? `import { ${feature} } from '@getcortexlabs/mavis-web/motion'` : ''}
+  export const plugin = createMavisServices({ motion: [${feature ?? ''}] })
+`
 const entries = {
+  chip: pageWith('MChip'),
+  card: pageWith('MCard'),
+  coreValues: pageWith('MBox', 'coreValues'),
+  scroll: pageWith('MScreen, MBox', 'scroll'),
+  header: pageWith('MScreen, MBox', 'scrollHeader'),
+  layers: pageWith('MCard', 'engine'),
+  sheet: pageWith('MSheet'),
   full: `import { createMavis } from '@getcortexlabs/mavis-web'; import '@getcortexlabs/mavis-web/style.css'; export const plugin = createMavis();`,
   services: `export { createMavisServices } from '@getcortexlabs/mavis-web/services';`,
   selected: `import { createMavisServices } from '@getcortexlabs/mavis-web/services'; import { MButton } from '@getcortexlabs/mavis-web'; import { h } from 'vue'; import '@getcortexlabs/mavis-web/base.css'; export const Button = MButton; export const plugin = createMavisServices({ icons: { search: { render: () => h('svg', { viewBox: '0 0 24 24' }, [h('path', { d: 'M2 2L22 22' })]) } }, iconFallback: 'none' });`,
@@ -26,8 +42,14 @@ const compiledConfig = `import vue from '@vitejs/plugin-vue'
 import { jolt } from '@rafaelaugusto/jolt/vite'
 export default { plugins: [jolt(), vue()] }
 `
-// 85.7 KB with Web motion features installed by the components that use them (Jolt 0.1.0-rc.24).
-const selectedInitialBudget = 90_000
+// Check the code reachable immediately. Deferred decorations are measured separately.
+const coreBudgets = {
+  selected: 63_000,
+  chip: 69_000,
+  card: 42_000,
+  coreValues: 42_000,
+  scroll: 72_000,
+}
 const results = {}
 for (const [name, code] of Object.entries(entries)) {
   const entry = join(root, `.mavis-modular-${name}.ts`)
@@ -78,10 +100,24 @@ for (const [name, code] of Object.entries(entries)) {
     results[name] = {
       jsBytes: Buffer.byteLength(js),
       gzipBytes: gzipSync(js).byteLength,
+      initialBytes: Buffer.byteLength(initialJs),
+      initialModules,
       initialGzipBytes: gzipSync(initialJs).byteLength,
       assets,
       modules,
     }
+    const engines = initialModules.filter((file) =>
+      /@rafaelaugusto\/jolt\/dist\/web\/engine\.js$/.test(file),
+    )
+    if (name in coreBudgets) {
+      assert.equal(engines.length, 0, `${name} pulled in the full Jolt engine`)
+      assert(
+        results[name].initialGzipBytes <= coreBudgets[name],
+        `${name} initially loads ${results[name].initialGzipBytes} bytes gzip, budget ${coreBudgets[name]}`,
+      )
+    }
+    if (['header', 'layers', 'sheet'].includes(name))
+      assert.equal(engines.length, 1, `${name} must include exactly one Jolt engine`)
     if (name === 'services') {
       assert(
         !modules.some((path) => /\/components\//.test(path)),
@@ -109,18 +145,20 @@ for (const [name, code] of Object.entries(entries)) {
         initialModules.flatMap((path) => path.match(pattern)?.[1] ?? []).sort()
       assert.deepEqual(
         features(/@getcortexlabs\/mavis-web\/dist\/features\/([\w-]+)\.js$/),
-        ['paint'],
+        [],
         'A page with one Button must install only the Web motion features its components use',
       )
       assert.deepEqual(
         features(/@rafaelaugusto\/jolt\/dist\/web\/features\/([\w-]+)\.js$/),
-        ['hosts', 'loading', 'size'],
+        [],
         'A page with one Button must load only the Jolt features its motion uses',
       )
-      assert(
-        results[name].initialGzipBytes <= selectedInitialBudget,
-        `A page with one Button loads ${results[name].initialGzipBytes} bytes of gzip JavaScript, over its ${selectedInitialBudget} byte budget`,
-      )
+      for (const feature of ['size', 'loading']) {
+        assert(
+          modules.some((file) => file.endsWith(`/dist/web/features/${feature}.js`)),
+          `Loading a button must still have access to ${feature}`,
+        )
+      }
     }
     if (name === 'compiled') {
       assert(
@@ -165,6 +203,8 @@ writeFileSync(
 console.log(
   'Packed modular consumer:',
   JSON.stringify(
-    Object.fromEntries(Object.entries(results).map(([name, { modules, ...size }]) => [name, size])),
+    Object.fromEntries(
+      Object.entries(results).map(([name, { modules, initialModules, ...size }]) => [name, size]),
+    ),
   ),
 )

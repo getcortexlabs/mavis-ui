@@ -92,10 +92,17 @@ const Environment = defineComponent({
     }
     onBeforeUnmount(detach)
     onDeactivated(detach)
+    // The effect inside owns the height. A box measures its content under AT_MOST,
+    // and top alignment prevents Core from stretching it to an exact parent height.
     return () =>
       h(
-        'GridLayout',
-        mergeProps(attrs, { width: '100%', onLoaded: attach, onUnloaded: detach }),
+        'MavisBox',
+        mergeProps(attrs, {
+          width: '100%',
+          verticalAlignment: 'top',
+          onLoaded: attach,
+          onUnloaded: detach,
+        }),
         slots.default?.(),
       )
   },

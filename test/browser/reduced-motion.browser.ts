@@ -266,3 +266,124 @@ test('the skeleton pulse, badge ring and busy progress follow the region', async
   await moving('open')
   await still('calm')
 })
+
+const decisions = async (page: Page, expectedMotion: boolean) => {
+  const item = page.getByRole('checkbox', { name: 'Compass' })
+  const packed = await page
+    .getByRole('group', { name: 'In your bag' })
+    .getByRole('checkbox', { name: 'Compass' })
+    .count()
+  await item.check()
+  const travel = await page
+    .getByRole('button', { name: packed ? 'Leave selected' : 'Pack selected' })
+    .evaluate(async (button) => {
+      ;(button as HTMLElement).click()
+      let distance = 0
+      for (let frame = 0; frame < 20; frame++) {
+        await new Promise(requestAnimationFrame)
+        const target = document
+          .querySelector('.m-transfer-list input[aria-label="Compass"]')!
+          .closest('.m-box')!
+        const matrix = new DOMMatrix(getComputedStyle(target).transform)
+        distance = Math.max(distance, Math.hypot(matrix.e, matrix.f))
+      }
+      return distance
+    })
+  await expect(page.locator('#transfer-values')).toHaveText(packed ? 'camera' : 'camera, compass')
+  if (expectedMotion) expect.soft(travel, 'option travels into its new list').toBeGreaterThan(8)
+  else expect.soft(travel, 'option rests in its new list').toBe(0)
+
+  await page.getByRole('button', { name: 'Actions', exact: true }).click()
+  const held = await page.getByRole('menuitem', { name: 'Duplicate' }).evaluate(async (button) => {
+    ;(button as HTMLElement).click()
+    await Promise.resolve() // Vue has patched the selection but a hold timer cannot have expired.
+    return !!document.querySelector('.m-menu-item[data-chosen]')
+  })
+  expect.soft(held, 'the menu holds the chosen action').toBe(expectedMotion)
+  await expect(page.locator('#menu-selection')).toHaveText('duplicate')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+
+  const route = page.locator('#route')
+  const next = (await route.textContent()) === 'View kit' ? 'Back to shelf' : 'View kit'
+  const before = Number(await page.locator('html').getAttribute('data-snapshots'))
+  await route.click()
+  await expect(route).toHaveText(next)
+  expect
+    .soft(
+      Number(await page.locator('html').getAttribute('data-snapshots')),
+      'route starts a view transition',
+    )
+    .toBe(before + Number(expectedMotion))
+}
+
+for (const [system, override, animate] of [
+  ['no-preference', 'Always', false],
+  ['reduce', 'Never', true],
+] as const) {
+  test(`arrivals, menu holds and route transitions follow ${override} over ${system}`, async ({
+    page,
+  }) => {
+    await open(page, system)
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document)
+      let count = 0
+      document.startViewTransition = (callback) => {
+        document.documentElement.dataset.snapshots = String(++count)
+        return start(callback)
+      }
+    })
+    await policy(page, override)
+    await decisions(page, animate)
+    await policy(page, 'User')
+    await decisions(page, !animate)
+
+    // The same controls stay mounted while the browser preference changes.
+    const media = await page.evaluateHandle(() => matchMedia('(prefers-reduced-motion: reduce)'))
+    await page.emulateMedia({ reducedMotion: animate ? 'no-preference' : 'reduce' })
+    await expect.poll(() => media.evaluate((query) => query.matches)).toBe(!animate)
+    await media.dispose()
+    await decisions(page, animate)
+  })
+}
+
+test('a change of region policy settles a menu choice and skips a running route transition', async ({
+  page,
+}) => {
+  await open(page, 'no-preference')
+  await page.getByRole('button', { name: 'Actions', exact: true }).click()
+  const always = await page.getByRole('button', { name: 'Always', exact: true }).elementHandle()
+  const choice = await page
+    .getByRole('menuitem', { name: 'Duplicate' })
+    .evaluate(async (button, always) => {
+      ;(button as HTMLElement).click()
+      await Promise.resolve()
+      const held = !!document.querySelector('.m-menu-item[data-chosen]')
+      ;(always as HTMLElement).click()
+      await Promise.resolve()
+      // The closing popover can still contain the last rendered action while inert.
+      const trigger = document.querySelector('#open [aria-haspopup="menu"]')
+      return { held, settled: trigger?.getAttribute('aria-expanded') === 'false' }
+    }, always)
+  expect(choice).toEqual({ held: true, settled: true })
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await policy(page, 'User')
+
+  // Switch as the real browser snapshot becomes ready, before its animation can finish.
+  await page.evaluate((always) => {
+    const start = document.startViewTransition.bind(document)
+    document.startViewTransition = (callback) => {
+      const transition = start(callback)
+      const skip = transition.skipTransition.bind(transition)
+      transition.skipTransition = () => {
+        document.documentElement.dataset.skipped = 'true'
+        skip()
+      }
+      void transition.ready.then(() => (always as HTMLElement).click())
+      return transition
+    }
+  }, always)
+  await page.locator('#route').click()
+  await expect(page.locator('#route')).toHaveText('Back to shelf')
+  await expect(page.locator('html')).toHaveAttribute('data-skipped', 'true')
+  await expect(page.locator('#policy')).toHaveText('Second region: always')
+})

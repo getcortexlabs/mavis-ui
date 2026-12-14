@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { computed, defineComponent, markRaw, ref } from 'vue'
+import { computed, defineComponent, h, markRaw, onBeforeUnmount, ref } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { createMavisNavigation, MButton } from '@getcortexlabs/mavis-web'
+import MenuDemo from '../../catalog/shared/demos/MenuDemo.vue'
+import TransferListDemo from '../../catalog/shared/demos/TransferListDemo.vue'
 import type { ChartSeries } from '@getcortexlabs/mavis-core'
 import { createMotionRegion } from '@getcortexlabs/mavis-core/experimental'
 import { configureMavisWebMotion } from '@getcortexlabs/mavis-web/experimental'
@@ -23,6 +27,31 @@ const Kept = defineComponent({
     (_, { slots }) =>
     () =>
       slots.default?.(),
+})
+// The navigation adapter belongs to the box in which this button is mounted.
+const RouteButton = defineComponent({
+  setup() {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: {} },
+        { path: '/kit', component: {} },
+      ],
+    })
+    const navigation = createMavisNavigation(router, {
+      transition: { name: 'slide' },
+      focus: () => document.getElementById('route'),
+    })
+    onBeforeUnmount(navigation.dispose)
+    return () => {
+      const kit = router.currentRoute.value.path === '/kit'
+      return h(MButton, {
+        id: 'route',
+        text: kit ? 'Back to shelf' : 'View kit',
+        onClick: () => navigation.push(kit ? '/' : '/kit'),
+      })
+    }
+  },
 })
 const later = ref(false)
 const size = ref(30)
@@ -105,6 +134,16 @@ const regions = computed(() => [
                   :width="160"
                 />
               </m-row>
+              <template v-if="entry.id === 'open'">
+                <m-text id="collection-policy" variant="heading"
+                  >Collection motion · {{ swapped ? 'always' : policy }}</m-text
+                >
+                <m-row gap="lg" align="start">
+                  <RouteButton />
+                  <MenuDemo lang="en" />
+                </m-row>
+                <TransferListDemo lang="en" />
+              </template>
             </m-column>
           </m-box>
         </Kept>

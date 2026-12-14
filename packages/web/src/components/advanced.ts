@@ -10,7 +10,7 @@ import {
   watch,
   type PropType,
 } from 'vue'
-import { prefersReducedMotion } from '../reduced-reading.js'
+import { webMotionPreference } from '../reduced-motion.js'
 import { MIcon } from './MIcon.js'
 import {
   createTreeSelect,
@@ -392,7 +392,7 @@ const ui = {
   Sight: ChartSight,
 }
 export const MTreeSelect = createTreeSelect(
-  { ...ui, Icon: MIcon, reduced: prefersReducedMotion },
+  { ...ui, Icon: MIcon, reduced: webMotionPreference },
   'web',
 )
 export const MMasonry = createMasonry(ui, 'web')

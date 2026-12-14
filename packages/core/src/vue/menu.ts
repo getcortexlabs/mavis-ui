@@ -1,3 +1,4 @@
+import { useReducedMotion, type MotionPreference } from './reduced-motion.js'
 import { defineComponent, h, onBeforeUnmount, ref, watch, type Component } from '@vue/runtime-core'
 import { choiceKey, type ChoiceValue } from '../choice.js'
 import { validateMenu, type MenuAction } from '../collections.js'
@@ -17,7 +18,7 @@ export function createMenu(
     /** Optional private wrapper that plays an action's arrival and its chosen moment. */
     Item?: Component
     /** The renderer's reduced-motion preference; without it a choice closes at once. */
-    reduced?: () => boolean
+    reduced?: MotionPreference
   },
   keyboard?: (event: unknown) => void,
 ) {
@@ -31,6 +32,7 @@ export function createMenu(
       close: (_reason: PopoverCloseReason) => true,
     },
     setup(props, { attrs, emit }) {
+      const reduced = useReducedMotion(ui.reduced, completeChoice)
       const { theme } = useMavisTheme()
       const chosen = ref<string>()
       let timer: ReturnType<typeof setTimeout> | undefined
@@ -38,6 +40,11 @@ export function createMenu(
         if (timer) clearTimeout(timer)
         timer = undefined
         chosen.value = undefined
+      }
+      function completeChoice() {
+        if (!timer) return
+        settle()
+        if (props.open && !props.disabled) finish()
       }
       function finish() {
         emit('update:open', false)
@@ -99,14 +106,12 @@ export function createMenu(
                     onClick: () => {
                       if (!props.open || props.disabled || item.disabled || chosen.value) return
                       emit('select', item.value, item)
-                      const hold = ui.Item ? menuChoiceHold(theme.value, ui.reduced?.() ?? true) : 0
+                      const hold = ui.Item
+                        ? menuChoiceHold(theme.value, !ui.reduced || reduced())
+                        : 0
                       if (!hold) return finish()
                       chosen.value = choiceKey(item.value)
-                      timer = setTimeout(() => {
-                        timer = undefined
-                        chosen.value = undefined
-                        if (props.open && !props.disabled) finish()
-                      }, hold)
+                      timer = setTimeout(completeChoice, hold)
                     },
                   })
                 const index = order++

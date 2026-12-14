@@ -32,6 +32,23 @@ Percentages are initial sizes, not a grid with automatic gutters. In a Row witho
 
 Use `wrap` when complete items should move to another line. Wrapping is decided before growth; two 50% items plus a gap need two lines. Percent heights and vertical growth need a bounded parent height. In a scrolling Column, prefer natural height. Core views inside a Column also keep their natural height unless they set `flexShrink`, and a Box without `height` measures its tallest layer.
 
+## Effect heights in a scrolling column {#effect-heights}
+
+In a NativeScript `MColumn`, set `height` on [GradientBackground](../components/gradient-background) and [ParticleField](../components/particle-field). [Confetti](../components/confetti) takes the height of its slot content. Each effect occupies its own space even when the parent offers the height of the whole stack. Use the column's `gap` to separate the effects.
+
+In these recordings, the native layout check activates **Resize effects** and then **Restore heights**. The gradient shrinks from 300 to 240 dp, the particle field grows from 160 to 200 dp and the pink content inside Confetti shrinks from 121 to 81 dp. The gaps stay at 24 dp. The check measures view bounds on virtual devices. It does not measure rendering speed on physical phones.
+
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<figure style="flex:1 1 230px;margin:0;min-width:0;max-width:350px">
+<video controls playsinline preload="metadata" aria-label="Effect heights in a column on iOS" style="width:100%;border-radius:16px" src="/media/effect-heights-ios-en.mp4"></video>
+<figcaption>iOS 27 simulator. The top edge of the gradient stays in place as its height changes.</figcaption>
+</figure>
+<figure style="flex:1 1 230px;margin:0;min-width:0;max-width:350px">
+<video controls playsinline preload="metadata" aria-label="Effect heights in a column on Android" style="width:100%;border-radius:16px" src="/media/effect-heights-android-en.mp4"></video>
+<figcaption>Android API 34 emulator. The particle field and the pink block below it resize and return to their original heights.</figcaption>
+</figure>
+</div>
+
 ## Let text determine height
 
 Text wraps by default. Native Button labels also wrap and keep a minimum touch height. On iOS, both follow Dynamic Type; Android follows the system font scale. A user can need substantially more space than the default theme suggests.

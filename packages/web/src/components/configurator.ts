@@ -1,4 +1,4 @@
-import { prefersReducedMotion } from '../reduced-reading.js'
+import { webMotionPreference } from '../reduced-motion.js'
 import { createConfiguratorControls } from '@getcortexlabs/mavis-core/vue'
 import { MText } from './MText.js'
 import { MButton } from './MButton.js'
@@ -27,7 +27,7 @@ export const { MNumberInput, MMultiSelect } = createConfiguratorControls(
     FieldMessage,
     focusTrigger: (component) =>
       (component as { $el?: HTMLElement } | undefined)?.$el?.focus({ preventScroll: true }),
-    reduced: prefersReducedMotion,
+    reduced: webMotionPreference,
   },
   'web',
 )

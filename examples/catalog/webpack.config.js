@@ -1,5 +1,6 @@
 const { resolve } = require('node:path')
 const webpack = require('@nativescript/webpack')
+const { JoltWebpackPlugin } = require('@rafaelaugusto/jolt/webpack')
 
 module.exports = (env) => {
   webpack.init(env)
@@ -10,6 +11,14 @@ module.exports = (env) => {
     context: resolve(__dirname, 'node_modules/@getcortexlabs/mavis/fonts'),
   })
   webpack.chainWebpack((config) => {
+    config.plugin('jolt').use(JoltWebpackPlugin, [
+      {
+        platform: 'nativescript',
+        include: ['src', 'shared', '../../packages/nativescript/src'].map((folder) =>
+          resolve(__dirname, folder),
+        ),
+      },
+    ])
     config.plugin('DefinePlugin').tap((args) => {
       args[0].__CHART_BARS_CHECK__ = JSON.stringify(Boolean(env.chartBarsCheck))
       args[0].__CATALOG_INTERACTION_CHECK__ = JSON.stringify(Boolean(env.catalogInteractionCheck))
@@ -45,6 +54,9 @@ module.exports = (env) => {
       args[0].__LAYOUT_ROTATE__ = JSON.stringify(env.layoutCheck === 'rotate')
       args[0].__LAYOUT_NATIVE__ = JSON.stringify(/^native/.test(String(env.layoutCheck)))
       args[0].__LAYOUT_SCROLL__ = JSON.stringify(env.layoutCheck === 'native-scroll')
+      args[0].__LAYOUT_ENGLISH__ = JSON.stringify(
+        env.layoutCheck === 'native-scroll' && env.layoutLanguage === 'en',
+      )
       args[0].__SCREEN_CHECK__ = JSON.stringify(Boolean(env.screenCheck))
       // `keyboard` opens the Screen fixture for manual keyboard checks, without the stage probe.
       args[0].__SCREEN_PROBE__ = JSON.stringify(
@@ -77,6 +89,8 @@ module.exports = (env) => {
     }
     for (const name of [
       '@rafaelaugusto/jolt',
+      '@rafaelaugusto/jolt/compiled',
+      '@rafaelaugusto/jolt/interaction',
       '@rafaelaugusto/jolt/vue',
       '@rafaelaugusto/jolt/bottom-sheet',
       '@rafaelaugusto/jolt/reorder',

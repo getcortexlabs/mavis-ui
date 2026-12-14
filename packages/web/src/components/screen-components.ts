@@ -1,5 +1,5 @@
 import { MotionHost } from './MotionHost.js'
-import { prefersReducedMotion } from '../reduced-reading.js'
+import { webMotionPreference } from '../reduced-motion.js'
 import { defineComponent, h, mergeProps, ref } from 'vue'
 import {
   createAnimatedText,
@@ -95,10 +95,10 @@ const ui = {
 }
 export const MAnimatedText = createAnimatedText(MText, MBox)
 export const { MTagInput, MAvatarGroup, MSearchBar } = createEditorControls(
-  { ...ui, Avatar: MAvatar, Host: MotionHost, reduced: prefersReducedMotion },
+  { ...ui, Avatar: MAvatar, Host: MotionHost, reduced: webMotionPreference },
   'web',
 )
-export const MComposer = createComposer({ ...ui, reduced: prefersReducedMotion }, 'web')
+export const MComposer = createComposer({ ...ui, reduced: webMotionPreference }, 'web')
 export const MSpeedDial = createSpeedDial({
   ...ui,
   Icon: MIcon,
@@ -106,7 +106,7 @@ export const MSpeedDial = createSpeedDial({
   useGlass: useChromeGlass,
 })
 export const { MCollapsibleHeader, MRefreshControl } = createScrollComponents(
-  { ...ui, Icon: MIcon, Loader: LoadingDecoration, reduced: prefersReducedMotion },
+  { ...ui, Icon: MIcon, Loader: LoadingDecoration, reduced: webMotionPreference },
   'web',
 )
 export { MPinInput } from './MPinInput.js'

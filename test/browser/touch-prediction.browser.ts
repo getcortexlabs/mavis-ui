@@ -135,8 +135,12 @@ test('a predicted toast leads its swipe and stays when the real pointer is short
       toast.evaluate((node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).isIdentity),
     )
     .toBe(true)
+  // The spring can pass through identity before its completion attaches the drag.
+  // Vue announces the toast when that entry has finished.
+  await expect(page.locator('.m-toast-announcement')).not.toBeEmpty()
   await trackFurthest(toast)
   await slowDrag(page, toast, 50)
+  await expect(toast).toHaveAttribute('data-dragging', '')
   await expect.poll(() => furthest(page)).toBeLessThan(-50 - LEAD + 2)
   await expect.poll(() => offset(toast)).toBeCloseTo(-50, 0)
   await page.mouse.up()

@@ -1,3 +1,4 @@
+import { useReducedMotion, type MotionPreference } from './reduced-motion.js'
 import {
   layoutKeys,
   useComponentLayoutWith,
@@ -41,7 +42,7 @@ import { whenMotionAvailable, type MotionRegion } from '../experimental.js'
 
 interface Primitives {
   railWidth(read: () => number): Record<string, unknown>
-  reduced(): boolean
+  reduced: MotionPreference
   focus(component: unknown): void
   Row: Component
   Column: Component
@@ -174,10 +175,11 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
     name: 'MNavigationRailGroupLabel',
     props: { text: { type: String, required: true as const }, arrive: Boolean, index: Number },
     setup(props) {
+      const reduced = useReducedMotion(ui.reduced)
       const arrival = useArrival({
         animated: props.arrive,
         index: props.index,
-        reduced: ui.reduced,
+        reduced,
       })
       return () =>
         h(ui.Box, { motionSurface: arrival.surface }, () =>
@@ -285,10 +287,11 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
     name: 'MBreadcrumbCrumb',
     props: { arrive: Boolean, index: Number, separator: Boolean },
     setup(props, { slots }) {
+      const reduced = useReducedMotion(ui.reduced)
       const arrival = useArrival({
         animated: props.arrive,
         index: props.index,
-        reduced: ui.reduced,
+        reduced,
       })
       return () => {
         const content = () => [
@@ -323,12 +326,13 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
     name: 'MBreadcrumbCurrent',
     props: { text: { type: String, required: true as const }, arrive: Boolean },
     setup(props) {
+      const reduced = useReducedMotion(ui.reduced)
       const { theme } = useMavisTheme()
       const accent = markRaw(createMotionSurface())
       let playback: MotionPlayback | undefined
       onScopeDispose(
         accent.use((owner) => {
-          if (props.arrive && !ui.reduced())
+          if (props.arrive && !reduced())
             playback = owner.animate(
               { scaleX: [0, 1], opacity: [0, 1] },
               { ...componentMotion(theme.value, 'selection'), delay: 90 },
@@ -476,9 +480,10 @@ export function createWayfindingControls(ui: Primitives, platform: 'web' | 'nati
       index: { type: Number, default: 0 },
     },
     setup(props, { slots }) {
+      const reduced = useReducedMotion(ui.reduced)
       const { theme } = useMavisTheme()
       const status = computed(() => props.item.status ?? 'complete')
-      const animated = () => !ui.reduced()
+      const animated = () => !reduced()
       const color = computed(() =>
         status.value === 'error'
           ? theme.value.colors.danger

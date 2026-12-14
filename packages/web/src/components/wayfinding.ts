@@ -1,3 +1,4 @@
+import { webMotionPreference } from '../reduced-motion.js'
 import { useComponentWidth } from '../component-width.js'
 import {
   createChart,
@@ -25,8 +26,7 @@ installMotionFeatures([layout, sharedLayout, viewport])
 
 const ui = {
   railWidth: useComponentWidth,
-  reduced: () =>
-    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
+  reduced: webMotionPreference,
   focus: (component: unknown) => (component as { $el?: HTMLElement } | undefined)?.$el?.focus(),
   Row: MRow,
   Column: MColumn,

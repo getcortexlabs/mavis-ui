@@ -7,6 +7,7 @@ import {
   type MotionSurface,
 } from '@getcortexlabs/mavis-core/experimental'
 import { webMotionSurface } from './motion-surface.js'
+import { isMotionFeatureInstalled, prepareMotionRuntime } from './motion-features.js'
 import { useMotionContext } from './motion-context.js'
 import { useConnectedMotion } from './connected-motion.js'
 import { attachPointerLight, type PointerLightState } from './pointer-light.js'
@@ -27,7 +28,38 @@ export function attachWebPress(
   const window = target.ownerDocument.defaultView!
   const document = target.ownerDocument
   const abort = new window.AbortController()
-  const layer = 'mavis-press'
+  // A declared application surface can already own scale. Only these controls
+  // need a second, named layer. Never defer input or replay a cancelled press.
+  let layered = false
+  let loading = false
+  const prepareLayer = () => {
+    if (layered || loading || !applicationSurface()) return
+    if (isMotionFeatureInstalled('engine')) {
+      prepareMotionRuntime(runtime)
+      layered = true
+      return
+    }
+    loading = true
+    void import('@rafaelaugusto/jolt/web/engine').then(
+      ({ fullEngine }) => {
+        loading = false
+        if (disposed || !applicationSurface() || !target.isConnected) return
+        fullEngine(runtime)
+        layered = true
+        if (pressed && !blocked()) apply()
+      },
+      () => {
+        loading = false
+      },
+    )
+  }
+  const reset = () => {
+    runtime.animate(
+      target,
+      { scale: 1 },
+      { duration: 0, ...(layered ? { layer: 'mavis-press' } : {}) },
+    )
+  }
   let pointer: number | undefined
   let key: string | undefined
   let pressed = false
@@ -40,6 +72,7 @@ export function attachWebPress(
     geometry = undefined
   }
   const observeGeometry = () => {
+    prepareLayer()
     if (geometry) return
     // Claim only a fresh surface; later geometry changes keep its channels and clocks.
     if (!used) runtime.set(target, { scale: 1 })
@@ -56,12 +89,18 @@ export function attachWebPress(
   const apply = () => {
     const recipe = pressMotion(scale())[pressed ? 'pressed' : 'released']
     observeGeometry()
+    if (applicationSurface() && !layered) return
     used = true
-    const handle = runtime.animate(target, recipe[0], { ...recipe[1], layer })
+    const handle = runtime.animate(
+      target,
+      recipe[0],
+      layered ? { ...recipe[1], layer: 'mavis-press' } : recipe[1],
+    )
     playback = handle
     if (!pressed)
       void handle.finished.then((finished) => {
-        if (!finished || disposed || pressed || playback !== handle || applicationSurface()) return
+        if (!finished || disposed || pressed || playback !== handle) return
+        if (applicationSurface()) return
         releaseGeometry()
         runtime.release(target)
         used = false
@@ -187,7 +226,7 @@ export function attachWebPress(
         pointer = undefined
         key = undefined
         if (used) {
-          runtime.animate(target, { scale: 1 }, { duration: 0, layer })
+          reset()
           if (!applicationSurface()) {
             runtime.release(target)
             used = false
@@ -200,7 +239,7 @@ export function attachWebPress(
     dispose() {
       disposed = true
       abort.abort()
-      if (used && target.isConnected) runtime.animate(target, { scale: 1 }, { duration: 0, layer })
+      if (used && target.isConnected) reset()
       releaseGeometry()
     },
   }
