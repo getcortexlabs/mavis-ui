@@ -259,6 +259,7 @@ test('a delayed pointer feature cannot attach after the user leaves', async ({ p
   const host = page.getByRole('button', { name: 'Next', exact: true })
   const light = host.locator('.m-button-glow > span')
   await hover(page, host, 0.35)
+  await hover(page, host, 0.42)
   await requested
   await expect(light).toHaveCSS('opacity', '1')
   await page.mouse.move(1, 1)
@@ -271,6 +272,54 @@ test('a delayed pointer feature cannot attach after the user leaves', async ({ p
   await hover(page, host, 0.8)
   await expect
     .poll(async () => (await pose(light)).x)
+    .toBeGreaterThan((await host.boundingBox())!.width * 0.65)
+  expect(errors).toEqual([])
+})
+
+test('a press can transform the parent while the hover light is active', async ({ page }) => {
+  const errors = await open(page, 'button')
+  const host = page.getByRole('button', { name: 'Next', exact: true })
+  const light = host.locator('.m-button-glow > span')
+  await hover(page, host, 0.14)
+  await expect(light).toHaveCSS('opacity', '1')
+  await expect
+    .poll(async () => {
+      await hover(page, host, 0.61)
+      await hover(page, host, 0.75)
+      return (await pose(light)).x
+    })
+    .toBeGreaterThan((await host.boundingBox())!.width * 0.6)
+  await host.evaluate((node) => {
+    node.addEventListener(
+      'click',
+      () => {
+        node.parentElement!.style.transform = 'rotate(3deg)'
+      },
+      { once: true },
+    )
+  })
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect
+    .poll(() => host.evaluate((el) => el.parentElement!.style.transform))
+    .toBe('rotate(3deg)')
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  )
+  expect(errors).toEqual([])
+  await host.evaluate((el) => {
+    el.parentElement!.style.transform = ''
+  })
+  await hover(page, host, 0.19)
+  await expect
+    .poll(async () => (await pose(light)).x)
+    .toBeLessThan((await host.boundingBox())!.width * 0.3)
+  await expect
+    .poll(async () => {
+      await hover(page, host, 0.69)
+      await hover(page, host, 0.77)
+      return (await pose(light)).x
+    })
     .toBeGreaterThan((await host.boundingBox())!.width * 0.65)
   expect(errors).toEqual([])
 })

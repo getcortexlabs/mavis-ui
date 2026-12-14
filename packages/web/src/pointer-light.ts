@@ -109,6 +109,7 @@ export function attachPointerLight(
       const y = (event.clientY - box.top) / box.height
       runtime.set(owned.light, { x: x * host.offsetWidth, y: y * host.offsetHeight })
       if (event.pointerType === 'touch' || runtime.reducedMotion()) return
+      const point = { x: event.clientX, y: event.clientY }
       const current = ++generation
       void import('./pointer-tracking.js')
         .then(({ trackLight }) => {
@@ -121,7 +122,7 @@ export function attachPointerLight(
             !owned.light.isConnected
           )
             return
-          tracking = trackLight(runtime, host, owned.light, { x: x * 2 - 1, y: y * 2 - 1 })
+          tracking = trackLight(runtime, host, owned.light, point)
         })
         .catch(() => {
           // A missing chunk or unsupported input geometry leaves the first highlight in place.
