@@ -79,7 +79,7 @@ export interface AdvancedFocus {
   focus(id?: string): void
 }
 const web = (platform: string, attrs: Record<string, unknown>) => (platform === 'web' ? attrs : {})
-export function createAdvancedPaint(ui: AdvancedUI) {
+export function createAdvancedPaint(ui: Pick<AdvancedUI, 'Box'>) {
   return defineComponent({
     props: {
       color: { type: String, required: true },
@@ -178,7 +178,10 @@ export function createAdvancedPaint(ui: AdvancedUI) {
   })
 }
 export function createTreeSelect(
-  ui: AdvancedUI & {
+  ui: Pick<
+    AdvancedUI,
+    'Box' | 'Column' | 'Row' | 'Button' | 'Checkbox' | 'Input' | 'Popover' | 'Text'
+  > & {
     Icon: Component
     /** The renderer's reduced-motion reading; arriving rows are skipped under it. */
     reduced?: MotionPreference
@@ -418,7 +421,7 @@ export function createTreeSelect(
 function masonryWave(order: number, theme: Readonly<MavisTheme>) {
   return Math.min(order, 12) * Math.round(theme.motion.enterDuration / 3)
 }
-function createMasonryTile(ui: AdvancedUI, platform: 'web' | 'native') {
+function createMasonryTile(ui: Pick<AdvancedUI, 'Box'>, platform: 'web' | 'native') {
   return defineComponent({
     name: 'MavisMasonryTile',
     props: {
@@ -471,7 +474,10 @@ function createMasonryTile(ui: AdvancedUI, platform: 'web' | 'native') {
     },
   })
 }
-export function createMasonry(ui: AdvancedUI, platform: 'web' | 'native') {
+export function createMasonry(
+  ui: Pick<AdvancedUI, 'Box' | 'Canvas' | 'Cell' | 'Host' | 'Measure' | 'Sight' | 'Text'>,
+  platform: 'web' | 'native',
+) {
   const Tile = createMasonryTile(ui, platform)
   return defineComponent({
     name: 'MMasonry',
@@ -603,7 +609,13 @@ export function createMasonry(ui: AdvancedUI, platform: 'web' | 'native') {
     },
   })
 }
-export function createHeatmap(ui: AdvancedUI, platform: 'web' | 'native') {
+export function createHeatmap(
+  ui: Pick<
+    AdvancedUI,
+    'Box' | 'Button' | 'Canvas' | 'Cell' | 'Column' | 'Host' | 'Row' | 'Scroll' | 'Sight' | 'Text'
+  >,
+  platform: 'web' | 'native',
+) {
   const Paint = createAdvancedPaint(ui)
   return defineComponent({
     name: 'MHeatmap',
@@ -880,7 +892,9 @@ export function createHeatmap(ui: AdvancedUI, platform: 'web' | 'native') {
   })
 }
 export function createNotificationCenter(
-  ui: AdvancedUI & { Icon: Component },
+  ui: Pick<AdvancedUI, 'Box' | 'Button' | 'Card' | 'Column' | 'Host' | 'Row' | 'Stack' | 'Text'> & {
+    Icon: Component
+  },
   platform: 'web' | 'native',
 ) {
   const Cell = createWorkspaceCell(ui, platform)

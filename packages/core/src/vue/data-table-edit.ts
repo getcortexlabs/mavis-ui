@@ -1,4 +1,5 @@
 import {
+  computed,
   h,
   nextTick,
   onBeforeUpdate,
@@ -106,7 +107,13 @@ export function useDataCellEditing(
     sessions = 0,
     attempts = 0,
     request: AbortController | undefined
-  const rowIndex = (row: string) => keys().findIndex((key) => choiceKey(key) === row)
+  // Built lazily on the first edit. A draft can change many times before the row order does.
+  const rowPositions = computed(() => {
+    const result = new Map<string, number>()
+    keys().forEach((key, index) => result.set(choiceKey(key), index))
+    return result
+  })
+  const rowIndex = (row: string) => rowPositions.value.get(row) ?? -1
   const columnOf = (key: string) => props.columns.find((column) => column.key === key)
   const enabled = () => !!props.commitCell && props.columns.some((column) => column.editor)
 

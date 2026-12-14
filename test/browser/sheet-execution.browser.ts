@@ -111,3 +111,52 @@ test('reduced motion keeps pointer gestures, whose releases jump to their stop',
   await expect(dialog).toBeHidden()
   await expect(page.getByText('Closed by the Escape key.', { exact: true })).toBeVisible()
 })
+
+test('a late sheet driver cannot revive a closed presentation', async ({ page }) => {
+  let resume!: () => void
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  const chunk = /\/assets\/sheet-motion-[\w-]+\.js$/
+  const loaded = page.waitForResponse(chunk)
+  let requested = false
+  await page.route(chunk, async (route) => {
+    requested = true
+    await gate
+    await route.continue()
+  })
+  await page.goto('/playground/#/preview/sheet?lang=en')
+  const trigger = page.getByRole('button', { name: 'Open sheet', exact: true })
+  await expect(trigger).toBeVisible()
+  expect(requested).toBe(false)
+  const dialog = page.getByRole('dialog', { name: 'Filters' })
+  try {
+    await trigger.click()
+    await expect(dialog).toBeVisible()
+    await expect.poll(() => requested).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(trigger).toBeFocused()
+  } finally {
+    resume()
+  }
+  await loaded
+  await expect(page.locator('#sheet-demo-panel')).not.toHaveAttribute('data-execution')
+  await trigger.click()
+  await expect(dialog).toHaveAttribute('data-motion', 'jolt-bottom-sheet')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
+test('the modal is keyboard accessible if the motion chunk is offline', async ({ page }) => {
+  await page.route(/\/assets\/sheet-motion-[\w-]+\.js$/, (route) => route.abort())
+  await page.goto('/playground/#/preview/sheet?lang=en')
+  const trigger = page.getByRole('button', { name: 'Open sheet', exact: true })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'Filters' })
+  await expect(dialog).toHaveAttribute('data-motion', 'static')
+  await expect(dialog.locator(':focus')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+})

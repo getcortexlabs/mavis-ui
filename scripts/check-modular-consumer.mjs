@@ -26,6 +26,14 @@ const componentBudgets = {
   MNumberFlow: [87_000, 87_000],
   MCalendar: [98_000, 114_000],
   MSearchBar: [112_000, 125_000],
+  MKanban: [128_000, 138_000],
+  MSparkline: [114_000, 130_000],
+  MHeatmap: [100_000, 115_000],
+  MGradientBackground: [89_000, 89_000],
+  MMasonry: [82_000, 82_000],
+  MTreeSelect: [115_000, 130_000],
+  MDataTable: [124_000, 158_000],
+  MVirtualList: [85_000, 85_000],
 }
 const entries = {
   ...Object.fromEntries(Object.keys(componentBudgets).map((name) => [name, pageWith(name)])),
@@ -36,6 +44,16 @@ const entries = {
   header: pageWith('MScreen, MBox', 'scrollHeader'),
   layers: pageWith('MCard', 'engine'),
   sheet: pageWith('MSheet'),
+  scrollSheet: pageWith('MSheet').replace(
+    "from '@getcortexlabs/mavis-web'",
+    "from '@getcortexlabs/mavis-web/scroll-sheet'",
+  ),
+  auto: `import {createMavisServices} from '@getcortexlabs/mavis-web/services'
+  import {IconSun} from '@getcortexlabs/mavis-web/icons'
+  import '@getcortexlabs/mavis-web/styles/button.css'
+  import Page from './.mavis-modular-compiled.vue'
+  export {Page}
+  export const plugin=createMavisServices({icons:{sun:IconSun},iconFallback:'none'})`,
   full: `import { createMavis } from '@getcortexlabs/mavis-web'; import '@getcortexlabs/mavis-web/style.css'; export const plugin = createMavis();`,
   services: `export { createMavisServices } from '@getcortexlabs/mavis-web/services';`,
   selected: `import { createMavisServices } from '@getcortexlabs/mavis-web/services'; import { MButton } from '@getcortexlabs/mavis-web'; import { h } from 'vue'; import '@getcortexlabs/mavis-web/base.css'; export const Button = MButton; export const plugin = createMavisServices({ icons: { search: { render: () => h('svg', { viewBox: '0 0 24 24' }, [h('path', { d: 'M2 2L22 22' })]) } }, iconFallback: 'none' });`,
@@ -52,10 +70,14 @@ const compiledPage = `<template>
 `
 const compiledConfig = `import vue from '@vitejs/plugin-vue'
 import { jolt } from '@rafaelaugusto/jolt/vite'
-export default { plugins: [jolt(), vue()] }
+import { mavisWeb } from '@getcortexlabs/mavis-web/vite'
+export default { plugins: [jolt(), vue(), mavisWeb()] }
 `
 // Check the code reachable immediately. Deferred decorations are measured separately.
 const coreBudgets = {
+  auto: 44_000,
+  sheet: 52_000,
+  scrollSheet: 66_000,
   selected: 44_000,
   chip: 69_000,
   card: 42_000,
@@ -66,10 +88,17 @@ const results = {}
 for (const [name, code] of Object.entries(entries)) {
   const entry = join(root, `.mavis-modular-${name}.ts`)
   const page = join(root, '.mavis-modular-compiled.vue')
-  const config = name === 'compiled' ? join(root, '.mavis-modular-compiled.config.mjs') : undefined
+  const config = ['compiled', 'auto'].includes(name)
+    ? join(root, '.mavis-modular-compiled.config.mjs')
+    : undefined
   writeFileSync(entry, code)
   if (config) {
-    writeFileSync(page, compiledPage)
+    writeFileSync(
+      page,
+      name === 'compiled'
+        ? compiledPage
+        : `<template><m-button text="Save" icon="sun" /></template>`,
+    )
     writeFileSync(config, compiledConfig)
   }
   try {
@@ -123,17 +152,37 @@ for (const [name, code] of Object.entries(entries)) {
     )
     if (name in componentBudgets) {
       const [initial, total] = componentBudgets[name]
-      const file = { MCalendar: 'discovery-controls', MSearchBar: 'editor-controls' }[name] ?? name
+      const file =
+        {
+          MCalendar: 'discovery-controls',
+          MSearchBar: 'editor-controls',
+          MSparkline: 'dashboard-charts',
+          MGradientBackground: 'dashboard-effects',
+        }[name] ?? name
       assert(
         initialModules.some((path) => path.endsWith('/dist/components/' + file + '.js')),
         name + ' is missing',
       )
+      // A virtual list can reorder its own rows. No other entry here needs the Web reorder driver.
       assert(
-        !modules.some((path) =>
-          /\/dist\/(?:components\/MSortableList|web\/reorder)\.js$/.test(path),
+        !modules.some(
+          (path) =>
+            path.endsWith('/dist/components/MSortableList.js') ||
+            (name !== 'MVirtualList' && path.endsWith('/dist/web/reorder.js')),
         ),
-        name + ' includes reordering',
+        name + ' includes unrelated reordering',
       )
+      const unrelated = {
+        MSparkline: 'MKanban',
+        MKanban: 'dashboard-charts',
+        MHeatmap: 'MScheduler',
+        MGradientBackground: 'dashboard-charts',
+      }[name]
+      if (unrelated)
+        assert(
+          !modules.some((path) => path.endsWith('/dist/components/' + unrelated + '.js')),
+          name + ' includes ' + unrelated,
+        )
       for (const [key, limit] of [
         ['initialGzipBytes', initial],
         ['gzipBytes', total],
@@ -150,13 +199,54 @@ for (const [name, code] of Object.entries(entries)) {
         `${name} initially loads ${results[name].initialGzipBytes} bytes gzip, budget ${coreBudgets[name]}`,
       )
     }
-    if (['header', 'layers', 'sheet'].includes(name))
+    if (name === 'sheet' || name === 'scrollSheet') {
+      const auto = (path) => path.endsWith('/dist/web/features/bottom-sheet.js')
+      assert(!initialModules.some(auto), name + ' must keep the auto engine off the startup path')
+      assert.equal(
+        modules.some(auto),
+        name === 'sheet',
+        'Only the automatic entry needs both sheet drivers',
+      )
+      assert(
+        modules.some((path) => path.endsWith('/dist/web/scroll-sheet.js')),
+        name + ' lost native scrolling',
+      )
+      if (name === 'scrollSheet')
+        assert(!modules.some((path) => path.endsWith('/dist/web/features/gesture-sheet.js')))
+      assert(
+        results[name].gzipBytes <= (name === 'sheet' ? 124_000 : 116_000),
+        name + ' grew across lazy chunks',
+      )
+    }
+    if (name === 'auto') {
+      assert(
+        initialModules.some((file) => file.endsWith('/dist/components/MButton.js')),
+        'Template tag was not imported',
+      )
+      assert(
+        initialModules.some((file) => file.endsWith('/dist/icons-svg.js')),
+        'Missing SVG',
+      )
+      assert(
+        !modules.some((file) => file.includes('/components/MSheet.js')),
+        'Unexpected component',
+      )
+      const css = output.find((item) => item.type === 'asset' && item.fileName.endsWith('.css'))
+      assert(
+        css &&
+          String(css.source).includes('.m-button') &&
+          String(css.source).includes('forced-colors'),
+      )
+      assert(!String(css.source).includes('.m-sheet') && Buffer.byteLength(css.source) < 3000)
+      assert(!assets.some((a) => a.name.endsWith('.woff2')))
+    }
+    if (['header', 'layers'].includes(name))
       assert.equal(engines.length, 1, `${name} must include exactly one Jolt engine`)
     if (name === 'full') {
       const graph = (path) => path.endsWith('/dist/web/interaction-graph.js')
       assert(!initialModules.some(graph), 'Full registration must defer the deck interpreter')
       assert(modules.some(graph), 'The first mounted deck must be able to load its interpreter')
-      assert(results.full.initialGzipBytes <= 376_000, 'Full Web registration exceeds 376 KB gzip')
+      assert(results.full.initialGzipBytes <= 365_000, 'Full Web registration exceeds 365 KB gzip')
       assert(
         results.full.gzipBytes <= 388_500,
         'Full Web registration exceeds 388.5 KB gzip including deferred chunks',

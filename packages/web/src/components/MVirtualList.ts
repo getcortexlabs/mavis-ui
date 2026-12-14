@@ -75,8 +75,15 @@ const VirtualList = defineComponent({
     )
     let order: WebReorder<ChoiceValue> | undefined
     const retained = ref<ChoiceValue>()
+    // Reorder and focus share one index. Ordinary scrolling does not allocate it.
+    const positions = computed(() => {
+      const result = new Map<string, number>()
+      ids.value.forEach((id, index) => result.set(id, index))
+      return result
+    })
+    const indexOf = (key: ChoiceValue) => positions.value.get(choiceKey(key)) ?? -1
     const retainedIndex = computed(() =>
-      retained.value === undefined ? -1 : keys.value.indexOf(retained.value),
+      retained.value === undefined ? -1 : indexOf(retained.value),
     )
     let controller: ListChanges<unknown> | undefined
     let notifyRecycling: ((target: HTMLElement) => void) | undefined
@@ -97,7 +104,7 @@ const VirtualList = defineComponent({
     const focusedIndex = computed(() => {
       const key = focusedKey.value
       if (key === undefined) return -1
-      return ids.value.indexOf(key)
+      return positions.value.get(key) ?? -1
     })
     const fixedWindow = () =>
       virtualWindow(
@@ -524,7 +531,7 @@ const VirtualList = defineComponent({
         let previous: { target: HTMLElement; rect: DOMRect } | undefined
         const deadline = win.performance.now() + 1500
         while (!context.signal.aborted && win.performance.now() < deadline) {
-          const index = keys.value.indexOf(context.key)
+          const index = indexOf(context.key)
           if (index < 0 || root.value !== list || !list.isConnected) return false
           if (model) {
             if (pending?.key !== key) scrollTo(index, 'start')
@@ -582,7 +589,7 @@ const VirtualList = defineComponent({
       },
       scrollToKey(key: ChoiceValue, options) {
         const alignment = virtualAlignment(options)
-        const index = keys.value.indexOf(key)
+        const index = indexOf(key)
         if (index < 0) return false
         scrollTo(index, alignment)
         return true

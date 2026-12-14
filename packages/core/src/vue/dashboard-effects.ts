@@ -27,7 +27,10 @@ export interface DashboardEnvironment {
   reduced: boolean
   paused: boolean
 }
-export function createDashboardEffects(ui: DashboardUI, platform: 'web' | 'native') {
+export function createDashboardEffects(
+  ui: Pick<DashboardUI, 'Box' | 'Environment'>,
+  platform: 'web' | 'native',
+) {
   const MGradientBackground = defineComponent({
     name: 'MGradientBackground',
     inheritAttrs: false,

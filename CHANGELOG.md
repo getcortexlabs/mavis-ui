@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Start new Vue + Vite and Nuxt projects with local components, SVG icons and Jolt's compiler. Add a Vite plugin for static Mavis tags, selective control styles and tree-shakeable Lucide components.
+- Load the Web sheet controller on first opening. Keep modal focus and dismissal available during loading and after a network failure. Offer a scroll-only Web entry for compatible hosts.
+- Split board, chart, effects, masonry, heatmap, scheduler and cropper imports. Reuse row indexes during list navigation and table edits and reuse card counts when rendering a board.
+
 - Reduce Web startup code by separating component registrations, keeping surface setup independent of the motion runtime and indexing Lucide glyphs by code point. The public icon names, codes and alphabetical order stay the same.
 - Expose readable drag coordinates and an optional single-axis value in experimental motion. SwipeActions and the SwipeDeck fallback bind their visual states once, keep release decisions on real input and reset interrupted gestures.
 

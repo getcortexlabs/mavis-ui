@@ -119,7 +119,11 @@ export const kanbanDragProps = {
 }
 
 export function createKanban(
-  ui: DashboardUI & { Zone: Component; Drag: Component; Menu: Component },
+  ui: Pick<DashboardUI, 'Box' | 'Column' | 'Row' | 'Stack' | 'Text' | 'Button'> & {
+    Zone: Component
+    Drag: Component
+    Menu: Component
+  },
   platform: 'web' | 'native',
   transferOptions?: TransferFactory,
 ) {
@@ -172,15 +176,36 @@ export function createKanban(
         landed = ref<Record<string, number>>({}),
         refusals = ref<Record<string, number>>({})
       let refusing: string | undefined,
-        known = new Set<string>(),
+        known = new Map<string, KanbanCard>(),
         moved: { id: string; from: number; to: number } | undefined
-      const visible = computed(() =>
-        props.modelValue.filter((c) =>
-          `${c.title} ${c.description ?? ''}`
-            .toLowerCase()
-            .includes(props.query.trim().toLowerCase()),
-        ),
-      )
+      // A board update walks its cards once. Drag gaps, layout keys and every destination
+      // menu reuse the same counts, including cards hidden by the search query.
+      const board = computed(() => {
+        validateKanban(props.columns, props.modelValue)
+        const ids = new Map<string, KanbanCard>()
+        const counts = new Map<string, number>()
+        for (const card of props.modelValue) {
+          ids.set(card.id, card)
+          counts.set(card.column, (counts.get(card.column) ?? 0) + 1)
+        }
+        return { ids, counts }
+      })
+      const countIn = (id: string) => board.value.counts.get(id) ?? 0
+      const visible = computed(() => {
+        const query = props.query.trim().toLowerCase()
+        const lanes = new Map<string, KanbanCard[]>()
+        const cards: KanbanCard[] = []
+        for (const card of board.value.ids.values()) {
+          if (query && !`${card.title} ${card.description ?? ''}`.toLowerCase().includes(query))
+            continue
+          cards.push(card)
+          const lane = lanes.get(card.column)
+          if (lane) lane.push(card)
+          else lanes.set(card.column, [card])
+        }
+        return { cards, lanes }
+      })
+      const cardsIn = (id: string) => visible.value.lanes.get(id) ?? []
       const revision = ref(0)
       let session:
         | {
@@ -200,10 +225,9 @@ export function createKanban(
       })
       function startTransfers(id: string) {
         if (!session || !transferOptions) return
-        const from = props.modelValue.find((card) => card.id === id)?.column
+        const from = board.value.ids.get(id)?.column
         if (!from) return
-        const keys = (column: string) =>
-          visible.value.filter((card) => card.column === column).map((card) => card.id)
+        const keys = (column: string) => cardsIn(column).map((card) => card.id)
         for (const [column, port] of registry.scrollPorts) {
           if (column === from) continue
           const baseline = port.offset()
@@ -256,24 +280,22 @@ export function createKanban(
         if (props.disabled) return
         const result = moveKanban(props.columns, props.modelValue, id, drop.column, drop.before)
         if (!result) return
-        const from = props.columns.findIndex(
-          (c) => c.id === props.modelValue.find((card) => card.id === id)?.column,
-        )
+        const from = props.columns.findIndex((c) => c.id === board.value.ids.get(id)?.column)
         moved = { id, from, to: props.columns.findIndex((c) => c.id === drop.column) }
         landed.value = { ...landed.value, [id]: (landed.value[id] ?? 0) + 1 }
         emit('update:modelValue', result.cards)
         emit('move', result.move)
         void nextTick(() => {
-          const card = props.modelValue.find((c) => c.id === id),
+          const card = board.value.ids.get(id),
             column = props.columns.find((c) => c.id === card?.column)
           if (card && column) announcement.value = `${card.title} · ${column.title}`
           registry.focus.get(id)?.()
         })
       }
       function keyboard(id: string, direction: 'up' | 'down' | 'left' | 'right') {
-        const card = props.modelValue.find((c) => c.id === id)
+        const card = board.value.ids.get(id)
         if (!card || props.disabled) return
-        const list = visible.value.filter((c) => c.column === card.column),
+        const list = cardsIn(card.column),
           index = list.findIndex((c) => c.id === id)
         if (direction === 'up' && index > 0)
           commit(id, { column: card.column, before: list[index - 1]!.id })
@@ -319,19 +341,14 @@ export function createKanban(
                 ]
           }),
         begin(id, cancel) {
-          if (
-            props.disabled ||
-            !props.draggable ||
-            props.modelValue.find((c) => c.id === id)?.disabled
-          )
-            return false
+          if (props.disabled || !props.draggable || board.value.ids.get(id)?.disabled) return false
           session?.cancel()
           session = {
             id,
             cancel,
             transfers: new Map(),
             drop: null,
-            cards: visible.value.flatMap((card) => {
+            cards: visible.value.cards.flatMap((card) => {
               const rect = registry.cards.get(card.id)?.()
               return rect ? [{ id: card.id, column: card.column, rect }] : []
             }),
@@ -358,7 +375,7 @@ export function createKanban(
             !next &&
             over?.limit !== undefined &&
             !props.modelValue.some((c) => c.id === session!.id && c.column === over.id) &&
-            props.modelValue.filter((c) => c.column === over.id).length >= over.limit
+            countIn(over.id) >= over.limit
           if (full && refusing !== over.id) {
             refusing = over.id
             refusals.value = { ...refusals.value, [over.id]: (refusals.value[over.id] ?? 0) + 1 }
@@ -424,8 +441,8 @@ export function createKanban(
         return region
       }
       const laneKeys = (column: KanbanColumn) => {
-        const list = visible.value.filter((card) => card.column === column.id)
-        const count = props.modelValue.filter((card) => card.column === column.id).length
+        const list = cardsIn(column.id)
+        const count = countIn(column.id)
         const gap = destination.value?.column === column.id ? destination.value.before : undefined
         return [
           ':header',
@@ -494,11 +511,10 @@ export function createKanban(
         lifted.clear()
       })
       return () => {
-        validateKanban(props.columns, props.modelValue)
         // Cards that join the board after mount arrive; a move lands where it was dropped.
         const previous = known,
           landing = moved
-        known = new Set(props.modelValue.map((c) => c.id))
+        known = board.value.ids
         moved = undefined
         const joining = (id: string) => settled.value && props.animated && !previous.has(id)
         const gap = (column: string, before: string | null) =>
@@ -542,9 +558,9 @@ export function createKanban(
               },
               () =>
                 props.columns.map((column) => {
-                  const list = visible.value.filter((c) => c.column === column.id),
-                    all = props.modelValue.filter((c) => c.column === column.id),
-                    full = column.limit !== undefined && all.length >= column.limit
+                  const list = cardsIn(column.id),
+                    count = countIn(column.id),
+                    full = column.limit !== undefined && count >= column.limit
                   return h(
                     ui.Zone,
                     {
@@ -553,9 +569,7 @@ export function createKanban(
                       scrollHeight: column.scrollHeight,
                       raised:
                         active.value !== null &&
-                        props.modelValue.some(
-                          (c) => c.id === active.value && c.column === column.id,
-                        ),
+                        board.value.ids.get(active.value)?.column === column.id,
                       ...(platform === 'web'
                         ? { style: { flex: '1 1 0', minWidth: 0 } }
                         : { flexGrow: 1 }),
@@ -580,8 +594,8 @@ export function createKanban(
                               shrink: 1,
                             }),
                             h(Count, {
-                              text: `${all.length}${column.limit ? ` / ${column.limit}` : ''}`,
-                              count: all.length,
+                              text: `${count}${column.limit ? ` / ${column.limit}` : ''}`,
+                              count: count,
                               refused: refusals.value[column.id] ?? 0,
                               animated: props.animated,
                             }),
@@ -664,9 +678,7 @@ export function createKanban(
                                                   props.disabled ||
                                                   card.disabled ||
                                                   (c.limit !== undefined &&
-                                                    props.modelValue.filter(
-                                                      (v) => v.column === c.id,
-                                                    ).length >= c.limit),
+                                                    countIn(c.id) >= c.limit),
                                               })),
                                             onSelect: (to: string) =>
                                               commit(card.id, { column: to, before: null }),
