@@ -10,8 +10,10 @@ import {
 } from '@getcortexlabs/mavis-core/vue'
 import { usePressFeedback } from '../motion.js'
 import { MRow } from './layout.js'
-import { MIcon } from './MIcon.js'
+import { createIconGlyph } from './IconGlyph.js'
 import { MButton } from './MButton.js'
+
+const IconGlyph = /* @__PURE__ */ createIconGlyph()
 
 export const MChip = defineComponent({
   name: 'MChip',
@@ -80,7 +82,7 @@ export const MChip = defineComponent({
               },
               [
                 icon || props.selectable
-                  ? h(MIcon, {
+                  ? h(IconGlyph, {
                       name: icon ?? 'check',
                       size: 'sm',
                       tone: selected || mark.leaving.value ? props.tone : 'muted',

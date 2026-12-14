@@ -130,6 +130,9 @@ const clock = vi.hoisted(() => ({
   },
 }))
 vi.mock('@nativescript/core', () => platform)
+vi.mock('@nativescript/core/utils/layout-helper', () => ({
+  layout: { getDisplayDensity: () => 1 },
+}))
 vi.mock('../node_modules/@rafaelaugusto/jolt/dist/driver/index.js', () => ({
   getDriver: () => clock,
 }))

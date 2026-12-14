@@ -32,6 +32,7 @@ export default defineConfig({
         '**/inspection.browser.ts',
         '**/scroll-sources.browser.ts',
         '**/motion-lifecycle.browser.ts',
+        '**/core-press.browser.ts',
         '**/motion-depth.browser.ts',
         '**/jolt-values.browser.ts',
         '**/horizontal-sortable.browser.ts',

@@ -1,5 +1,14 @@
 import { useIconContent } from '../icons.js'
-import { defineComponent, h, mergeProps, onUpdated, watch, type VNode, type SlotsType } from 'vue'
+import {
+  defineAsyncComponent,
+  defineComponent,
+  h,
+  mergeProps,
+  onUpdated,
+  watch,
+  type VNode,
+  type SlotsType,
+} from 'vue'
 import {
   useButtonAction,
   buttonProps,
@@ -28,8 +37,11 @@ import type { WebRuntime } from '@rafaelaugusto/jolt/web'
 import { webAttrs } from '../style.js'
 import { usePressFeedback } from '../motion.js'
 import { navigationAttrs } from '../navigation.js'
-import { LoadingDecoration } from './LoadingDecoration.js'
-import { animateSize } from '@rafaelaugusto/jolt/web/layout'
+import type { animateSize } from '@rafaelaugusto/jolt/web/layout'
+
+const LoadingDecoration = /* @__PURE__ */ defineAsyncComponent(() =>
+  import('./LoadingDecoration.js').then((module) => module.LoadingDecoration),
+)
 
 export const MButton = defineComponent({
   name: 'MButton',
@@ -51,6 +63,7 @@ export const MButton = defineComponent({
     let before: ReturnType<typeof measure> | undefined
     let resizing: ReturnType<typeof animateSize> | undefined
     let sized = false
+    let resizeGeneration = 0
     // A button that has loaded once keeps its label in an element, so both directions animate.
     let labelled = props.loading
     const lifecycle = usePressFeedback(enabled, theme, () => props.motionSurface, undefined, {
@@ -178,19 +191,28 @@ export const MButton = defineComponent({
       style.width = `${from.width}px`
       style.overflow = 'clip'
       style.whiteSpace = 'nowrap'
-      const size = animateSize(
-        runtime,
-        host,
-        { width: 'auto' },
-        componentMotion(theme.value, 'layout'),
-      )
-      resizing = size
+      const generation = ++resizeGeneration
       const settle = () => {
-        if (resizing === size) release(host)
+        if (generation === resizeGeneration) release(host)
       }
-      void size.finished.then(settle, settle)
+      void import('@rafaelaugusto/jolt/web/layout')
+        .then(({ animateSize }) => {
+          if (generation !== resizeGeneration || stage?.host !== host || !host.isConnected) {
+            settle()
+            return
+          }
+          resizing = animateSize(
+            runtime,
+            host,
+            { width: 'auto' },
+            componentMotion(theme.value, 'layout'),
+          )
+          return resizing.finished
+        })
+        .then(settle, settle)
     }
     function release(host: HTMLElement) {
+      resizeGeneration++
       resizing = undefined
       if (!sized) return
       sized = false

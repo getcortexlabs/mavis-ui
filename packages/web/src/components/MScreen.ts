@@ -1,6 +1,6 @@
 import { useScrollMotion } from '../scroll-motion.js'
 import { useAppToastHost } from '@getcortexlabs/mavis-core/vue'
-import { MToast } from './MToast.js'
+import { defineAsyncComponent } from 'vue'
 import { fontFamily } from '@getcortexlabs/mavis-core'
 import { defineComponent, h, mergeProps, provide } from 'vue'
 import {
@@ -13,6 +13,10 @@ import {
 import { webAttrs } from '../style.js'
 import { useScreenViewport } from '../screen-viewport.js'
 import { useMotionRegion } from '../motion-region.js'
+
+const MToast = /* @__PURE__ */ defineAsyncComponent(() =>
+  import('./MToast.js').then((module) => module.MToast),
+)
 
 export const MScreen = defineComponent({
   name: 'MScreen',
