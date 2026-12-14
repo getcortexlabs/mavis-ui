@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Use Jolt 0.1.0-rc.28 across the renderers. Rebuild native apps for interaction program format 2. The Web and NativeScript versions of MSwipeDeck share a graph that handles movement and sends one release event to the application. With touch prediction enabled the deck keeps the existing drag session (#514).
+- Load plain Web button, chip and card feedback, `coreValues` and `scroll` without the full engine at startup. Install `engine` with `createMavisServices` for custom layers on first bind. The NativeScript catalog compiles five Tempo curves. See [modular installation](docs/guide/modular.md#initial-page-size) for sizes and tradeoffs (#531).
+- Follow each Web region's motion preference for item arrivals, menu confirmation, the command palette, breadcrumbs and route transitions, including changes while mounted (#458).
+- Keep touch prediction opt-in. Compare four drag surfaces in Chromium and on a physical Android phone with synthetic input. All 48 Android pairs preserved the release and decision. The measured overshoot at stops and reversals rules out enabling it by default (#515).
+
 - On iOS and Android, MGradientBackground and MParticleField keep their declared height in a column, and MConfetti fits its content. A taller stack no longer pushes the next item down (#505).
 
 ## 0.1.0-rc.24 — 2026-12-13

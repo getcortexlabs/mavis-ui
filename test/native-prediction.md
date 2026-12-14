@@ -223,9 +223,9 @@ settling as in the Android test.
 
 The summary keeps each pass separate. It compares the presented x with the
 interpolated touch at the display link target time, above 50 pt/s. UIKit
-recognizes a pan after some initial travel. For a fresh zero-origin drag
-within bounds, the endpoint minus the real release displacement estimates the
-recognition origin. Inspect raw error, estimated initial travel and adjusted
+recognizes a pan after some initial travel. Since Jolt RC.28 a drag counts
+from touch-down. For a fresh zero-origin drag within bounds, the endpoint
+minus the real release displacement should therefore be near zero. Inspect raw error, estimated initial travel and adjusted
 error together. Check the three left turns in the raw samples against the
 reported local extrema. The straight-line stop estimate assumes a final
 160 ms hold. Compare similar travel, duration and release speeds across modes.

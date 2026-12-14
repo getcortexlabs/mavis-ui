@@ -48,6 +48,8 @@ createApp(App)
 
 | Feature                                                                      | Methods                                                                                                                            |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `coreValues` | All the value methods below except `playbackProgress` |
+| `engine` | Application layers, paths, gravity and shadows |
 | `values`                                                                     | `motionValue`, `springValue`, `bind`, `map`, `mapColor`, `scalar`, `readVelocity`, `animateValue`, `stopValue`, `playbackProgress` |
 | `drag`                                                                       | `drag`                                                                                                                             |
 | `pointer`                                                                    | `pointerFollow`; installs `values`                                                                                                 |
@@ -69,9 +71,28 @@ createApp(App)
 | `timeline`                                                                   | Region `timeline`, `seekableTimeline`                                                                                              |
 | `physics`                                                                    | Region `physicsWorld`                                                                                                              |
 
-`allMotionFeatures` lists them all. Features are installed for the document: a feature installed after a surface bound is available to that surface, and nothing waits for a download. A method whose feature is not installed throws an error that names the feature and where to import it. `inspectMavisMotion` installs `diagnostics`.
+`allMotionFeatures` lists every feature. A surface can use features installed after it binds. A missing method reports which feature to import. `inspectMavisMotion` installs `diagnostics`.
 
-A page with one `MButton`, installed with `createMavisServices`, `base.css` and an SVG icon map, loads **85.7 KB** of gzip JavaScript, down from 165.4 KB when every surface carried every capability. It keeps the press layer of Jolt's engine and the shimmer and loader of the loading decoration, without drag, scroll, layout or effects. `createMavis()` grows by 3.9 KB, from 356.0 KB to 359.9 KB, for the installation of each feature. Measured with `scripts/check-modular-consumer.mjs` on packed packages: Vite 6.4.5, esbuild minification, Vue external, Jolt 0.1.0-rc.24. The check fails when the one-Button page goes over 90 KB or loads another feature. About 14 KB of it is the icon font's lookup table, described under [Selective Web icons](#selective-web-icons).
+### Initial page size
+
+**In the repository for the next release**, plain `MButton`, `MChip` and `MCard` use the Jolt RC.28 core. For values and scrolling, use `createMavisServices({ motion: [coreValues, scroll] })` with the features from `@getcortexlabs/mavis-web/motion`. Use `values` if you need `playbackProgress`. Include `engine` at installation for custom layers or advanced options on the first frame.
+
+Declaring a `motionSurface` on a pressable control loads the engine to compose the application's scale with press feedback. Input stays immediate while the engine loads. Feedback starts only if the control is still pressed. The button loading decoration, width transition and first screen toast load their modules on demand. Moving values stay with the region until its last owner releases the context.
+
+The table compares initial JavaScript bytes in Mavis RC.24 with Jolt RC.27 and this checkout with Jolt RC.28. The measurement uses Vite 6.4.5 with esbuild and Vue external. The button uses an SVG map and `base.css`. The counts exclude CSS, fonts and deferred chunks.
+
+| Page | Before, min | Now, min | Before, gzip | Now, gzip |
+| --- | ---: | ---: | ---: | ---: |
+| MButton | 249152 | 144352 | 85829 | 51459 |
+| MChip | 257556 | 159177 | 88437 | 56445 |
+| MCard | 165186 | 84748 | 57007 | 30687 |
+| MBox · values → coreValues | 175969 | 103812 | 59131 | 36447 |
+| MScreen · scroll | 289914 | 189151 | 97966 | 65258 |
+| MScreen · scrollHeader | 302444 | 284839 | 102768 | 96977 |
+| MSheet | 332787 | 326166 | 113284 | 111660 |
+| createMavis() | 1108175 | 1181674 | 361613 | 388600 |
+
+`scripts/check-modular-consumer.mjs` records initial modules, all modules and total sizes in `artifacts/release/modular-consumer.json`. It keeps the engine out of the first five pages at startup and checks for one copy with explicit layers, a header or a sheet. `MSheet` retains the complete entry to choose between native scrolling and gestures, including relations and reduced motion. The full installation grew and includes the graph executor for `MSwipeDeck`. Other bundlers may split modules differently.
 
 ## Selective Web icons
 

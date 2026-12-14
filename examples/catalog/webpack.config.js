@@ -87,6 +87,7 @@ module.exports = (env) => {
     for (const name of [
       '@rafaelaugusto/jolt',
       '@rafaelaugusto/jolt/compiled',
+      '@rafaelaugusto/jolt/interaction',
       '@rafaelaugusto/jolt/vue',
       '@rafaelaugusto/jolt/bottom-sheet',
       '@rafaelaugusto/jolt/reorder',

@@ -58,6 +58,8 @@ const platform = vi.hoisted(() => {
   }
   return { isAndroid: true, isIOS: false, Application }
 })
+vi.mock('@rafaelaugusto/jolt/gestures', () => ({ GestureSurface: class {} }))
+vi.mock('@rafaelaugusto/jolt/interaction', () => ({ interaction: vi.fn() }))
 vi.mock('@rafaelaugusto/jolt/engine', () => ({ fullEngine: () => {} }))
 vi.mock('@nativescript/core', () => platform)
 vi.mock('@rafaelaugusto/jolt/vue', () => ({ JoltTransition: {} }))
