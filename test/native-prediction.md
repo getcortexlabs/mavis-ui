@@ -1,11 +1,11 @@
-# Android touch prediction
+# Touch prediction on Mavis surfaces
 
 Use this isolated debug catalog to compare the same Mavis drag with and without
 Jolt prediction. It measures the view's horizontal translation on a physical
 Android phone. Inputs are synthetic. The digitizer, scanout and panel are
 outside the measurement.
 
-## Run
+## Android run
 
 Use Node 22, the NativeScript CLI, JDK 21, Android SDK 36, `aapt`, Python 3
 and an explicitly selected test device. Start at the repository root.
@@ -58,7 +58,7 @@ After saving the trace, remove only the test package installed in this run.
 adb -s "$SERIAL" uninstall "$pkg"
 ```
 
-## Protocol
+## Android protocol
 
 - Remount MCarousel, MSwipeActions, MSwipeDeck and MToast between gestures.
   Set the same injection key as the application's `touchPrediction` option.
@@ -111,3 +111,131 @@ For Web release decisions and real-pointer fallback, run
 `npm run test:web -- touch-prediction.browser.ts --workers=1` against a built
 playground. Those assertions use deterministic predicted events for the
 lead tests and the browser's own events for the Firefox and WebKit checks.
+
+## Chromium reversal check
+
+An additional check on Chromium 156.0.8078.4 with Playwright 1.64.1 used the
+Android zigzag geometry in CSS pixels, a 390 × 844 viewport and 60 Hz frames.
+Each pass moved from 0 to −60 px in ten steps and back in ten steps, then
+held for ten steps. Repeat three cycles per drag. Dispatch via CDP at 8 ms
+intervals with explicit timestamps. Measure the horizontal translation of the
+element under test on each animation frame until release. Use the browser's
+own `getPredictedEvents()` with application prediction disabled and enabled.
+The median last predicted timestamp was 24 ms ahead of the event.
+
+For each sample open a fresh playground page, adding `&touch-prediction` to
+the route for the enabled mode. Use the locators in
+[`touch-prediction.browser.ts`](browser/touch-prediction.browser.ts) and wait
+for the toast announcement before starting. The numbers below are the maximum
+distance beyond either endpoint in the three passes, in CSS pixels. Reverse
+the order of the two modes in the middle pass.
+
+| Component     | CDP source | Off       | On                    |
+| ------------- | ---------- | --------- | --------------------- |
+| MCarousel     | Touch      | 0 / 0 / 0 | 18.00 / 18.01 / 18.00 |
+| MSwipeActions | Touch      | 0 / 0 / 0 | 34.06 / 34.04 / 34.04 |
+| MSwipeDeck    | Touch      | 0 / 0 / 0 | 18.01 / 34.04 / 34.04 |
+| MToast        | Mouse      | 0 / 0 / 0 | 34.04 / 34.04 / 34.04 |
+
+Every enabled run overshot. The earlier #524 measurements in the motion
+guide used different path lengths and speeds. Keep the two datasets separate.
+
+## Other surfaces in #515
+
+This inventory applies to Mavis 0.1.0-rc.24 and Jolt 0.1.0-rc.27. The
+`predict` option belongs to `drag`. Existing touch behavior on the following
+surfaces cannot be inferred from the four drags above.
+
+| Surface                                   | Current implementation and next comparison                                                                                                                                                                                             |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MSheet (#442)                             | Both `sheet-motion.ts` and native `MSheet.ts` use `bottomSheet`. Its options lack `predict`. Intermediate snap points alone would not add prediction. When supported, test expansion, collapse, reversal and the handoff to scrolling. |
+| MTabs (#443)                              | The strip scrolls and a press selects the panel. There is no horizontal panel drag. Compare the panel and indicator together once the swipe lands.                                                                                     |
+| MImageViewer (#444)                       | Both renderers use `zoomable` and a separate `move` action for paging. A future horizontal page drag at rest scale needs its own measurements. Keep pinch, zoomed pan and vertical dismissal separate.                                 |
+| MCalendar (#445)                          | `date-calendar.ts` animates the incoming grid. There is no continuous month swipe. Measure the grid inside and outside a sheet, including both date pickers, when it follows a contact.                                                |
+| MImageCropper (#451)                      | The Web pointer map and native pan and pinch handlers in `advanced.ts` bypass drag. Jolt's combined `gestures` options also lack `predict`. Predicted display coordinates cannot drive crop export.                                    |
+| MScheduler (#451)                         | `scheduler.ts` rounds pointer deltas to slots during move and resize. Only a future continuous display transform can lead. Released times must still come from real input.                                                             |
+| MResizablePanels and MImageCompare (#451) | Web uses `partition-pointer.ts` and native uses pan handlers. Test divider movement only after a prediction-capable drag exists. Keep committed dimensions and comparisons on real coordinates.                                        |
+| MRangeSlider (#451)                       | The NativeScript thumbs use `onPan`. A future drag could lead visually while values, keyboard input and accessibility events stay on real input.                                                                                       |
+| MDialog and navigation                    | Web `interactiveModal` and `interactiveNavigation` lack `predict`. Native MDialog and vertical shared-entry drags currently do not forward the option.                                                                                 |
+
+## Hand-drawn iPhone run
+
+This is a protocol for a **pending** physical measurement. XCTest-generated
+touches in the [Jolt iPhone trace](https://github.com/rafaelaugustos/jolt/blob/33bdc6b49739ef69e6cb752dcca3ee5b7af508b8/benchmarks/results/2026-12-13-touch-prediction.md)
+had no UIKit predictions. A simulator or injected test can only check the
+flow. The standalone Jolt lab measures a card. Use the Mavis fixture below to
+measure the four actual surfaces.
+
+1. Use the same npm setup as Android. Point `JOLT_SOURCE` at a local Jolt
+   checkout containing `demo/native-fixture/platforms/ios/src/JoltPredictionTrace.{h,m}`.
+   The reference revision above supplies the native observer. It goes into the
+   generated test app only. The runtime still comes from the catalog lockfile.
+
+   ```sh
+   node test/native/prediction/prepare.mjs --ios "${JOLT_SOURCE:?Set the Jolt checkout path}"
+   (cd artifacts/prediction-ios && ns build ios --for-device --no-hmr)
+   ```
+
+2. Use a development-signed build on a designated, authorized physical phone.
+   Verify the built Info.plist has `com.getcortexlabs.mavis.measure515`.
+   Install only that test build on a device with no existing copy of that ID.
+   Record the device model, OS, build, package versions and orientation with
+   the trace. Do not change system settings. The fixture neither injects
+   gestures nor records the screen. It samples the test app's window only.
+3. Keep the app in front in portrait. At **Go**, draw the indicated gesture
+   with one finger and lift. Use the center of the surface, or the top margin
+   of the toast outside the text and close button. Wait for the next **Go**.
+   A fresh surface mounts for every contact. The sequence is MToast,
+   MCarousel, MSwipeActions and MSwipeDeck. Each has four paths under both
+   modes in three rounds. The middle round reverses mode order. The UI hides
+   which mode is active.
+4. Use three sharp left-and-back strokes of about 60 pt each, one 30 pt radius
+   circle starting left over a second, a straight 72 pt drag left over
+   240 ms, and a quick 42 pt left flick. For the first three paths, hold the
+   final position for about 160 ms. Lift immediately for the flick.
+   Keep the drag inside the action bound. Reject interrupted contacts,
+   multiple contacts, wrong paths and passes that hit resistance. The fixture
+   stops on suspension, a missing release or an invalid trace. It writes
+   progress after every gesture. Save partial data before relaunching.
+5. At **Complete**, copy only this app's trace to a fresh output path.
+
+   ```sh
+   xcrun devicectl device copy from --device "${UDID:?Set the test phone UDID}" \
+     --domain-type appDataContainer --domain-identifier com.getcortexlabs.mavis.measure515 \
+     --source Documents/prediction.json --destination artifacts/prediction-iphone.json
+   python3 -B test/native/prediction/iphone-summary.py artifacts/prediction-iphone.json \
+     > artifacts/prediction-iphone-summary.json
+   ```
+
+6. Verify `done` and the 96 passes. Remove only the temporary bundle installed
+   for this run. Keep traces local. If a surface later qualifies for a default
+   change, record it separately on the device and in Chromium.
+
+### Reading the iPhone trace
+
+The observer stores each real and coalesced touch in window points, its
+timestamp, phase, last predicted coordinates if available, and delivery time.
+Each display link frame includes its timestamp, target timestamp, presentation
+translation and callback time. `moves` records real x, velocity and callback
+time. `offsets` records the time and x/y offsets Jolt read. `releases` records
+real x, velocity and target x. Inspect component events and attachment after
+settling as in the Android test.
+
+The summary keeps each pass separate. It compares the presented x with the
+interpolated touch at the display link target time, above 50 pt/s. UIKit
+recognizes a pan after some initial travel. For a fresh zero-origin drag
+within bounds, the endpoint minus the real release displacement estimates the
+recognition origin. Inspect raw error, estimated initial travel and adjusted
+error together. Check the three left turns in the raw samples against the
+reported local extrema. The straight-line stop estimate assumes a final
+160 ms hold. Compare similar travel, duration and release speeds across modes.
+Hand-drawn releases will vary. Verify decisions against the real release data
+for each pass independently.
+
+Count UIKit prediction availability separately from nonzero Jolt offsets.
+Coalesced samples are more numerous than move events. Missing or sparse
+predictions at the turns leave the comparison inconclusive. Inspect the
+individual traces for visible overshoot and the return to the real input
+after the 40 ms expiry. Neither a smaller average alone nor a run with no
+predictions qualifies a component. The display link estimates presentation
+timing and excludes digitizer and panel delay.

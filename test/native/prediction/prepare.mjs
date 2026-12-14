@@ -10,7 +10,10 @@ import {
 } from 'node:fs'
 import { resolve } from 'node:path'
 
-const app = resolve('artifacts/prediction-android')
+const ios = process.argv[2] === '--ios'
+if ((ios && !process.argv[3]) || (!ios && process.argv[2]))
+  throw Error('Usage: node test/native/prediction/prepare.mjs [--ios /path/to/jolt]')
+const app = resolve(ios ? 'artifacts/prediction-ios' : 'artifacts/prediction-android')
 const catalog = resolve('examples/catalog')
 const id = 'com.getcortexlabs.mavis.measure515'
 const probe = resolve('test/native/prediction')
@@ -33,6 +36,7 @@ function edit(file, change) {
 for (const file of [
   'nativescript.config.ts',
   'App_Resources/Android/src/main/AndroidManifest.xml',
+  'App_Resources/iOS/Info.plist',
 ]) {
   edit(file, (s) =>
     s.replaceAll('com.getcortexlabs.mavis.catalog', id).replaceAll('Mavis UI', 'Mavis 515'),
@@ -56,6 +60,23 @@ copyFileSync(probe + '/app.js', app + '/src/benchmark.js')
 copyFileSync(probe + '/observe-offset.cjs', app + '/observe-offset.cjs')
 copyFileSync(probe + '/drag-deck.js', app + '/src/drag-deck.js')
 copyFileSync(probe + '/observe.js', app + '/src/observe.js')
-const source = app + '/App_Resources/Android/src/main/java/' + id.replaceAll('.', '/')
-mkdirSync(source, { recursive: true })
-copyFileSync(probe + '/PredictionProbe.java', source + '/PredictionProbe.java')
+if (ios) {
+  // Use the observer from the Jolt demo. No copy enters a distributed package.
+  const source = resolve(process.argv[3], 'demo/native-fixture/platforms/ios/src')
+  const dest = app + '/App_Resources/iOS/src'
+  mkdirSync(dest, { recursive: true })
+  for (const ext of ['h', 'm']) {
+    const file = '/JoltPredictionTrace.' + ext
+    copyFileSync(source + file, dest + file)
+  }
+  writeFileSync(
+    dest + '/module.modulemap',
+    'module MavisPredictionProbe { header "JoltPredictionTrace.h" export * }\n',
+  )
+  copyFileSync(probe + '/iphone.js', app + '/src/manual.js')
+} else {
+  writeFileSync(app + '/src/manual.js', 'export const manual = undefined\n')
+  const source = app + '/App_Resources/Android/src/main/java/' + id.replaceAll('.', '/')
+  mkdirSync(source, { recursive: true })
+  copyFileSync(probe + '/PredictionProbe.java', source + '/PredictionProbe.java')
+}

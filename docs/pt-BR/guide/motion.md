@@ -185,6 +185,8 @@ Medido no Chromium 156 headless (Playwright 1.64.1, viewport de 390 × 844, quad
 
 A linha lenta anda a 300 px/s; o círculo leva um segundo (raio de 60 px, 32 px nas ações de deslize e 30 px no toast); o zigue-zague vira a cada 84 px a 800 px/s (45 px nas ações de deslize, que param nas ações de 96 px). A predição corta o atraso pela metade em trajetos suaves, mas numa virada brusca a predição do Chromium continua por um ou dois quadros e joga a superfície além do dedo, e depois que o dedo para a superfície fica cerca de 4 px à frente por três ou quatro quadros. Esse excesso é visível, então nenhum componente liga a predição por padrão. A entrada injetada muda de direção instantaneamente e não tem o ruído do sensor de toque.
 
+Em outro teste no Chromium 156, os mesmos quatro componentes percorreram um zigue-zague de 60 px a 750 px/s três vezes por modo. O navegador forneceu as próprias previsões. Nas 12 execuções com predição, os componentes ultrapassaram um ponto de virada em 18,00 a 34,06 px. Nenhuma das 12 execuções de controle passou desse ponto. O MToast usou mouse novamente.
+
 #### Celular Android
 
 Em um M2103K19PG físico (API 36, 90 Hz), o catálogo de teste enviou toques sintéticos à própria Activity a cada 8 ms. O teste usou Mavis 0.1.0-rc.24, Jolt 0.1.0-rc.27 e AndroidX 1.0.1. Cada célula compara o mesmo arraste com a predição **desligada / ligada**. As três primeiras colunas mostram o erro horizontal absoluto médio em dp ao longo de três execuções por modo. Cada quadro compara o deslocamento da view com a posição do toque um intervalo de tela depois, enquanto a velocidade horizontal é de pelo menos 50 dp/s. A última coluna mostra a distância máxima além do fim da linha lenta após a parada.

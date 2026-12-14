@@ -185,6 +185,8 @@ Measured in headless Chromium 156 (Playwright 1.64.1, 390 × 844 viewport, 60 Hz
 
 The slow line runs at 300 px/s; the circle takes one second (radius 60 px, 32 px for the swipe actions and 30 px for the toast); the zigzag reverses every 84 px at 800 px/s (45 px for the swipe actions, which stop at their 96 px actions). Prediction roughly halves the lag on smooth paths, but at a sharp reversal Chromium's prediction keeps going for a frame or two and throws the surface past the finger, and after the finger stops the surface stays about 4 px ahead for three or four frames. That overshoot is visible, so no component turns prediction on by default. The injected input turns instantly and has no digitizer noise.
 
+In a separate Chromium 156 check, the same four components each followed a 60 px zigzag at 750 px/s three times per mode. The browser supplied its own predictions. All 12 runs with prediction crossed a turning point by 18.00–34.06 px. None of the 12 controls did. MToast again used mouse input.
+
 #### Android phone
 
 On a physical M2103K19PG (API 36, 90 Hz), the test catalog dispatched synthetic touch events every 8 ms to its own Activity. It used Mavis 0.1.0-rc.24, Jolt 0.1.0-rc.27 and AndroidX 1.0.1. Each cell compares the same drag with prediction **off / on**. The first three columns show the mean absolute horizontal error in dp across three runs per mode. Each frame compares the view's translation with the input one display interval later while moving at least 50 dp/s horizontally. The last column shows the maximum distance past the endpoint of the slow line after stopping.

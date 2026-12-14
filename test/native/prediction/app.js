@@ -1,3 +1,4 @@
+import { manual } from './manual.js'
 import { Application, knownFolders } from '@nativescript/core'
 import { createApp, h, ref, defineComponent, onMounted, provide } from 'nativescript-vue'
 import {
@@ -26,6 +27,7 @@ const batch = ref(0)
 const sampleId = ref(0)
 const output = []
 const events = []
+const prompt = ref('Preparing')
 const slides = ['Morning', 'Midday', 'Evening'].map((title, id) => ({ id, title }))
 const Host = defineComponent({
   setup() {
@@ -70,8 +72,10 @@ const Host = defineComponent({
     }
     return () =>
       h(MColumn, { gap: 'lg', padding: 'lg' }, () => [
-        h(MText, { text: 'Mavis · Android', variant: 'heading' }),
-        h(MText, { text: name + ' · Prediction ' + (predict ? 'on' : 'off') }),
+        h(MText, { text: manual ? name : 'Mavis · Android', variant: 'heading' }),
+        h(MText, {
+          text: manual ? prompt.value : name + ' · Prediction ' + (predict ? 'on' : 'off'),
+        }),
         surface(),
       ])
   },
@@ -122,12 +126,18 @@ async function run() {
   write({ output, done: true })
 }
 function failure(error) {
-  Application.android.foregroundActivity?.getWindow().getDecorView().setKeepScreenOn(false)
+  if (manual) prompt.value = 'Stopped. Save the trace and review the error.'
+  else Application.android.foregroundActivity?.getWindow().getDecorView().setKeepScreenOn(false)
   write({ output, error: String(error), stack: error?.stack })
 }
 const app = createApp({
   setup() {
-    onMounted(() => run().catch(failure))
+    onMounted(() => {
+      const task = manual
+        ? manual({ cases, batch, sampleId, prompt, events, output, write, wait })
+        : run()
+      void task.catch(failure)
+    })
     return () => h('Frame', null, [h(MScreen, null, () => h(Host, { key: sampleId.value }))])
   },
 })
