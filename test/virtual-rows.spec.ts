@@ -16,6 +16,34 @@ function measuredAll(model: VirtualRows, ids: readonly string[]) {
 }
 
 describe('measured virtual rows', () => {
+  it('matches a linear scan through fractional measurements, zero heights and reordering', () => {
+    const model = new VirtualRows(23.25)
+    const ids = keys(137)
+    const heights = new Map<string, number>()
+    model.setKeys(ids)
+    for (let i = 0; i < 400; i++) {
+      const key = ids[(i * 29) % ids.length]!
+      if (i % 11 === 0) {
+        model.invalidate(key)
+        heights.delete(key)
+      } else {
+        const height = i % 5 === 0 ? 0 : (i % 73) + 0.125
+        model.measure(key, height)
+        heights.set(key, height)
+      }
+      if (i % 37 === 0) model.setKeys(ids.reverse())
+      const starts = [0]
+      for (const id of ids) starts.push(starts.at(-1)! + (heights.get(id) ?? model.estimate))
+      const row = (i * 31) % ids.length
+      expect(model.top(row)).toBe(starts[row])
+      expect(model.totalHeight).toBe(starts.at(-1))
+      for (const at of [starts[row]!, starts[row]! - 0.125, starts.at(-1)!]) {
+        const expected = starts.slice(0, -1).findLastIndex((top) => top <= at)
+        expect(model.indexAt(at)).toBe(Math.max(0, expected))
+      }
+    }
+  })
+
   it('lays out estimates, then measured heights, by binary search over 10,000 rows', () => {
     const model = new VirtualRows(56)
     model.setKeys(keys(10_000))

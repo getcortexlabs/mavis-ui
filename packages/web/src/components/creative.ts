@@ -1,4 +1,4 @@
-import { interaction } from '@rafaelaugusto/jolt/web/interaction'
+import { drag } from '../features/input.js'
 import { motionSurfaceAdapter } from '@getcortexlabs/mavis-core/experimental'
 import { webSurfaceTarget } from '../motion-surface.js'
 import { placement } from '../placement.js'
@@ -266,8 +266,37 @@ const ui = {
 }
 export const MColorPicker = createColorPicker(ui, 'web')
 export const MGauge = createGauge(ui, 'web')
+// Keep the graph interpreter out of applications which register, but never mount, a deck.
+let interaction: typeof import('@rafaelaugusto/jolt/web/interaction').interaction | undefined
 export const MSwipeDeck = createSwipeDeck(ui, 'web', {
   Card: MCard,
+  prepare(card, ready) {
+    if (interaction) {
+      ready()
+      return () => {}
+    }
+    installMotionFeatures([drag])
+    const { target } = webSurfaceTarget(motionSurfaceAdapter(card))
+    // Even the gap between pointerdown and pan activation belongs to the first
+    // drag session. Keep that session until reattachment if the user got here first.
+    let waiting = true
+    const cancel = () => {
+      waiting = false
+      target.removeEventListener('pointerdown', cancel, true)
+    }
+    target.addEventListener('pointerdown', cancel, { capture: true, once: true })
+    void import('@rafaelaugusto/jolt/web/interaction').then(
+      (module) => {
+        interaction = module.interaction
+        if (!waiting) return
+        cancel()
+        ready()
+      },
+      // An offline page can still complete swipes with the session it already owns.
+      cancel,
+    )
+    return cancel
+  },
   attach(document, slots, release) {
     const { runtime } = webSurfaceTarget(motionSurfaceAdapter(slots.card!))
     const elements = Object.fromEntries(
@@ -276,7 +305,7 @@ export const MSwipeDeck = createSwipeDeck(ui, 'web', {
         webSurfaceTarget(motionSurfaceAdapter(slot)).target,
       ]),
     )
-    return interaction(runtime, document, 'deck', elements, { on: { release } })
+    return interaction!(runtime, document, 'deck', elements, { on: { release } })
   },
 })
 export const MTransferList = createTransferList(

@@ -160,7 +160,13 @@ test('does not write the scroll position while the user scrolls through new heig
   await page.locator('#feed-jump-start').click()
   await expect.poll(() => near(list, { key: 'n:7777', at: 0 })).toEqual({ key: 'n:7777', at: 0 })
   // A finger on the list: scrolling up realizes rows measured for the first time above it.
-  await list.dispatchEvent('touchstart')
+  // Desktop Firefox lacks the TouchEvent constructor. The hold listener only reads the event type.
+  const touch = async (type: 'touchstart' | 'touchend') =>
+    list.evaluate((node, type) => {
+      const EventType = window.TouchEvent ?? Event
+      node.dispatchEvent(new EventType(type, { bubbles: true }))
+    }, type)
+  await touch('touchstart')
   const missed = await list.evaluate(async (node) => {
     const misses: number[] = []
     for (let step = 0; step < 15; step++) {
@@ -178,7 +184,7 @@ test('does not write the scroll position while the user scrolls through new heig
   await page.waitForTimeout(300)
   expect(await near(list, held)).toEqual(held)
   // Once it lets go, the drawing offset folds into the scroll position without moving a row.
-  await list.dispatchEvent('touchend')
+  await touch('touchend')
   await expect.poll(async () => (await visible(list)).scrollTop).not.toBe(before)
   expect(await near(list, held)).toEqual(held)
 })

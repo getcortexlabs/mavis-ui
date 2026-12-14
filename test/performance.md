@@ -84,3 +84,27 @@ Release builds, physical Android, lower-end phones, prolonged memory profiling, 
 ## Recorded observations
 
 The baseline data and measured limits are recorded alongside this protocol in `performance/baseline`. Values describe the stated workload and targets only. The library's production measurement algorithms are unchanged by #26.
+
+## Compare production Web interactions (#430)
+
+Build both revisions with Node 22.23.3, the pinned dependencies and Playwright Chromium. In each checkout run `npm ci`, `npm run build --workspace @getcortexlabs/mavis-core` and `npm run build --workspace @getcortexlabs/mavis-web`. From the candidate run:
+
+```sh
+node scripts/compare-web-interactions.mjs ../mavis-base list
+node test/performance/virtual-rows.mjs ../mavis-base
+```
+
+The second command isolates row geometry. It alternates 20 measured batches of 200 size changes and queries across 10,000 rows after five warm-ups and checks the same results. This excludes rendering.
+
+Omit `list` to run all five workloads. `board` filters a responsive Kanban, `list` updates and scrolls 1,000 items while editing, `sheet` opens and closes an editor, `drawing` keeps one drawing through 30 measured cache returns then evicts it, and `dashboard` updates four animated gauges under reduced motion. Each checkout receives the same fixture. All scenarios use reduced motion to isolate update cost. The existing catalog checks still exercise playback in Chromium and WebKit.
+
+Review `artifacts/performance/comparison`. Each run includes commit and bundle hashes, versions, startup and first update, six warm-ups followed by 30 observations, DOM counts, browser layout counters and a 250 ms teardown check. Compare JS update time, the synchronous layout read and the next animation callback separately. The last two include browser scheduling. These timings exclude compositor and device input claims. Heap size is a diagnostic sample. Simulators and physical devices stay in the separate native protocol above.
+
+CI compares the PR base and candidate in the same job. Package versions may change explicitly. Browser, Vue, hardware, build mode, fixture and viewport must match. Median and p95 limits use the baseline median absolute deviation, a relative allowance and workload floors in milliseconds. The sheet includes the modal presentation boundary. Missing data, noise, retained work and regressions fail separately. Inspect the samples before changing limits in a reviewed PR. Never promote a failed run as the reference. To exercise the failure paths, append `delay` or `retained` after `list`. The first adds 85 ms to each candidate update and the second leaves an animation running. Both commands must fail.
+
+## Comparar interações Web em produção
+
+O segundo comando isola os cálculos de 10 mil linhas em 20 lotes alternados de 200 alterações e consultas após cinco aquecimentos, sem renderização. Prepare a base e a versão candidata com os mesmos comandos acima. Execute `node scripts/compare-web-interactions.mjs ../mavis-base list
+node test/performance/virtual-rows.mjs ../mavis-base` na candidata. Sem `list`, o teste cobre Kanban responsivo, mil linhas com edição, um editor em uma folha, 30 retornos ao desenho em cache e quatro medidores com movimento reduzido. O Chromium usa o mesmo cenário nas duas compilações. A suíte anterior mantém a cobertura de animação no Chromium e no WebKit.
+
+Em `artifacts/performance/comparison`, confira os commits, hashes, versões, início do aplicativo, primeira atualização, seis aquecimentos e 30 amostras. A mediana e o p95 usam a variação medida na base e margens por cenário. O tempo até o próximo callback inclui o agendamento do navegador. FPS, GPU e toque físico exigem medições próprias. Recursos pendentes e trabalho ocioso após a desmontagem falham mesmo com bons tempos. Dados ausentes, ambiente diferente e ruído excessivo impedem a aprovação. Revise qualquer alteração de limites em PR e preserve a referência se houver falha. Para testar a detecção, acrescente `delay` ou `retained` após `list`. Ambos devem falhar.

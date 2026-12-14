@@ -40,6 +40,8 @@ With `animated`, the card leans toward the side it is dragged to and a stamp wit
 
 Release at or beyond `threshold`, or flick more than 12 units at over 600 units per second. The units are CSS pixels on Web and DIP on NativeScript. The deck projects the release 80 ms ahead. Right accepts and left rejects, including in a right-to-left layout. A shorter, slower drag springs back. Cancelling a drag or disabling the deck makes no decision. To pick a card without dragging, use the labeled buttons, including with the keyboard on Web.
 
+On the Web, the first deck requests the interpreter when the card attaches. If the first contact arrives before the code, the card keeps its drag session until reattachment to avoid interrupting the gesture. That session also works if the network request fails. Server rendering and first paint keep the card content.
+
 <video controls playsinline preload="none" aria-label="SwipeDeck · iOS simulator" src="/media/swipe-deck-graph-ios.mp4" style="width:100%;max-width:360px;border-radius:16px"></video>
 
 **iOS simulator** — XCTest on an iPhone 18 Pro simulator. The app refuses the first change, then a left swipe advances the deck. Reading the counters shows 166 graph frames, two releases and zero move callbacks. The first return is brief.

@@ -118,6 +118,12 @@ for (const [name, code] of Object.entries(entries)) {
     }
     if (['header', 'layers', 'sheet'].includes(name))
       assert.equal(engines.length, 1, `${name} must include exactly one Jolt engine`)
+    if (name === 'full') {
+      const graph = (path) => path.endsWith('/dist/web/interaction-graph.js')
+      assert(!initialModules.some(graph), 'Full registration must defer the deck interpreter')
+      assert(modules.some(graph), 'The first mounted deck must be able to load its interpreter')
+      assert(results.full.initialGzipBytes <= 385_000, 'Full Web registration exceeds 385 KB gzip')
+    }
     if (name === 'services') {
       assert(
         !modules.some((path) => /\/components\//.test(path)),

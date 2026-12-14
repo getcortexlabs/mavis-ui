@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Defer the Web swipe graph until a deck mounts. A drag already in progress keeps its session. Measured lists update row offsets incrementally, and the Web renderer reuses the visible range and focused-row lookup while scrolling. Compare five production Web workloads against the base checkout in CI.
+
 - Use Jolt 0.1.0-rc.28 across the renderers. Rebuild native apps for interaction program format 2. The Web and NativeScript versions of MSwipeDeck share a graph that handles movement and sends one release event to the application. With touch prediction enabled the deck keeps the existing drag session (#514).
 - Load plain Web button, chip and card feedback, `coreValues` and `scroll` without the full engine at startup. Install `engine` with `createMavisServices` for custom layers on first bind. The NativeScript catalog compiles five Tempo curves. See [modular installation](docs/guide/modular.md#initial-page-size) for sizes and tradeoffs (#531).
 - Follow each Web region's motion preference for item arrivals, menu confirmation, the command palette, breadcrumbs and route transitions, including changes while mounted (#458).

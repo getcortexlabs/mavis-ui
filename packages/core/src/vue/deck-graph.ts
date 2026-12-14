@@ -66,6 +66,8 @@ export interface DeckGraph {
 
 export interface DeckRenderer {
   Card: Component
+  /** The Web renderer can keep the regular drag session while its graph code arrives. */
+  prepare?(card: MotionSurface, ready: () => void): () => void
   attach(
     document: ReturnType<typeof deckDocument>,
     surfaces: Record<string, MotionSurface>,

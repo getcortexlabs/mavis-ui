@@ -2463,6 +2463,7 @@ export const desktopExports = [
   'validateWeight',
   'virtualAlignment',
   'virtualAnchor',
+  'virtualItemKey',
   'virtualKeys',
   'virtualRowHeight',
   'virtualWindow',

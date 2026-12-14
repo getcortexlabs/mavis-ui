@@ -258,6 +258,20 @@ jobs:
         with:
           name: ci-build
       - run: tar -xzf ci-build.tar.gz
+      # Both builds run the same workload from the candidate, on one runner.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.before || 'main' }}
+          path: artifacts/reference
+          persist-credentials: false
+      - name: Build reference Web libraries
+        working-directory: artifacts/reference
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build --workspace @getcortexlabs/mavis-core
+          npm run build --workspace @getcortexlabs/mavis-web
+      - name: Compare Web interactions
+        run: node scripts/compare-web-interactions.mjs artifacts/reference
       # Only the instrumented playground differs from the shared build artifact.
       - run: npm run web:build
         env:

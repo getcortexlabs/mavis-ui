@@ -110,7 +110,7 @@ const rules = [
   // The NativeScript replay of the same corpus runs on simulators by hand.
   [/^test\/portable-native\//, []],
   [
-    /^(test\/performance\/|scripts\/(check-web-performance|compare-performance)\.mjs$)/,
+    /^(test\/performance\/|scripts\/(check-web-performance|compare-performance|compare-web-interactions)\.mjs$)/,
     ['performance'],
   ],
   // Unit, contract and type tests; the planner and release tests run in `plan`.

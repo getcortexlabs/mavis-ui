@@ -48,8 +48,8 @@ createApp(App)
 
 | Recurso                                                                      | Métodos                                                                                                                            |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `coreValues` | Valores, mapeamentos e vínculos de `values`, exceto `playbackProgress` |
-| `engine` | Camadas da aplicação, caminhos, gravidade e sombras |
+| `coreValues`                                                                 | Valores, mapeamentos e vínculos de `values`, exceto `playbackProgress`                                                             |
+| `engine`                                                                     | Camadas da aplicação, caminhos, gravidade e sombras                                                                                |
 | `values`                                                                     | `motionValue`, `springValue`, `bind`, `map`, `mapColor`, `scalar`, `readVelocity`, `animateValue`, `stopValue`, `playbackProgress` |
 | `drag`                                                                       | `drag`                                                                                                                             |
 | `pointer`                                                                    | `pointerFollow`; instala `values`                                                                                                  |
@@ -81,18 +81,18 @@ Ao declarar uma `motionSurface` em um controle pressionável, a Mavis carrega o 
 
 A tabela compara o JavaScript inicial em bytes na RC.24 com Jolt RC.27 e no repositório com Jolt RC.28. A medição usa Vite 6.4.5 com esbuild e Vue externo. O botão inclui um mapa SVG e `base.css`. CSS, fontes e módulos adiados ficam fora da contagem.
 
-| Página | Antes, min. | Agora, min. | Antes, gzip | Agora, gzip |
-| --- | ---: | ---: | ---: | ---: |
-| MButton | 249152 | 144352 | 85829 | 51459 |
-| MChip | 257556 | 159177 | 88437 | 56445 |
-| MCard | 165186 | 84748 | 57007 | 30687 |
-| MBox · values → coreValues | 175969 | 103812 | 59131 | 36447 |
-| MScreen · scroll | 289914 | 189151 | 97966 | 65258 |
-| MScreen · scrollHeader | 302444 | 284839 | 102768 | 96977 |
-| MSheet | 332787 | 326166 | 113284 | 111660 |
-| createMavis() | 1108175 | 1181674 | 361613 | 388600 |
+| Página                     | Antes, min. | Agora, min. | Antes, gzip | Agora, gzip |
+| -------------------------- | ----------: | ----------: | ----------: | ----------: |
+| MButton                    |      249152 |      144352 |       85829 |       51461 |
+| MChip                      |      257556 |      159177 |       88437 |       56448 |
+| MCard                      |      165186 |       84748 |       57007 |       30687 |
+| MBox · values → coreValues |      175969 |      103812 |       59131 |       36447 |
+| MScreen · scroll           |      289914 |      189151 |       97966 |       65258 |
+| MScreen · scrollHeader     |      302444 |      284839 |      102768 |       96977 |
+| MSheet                     |      332787 |      326160 |      113284 |      111665 |
+| createMavis()              |     1108175 |     1148809 |      361613 |      377019 |
 
-O relatório de `scripts/check-modular-consumer.mjs` inclui módulos iniciais, módulos adiados e tamanhos totais em `artifacts/release/modular-consumer.json`. O teste impede que o motor entre no carregamento inicial das cinco primeiras páginas e verifica uma única cópia com camadas explícitas, cabeçalho ou folha. `MSheet` mantém a entrada completa para escolher entre rolagem nativa e gestos, inclusive quando há relações ou movimento reduzido. A instalação completa cresceu e inclui o executor de grafos de `MSwipeDeck`. Outros empacotadores podem dividir os módulos de outra forma.
+O relatório de `scripts/check-modular-consumer.mjs` inclui módulos iniciais, módulos adiados e tamanhos totais em `artifacts/release/modular-consumer.json`. O teste impede que o motor entre no carregamento inicial das cinco primeiras páginas e verifica uma única cópia com camadas explícitas, cabeçalho ou folha. `MSheet` mantém a entrada completa para escolher entre rolagem nativa e gestos, inclusive quando há relações ou movimento reduzido. Adiar o carregamento do executor de grafos até montar um deck reduziu o JavaScript inicial do registro completo de 388.599 para 377.019 bytes gzip nesta branch. Com o código adiado, o mesmo consumidor mede 388.535 bytes gzip. Outros empacotadores podem dividir os módulos de outra forma.
 
 ## Ícones Web seletivos
 
