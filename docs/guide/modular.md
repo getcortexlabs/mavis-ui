@@ -33,7 +33,7 @@ On the Web, the services entry does not include shared navigation, so it stays f
 
 ## On-demand global registration {#lazy-catalog}
 
-In the next release, change the import path if your app uses global component names across many routes. This entry includes the same services, shared navigation and motion features.
+In the next release, `/lazy` registers the global catalog and core services. Each control installs the motion features it uses.
 
 ```ts
 import { createMavis } from '@getcortexlabs/mavis-web/lazy'
@@ -42,9 +42,11 @@ import '@getcortexlabs/mavis-web/style.css'
 app.use(createMavis())
 ```
 
-All 100 names are registered. The entry includes 27 synchronous components, including `MButton`, `MCard` and `MInput`. Vue resolves the other 73 when first rendered. Server rendering waits for the component. On the client, wait for it to mount before using a ref. For synchronous access, keep the main entry or directly import the component on the first screen.
+All 100 names are registered. The entry includes 17 synchronous components, including `MButton`, `MCard` and `MInput`. Vue resolves the other 83 when first rendered. Server rendering waits for the component. On the client, wait for it to mount before using a ref. For synchronous access, keep the main entry or directly import the component on the first screen.
 
-In the test below the on-demand entry starts at **222576 bytes gzip** and totals 405161 across all chunks, compared with 356406 and 385607 for synchronous registration. This helps sessions that use only part of the catalog. For a small page with known controls, prefer `createMavisServices` with local imports.
+For app-owned surfaces or regions, pass `createMavis({ motion: [values, drag] })` with features from `@getcortexlabs/mavis-web/motion`. For `sharedTag` flights between routes, also call `app.use(createMavisSharedNavigation())` using the function from the main entry. The main `createMavis()` still installs the complete set synchronously.
+
+In the test below the on-demand entry starts at **81312 bytes gzip** and totals 401410 across all chunks, compared with 360196 and 389478 for synchronous registration. This helps sessions that use only part of the catalog. For a small page with known controls, prefer `createMavisServices` with local imports.
 
 ## New Web projects {#web-starters}
 
@@ -137,14 +139,14 @@ The table compares initial JavaScript bytes in Mavis RC.24 with Jolt RC.27 and t
 
 | Page                       | Before, min | Now, min | Before, gzip | Now, gzip |
 | -------------------------- | ----------: | -------: | -----------: | --------: |
-| MButton                    |      249152 |   106873 |        85829 |     39256 |
-| MChip                      |      257556 |   146069 |        88437 |     51503 |
-| MCard                      |      165186 |    85409 |        57007 |     30916 |
-| MBox · values → coreValues |      175969 |   103838 |        59131 |     36447 |
-| MScreen · scroll           |      289914 |   175532 |        97966 |     60090 |
-| MScreen · scrollHeader     |      302444 |   271224 |       102768 |     91782 |
-| MSheet                     |      332787 |   128085 |       113284 |     46436 |
-| createMavis()              |     1108175 |  1089354 |       361613 |    356406 |
+| MButton                    |      249152 |   106943 |        85829 |     39295 |
+| MChip                      |      257556 |   146139 |        88437 |     51530 |
+| MCard                      |      165186 |    85479 |        57007 |     30944 |
+| MBox · values → coreValues |      175969 |   103908 |        59131 |     36477 |
+| MScreen · scroll           |      289914 |   175602 |        97966 |     60118 |
+| MScreen · scrollHeader     |      302444 |   271294 |       102768 |     91810 |
+| MSheet                     |      332787 |   128155 |       113284 |     46462 |
+| createMavis()              |     1108175 |  1096894 |       361613 |    360196 |
 
 The consumer test measures all dependencies of each entry. The `MSheet` controller loads on first open and the pointer light loads on first hover. See [Sheet execution options](../components/sheet#sheet-loading).
 
@@ -154,24 +156,27 @@ The component rows use a Vite page with `createMavisServices` and the named comp
 
 | Page                             | Initial before | Initial now | Total before | Total now |
 | -------------------------------- | -------------: | ----------: | -----------: | --------: |
-| MButton                          |          51461 |       39256 |        89797 |     95029 |
-| MCard                            |          30687 |       30916 |        60022 |     70010 |
-| MIcon                            |          67951 |       32172 |        67951 |     63949 |
-| MInput                           |          91624 |       53205 |        97502 |    106395 |
-| MButton + MCard                  |          56037 |       44268 |        90553 |     95567 |
-| MButton + MCard + MIcon + MInput |          93992 |       57970 |        97940 |    108980 |
-| MAnimatedText                    |         157451 |       69807 |       157519 |     69807 |
-| MGauge                           |         182774 |       86504 |       199488 |     86603 |
-| MCarousel                        |         161165 |       99187 |       163657 |    106567 |
-| MNumberFlow                      |         144039 |       79738 |       148140 |     81035 |
-| MCalendar                        |         161167 |       60314 |       163659 |    105809 |
-| MSearchBar                       |         157461 |       99868 |       157530 |    117391 |
-| MSwipeActions                    |         144035 |      111093 |       148139 |    117498 |
-| MSwipeDeck                       |         182776 |      106115 |       199490 |    141812 |
-| MSheet                           |         111665 |       46436 |       115913 |    117917 |
-| createMavis()                    |         377019 |      356406 |       388535 |    385607 |
+| MButton                          |          51461 |       39295 |        89797 |     95064 |
+| MCard                            |          30687 |       30944 |        60022 |     70044 |
+| MIcon                            |          67951 |       32204 |        67951 |     63980 |
+| MInput                           |          91624 |       53225 |        97502 |    106417 |
+| MButton + MCard                  |          56037 |       44302 |        90553 |     95605 |
+| MButton + MCard + MIcon + MInput |          93992 |       58003 |        97940 |    109017 |
+| MAnimatedText                    |         157451 |       69839 |       157519 |     69839 |
+| MGauge                           |         182774 |       86540 |       199488 |     86638 |
+| MCarousel                        |         161165 |       99161 |       163657 |    106451 |
+| MNumberFlow                      |         144039 |       79767 |       148140 |     81063 |
+| MCalendar                        |         161167 |       60343 |       163659 |    105839 |
+| MSearchBar                       |         157461 |       99895 |       157530 |    117421 |
+| MKanban                          |         173827 |       72403 |       176453 |    133742 |
+| MDataTable                       |         161156 |       76047 |       163650 |    151880 |
+| MVirtualList                     |          78994 |       30215 |        78994 |     80908 |
+| MSwipeActions                    |         144035 |      107992 |       148139 |    117591 |
+| MSwipeDeck                       |         182776 |      105671 |       199490 |    141321 |
+| MSheet                           |         111665 |       46462 |       115913 |    117944 |
+| createMavis()                    |         377019 |      360196 |       388535 |    389478 |
 
-The `<m-button>` test with `IconSun`, button styles and `iconNames: ['sun']` starts at 30407 JavaScript bytes gzip. The two-control and four-control rows are measured together because the controls share dependencies.
+The `<m-button>` test with `IconSun`, button styles and `iconNames: ['sun']` starts at 30437 JavaScript bytes gzip. The two-control and four-control rows are measured together because the controls share dependencies.
 
 - A modular `MSwipeDeck` requests the image component when it needs a photo. A native HTML image reserves the cover area during loading. The first swipe stays available.
 - A modular `MIcon` loads effects when given a surface. A replacement respects the latest name. For immediate effects, install `symbolEffects` with services.
@@ -199,3 +204,13 @@ const services = createMavisServices({
 MIcon and Button adornments use the same app-scoped map. SVG components receive width/height and decorative accessibility attributes; MIcon retains the label on its wrapper. Prefer currentColor in custom SVGs. Missing map entries use the existing font by default; `iconFallback: 'none'` renders no glyph for missing entries. Include icons used internally by controls, such as Sheet's `x`, or keep the font fallback.
 
 `style.css` includes all existing styles and the Lucide font definition. `base.css` contains the same component styles without a font URL. Add `icons.css` if you want the font separately. Using base.css with a complete SVG map and no font fallback avoids bundling/downloading the full icon font. The optional fallback JavaScript can remain in bundles; supplying a map alone is not a promise to eliminate its lookup table. NativeScript keeps the bundled font; SVG selection is Web-only.
+
+### When the rest loads
+
+With modular imports, lists load change animations or reordering when enabled. A draggable board prepares drop targets at mount. The keyboard and move menu work while the module loads. The table prepares row transitions on focus, pointer entry or the first change. An earlier change takes effect immediately and may skip its animation. Use synchronous registration when every feature must be ready at first contact.
+
+With `mavisWeb()` and Jolt RC.28, both swipes accept first contact with the existing driver. When the installed Jolt exports `./web/value-drag`, the plugin selects the single-axis driver. With a local package of [Jolt #699](https://github.com/rafaelaugustos/jolt/pull/699), the same plugin tests went from 107996 to 81986 initial bytes for `MSwipeActions` and from 105675 to 79737 for `MSwipeDeck`. This path requires a future Jolt release.
+
+### Installation
+
+The `core` and `web` packages include JavaScript and public declarations. The Web package retains styles and the font. The two compressed npm archives total 1047150 bytes in this test, excluding dependencies. For debugging with source and declaration maps, run `npm run build:debug` inside each package in the repository, starting with `core`.

@@ -36,3 +36,35 @@ it('renders a deferred deck and the actual cover during SSR', async () => {
   expect(html).toContain('First')
   expect(html).toMatch(/<img[^>]+src="\/photo.png"/)
 })
+
+it('renders only the first window with logical positions during SSR', async () => {
+  const virtual = { height: 300, overscan: 2, estimatedRowHeight: 60 }
+  const items = Array.from({ length: 2000 }, (_, i) => ({
+    id: 'r' + i,
+    title: 'Project ' + i,
+    column: 'a',
+  }))
+  const page = createSSRApp({
+    render: () =>
+      h('main', [
+        h(resolveComponent('MDataTable'), {
+          items,
+          label: 'Projects',
+          virtual,
+          columns: [{ key: 'title', label: 'Title' }],
+        }),
+        h(resolveComponent('MKanban'), {
+          modelValue: items,
+          columns: [{ id: 'a', title: 'Review' }],
+          label: 'Board',
+          virtual,
+        }),
+      ]),
+  }).use(lazy())
+  const html = await renderToString(page)
+  expect(html).toContain('aria-rowcount="2001"')
+  expect(html).toContain('aria-setsize="2000"')
+  expect(html.match(/data-kanban-card=/g)?.length).toBeLessThan(12)
+  expect(html.match(/aria-rowindex=/g)?.length).toBeLessThan(12)
+  expect(html).not.toContain('Project 1999')
+})

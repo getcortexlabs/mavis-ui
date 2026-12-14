@@ -31,7 +31,7 @@ Incluído no Mavis 0.1.0-alpha.11 para Vue + Vite, Nuxt e NativeScript iOS/Andro
 | `disabled / loading`                  | `boolean`                                | `false`         | Bloqueiam edição; loading apresenta indicador.                                               |
 | `selectionLabel`                      | `(count) => string`                      | `—`             | Texto com a quantidade de linhas selecionadas, ao lado do título de uma tabela selecionável. |
 
-A tabela recebe os dados da página atual. Ordenação, filtros, requisições e paginação pertencem ao app; use MPagination no slot footer. Os slots cell e cell:chave recebem item, itemKey, column, value e index; actions e empty também estão disponíveis. Web usa tabela HTML com cabeçalhos e aria-sort; no nativo, as colunas têm rolagem horizontal e cada célula mantém o título da coluna. Chaves numéricas e strings são distintas. As células podem virar editáveis coluna a coluna (veja [Edição de células](#edicao-de-celulas)); não é uma planilha nem uma lista virtualizada: pagine conjuntos grandes.
+A tabela recebe os dados da página atual. Ordenação, filtros, requisições e paginação pertencem ao app; use MPagination no slot footer. Os slots cell e cell:chave recebem item, itemKey, column, value e index; actions e empty também estão disponíveis. Web usa tabela HTML com cabeçalhos e aria-sort; no nativo, as colunas têm rolagem horizontal e cada célula mantém o título da coluna. Chaves numéricas e strings são distintas. As células podem virar editáveis coluna a coluna (veja [Edição de células](#edicao-de-celulas)).
 
 As linhas mantêm a identidade, então uma nova ordenação leva cada linha ao seu lugar em vez de redesenhar a tabela. A seta de ordenação gira com uma mola quando a direção muda e surge com um pequeno salto na coluna que acabou de virar a chave; `aria-sort` e o nome do botão mudam na hora. Na Web, o fundo da linha selecionada aparece aos poucos, e a contagem de `selectionLabel` dá um leve pulo a cada mudança. A contagem é texto comum, não uma região viva: os checkboxes já informam cada mudança. Com movimento reduzido, todos os estados continuam e o movimento sai.
 
@@ -91,9 +91,19 @@ Uma célula editável é um botão com o nome do valor e a descrição de `editL
 
 Um sinal de confirmação surge ao lado do valor salvo, e um alerta balança ao lado de um rascunho recusado. O campo e a célula com foco nunca se movem nem mudam de escala, o texto do resultado já está lá antes do movimento, e o movimento reduzido o dispensa.
 
-Esta primeira entrega edita uma célula de uma página limitada. Seleção em massa, faixas copiadas, fórmulas, sincronização offline e linhas virtualizadas ficam de fora. No iOS e no Android, Tab e Esc de um teclado físico não têm função; a tecla de retorno salva os campos de uma linha e os botões fazem o resto.
+A edição vale para uma célula por vez. Faixas copiadas, fórmulas e sincronização offline ficam de fora. No iOS e no Android, Tab e Esc de um teclado físico não têm função; a tecla de retorno salva os campos de uma linha e os botões fazem o resto.
 
 Na Web, no iOS e no Android, ao filtrar ou excluir uma linha com chave, as linhas restantes ocupam o espaço. A tabela também anima a troca entre o estado vazio e o de carregamento. Com movimento reduzido, o novo estado aparece imediatamente.
+
+## Janela virtual na Web {#window}
+
+Acrescente `:virtual="{ height: 430, estimatedRowHeight: 60, overscan: 3 }"` ao `MDataTable`. Defina uma altura positiva em pixels CSS e mantenha chaves estáveis. A tabela começa com uma estimativa de 60 px, mede as linhas e mantém três linhas extras de cada lado por padrão. A célula em edição e a linha com foco podem ficar montadas fora da janela para preservar o rascunho e a navegação com Tab.
+
+O índice dos slots, a posição anunciada ao leitor de tela e a seleção de todos consideram os itens recebidos, inclusive os que estão fora da janela. O app continua responsável por buscar e ordenar os dados. Em outras plataformas, use paginação para conjuntos grandes.
+
+<video controls playsinline preload="none" aria-label="Tabela com 10.000 linhas na Web" src="https://media.rafaelaugusto.dev/jolt/mavis-table-window-web.mp4" style="width:100%;border-radius:16px"></video>
+
+Chromium no macOS, com mouse e teclado automatizados. Com 10.000 linhas de teste, a edição avança com Tab e a rolagem chega à última linha para selecioná-la.
 
 ## Desktop
 

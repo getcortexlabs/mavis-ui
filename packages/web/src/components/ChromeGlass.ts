@@ -1,7 +1,7 @@
 import { defineComponent, h, onMounted, ref, watchEffect } from 'vue'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import type { ChromeMaterial } from '@getcortexlabs/mavis-core'
-import { glass as webGlass } from '@rafaelaugusto/jolt/web/glass'
+import { shallowRef } from 'vue'
 import { useMotionContext } from '../motion-context.js'
 
 export function useChromeGlass(material: () => ChromeMaterial | undefined) {
@@ -45,10 +45,20 @@ export const ChromeGlass = defineComponent({
     const { theme } = useMavisTheme()
     const context = useMotionContext()
     const element = ref<HTMLElement>()
+    const driver = shallowRef<typeof import('@rafaelaugusto/jolt/web/glass').glass>()
+    onMounted(() => {
+      void import('@rafaelaugusto/jolt/web/glass').then(
+        ({ glass }) => {
+          driver.value = glass
+        },
+        () => {}, // The chrome still paints its opaque fallback.
+      )
+    })
     watchEffect(
       (cleanup) => {
         const target = element.value
-        if (!target) return
+        const webGlass = driver.value
+        if (!target || !webGlass) return
         const surface = theme.value.colors.surface
         // Resolve the theme colour over an opaque base, including translucent palettes.
         const canvas = target.ownerDocument.createElement('canvas')

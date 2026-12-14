@@ -1,3 +1,4 @@
+import type { CollectionWindowOptions } from '../virtual-rows.js'
 import type { PropType } from '@vue/runtime-core'
 import type { KanbanCard, KanbanColumn, DonutSegment, SparklinePoint } from '../dashboard.js'
 import type { MotionOptions } from '../experimental.js'
@@ -8,6 +9,8 @@ const colors = {
   default: () => ['#9C5270', '#51847B', '#D5AD6C'],
 }
 export const kanbanProps = {
+  /** Opt-in measured Web viewport. Other renderers keep their complete accessible list. */
+  virtual: Object as PropType<CollectionWindowOptions>,
   id: String,
   label,
   columns: { type: Array as PropType<readonly KanbanColumn[]>, required: true as const },

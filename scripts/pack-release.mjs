@@ -44,7 +44,20 @@ const packed = JSON.parse(
 
 const manifest = packed.map((entry, index) => {
   const paths = new Set(entry.files.map((file) => file.path))
+  if (index === 0 || index === 2) {
+    assert(entry.size < (index === 0 ? 430_000 : 685_000), entry.name + ' compressed package grew')
+    for (const file of entry.files.filter((file) => file.path.endsWith('.d.ts')))
+      assert(file.size < 170_000, 'Check for expanded icon unions in ' + file.path)
+  }
   for (const path of paths) {
+    assert(!/\.(?:mp4|mov|m4v|webm|avi|mkv)$/i.test(path), path)
+    if (index === 0 || index === 2) {
+      assert(!path.endsWith('.map') && !/(?<!\.d)\.ts$/.test(path), path)
+      if (path.endsWith('.js') || path.endsWith('.d.ts')) {
+        const text = readFileSync(resolve('packages', folders[index], path), 'utf8')
+        assert(!text.includes('//# sourceMappingURL='), path)
+      }
+    }
     assert(!/(node_modules|artifacts|AGENTS\.md|\.aar$|\.tgz$)/.test(path), path)
     if (entry.name !== '@getcortexlabs/create-mavis') assert(!path.includes('App_Resources'), path)
     assert(

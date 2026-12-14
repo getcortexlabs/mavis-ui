@@ -1,5 +1,6 @@
 import { MotionRows } from './MotionRows.js'
-import { h } from 'vue'
+import { createCollectionWindow } from '../collection-window.js'
+import { defineAsyncComponent, h, nextTick, type VNode } from 'vue'
 import { createDataTable } from '@getcortexlabs/mavis-core/vue'
 import type { DataColumn } from '@getcortexlabs/mavis-core'
 import { cellId, type CellEditFocus, type CellEditMove } from '@getcortexlabs/mavis-core/vue'
@@ -10,14 +11,13 @@ import { MIcon } from './MIcon.js'
 import { MCheckbox } from './MCheckbox.js'
 import { MInput } from './MInput.js'
 import { MSelect } from './MSelect.js'
-import { MProgress } from './MProgress.js'
-import { installMotionFeatures } from '../motion-features.js'
-import { layout } from '../features/layout.js'
 
-installMotionFeatures([layout])
+const MProgress = /* @__PURE__ */ defineAsyncComponent(() =>
+  import('./MProgress.js').then((m) => m.MProgress),
+)
 
 /** The keyboard inside one editable table: cells, editors and the table itself, by id. */
-function cellFocus(base: () => string): CellEditFocus {
+function cellFocus(base: () => string, reveal: (key: string) => boolean): CellEditFocus {
   const holder = (cell: string) =>
     typeof document === 'undefined'
       ? null
@@ -27,7 +27,10 @@ function cellFocus(base: () => string): CellEditFocus {
       if (typeof document === 'undefined') return
       if (!target) return void document.getElementById(`${base()}-region`)?.focus()
       const id = cellId(base(), target.row, target.column)
-      document.getElementById(target.part === 'editor' ? `${id}-editor` : id)?.focus()
+      const focus = () =>
+        document.getElementById(target.part === 'editor' ? `${id}-editor` : id)?.focus()
+      if (reveal(target.row)) void nextTick(focus)
+      else focus()
     },
     holds(target) {
       if (typeof document === 'undefined') return false
@@ -80,6 +83,7 @@ export const MDataTable = createDataTable(
     Input: MInput,
     Select: MSelect,
     cellFocus,
+    window: createCollectionWindow,
     trigger: ({ id, label, empty, hintId, onActivate }, content) =>
       h(
         'button',
@@ -120,7 +124,7 @@ export const MDataTable = createDataTable(
         commit(move)
       },
     }),
-    table: (columns, header, rows, label, busy, id) => {
+    table: (columns, header, rows, label, busy, id, viewport, order) => {
       const cell = (column: DataColumn) => ({
         padding: '12px 16px',
         minWidth: `${column.width ?? 144}px`,
@@ -128,15 +132,72 @@ export const MDataTable = createDataTable(
         textAlign: column.align === 'end' ? ('end' as const) : ('start' as const),
         verticalAlign: 'middle',
       })
+      const nodes: VNode[] = []
+      let start = 0
+      const pad = (end: number) => {
+        if (!viewport || start >= end) return
+        nodes.push(
+          h(
+            'tr',
+            {
+              key: 'pad:' + start,
+              'aria-hidden': 'true',
+              role: 'presentation',
+            },
+            [
+              h('td', {
+                colspan: columns.length,
+                style: { padding: 0, border: 'none', height: viewport.space(start, end) + 'px' },
+              }),
+            ],
+          ),
+        )
+      }
+      for (const row of rows) {
+        pad(row.index)
+        nodes.push(
+          h(
+            'tr',
+            {
+              ...viewport?.item(row.index),
+              key: row.key,
+              'aria-rowindex': viewport && row.index + 2,
+              'data-selected': row.selected,
+            },
+            row.cells.map((content, index) =>
+              h(
+                'td',
+                {
+                  key: columns[index]!.key,
+                  style: cell(columns[index]!),
+                  'data-editing': row.editing === columns[index]!.key ? '' : undefined,
+                },
+                [content],
+              ),
+            ),
+          ),
+        )
+        start = row.index + 1
+      }
+      if (viewport) pad(viewport.count)
       return h(
         'div',
         {
           id,
+          ...viewport?.attrs,
           class: 'm-data-table-scroll',
           tabindex: 0,
           role: 'region',
           'aria-label': label,
-          style: { overflowX: 'auto', borderRadius: 'inherit' },
+          style: {
+            overflowX: 'auto',
+            borderRadius: 'inherit',
+            ...(viewport && {
+              height: viewport.height + 'px',
+              overflowY: 'auto',
+              overflowAnchor: 'none',
+            }),
+          },
         },
         [
           h(
@@ -144,12 +205,14 @@ export const MDataTable = createDataTable(
             {
               'aria-label': label,
               'aria-busy': busy,
+              'aria-rowcount': viewport && viewport.count + 1,
               style: { width: '100%', borderCollapse: 'collapse' },
             },
             [
               h('thead', [
                 h(
                   'tr',
+                  { 'aria-rowindex': viewport && 1 },
                   columns.map((column, index) =>
                     h(
                       'th',
@@ -165,23 +228,8 @@ export const MDataTable = createDataTable(
                 ),
               ]),
               h(MotionRows, {
-                nodes: rows.map((row) =>
-                  h(
-                    'tr',
-                    { key: row.key, 'data-selected': row.selected },
-                    row.cells.map((content, index) =>
-                      h(
-                        'td',
-                        {
-                          key: columns[index]!.key,
-                          style: cell(columns[index]!),
-                          'data-editing': row.editing === columns[index]!.key ? '' : undefined,
-                        },
-                        [content],
-                      ),
-                    ),
-                  ),
-                ),
+                order: viewport ? order : undefined,
+                nodes,
               }),
             ],
           ),

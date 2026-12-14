@@ -52,6 +52,7 @@ export default defineConfig({
         '**/physical-motion.browser.ts',
         '**/adoption.browser.ts',
         '**/kanban-drop.browser.ts',
+        '**/collection-windows.browser.ts',
         '**/kanban-transfer.browser.ts',
         '**/collection-removals.browser.ts',
         '**/layout-motion.browser.ts',

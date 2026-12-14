@@ -22,11 +22,13 @@ import { listTransferOptions, listTransferScroll, type WebRuntime } from '@rafae
 import { MBox, MColumn, MRow } from './layout.js'
 import { useMotionContext } from '../motion-context.js'
 import { useConnectedMotion } from '../connected-motion.js'
+import { createCollectionWindow } from '../collection-window.js'
 import { MStack } from './MStack.js'
 import { MText } from './MText.js'
 import { MButton } from './MButton.js'
-import { MMenu } from './navigation.js'
-import { dropZones } from '@rafaelaugusto/jolt/web/gestures'
+import { MMenu } from './MMenu.js'
+import type { dropZones } from '@rafaelaugusto/jolt/web/gestures'
+import { boardDriver, prepareBoard } from '../kanban-driver.js'
 
 const Zone = defineComponent({
   inheritAttrs: false,
@@ -210,6 +212,8 @@ const Drag = defineComponent({
       zones = undefined
     }
     function attach(handle: HTMLElement) {
+      const dropZones = boardDriver.value
+      if (!dropZones) return prepareBoard()
       if (live) return
       release()
       const source = root.value?.firstElementChild
@@ -267,6 +271,7 @@ const Drag = defineComponent({
     }
     useConnectedMotion(root, useMotionContext(), (owner) => {
       runtime = owner
+      if (!props.disabled) prepareBoard()
       return () => {
         cancelImmediately()
         release()
@@ -301,7 +306,7 @@ const Drag = defineComponent({
     watch(
       () => props.disabled,
       (value) => {
-        if (!value) return
+        if (!value) return prepareBoard()
         cancel()
         release()
       },
@@ -337,9 +342,16 @@ const Drag = defineComponent({
                   disabled: props.disabled,
                   'aria-label': props.label,
                   'data-kanban-handle': props.cardId,
+                  'aria-busy': !props.disabled && !boardDriver.value ? 'true' : undefined,
                   style: {
-                    touchAction: 'none',
-                    cursor: props.disabled ? 'default' : dragging.value ? 'grabbing' : 'grab',
+                    touchAction: boardDriver.value ? 'none' : 'auto',
+                    cursor: props.disabled
+                      ? 'default'
+                      : !boardDriver.value
+                        ? 'progress'
+                        : dragging.value
+                          ? 'grabbing'
+                          : 'grab',
                     minHeight: '36px',
                     width: '100%',
                     borderRadius: '8px',
@@ -385,6 +397,7 @@ export const MKanban = createKanban(
     Text: MText,
     Button: MButton,
     Zone,
+    window: createCollectionWindow,
     Drag,
     Menu: MMenu,
   },

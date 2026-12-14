@@ -28,6 +28,38 @@ export function mavisWeb(options: { iconNames?: readonly IconName[] } = {}) {
   return {
     name: 'mavis:components',
     enforce: 'post' as const,
+    // Resolve from the renderer, so a workspace with multiple Jolt versions cannot
+    // bind a gesture to a different runtime. RC.28 keeps the synchronous fallback.
+    resolveId: {
+      order: 'pre' as const,
+      async handler(
+        this: {
+          resolve(
+            source: string,
+            importer: string,
+            options: { skipSelf: boolean },
+          ): Promise<{ id: string } | null>
+        },
+        source: string,
+        importer?: string,
+      ) {
+        if (
+          source !== './swipe-driver.js' ||
+          !importer
+            ?.replaceAll('\\', '/')
+            .endsWith('/@getcortexlabs/mavis-web/dist/features/swipe.js')
+        )
+          return null
+        try {
+          return (
+            (await this.resolve('@rafaelaugusto/jolt/web/value-drag', importer, { skipSelf: true }))
+              ?.id ?? null
+          )
+        } catch {
+          return null
+        }
+      },
+    },
     transform(code: string, id: string) {
       const [path, query] = id.split('?')
       if (options.iconNames && path?.endsWith('/@getcortexlabs/mavis-core/dist/icon.js')) {

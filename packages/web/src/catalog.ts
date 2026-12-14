@@ -1,14 +1,18 @@
 import { animateSize } from '@rafaelaugusto/jolt/web/layout'
 import { registerFieldSize } from './components/field-size.js'
 import type { App, Component } from 'vue'
-import { createMavisServices, type MavisServiceOptions } from './services.js'
+import { installComponents, type CatalogOptions } from './registration.js'
+import { listChanges } from '@rafaelaugusto/jolt/web/lists'
+import { reorder } from '@rafaelaugusto/jolt/web/reorder'
+import { boardDriver } from './kanban-driver.js'
+import { dropZones } from '@rafaelaugusto/jolt/web/gestures'
+import { registerListDrivers } from './list-drivers.js'
 import { allMotionFeatures } from './features/index.js'
 import { createWebSharedNavigation } from './shared-navigation.js'
 import type { SharedNavigationOptions } from '@getcortexlabs/mavis-core/experimental'
 import { sharedNavigationKey } from '@getcortexlabs/mavis-core/vue'
 import { prepareIconReplacement } from './components/icon-replacement.js'
-export type MavisOptions = MavisServiceOptions & {
-  components?: false | Record<string, Component>
+export type MavisOptions = CatalogOptions & {
   /** Experimental Jolt flights between `sharedTag` boxes on two routes. */
   sharedNavigation?: SharedNavigationOptions
 }
@@ -30,15 +34,13 @@ export function createMavisSharedNavigation(options: SharedNavigationOptions = {
 export function installCatalog(options: MavisOptions, defaults: () => Record<string, Component>) {
   return {
     install(app: App) {
-      const { components, sharedNavigation, ...services } = options
+      const { sharedNavigation, ...services } = options
       registerFieldSize(animateSize)
       prepareIconReplacement()
-      createMavisServices({ ...services, motion: allMotionFeatures }).install(app)
+      boardDriver.value = dropZones
+      registerListDrivers({ listChanges, reorder })
+      installComponents({ ...services, motion: allMotionFeatures }, defaults).install(app)
       createMavisSharedNavigation(sharedNavigation).install(app)
-      if (components === false) return
-      for (const [name, component] of Object.entries(components ?? defaults())) {
-        app.component(name, component)
-      }
     },
   }
 }

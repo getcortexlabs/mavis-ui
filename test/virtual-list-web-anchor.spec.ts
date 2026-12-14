@@ -51,6 +51,9 @@ afterEach(() => {
 
 it('commits the key anchor before a shrinking spacer can clamp scroll and cancel Jolt restoration', async () => {
   vi.stubGlobal('HTMLElement', class {})
+  // Exercise the real list-change controller, as preinstalled by the full catalog.
+  const { loadChanges } = await import('../packages/web/src/list-drivers.js')
+  await loadChanges()
   const { MVirtualList } = await import('../packages/web/src/components/MVirtualList.js')
   const items = ref(Array.from({ length: 200 }, (_, id) => ({ id })))
   const root = node('root')

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Window Web table rows and Kanban lanes with the optional `virtual` viewport. Preserve selection, editing, keyboard focus and controlled card moves across measured windows.
+- Keep the global Web `/lazy` shell synchronous for 17 components. Resolve the other 83 and their motion features as needed. App-owned motion and shared navigation are opt-in with this entry.
+- Defer list, table and Kanban drivers on modular pages. The Vite plugin selects the one-axis swipe driver when Jolt provides it, preserving the RC.28 fallback.
+- Trim core and Web npm payloads, including generated Vue declarations. Use `build:debug` locally for source and declaration maps.
+
 - Add optional global Web registration through `@getcortexlabs/mavis-web/lazy` and an explicit `iconNames` subset in the Vite plugin. The main entry retains synchronous registration and the complete icon lookup.
 - Load deck photo support, standalone icon effects and input message sizing when needed. Keep first-contact swipes, accessible errors and the latest icon available while those modules load.
 - Attach global press listeners only during a press. Reuse Kanban search labels and destination menus and start measuring the drag surface on first contact.

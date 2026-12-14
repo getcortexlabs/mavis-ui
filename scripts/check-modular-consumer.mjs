@@ -26,14 +26,14 @@ const componentBudgets = {
   MNumberFlow: [87_000, 87_000],
   MCalendar: [66_000, 114_000],
   MSearchBar: [112_000, 125_000],
-  MKanban: [128_000, 138_000],
+  MKanban: [77_000, 138_000],
   MSparkline: [114_000, 130_000],
   MHeatmap: [100_000, 115_000],
   MGradientBackground: [89_000, 89_000],
   MMasonry: [82_000, 82_000],
   MTreeSelect: [115_000, 130_000],
-  MDataTable: [124_000, 158_000],
-  MVirtualList: [85_000, 85_000],
+  MDataTable: [81_000, 158_000],
+  MVirtualList: [34_000, 85_000],
 }
 const entries = {
   ...Object.fromEntries(Object.keys(componentBudgets).map((name) => [name, pageWith(name)])),
@@ -43,6 +43,8 @@ const entries = {
   input: pageWith('MInput'),
   pair: pageWith('MButton, MCard'),
   basics: pageWith('MButton, MCard, MIcon, MInput'),
+  swipeActionsPlugin: pageWith('MSwipeActions'),
+  swipeDeckPlugin: pageWith('MSwipeDeck'),
   lazy: `import { createMavis } from '@getcortexlabs/mavis-web/lazy'; import '@getcortexlabs/mavis-web/style.css'; export const plugin = createMavis();`,
   coreValues: pageWith('MBox', 'coreValues'),
   scroll: pageWith('MScreen, MBox', 'scroll'),
@@ -80,6 +82,10 @@ export default { plugins: [jolt(), vue(), mavisWeb({iconNames: ['sun']})] }
 `
 // Check the code reachable immediately. Deferred decorations are measured separately.
 const coreBudgets = {
+  lazy: 88_000,
+  MVirtualList: 34_000,
+  MKanban: 77_000,
+  MDataTable: 81_000,
   auto: 33_000,
   icon: 35_000,
   input: 58_000,
@@ -98,7 +104,7 @@ const results = {}
 for (const [name, code] of Object.entries(entries)) {
   const entry = join(root, `.mavis-modular-${name}.ts`)
   const page = join(root, '.mavis-modular-compiled.vue')
-  const config = ['compiled', 'auto'].includes(name)
+  const config = ['compiled', 'auto', 'swipeActionsPlugin', 'swipeDeckPlugin'].includes(name)
     ? join(root, '.mavis-modular-compiled.config.mjs')
     : undefined
   writeFileSync(entry, code)
@@ -109,7 +115,12 @@ for (const [name, code] of Object.entries(entries)) {
         ? compiledPage
         : `<template><m-button text="Save" icon="sun" /></template>`,
     )
-    writeFileSync(config, compiledConfig)
+    writeFileSync(
+      config,
+      name.startsWith('swipe')
+        ? compiledConfig.replace("mavisWeb({iconNames: ['sun']})", 'mavisWeb()')
+        : compiledConfig,
+    )
   }
   try {
     const bundle = await build({
@@ -252,13 +263,30 @@ for (const [name, code] of Object.entries(entries)) {
     }
     if (['header', 'layers'].includes(name))
       assert.equal(engines.length, 1, `${name} must include exactly one Jolt engine`)
+    if (name === 'swipeActionsPlugin' || name === 'swipeDeckPlugin') {
+      const coreInput = initialModules.some((path) => path.endsWith('/web/functions/value-drag.js'))
+      // In both builds, pointer input must be available on first contact.
+      assert(coreInput || initialModules.some((path) => path.endsWith('/web/functions/drag.js')))
+      if (coreInput) assert.equal(engines.length, 0, 'Value-only swipe loaded the full engine')
+      assert(results[name].initialGzipBytes <= (coreInput ? 86_000 : 113_000))
+    }
     if (name === 'lazy') {
       for (const component of ['MSwipeDeck', 'MKanban', 'MDataTable']) {
         const isComponent = (file) => file.endsWith('/components/' + component + '.js')
         assert(modules.some(isComponent), 'Lazy catalog lost ' + component)
         assert(!initialModules.some(isComponent), 'Lazy catalog eagerly loaded ' + component)
       }
-      assert(results.lazy.initialGzipBytes < 235_000, 'Lazy catalog must stay below 235 KB gzip')
+      for (const file of [
+        'features/index.js',
+        'components/MStack.js',
+        'components/MToast.js',
+        'components/MImage.js',
+      ]) {
+        assert(
+          !initialModules.some((path) => path.endsWith('/dist/' + file)),
+          'Lazy catalog eagerly loaded ' + file,
+        )
+      }
       assert(results.lazy.gzipBytes < 420_000, 'Lazy catalog exceeds 420 KB gzip in total')
     }
     if (name in totalBudgets)
@@ -282,8 +310,8 @@ for (const [name, code] of Object.entries(entries)) {
       assert(modules.some(graph), 'The first mounted deck must be able to load its interpreter')
       assert(results.full.initialGzipBytes <= 365_000, 'Full Web registration exceeds 365 KB gzip')
       assert(
-        results.full.gzipBytes <= 388_500,
-        'Full Web registration exceeds 388.5 KB gzip including deferred chunks',
+        results.full.gzipBytes <= 390_500,
+        'Full Web registration exceeds 390.5 KB gzip including deferred chunks',
       )
     }
     if (name === 'services') {

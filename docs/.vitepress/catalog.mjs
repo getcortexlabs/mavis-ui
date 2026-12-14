@@ -203,6 +203,8 @@ export const componentCategories = [
 
 // Items already shipped carry the release version. Add an item to the upcoming list for changes after it.
 export const upcomingComponents = [
+  'kanban',
+  'data-table',
   'sheet',
   'swipe-actions',
   'swipe-deck',
@@ -211,6 +213,8 @@ export const upcomingComponents = [
   'card',
 ]
 export const componentUpdates = {
+  kanban: 'updated',
+  'data-table': 'updated',
   button: 'updated',
   card: 'updated',
   sheet: 'updated',

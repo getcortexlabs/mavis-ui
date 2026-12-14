@@ -22,7 +22,7 @@ Available in Mavis 0.1.0-rc.12 for Vue + Vite, Nuxt and NativeScript. Keep the M
 | `animated / draggable / disabled` | boolean | true / true / false | Jolt settling of a released card, drag handle and all editing. |
 | `moveLabel / upLabel / downLabel / emptyLabel / fullLabel` | string | English | Localizable control and status labels. |
 
-Columns stack on narrow containers and sit side by side from 760px/DIP. Drag the handle to reorder or transfer; arrow keys on that handle, the move menu and up/down buttons offer alternatives. Full columns reject incoming cards, including while filtering. External model/filter changes cancel an active drag; rejected controlled updates keep the original model. Cards are not virtualized (maximum 500 cards / 12 columns). Dragging runs on Jolt drop zones: only the handle starts it, so the rest of the card keeps its controls and touch scrolling. A gap shows where the card will land, and a card released up to 60px/DIP below a column still drops into it. A release anywhere else, Escape, scrolling, a window that loses focus or a locked board returns the card. Dragging is limited to visible drop targets: use the menu for distant columns. On Web you can pick up a card while responsive columns are moving. The card keeps its grip point through the drag and commits to the column under the pointer on release. For application-owned ancestor transforms, use the arrow keys on the handle, the menu or the move buttons. Each column title sits beside a count pill that bumps when the count changes and shakes while a card hovers a full column. The held card leans into a sideways move; a card that lands, by drag, keyboard or menu, gives a small bump; the drop gap pops open; cards added after mount arrive from above. Reduced motion or `:animated="false"` keeps all of it still. The `card` slot receives `{ card, column }`; the app owns persistence, editing and navigation.
+Columns stack on narrow containers and sit side by side from 760px/DIP. Drag the handle to reorder or transfer; arrow keys on that handle, the move menu and up/down buttons offer alternatives. Full columns reject incoming cards, including while filtering. External model/filter changes cancel an active drag; rejected controlled updates keep the original model. The board supports 12 columns and up to 500 cards unless Web windowing is enabled. Dragging runs on Jolt drop zones: only the handle starts it, so the rest of the card keeps its controls and touch scrolling. A gap shows where the card will land, and a card released up to 60px/DIP below a column still drops into it. A release anywhere else, Escape, scrolling, a window that loses focus or a locked board returns the card. Dragging is limited to visible drop targets: use the menu for distant columns. On Web you can pick up a card while responsive columns are moving. The card keeps its grip point through the drag and commits to the column under the pointer on release. For application-owned ancestor transforms, use the arrow keys on the handle, the menu or the move buttons. Each column title sits beside a count pill that bumps when the count changes and shakes while a card hovers a full column. The held card leans into a sideways move; a card that lands, by drag, keyboard or menu, gives a small bump; the drop gap pops open; cards added after mount arrive from above. Reduced motion or `:animated="false"` keeps all of it still. The `card` slot receives `{ card, column }`; the app owns persistence, editing and navigation.
 
 `update:modelValue` → `KanbanCard[]`; `move` → `{ id, from, to, before }`.
 
@@ -59,6 +59,16 @@ Chromium with automated mouse input. The dot follows the actual pointer. The des
 <<< @/../examples/catalog/shared/demos/KanbanDemo.vue
 
 On Web, iOS and Android, the surrounding cards move into place when a gap opens, a card changes columns or the app replaces the board data. Keep card IDs stable across updates. A menu move uses the same lane animation as a drag, and reduced motion places the cards immediately.
+
+## Window each Web column {#window}
+
+Add `:virtual="{ height: 430, estimatedRowHeight: 156, overscan: 3 }"` to `MKanban`. Each column scrolls independently. A column's `scrollHeight` overrides `height`. Heights use CSS pixels. The estimate excludes the gap between cards and gives way to the measured height. `overscan` adds extra cards on either side of the window. Keep card IDs stable.
+
+Filtering, counts and limits still use the full model. Scroll the destination before dragging. The insertion position accounts for unmounted cards. The arrow keys reveal the keyboard destination. Other platforms retain the 500-card limit.
+
+<video controls playsinline preload="none" aria-label="Web board with 2,000 cards" src="https://media.rafaelaugusto.dev/jolt/mavis-kanban-window-web.mp4" style="width:100%;border-radius:16px"></video>
+
+Chromium on macOS with automated mouse and keyboard input. With 2,000 sample cards, the pointer scrolls a column and transfers a card. A filter then narrows the board.
 
 ## Desktop
 

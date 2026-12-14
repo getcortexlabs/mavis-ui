@@ -1,4 +1,4 @@
-import { drag } from '../features/input.js'
+import { swipe } from '../features/swipe.js'
 import { motionSurfaceAdapter } from '@getcortexlabs/mavis-core/experimental'
 import { webSurfaceTarget } from '../motion-surface.js'
 import { createSwipeDeck } from '@getcortexlabs/mavis-core/vue'
@@ -10,7 +10,7 @@ import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { MButton } from './MButton.js'
 import { installMotionFeatures } from '../motion-features.js'
 
-installMotionFeatures([drag])
+installMotionFeatures([swipe])
 
 // A text or slotted deck does not need zoom, image handoff or shimmer. Reserve the photo's
 // geometry immediately and keep the native image readable if its enhancement cannot load.

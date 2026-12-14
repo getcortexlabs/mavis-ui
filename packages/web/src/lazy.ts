@@ -1,33 +1,23 @@
 import { defineAsyncComponent } from 'vue'
-import { installCatalog, type MavisOptions } from './catalog.js'
-export type { MavisOptions } from './catalog.js'
+import { installComponents, type CatalogOptions as MavisOptions } from './registration.js'
+export type { CatalogOptions as MavisOptions } from './registration.js'
 import { MThemeProvider, MPlatform, MSpan } from '@getcortexlabs/mavis-core/vue'
 import { MScreen } from './components/MScreen.js'
 import { MBox, MRow, MColumn } from './components/layout.js'
-import { MStack } from './components/MStack.js'
-import { MGrid } from './components/MGrid.js'
 import { MLink } from './components/MLink.js'
 import { MCard } from './components/MCard.js'
 import { MText } from './components/MText.js'
 import { MButton } from './components/MButton.js'
-import { MToast } from './components/MToast.js'
-import { MDialog } from './components/MDialog.js'
-import { MSkeleton } from './components/MSkeleton.js'
 import { MChip } from './components/MChip.js'
-import { MProgress } from './components/MProgress.js'
-import { MAlert } from './components/MAlert.js'
 import { MSeparator } from './components/MSeparator.js'
 import { MAvatar } from './components/MAvatar.js'
-import { MBadge } from './components/MBadge.js'
 import { MInput } from './components/MInput.js'
 import { MIcon } from './components/MIcon.js'
-import { MReveal } from './components/MReveal.js'
 import { MSheet } from './components/MSheet.js'
-import { MImage } from './components/MImage.js'
 
-/** All global names and motion features. Keep the shell synchronous, fetch other components on use. */
+/** Keep the shell synchronous. Each deferred control installs its own motion dependencies. */
 export function createMavis(options: MavisOptions = {}) {
-  return installCatalog(options, () => ({
+  return installComponents(options, () => ({
     MTreeSelect: defineAsyncComponent(() =>
       import('./components/MTreeSelect.js').then((module) => module.MTreeSelect),
     ),
@@ -140,8 +130,8 @@ export function createMavis(options: MavisOptions = {}) {
     MBox,
     MRow,
     MColumn,
-    MStack,
-    MGrid,
+    MStack: defineAsyncComponent(() => import('./components/MStack.js').then((m) => m.MStack)),
+    MGrid: defineAsyncComponent(() => import('./components/MGrid.js').then((m) => m.MGrid)),
     MLink,
     MCard,
     MText,
@@ -161,33 +151,37 @@ export function createMavis(options: MavisOptions = {}) {
     MSelect: defineAsyncComponent(() =>
       import('./components/MSelect.js').then((module) => module.MSelect),
     ),
-    MToast,
-    MDialog,
+    MToast: defineAsyncComponent(() => import('./components/MToast.js').then((m) => m.MToast)),
+    MDialog: defineAsyncComponent(() => import('./components/MDialog.js').then((m) => m.MDialog)),
     MTabs: defineAsyncComponent(() =>
       import('./components/MTabs.js').then((module) => module.MTabs),
     ),
-    MSkeleton,
+    MSkeleton: defineAsyncComponent(() =>
+      import('./components/MSkeleton.js').then((m) => m.MSkeleton),
+    ),
     MChip,
     MEmptyState: defineAsyncComponent(() =>
       import('./components/MEmptyState.js').then((module) => module.MEmptyState),
     ),
-    MProgress,
+    MProgress: defineAsyncComponent(() =>
+      import('./components/MProgress.js').then((m) => m.MProgress),
+    ),
     MAccordion: defineAsyncComponent(() =>
       import('./components/MAccordion.js').then((module) => module.MAccordion),
     ),
     MSegmentedControl: defineAsyncComponent(() =>
       import('./components/MSegmentedControl.js').then((module) => module.MSegmentedControl),
     ),
-    MAlert,
+    MAlert: defineAsyncComponent(() => import('./components/MAlert.js').then((m) => m.MAlert)),
     MListItem: defineAsyncComponent(() =>
       import('./components/MListItem.js').then((module) => module.MListItem),
     ),
     MSeparator,
     MAvatar,
-    MBadge,
+    MBadge: defineAsyncComponent(() => import('./components/MBadge.js').then((m) => m.MBadge)),
     MInput,
     MIcon,
-    MReveal,
+    MReveal: defineAsyncComponent(() => import('./components/MReveal.js').then((m) => m.MReveal)),
     MSheet,
     MDatePicker: defineAsyncComponent(() =>
       import('./components/MDatePicker.js').then((module) => module.MDatePicker),
@@ -201,7 +195,7 @@ export function createMavis(options: MavisOptions = {}) {
     MMultiSelect: defineAsyncComponent(() =>
       import('./components/configurator.js').then((module) => module.MMultiSelect),
     ),
-    MImage,
+    MImage: defineAsyncComponent(() => import('./components/MImage.js').then((m) => m.MImage)),
     MCombobox: defineAsyncComponent(() =>
       import('./components/MCombobox.js').then((module) => module.MCombobox),
     ),

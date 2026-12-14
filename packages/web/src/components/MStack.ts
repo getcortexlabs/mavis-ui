@@ -11,10 +11,9 @@ import {
 } from '@getcortexlabs/mavis-core/vue'
 import { boxStyle, webAttrs } from '../style.js'
 import { useContentWidth } from '../content-width.js'
-import { installMotionFeatures } from '../motion-features.js'
-import { layout } from '../features/layout.js'
+import { ensureLayout, prepareRows } from '../initial-layout.js'
 
-installMotionFeatures([layout])
+ensureLayout()
 
 const align = {
   start: 'flex-start',
@@ -57,6 +56,7 @@ export const MStack = defineComponent({
       width,
       () => {
         measured = width.value !== undefined
+        if (measured && props.responsive) prepareRows()
       },
       { flush: 'post' },
     )

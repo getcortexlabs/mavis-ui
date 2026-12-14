@@ -1,6 +1,6 @@
-import { iconCodes, type icons } from './icons.js'
+import { iconCodes, type IconName } from './icons.js'
 
-export type IconName = keyof typeof icons
+export type { IconName } from './icons.js'
 export const iconFontFamily = 'lucide'
 export const iconSizes = { sm: 16, md: 20, lg: 24 } as const
 export type IconSize = keyof typeof iconSizes | number
