@@ -1,5 +1,6 @@
 const { resolve } = require('node:path')
 const webpack = require('@nativescript/webpack')
+const { JoltWebpackPlugin } = require('@rafaelaugusto/jolt/webpack')
 
 module.exports = (env) => {
   webpack.init(env)
@@ -10,6 +11,14 @@ module.exports = (env) => {
     context: resolve(__dirname, 'node_modules/@getcortexlabs/mavis/fonts'),
   })
   webpack.chainWebpack((config) => {
+    config.plugin('jolt').use(JoltWebpackPlugin, [
+      {
+        platform: 'nativescript',
+        include: ['src', 'shared', '../../packages/nativescript/src'].map((folder) =>
+          resolve(__dirname, folder),
+        ),
+      },
+    ])
     config.plugin('DefinePlugin').tap((args) => {
       args[0].__CHART_BARS_CHECK__ = JSON.stringify(Boolean(env.chartBarsCheck))
       args[0].__CATALOG_INTERACTION_CHECK__ = JSON.stringify(Boolean(env.catalogInteractionCheck))
@@ -77,6 +86,7 @@ module.exports = (env) => {
     }
     for (const name of [
       '@rafaelaugusto/jolt',
+      '@rafaelaugusto/jolt/compiled',
       '@rafaelaugusto/jolt/vue',
       '@rafaelaugusto/jolt/bottom-sheet',
       '@rafaelaugusto/jolt/reorder',

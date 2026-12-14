@@ -207,7 +207,9 @@ A fixture Nuxt (`test/consumers/nuxt`) passa `jolt()` em `vite.plugins` e render
 - O movimento ao entrar na tela segue uma view timeline no Chromium e no WebKit. O Firefox não tem view timelines, então o fallback do Jolt carrega, mantém a seção escondida até ela entrar na tela e a anima uma vez, no tempo.
 - O título de Horizons em `/horizons-static` entra pelo CSS servido antes da hidratação.
 
-O catálogo NativeScript não registra o `JoltWebpackPlugin`. O scanner do Jolt não encontra preset nem chamada `animate()` com valores iniciais explícitos em `examples/catalog/src`, `examples/catalog/shared` ou `packages/nativescript/src`: o movimento do catálogo passa por superfícies do Mavis cujos valores os componentes resolvem em runtime, então o plugin registraria um conjunto vazio de tabelas e acrescentaria a busca ao bundle. `test/native-curve-tables.spec.ts` falha quando isso mudar em qualquer direção.
+O catálogo NativeScript usa `JoltWebpackPlugin` em `examples/catalog/webpack.config.js`. Durante o build, o Jolt calcula cinco curvas dos passos literais de Tempo em `examples/catalog/shared/tempo-motion.ts`. A sequência usa `y`, opacidade e rotação. A timeline usa `x` e uma rotação de duração diferente. Os bundles de iOS e Android registram as tabelas ao iniciar o app.
+
+O Jolt reutiliza uma curva quando os valores, a transição e a velocidade de reprodução correspondem aos da tabela. Em meia velocidade, recalcula as cinco curvas. Com movimento reduzido, aplica as posições e rotações finais imediatamente e mantém a transição de opacidade. O runtime continua responsável pelos tempos de início, pelos callbacks de escala, pelo checkpoint da timeline, pelos gestos e pelas interrupções.
 
 Movimento compilado no build neste repositório:
 
@@ -215,6 +217,7 @@ Movimento compilado no build neste repositório:
 | ---------------------- | ---------------------------------------------------------------- |
 | Página inicial da docs | Entradas do título, retrato, brilhos e cartões do quadro         |
 | Catálogo Web, Horizons | Entrada do título                                                |
+| NativeScript, Tempo    | Cinco curvas da sequência e da timeline                          |
 | Fixture Nuxt, compiled | Entrada, escalonamento, hover, press e entrada na tela (fixture) |
 
 Movimento que continua no runtime, e por quê:
@@ -222,7 +225,7 @@ Movimento que continua no runtime, e por quê:
 | Onde                                                                 | Movimento                                                           | Por quê                                                                                                                                       |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Componentes do Mavis                                                 | Press, overlays, sheets, gráficos, abas, listas e o resto           | Leem o tema, são interrompidos pelo próximo estado, medem geometria e dividem o elemento com superfícies da aplicação                         |
-| Telas compartilhadas do catálogo (Atlas, Tempo, Afterglow, Kinetic…) | Movimento em superfícies e regiões do Mavis                         | As mesmas telas rodam no NativeScript, as superfícies pertencem a componentes com movimento próprio e muitos valores vêm do estado            |
+| Telas compartilhadas do catálogo (Atlas, Tempo, Afterglow, Kinetic…) | Coordenação e movimento dinâmico em superfícies e regiões           | O runtime coordena os passos, lê o estado e responde às interações mesmo quando algumas curvas já foram calculadas no build                   |
 | Horizons                                                             | Entradas das histórias, barra de progresso e bússola                | As entradas seguem a identidade de cada história em cartões reaproveitados; a barra e a bússola seguem o scroll horizontal, medido em runtime |
 | Connections                                                          | Desenho do caminho e cor do cartão                                  | O desenho pausa, busca posição e volta; a cor vem do tema                                                                                     |
 | Gallery, Passage                                                     | Intensidade do vidro, navegação compartilhada                       | A intensidade é reativa; a navegação é interativa e pode ser interrompida                                                                     |

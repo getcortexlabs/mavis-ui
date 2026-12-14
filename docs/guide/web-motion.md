@@ -209,7 +209,9 @@ The Nuxt fixture (`test/consumers/nuxt`) passes `jolt()` in `vite.plugins` and r
 - In-view motion follows a view timeline in Chromium and WebKit. Firefox has no view timelines, so Jolt's fallback loads, keeps the section hidden until it scrolls in and plays it once, in time.
 - The Horizons heading of `/horizons-static` enters from the served CSS before hydration.
 
-The NativeScript catalog does not register `JoltWebpackPlugin`. Jolt's scanner finds no preset or `animate()` call with explicit starting values in `examples/catalog/src`, `examples/catalog/shared` or `packages/nativescript/src`: catalog motion goes through Mavis surfaces whose values the components resolve at runtime, so the plugin would register an empty table set and add the lookup to the bundle. `test/native-curve-tables.spec.ts` fails when that changes in either direction.
+The NativeScript catalog uses `JoltWebpackPlugin` in `examples/catalog/webpack.config.js`. At build time Jolt samples five curves from the literal steps of Tempo in `examples/catalog/shared/tempo-motion.ts`. The sequence uses `y`, opacity and rotation. The timeline uses `x` and a rotation with a different duration. The iOS and Android bundles register the tables at startup.
+
+Jolt reuses a curve when the values, transition and playback speed match the table. At half speed it resamples all five curves. With reduced motion it applies the final positions and rotations immediately and keeps the opacity transition. Scheduling, scale callbacks, the timeline checkpoint, gestures and interruption stay with the runtime.
 
 Motion compiled at build time in this repository:
 
@@ -217,6 +219,7 @@ Motion compiled at build time in this repository:
 | ---------------------- | ---------------------------------------------------------- |
 | Documentation home     | Heading, portrait, glints and board card entrances         |
 | Web catalog, Horizons  | Heading entrance                                           |
+| NativeScript, Tempo    | Five sequence and timeline curves                          |
 | Nuxt fixture, compiled | Entrance, stagger, hover, press and in-view (test fixture) |
 
 Motion that stays on the runtime, and why:
@@ -224,7 +227,7 @@ Motion that stays on the runtime, and why:
 | Where                                                      | Motion                                                         | Why                                                                                                                                     |
 | ---------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Mavis components                                           | Press, overlays, sheets, charts, tabs, lists and the rest      | They read the theme, are interrupted by the next state, measure geometry and share their element with application surfaces              |
-| Shared catalog screens (Atlas, Tempo, Afterglow, Kinetic…) | Motion on Mavis surfaces and regions                           | The same screens run on NativeScript, the surfaces belong to components with their own motion, and many values come from state          |
+| Shared catalog screens (Atlas, Tempo, Afterglow, Kinetic…) | Scheduling and dynamic motion on surfaces and regions          | The runtime schedules steps, reads state and handles interaction even when the build has sampled some curves                            |
 | Horizons                                                   | Story entrances, progress bar and compass                      | Entrances are keyed to story identities on recycled cards; the bar and compass follow the rail's horizontal scroll, measured at runtime |
 | Connections                                                | Path drawing and card colour                                   | The drawing pauses, seeks and reverses; the colour comes from the theme                                                                 |
 | Gallery, Passage                                           | Glass amount, shared navigation                                | The amount is reactive; navigation is interactive and interruptible                                                                     |
