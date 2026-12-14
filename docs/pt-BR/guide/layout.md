@@ -32,6 +32,23 @@ Porcentagens são dimensões iniciais, não uma grade com espaçamento automáti
 
 Use `wrap` quando itens inteiros devem passar para outra linha. A quebra é decidida antes do crescimento; dois itens de 50% mais um gap precisam de duas linhas. Alturas percentuais e crescimento vertical precisam de um pai com altura delimitada. Em uma Column com rolagem, prefira a altura natural. Views do Core dentro de uma Column também preservam a altura natural, a menos que definam `flexShrink`, e um Box sem `height` mede sua camada mais alta.
 
+## Altura dos efeitos em uma coluna com rolagem {#effect-heights}
+
+Em uma `MColumn` no NativeScript, defina `height` em [GradientBackground](../components/gradient-background) e [ParticleField](../components/particle-field). [Confetti](../components/confetti) assume a altura do conteúdo do slot. Cada efeito ocupa seu próprio espaço mesmo quando o pai oferece a altura de toda a pilha. Use o `gap` da coluna para separar os efeitos.
+
+Nas gravações em inglês, o teste nativo aciona **Resize effects** e depois **Restore heights**. O gradiente diminui de 300 para 240 dp, o campo de partículas cresce de 160 para 200 dp e o conteúdo rosa dentro de Confetti diminui de 121 para 81 dp. Os espaços permanecem em 24 dp. O teste mede os limites das views em dispositivos virtuais. Ele não mede o desempenho em celulares físicos.
+
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<figure style="flex:1 1 230px;margin:0;min-width:0;max-width:350px">
+<video controls playsinline preload="metadata" aria-label="Altura dos efeitos em uma coluna no iOS" style="width:100%;border-radius:16px" src="/media/effect-heights-ios-en.mp4"></video>
+<figcaption>Simulador de iOS 27. A borda superior do gradiente permanece no lugar quando a altura muda.</figcaption>
+</figure>
+<figure style="flex:1 1 230px;margin:0;min-width:0;max-width:350px">
+<video controls playsinline preload="metadata" aria-label="Altura dos efeitos em uma coluna no Android" style="width:100%;border-radius:16px" src="/media/effect-heights-android-en.mp4"></video>
+<figcaption>Emulador Android API 34. O campo de partículas e o bloco rosa abaixo dele mudam de altura e voltam às dimensões iniciais.</figcaption>
+</figure>
+</div>
+
 ## Deixar o texto definir a altura
 
 Text quebra linhas por padrão. Os rótulos de Button nativo também quebram linhas e preservam uma altura mínima de toque. No iOS, ambos acompanham o Dynamic Type; no Android, a escala de fonte do sistema. Uma pessoa pode precisar de muito mais espaço que o tema padrão sugere.

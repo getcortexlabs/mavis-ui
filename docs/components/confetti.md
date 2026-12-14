@@ -28,6 +28,8 @@ The exposed burst() requests a celebration; stop() disposes it. A repeated reque
 
 <<< @/../examples/catalog/shared/demos/ConfettiDemo.vue
 
+In a NativeScript column, the slot content determines the height of Confetti. A burst does not push its siblings down. [Watch it resize on iOS and Android](../guide/layout#effect-heights).
+
 ## Desktop
 
 A burst draws its pieces in the layer above the window, from the top of the component, and releases them when they land; the pieces never take the pointer. With reduced motion or `disabled` the component emits `skipped` instead. See [Desktop components](../guide/desktop-components#mconfetti).

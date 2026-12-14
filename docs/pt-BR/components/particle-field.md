@@ -28,6 +28,8 @@ Usa o emissor Jolt, sem loop ou simulação própria do componente. Pausar desca
 
 <<< @/../examples/catalog/shared/demos/ParticleFieldDemo.vue
 
+Em uma coluna no NativeScript, o campo ocupa a altura declarada mesmo quando a coluna oferece mais espaço. [Veja a mudança de altura no iOS e no Android](../guide/layout#effect-heights).
+
 ## Desktop
 
 Enquanto `active` estiver ligado, as partículas sobem do fundo da caixa como views nativas movidas pelos drivers do Jolt, criadas e liberadas quatro vezes por segundo; desligar `active`, reduzir o movimento, minimizar ou cobrir a janela no Mac, escondê-la no Windows ou remover o campo libera todas; um campo sem `duration` volta a emitir quando a janela aparece, e uma rajada interrompida assim não toca de novo. O Windows ainda não recorta, então lá uma partícula rápida pode passar do topo da caixa. Veja [Componentes de desktop](../guide/desktop-components#mparticlefield).

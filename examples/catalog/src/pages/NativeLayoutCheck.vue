@@ -3,18 +3,24 @@ import { ref } from 'vue'
 import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 
 declare const __LAYOUT_SCROLL__: boolean
+declare const __LAYOUT_ENGLISH__: boolean
 const scroll = __LAYOUT_SCROLL__
+const english = __LAYOUT_ENGLISH__
 const { theme } = useMavisTheme()
 const expanded = ref(false)
-const text = 'Conteúdo do Core dentro de uma coluna Mavis, com quebra de linha quando necessário.'
+const text = english
+  ? 'Core content inside a Mavis column, wrapping onto another line when needed.'
+  : 'Conteúdo do Core dentro de uma coluna Mavis, com quebra de linha quando necessário.'
+const resize = english ? 'Resize effects' : 'Transbordar'
+const restore = english ? 'Restore heights' : 'Caber na tela'
 </script>
 
 <template>
   <m-screen :scroll="scroll">
     <m-column id="native-layout" :padding="20" :gap="16">
-      <m-text as="h1" variant="heading">Views do Core</m-text>
+      <m-text as="h1" variant="heading">{{ english ? 'Effect heights' : 'Views do Core' }}</m-text>
       <m-button id="change-content" @click="expanded = !expanded">{{
-        expanded ? 'Caber na tela' : 'Transbordar'
+        expanded ? restore : resize
       }}</m-button>
       <m-stack v-if="scroll" id="effect-stack" direction="column" :gap="24">
         <m-column id="effect-hero" :shrink="0">
@@ -43,7 +49,9 @@ const text = 'Conteúdo do Core dentro de uma coluna Mavis, com quebra de linha 
       <m-box id="box-auto" radius="md">
         <m-box id="box-auto-layer" radius="md" :backgroundColor="theme.colors.primarySoft" />
         <m-column id="box-auto-content" padding="sm">
-          <m-text>Camada com a altura do conteúdo</m-text>
+          <m-text>{{
+            english ? 'Layer sized to its content' : 'Camada com a altura do conteúdo'
+          }}</m-text>
         </m-column>
       </m-box>
       <m-box id="box-fixed" :height="58" radius="md" :backgroundColor="theme.colors.accentSoft" />

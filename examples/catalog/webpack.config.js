@@ -54,6 +54,9 @@ module.exports = (env) => {
       args[0].__LAYOUT_ROTATE__ = JSON.stringify(env.layoutCheck === 'rotate')
       args[0].__LAYOUT_NATIVE__ = JSON.stringify(/^native/.test(String(env.layoutCheck)))
       args[0].__LAYOUT_SCROLL__ = JSON.stringify(env.layoutCheck === 'native-scroll')
+      args[0].__LAYOUT_ENGLISH__ = JSON.stringify(
+        env.layoutCheck === 'native-scroll' && env.layoutLanguage === 'en',
+      )
       args[0].__SCREEN_CHECK__ = JSON.stringify(Boolean(env.screenCheck))
       // `keyboard` opens the Screen fixture for manual keyboard checks, without the stage probe.
       args[0].__SCREEN_PROBE__ = JSON.stringify(

@@ -41,6 +41,8 @@ Build with `--env.layoutCheck=native` to open `examples/catalog/src/pages/Native
 
 The `native-scroll` check also recreates #505. A column in MStack holds a 300 dp MGradientBackground, followed after 24 dp by a 481 dp column with MParticleField, MConfetti and a final sibling. The probe checks the frames before and after resizing the effects and the confetti content. After the last sample it uses `View.measureChild` to offer each effect 805 dp under both `AT_MOST` and `EXACTLY`. The six returned heights are in `effectHeights` in the last sample of `measurements.json`.
 
+To reproduce the English recordings, pass `--env.layoutCheck=native-scroll --env.layoutLanguage=en` to the native build. This changes only the labels of this fixture. The probe activates the resize button at four seconds and restores the heights at eight seconds.
+
 Build with `--env.layoutCheck=rotate` to request landscape after expansion and portrait after contraction. Verify that the recorded widths actually change; an OS can reject orientation requests. Run the normal check separately with larger system fonts and a tablet viewport. Restore device settings when finished. These checks exercise simulators, not physical-device performance or accessibility navigation.
 
 ## NativeScript adapter maintenance

@@ -28,6 +28,8 @@ O método exposto burst() solicita a celebração; stop() a descarta. Repetir su
 
 <<< @/../examples/catalog/shared/demos/ConfettiDemo.vue
 
+Em uma coluna no NativeScript, o conteúdo do slot determina a altura de Confetti. A chuva de confetes mantém os demais itens no lugar. [Veja a mudança de altura no iOS e no Android](../guide/layout#effect-heights).
+
 ## Desktop
 
 O estouro desenha os pedaços na camada acima da janela, a partir do topo do componente, e libera tudo quando eles caem; os pedaços nunca capturam o ponteiro. Com movimento reduzido ou `disabled`, o componente emite `skipped` no lugar. Veja [Componentes de desktop](../guide/desktop-components#mconfetti).

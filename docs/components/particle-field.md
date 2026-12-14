@@ -28,6 +28,8 @@ Uses the Jolt emitter, with no component animation loop or particle solver. Paus
 
 <<< @/../examples/catalog/shared/demos/ParticleFieldDemo.vue
 
+In a NativeScript column, the field takes its declared height even when the column offers more space. [Watch it resize on iOS and Android](../guide/layout#effect-heights).
+
 ## Desktop
 
 While `active`, particles rise from the bottom of the box as native views moved by the Jolt desktop drivers, added and released four times a second; turning `active` off, reduced motion, minimizing or covering the window on the Mac or hiding it on Windows, or removing the field releases them all; a field without `duration` starts again when the window shows, while a burst cut short this way is not played again. Windows does not clip yet, so there a fast particle can be drawn above the box. See [Desktop components](../guide/desktop-components#mparticlefield).
