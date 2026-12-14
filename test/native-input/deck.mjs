@@ -61,31 +61,88 @@ adb('shell', 'am', 'force-stop', app)
 file('rm', '-f', 'files/touch-check.json')
 adb('shell', 'am', 'start', '-n', app + '/com.tns.NativeScriptActivity')
 await wait((views) => views.read?.width > 0, 'deck')
-await inspect(/0 releases · 0 moves · 1 active/)
-tap('refuse')
-swipe(135)
-await status('forest · 1 request · forest:accept')
-await inspect(/[1-9]\d+ frames · 1 release · 0 moves · 1 active/)
-tap('refuse')
-swipe(-135)
-await status('coast · 2 requests · forest:accept, forest:reject')
-await inspect(/2 releases · 0 moves · 1 active/)
-tap('disable')
-swipe(135)
-await inspect(/2 releases · 0 moves · 0 active/)
-tap('disable')
-tap('toggle')
-await wait((views) => !views.controlled, 'detached')
-tap('toggle')
-await wait((views) => views['controlled-card']?.width > 0, 'attached')
-await inspect(/2 releases · 0 moves · 1 active/)
-tap('mode')
-swipe(135)
-await status('city · 3 requests')
-await inspect(/2 releases · [1-9]\d* moves · 0 active/)
-tap('mode')
-swipe(0, -120)
-await wait(
-  (views, data) => data.scroll > 20 && views['deck-state']?.text.includes('city · 3 requests'),
-  'vertical scroller',
-)
+if (process.argv[3] === '--rtl') await rtlActions()
+else await controlledRelease()
+
+async function controlledRelease() {
+  await inspect(/0 releases · 0 moves · 1 active/)
+  tap('refuse')
+  swipe(135)
+  await status('forest · 1 request · forest:accept')
+  await inspect(/[1-9]\d+ frames · 1 release · 0 moves · 1 active/)
+  tap('refuse')
+  swipe(-135)
+  await status('coast · 2 requests · forest:accept, forest:reject')
+  await inspect(/2 releases · 0 moves · 1 active/)
+  tap('disable')
+  swipe(135)
+  await inspect(/2 releases · 0 moves · 0 active/)
+  tap('disable')
+  tap('toggle')
+  await wait((views) => !views.controlled, 'detached')
+  tap('toggle')
+  await wait((views) => views['controlled-card']?.width > 0, 'attached')
+  await inspect(/2 releases · 0 moves · 1 active/)
+  tap('mode')
+  await inspect(/2 releases · 0 moves · 0 active/)
+  swipe(135)
+  await status('city · 3 requests')
+  await inspect(/2 releases · [1-9]\d* moves · 0 active/)
+  tap('mode')
+  await inspect(/2 releases · [1-9]\d* moves · 1 active/)
+  swipe(0, -120)
+  await wait(
+    (views, data) => data.scroll > 20 && views['deck-state']?.text.includes('city · 3 requests'),
+    'vertical scroller',
+  )
+}
+
+// Android 13+ allows an RTL locale on just the catalog package. Read native button
+// roles and focus from the accessibility tree, then send real Tab, Enter and Space.
+async function rtlActions() {
+  assert.match(adb('shell', 'cmd', 'locale', 'get-app-locales', app), /\[ar\]/)
+  swipe(-135)
+  await status('coast · 1 request · forest:reject')
+  function buttons() {
+    const path = '/sdcard/mavis-deck-actions.xml'
+    adb('shell', 'uiautomator', 'dump', path)
+    const xml = adb('shell', 'cat', path)
+    const controls = [...xml.matchAll(/<node\b[^>]+>/g)].map(([node]) => node)
+    return ['Pass', 'Keep'].map((label) => {
+      const button = controls.find(
+        (entry) =>
+          entry.includes('package="' + app + '"') &&
+          entry.includes('class="android.widget.Button"') &&
+          entry.includes('content-desc="' + label + '"'),
+      )
+      assert.ok(button, label)
+      return {
+        label,
+        x: Number(button.match(/bounds="\[(\d+),/)?.[1]),
+        focused: button.includes('focused="true"'),
+        enabled: button.includes('enabled="true"'),
+      }
+    })
+  }
+  async function activate(label, key, expected) {
+    for (let i = 0; i < 20; i++) {
+      adb('shell', 'input', 'keyevent', 'KEYCODE_TAB')
+      const entries = buttons()
+      assert.ok(entries[0].x > entries[1].x, 'RTL action order')
+      if (!entries.some((entry) => entry.label === label && entry.focused)) continue
+      console.log('MAVIS_DECK_RTL_KEY', label, key)
+      adb('shell', 'input', 'keyevent', key)
+      await status(expected)
+      return
+    }
+    assert.fail(label + ' did not receive keyboard focus.')
+  }
+  await activate('Keep', 'KEYCODE_ENTER', 'city · 2 requests · forest:reject, coast:accept')
+  await activate(
+    'Pass',
+    'KEYCODE_SPACE',
+    'null · 3 requests · forest:reject, coast:accept, city:reject',
+  )
+  await inspect(/1 release · 0 moves · 0 active/)
+  assert.ok(buttons().every((entry) => !entry.enabled))
+}

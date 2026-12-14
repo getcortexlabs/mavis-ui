@@ -22,6 +22,16 @@ xcodebuild test -project artifacts/deck/ios-test/MavisInput.xcodeproj -scheme Ma
 
 The first 135 DIP swipe proposes Keep. The page refuses the change, so the card returns. The second swipe proposes Pass and advances. Both attempts must produce exactly one release each, even as native frames accumulate. Disabling must leave no active graph. After reattachment the session comparison uses the same distance with touch prediction requested, which exercises the existing JS move callback. A vertical swipe starting on the card must scroll the page while keeping the same model. The two counters measure different work. Neither elapsed time nor the presence of platform predictions can be inferred from them.
 
+XCTest also relaunches with right-to-left text direction requested, performs one left swipe and taps the Keep and Pass buttons by their accessible names. At the end the buttons must be disabled and only the swipe can increment the release count.
+
+On a fresh Android 13+ emulator, set just the catalog to Arabic for the second pass. The fixture's labels stay in English. The test checks the mirrored button order, then uses system Tab, Enter and Space keys to focus and activate the actions. The final command clears this test app's locale override.
+
+```sh
+adb -s "$SERIAL" shell cmd locale set-app-locales com.getcortexlabs.mavis.catalog --locales ar
+node test/native-input/deck.mjs "$SERIAL" --rtl
+adb -s "$SERIAL" shell cmd locale set-app-locales com.getcortexlabs.mavis.catalog
+```
+
 On Web, build the playground and run the tests with Playwright.
 
 ```sh

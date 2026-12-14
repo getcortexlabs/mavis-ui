@@ -59,4 +59,32 @@ final class DeckTests: XCTestCase {
         XCTAssertLessThan(field("read").frame.minY, before - 20)
         contains("deck-state", "city · 3 requests")
     }
+
+    func testRightToLeftActions() {
+        let app = XCUIApplication(bundleIdentifier: "com.getcortexlabs.mavis.catalog")
+        app.launchArguments = ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"]
+        app.launch()
+        let all = app.descendants(matching: .any)
+        func contains(_ id: String, _ value: String) {
+            let match = NSPredicate(format: "label CONTAINS %@", value)
+            XCTAssertTrue(all.matching(identifier: id).matching(match).firstMatch.waitForExistence(timeout: 8), value)
+        }
+        let keep = app.buttons["Keep"]
+        let pass = app.buttons["Pass"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(pass.exists)
+        print("MAVIS_DECK_RTL_ACTIONS", pass.frame, keep.frame)
+        let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        let end = origin.withOffset(CGVector(dx: -135, dy: 0))
+        origin.press(forDuration: 0.12, thenDragTo: end, withVelocity: 300, thenHoldForDuration: 0.12)
+        contains("deck-state", "coast · 1 request · forest:reject")
+        keep.tap()
+        contains("deck-state", "city · 2 requests · forest:reject, coast:accept")
+        pass.tap()
+        contains("deck-state", "null · 3 requests · forest:reject, coast:accept, city:reject")
+        all.matching(identifier: "read").firstMatch.tap()
+        contains("deck-stats", "1 release · 0 moves · 0 active")
+        XCTAssertFalse(keep.isEnabled)
+        XCTAssertFalse(pass.isEnabled)
+    }
 }
