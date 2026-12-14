@@ -183,3 +183,49 @@ for (const [policy, media, parallax] of [
     expect((await translations(scroll)).some((value) => value > 0)).toBe(parallax)
     expect(errors).toEqual([])
   })
+
+for (const fallback of [false, true]) {
+  test(`the collapsing header uses one source through a busy task and resize (${fallback ? 'scheduler only' : 'automatic'})`, async ({
+    page,
+  }) => {
+    if (fallback)
+      await page.addInitScript(() => {
+        Reflect.deleteProperty(window, 'ScrollTimeline')
+      })
+    const errors = watchErrors(page)
+    const source = await openHeader(page)
+    const timeline = await page.evaluate(
+      () => 'ScrollTimeline' in window && CSS.supports('animation-range-start', '1px'),
+    )
+    const tracks = () =>
+      source.evaluate(
+        (node) =>
+          document
+            .getAnimations()
+            .filter(
+              (animation) =>
+                animation.timeline?.constructor.name === 'ScrollTimeline' &&
+                (animation.timeline as AnimationTimeline & { source: Element }).source === node,
+            ).length,
+      )
+    await scrollTo(source, 115)
+    await expect.poll(() => translations(source)).toContain(-115)
+    await expect.poll(async () => (await tracks()) > 0).toBe(timeline && !fallback)
+    await source.evaluate((node) => {
+      node.scrollTop = 155
+      // A long synchronous task blocks JS callbacks. We check the resulting pose
+      // and the active browser timelines, not intermediate compositor frames.
+      const stop = performance.now() + 65
+      while (performance.now() < stop) {
+        /* busy */
+      }
+    })
+    await expect.poll(() => translations(source)).toContain(-155)
+    await page.getByRole('button', { name: 'Change header size', exact: true }).click()
+    await scrollTo(source, 85)
+    await expect.poll(() => translations(source)).toContain(-85)
+    await expect.poll(async () => (await tracks()) > 0).toBe(timeline && !fallback)
+    await expect(source.locator('[data-jolt-header-spacer]')).toHaveCount(1)
+    expect(errors).toEqual([])
+  })
+}

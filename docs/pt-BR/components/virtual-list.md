@@ -4,6 +4,8 @@ title: VirtualList
 
 # VirtualList
 
+**No repositório para a próxima versão.** Com `rowHeight="auto"`, uma mudança de altura atualiza um índice de somas parciais em tempo logarítmico. Inserir ou reordenar linhas ainda reconstrói o índice. Na Web, a rolagem dentro da mesma janela reaproveita os slots e mantém a linha em edição por chave. Use identificadores estáveis.
+
 ::: info Alpha.10
 Disponível no Mavis alpha.11 para Vue Web e NativeScript. Mantenha core e renderizadores na mesma versão.
 :::

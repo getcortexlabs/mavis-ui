@@ -4,6 +4,8 @@ title: VirtualList
 
 # VirtualList
 
+**In the repository for the next release.** With `rowHeight="auto"`, changing one height updates a prefix sum index in logarithmic time. Inserting or reordering rows still rebuilds the index. On the Web, scrolling inside the same window reuses the rendered slots and keeps the focused editor by key. Use stable identifiers.
+
 ::: info Alpha.10
 Available in Mavis alpha.11 for Vue Web and NativeScript. Keep core and renderer versions aligned.
 :::

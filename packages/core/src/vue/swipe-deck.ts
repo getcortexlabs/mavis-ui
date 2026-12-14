@@ -52,6 +52,7 @@ export function createSwipeDeck(
       const predict = useTouchPrediction()
       // A graph follows real contacts. Preserve app opt-in to the prediction-capable session.
       const executor = predict ? undefined : renderer
+      const graphReady = ref(!!executor && !executor.prepare)
       const diagnostics = inject(deckDiagnostics, undefined)
       // All graph targets must use one Web runtime, even outside an application region.
       const motionRegion = executor && platform === 'web' ? createComponentRegion() : undefined
@@ -224,8 +225,11 @@ export function createSwipeDeck(
         )
       onScopeDispose(
         surface.use((owner) => {
+          const cancelLoad = executor?.prepare?.(surface, () => {
+            if (!busy.value && !drag?.dragging) graphReady.value = true
+          })
           const stop = watch(
-            () => [props.disabled, props.threshold, props.animated],
+            () => [props.disabled, props.threshold, props.animated, graphReady.value],
             () => {
               drag?.dispose()
               drag = undefined
@@ -234,7 +238,7 @@ export function createSwipeDeck(
                 throw new RangeError('Swipe threshold must be positive.')
               reset()
               rest(false)
-              if (props.disabled || executor) return
+              if (props.disabled || graphReady.value) return
               drag = owner.drag({
                 axis: 'x',
                 predict,
@@ -253,6 +257,8 @@ export function createSwipeDeck(
             busy.value = false
             playback?.stop()
             stop()
+            cancelLoad?.()
+            if (executor?.prepare) graphReady.value = false
             stopGraph()
             drag?.dispose()
             drag = undefined
@@ -263,6 +269,7 @@ export function createSwipeDeck(
         watch(
           [
             mounted,
+            graphReady,
             () => props.disabled,
             () => props.threshold,
             () => props.animated,
@@ -271,7 +278,7 @@ export function createSwipeDeck(
           ],
           () => {
             stopGraph()
-            if (props.disabled || !surface.available || index.value < 0) return
+            if (!graphReady.value || props.disabled || !surface.available || index.value < 0) return
             const depth = Math.min(2, props.items.length - index.value - 1)
             const slots: Record<string, MotionSurface> = { card: surface }
             if (props.animated) {

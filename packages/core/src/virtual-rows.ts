@@ -47,8 +47,9 @@ export class VirtualRows {
   #index = new Map<string, number>()
   #heights = new Map<string, number>()
   #contents = new Map<string, unknown>()
-  #starts = new Float64Array(1)
-  #dirty = 0
+  // A one-based Fenwick tree stores sums of adjacent row heights. One resize
+  // updates only its ancestors, even at the start of a long unmeasured feed.
+  #sums = new Float64Array(1)
   /** How far below its logical position every row is drawn while the user scrolls. */
   shift = 0
 
@@ -93,8 +94,8 @@ export class VirtualRows {
       })
     this.#keys = [...keys]
     this.#index = index
-    if (this.#starts.length !== keys.length + 1) this.#starts = new Float64Array(keys.length + 1)
-    this.#dirty = 0
+    if (this.#sums.length !== keys.length + 1) this.#sums = new Float64Array(keys.length + 1)
+    this.#rebuild()
   }
 
   /** Records the height a row took. Returns whether the geometry changed. */
@@ -103,9 +104,8 @@ export class VirtualRows {
     if (position === undefined || !Number.isFinite(height) || height < 0) return false
     const previous = this.#heights.get(key) ?? this.estimate
     this.#heights.set(key, height)
-    if (Math.abs(previous - height) <= tolerance) return false
-    this.#dirty = Math.min(this.#dirty, position)
-    return true
+    if (height !== previous) this.#add(position, height - previous)
+    return Math.abs(previous - height) > tolerance
   }
 
   /** Forgets one row's height, or every height when the width or the text size changed. */
@@ -113,20 +113,30 @@ export class VirtualRows {
     if (key === undefined) {
       if (!this.#heights.size) return
       this.#heights.clear()
-      this.#dirty = 0
+      this.#rebuild()
       return
     }
     const position = this.#index.get(key)
-    if (position !== undefined && this.#heights.delete(key))
-      this.#dirty = Math.min(this.#dirty, position)
+    const previous = this.#heights.get(key)
+    if (position === undefined || previous === undefined) return
+    this.#heights.delete(key)
+    this.#add(position, this.estimate - previous)
   }
 
-  #settle() {
-    if (this.#dirty > this.#keys.length) return
-    const starts = this.#starts
-    for (let index = this.#dirty; index < this.#keys.length; index++)
-      starts[index + 1] = starts[index]! + (this.#heights.get(this.#keys[index]!) ?? this.estimate)
-    this.#dirty = this.#keys.length + 1
+  #add(index: number, delta: number) {
+    for (let i = index + 1; i < this.#sums.length; i += i & -i)
+      this.#sums[i] = this.#sums[i]! + delta
+  }
+
+  #rebuild() {
+    const sums = this.#sums
+    // A change of order already visits all keys. Rebuild in a single linear pass.
+    sums.fill(0)
+    for (let i = 1; i < sums.length; i++) {
+      sums[i] = sums[i]! + this.heightAt(i - 1)
+      const parent = i + (i & -i)
+      if (parent < sums.length) sums[parent] = sums[parent]! + sums[i]!
+    }
   }
 
   heightAt(index: number) {
@@ -135,25 +145,27 @@ export class VirtualRows {
   }
   /** Logical top of a row; `count` gives the total height. */
   top(index: number) {
-    this.#settle()
-    return this.#starts[Math.max(0, Math.min(index, this.#keys.length))]!
+    let total = 0
+    for (let i = Math.trunc(Math.min(index, this.count)); i > 0; i -= i & -i)
+      total += this.#sums[i]!
+    return total
   }
   get totalHeight() {
-    return this.top(this.#keys.length)
+    return this.top(this.count)
   }
-  /** The row under a logical offset. */
+  /** Largest prefix whose height fits the offset, skipping zero-height rows. */
   indexAt(offset: number) {
-    this.#settle()
-    const starts = this.#starts
-    let low = 0
-    let high = this.#keys.length - 1
-    if (high < 0) return 0
-    while (low < high) {
-      const middle = (low + high + 1) >> 1
-      if (starts[middle]! <= offset) low = middle
-      else high = middle - 1
+    if (this.count < 2) return 0
+    let index = 0
+    let sum = 0
+    for (let step = 1 << (31 - Math.clz32(this.count)); step > 0; step >>>= 1) {
+      const next = index + step
+      if (next < this.count && sum + this.#sums[next]! <= offset) {
+        sum += this.#sums[next]!
+        index = next
+      }
     }
-    return low
+    return index
   }
 
   /** Clamps a logical offset to where the content can scroll. */

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { compareReports, summarize, validateReport } from './performance/report'
+import {
+  compareInteractions,
+  compareReports,
+  summarize,
+  validateReport,
+} from './performance/report'
 
 function report() {
   const samples: Record<string, number[]> = {}
@@ -96,5 +101,61 @@ describe('performance reports', () => {
     expect(compareReports(current, baseline)).toHaveLength(2)
     current.environment.model = 'different-device'
     expect(() => compareReports(current, baseline)).toThrow('different model')
+  })
+})
+
+describe('matched production interactions', () => {
+  function run() {
+    return {
+      environment: {
+        renderer: 'web',
+        build: 'production',
+        browserVersion: '156',
+        host: 'local',
+        viewport: [390, 844],
+        vue: '3',
+        node: '22',
+        suite: 'list',
+        fixture: 'fixture',
+        motion: 'reduce',
+        core: '24',
+        web: '24',
+        jolt: '27',
+      },
+      errors: [] as string[],
+      update: Array<number>(30).fill(2),
+      layout: Array<number>(30).fill(0.25),
+      nextFrame: Array<number>(30).fill(17),
+      idle: { mutations: 0, animations: 0, extraNodes: 0, frames: 0, layouts: 0 },
+    }
+  }
+  it('only relaxes the package identities for a version comparison', () => {
+    const next = run()
+    next.environment.jolt = '28'
+    expect(() => compareInteractions(next, run())).toThrow(/mismatched jolt/)
+    const options = { allowVersionChanges: true }
+    expect(compareInteractions(next, run(), options).status).toBe('pass')
+    next.environment.fixture = 'different'
+    expect(() => compareInteractions(next, run(), options)).toThrow(/mismatched fixture/)
+  })
+  it('keeps warm samples, environment integrity and idle cleanup mandatory', () => {
+    const missing = run()
+    missing.layout.pop()
+    expect(() => compareInteractions(missing, run())).toThrow(/missing samples/)
+    for (const key of ['animations', 'extraNodes', 'frames', 'layouts', 'mutations'] as const) {
+      const retained = run()
+      retained.idle[key] = 1
+      expect(() => compareInteractions(retained, run())).toThrow(/retained work/)
+    }
+  })
+  it('distinguishes noise, sustained delays and tail-only regressions', () => {
+    const noisy = run()
+    noisy.update.fill(60, 15)
+    expect(compareInteractions(run(), noisy).status).toBe('noisy')
+    const slow = run()
+    slow.update.fill(100, 28)
+    expect(compareInteractions(slow, run()).regressions).toEqual(['update.p95'])
+    slow.update.fill(100)
+    expect(compareInteractions(slow, run()).regressions).toContain('update.median')
   })
 })

@@ -164,3 +164,99 @@ export function compareReports(current: Report, baseline: Report) {
   }
   return regressions
 }
+
+interface InteractionReport {
+  environment: Record<string, unknown>
+  update: number[]
+  layout: number[]
+  nextFrame: number[]
+  idle: {
+    mutations: number
+    animations: number
+    extraNodes: number
+    frames: number
+    layouts: number
+  }
+  errors: string[]
+}
+
+// Floors cover timer precision and host scheduling jitter in sub-frame Vue updates.
+// A frame callback is a scheduling observation, not proof of browser presentation.
+const floors = new Map([
+  ['board', 8],
+  ['list', 4],
+  ['sheet', 18],
+  ['drawing', 4],
+  ['dashboard', 5],
+])
+export function compareInteractions(
+  candidate: InteractionReport,
+  baseline: InteractionReport,
+  { allowVersionChanges = false } = {},
+) {
+  const env = baseline.environment
+  const floor = floors.get(String(env.suite))
+  if (!floor) throw Error('missing workload')
+  for (const key of [
+    'renderer',
+    'build',
+    'browserVersion',
+    'host',
+    'viewport',
+    'vue',
+    'node',
+    'suite',
+    'fixture',
+    'motion',
+    'core',
+    'web',
+    'jolt',
+  ]) {
+    if (env[key] == null || candidate.environment[key] == null) throw Error('missing ' + key)
+    if (allowVersionChanges && ['core', 'web', 'jolt'].includes(key)) continue
+    if (JSON.stringify(env[key]) !== JSON.stringify(candidate.environment[key]))
+      throw Error('mismatched ' + key)
+  }
+  for (const report of [baseline, candidate]) {
+    if (report.errors.length) throw Error('browser error: ' + report.errors[0])
+    if (
+      report.idle.mutations !== 0 ||
+      report.idle.animations !== 0 ||
+      report.idle.extraNodes !== 0 ||
+      report.idle.frames !== 0 ||
+      report.idle.layouts !== 0
+    )
+      throw Error('retained work after teardown: ' + JSON.stringify(report.idle))
+    for (const values of [report.update, report.layout, report.nextFrame]) {
+      if (values?.length !== 30) throw Error('missing samples')
+      summarize(values)
+    }
+  }
+  const metrics = ['update', 'layout', 'nextFrame'] as const
+  const regressions: string[] = [],
+    noisy: string[] = []
+  const results = metrics.map((metric) => {
+    const before = summarize(baseline[metric])
+    const after = summarize(candidate[metric])
+    const noise = summarize(baseline[metric].map((v) => Math.abs(v - before.median))).median
+    const minimum = metric === 'nextFrame' ? Math.max(floor, 17) : floor
+    if (noise > Math.max(minimum, before.median * 0.6)) noisy.push(metric)
+    const median = before.median + Math.max(minimum, 4 * noise, before.median * 0.35)
+    const p95 = before.p95 + Math.max(minimum * 2, 6 * noise, before.p95 * 0.65)
+    if (after.median > median) regressions.push(metric + '.median')
+    if (after.p95 > p95) regressions.push(metric + '.p95')
+    return {
+      metric,
+      before: { median: before.median, p95: before.p95 },
+      after: { median: after.median, p95: after.p95 },
+      noise,
+      limit: { median, p95 },
+    }
+  })
+  return {
+    status: noisy.length ? 'noisy' : regressions.length ? 'regression' : 'pass',
+    regressions,
+    noisy,
+    results,
+  }
+}

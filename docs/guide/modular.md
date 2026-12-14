@@ -48,8 +48,8 @@ createApp(App)
 
 | Feature                                                                      | Methods                                                                                                                            |
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `coreValues` | All the value methods below except `playbackProgress` |
-| `engine` | Application layers, paths, gravity and shadows |
+| `coreValues`                                                                 | All the value methods below except `playbackProgress`                                                                              |
+| `engine`                                                                     | Application layers, paths, gravity and shadows                                                                                     |
 | `values`                                                                     | `motionValue`, `springValue`, `bind`, `map`, `mapColor`, `scalar`, `readVelocity`, `animateValue`, `stopValue`, `playbackProgress` |
 | `drag`                                                                       | `drag`                                                                                                                             |
 | `pointer`                                                                    | `pointerFollow`; installs `values`                                                                                                 |
@@ -81,18 +81,18 @@ Declaring a `motionSurface` on a pressable control loads the engine to compose t
 
 The table compares initial JavaScript bytes in Mavis RC.24 with Jolt RC.27 and this checkout with Jolt RC.28. The measurement uses Vite 6.4.5 with esbuild and Vue external. The button uses an SVG map and `base.css`. The counts exclude CSS, fonts and deferred chunks.
 
-| Page | Before, min | Now, min | Before, gzip | Now, gzip |
-| --- | ---: | ---: | ---: | ---: |
-| MButton | 249152 | 144352 | 85829 | 51459 |
-| MChip | 257556 | 159177 | 88437 | 56445 |
-| MCard | 165186 | 84748 | 57007 | 30687 |
-| MBox · values → coreValues | 175969 | 103812 | 59131 | 36447 |
-| MScreen · scroll | 289914 | 189151 | 97966 | 65258 |
-| MScreen · scrollHeader | 302444 | 284839 | 102768 | 96977 |
-| MSheet | 332787 | 326166 | 113284 | 111660 |
-| createMavis() | 1108175 | 1181674 | 361613 | 388600 |
+| Page                       | Before, min | Now, min | Before, gzip | Now, gzip |
+| -------------------------- | ----------: | -------: | -----------: | --------: |
+| MButton                    |      249152 |   144352 |        85829 |     51461 |
+| MChip                      |      257556 |   159177 |        88437 |     56448 |
+| MCard                      |      165186 |    84748 |        57007 |     30687 |
+| MBox · values → coreValues |      175969 |   103812 |        59131 |     36447 |
+| MScreen · scroll           |      289914 |   189151 |        97966 |     65258 |
+| MScreen · scrollHeader     |      302444 |   284839 |       102768 |     96977 |
+| MSheet                     |      332787 |   326160 |       113284 |    111665 |
+| createMavis()              |     1108175 |  1148809 |       361613 |    377019 |
 
-`scripts/check-modular-consumer.mjs` records initial modules, all modules and total sizes in `artifacts/release/modular-consumer.json`. It keeps the engine out of the first five pages at startup and checks for one copy with explicit layers, a header or a sheet. `MSheet` retains the complete entry to choose between native scrolling and gestures, including relations and reduced motion. The full installation grew and includes the graph executor for `MSwipeDeck`. Other bundlers may split modules differently.
+`scripts/check-modular-consumer.mjs` records initial modules, all modules and total sizes in `artifacts/release/modular-consumer.json`. It keeps the engine out of the first five pages at startup and checks for one copy with explicit layers, a header or a sheet. `MSheet` retains the complete entry to choose between native scrolling and gestures, including relations and reduced motion. Deferring the graph interpreter until a deck mounts reduced initial JavaScript for full registration from 388,599 to 377,019 bytes gzip on this branch. With the deferred code included, the same consumer measures 388,535 bytes gzip. Other bundlers may split modules differently.
 
 ## Selective Web icons
 

@@ -28,6 +28,7 @@ import {
   fixedAlignment,
   virtualAlignment,
   virtualAnchor,
+  virtualItemKey,
   virtualKeys,
   virtualRowHeight,
   VirtualRows,
@@ -65,6 +66,7 @@ const VirtualList = defineComponent({
     const { theme } = useMavisTheme()
     const rendered = shallowRef<readonly unknown[]>([...props.items])
     const keys = computed(() => virtualKeys(rendered.value, props.itemKey))
+    const ids = computed(() => keys.value.map(choiceKey))
     const root = ref<HTMLElement>()
     useScrollMotion(
       root,
@@ -83,7 +85,7 @@ const VirtualList = defineComponent({
     const createModel = () => {
       if (props.rowHeight !== 'auto') return
       const rows = new VirtualRows(virtualRowHeight('auto', props.estimatedRowHeight))
-      rows.setKeys(keys.value.map(choiceKey), rendered.value)
+      rows.setKeys(ids.value, rendered.value)
       return rows
     }
     let model = createModel()
@@ -91,23 +93,40 @@ const VirtualList = defineComponent({
     const fixedHeight = () => props.rowHeight as number
     const offset = ref(model ? model.top(props.initialIndex) : props.initialIndex * fixedHeight())
     const focusedKey = ref<string>()
-    const window = computed(() => {
-      if (!model)
-        return virtualWindow(
-          rendered.value.length,
-          fixedHeight(),
-          props.height,
-          offset.value,
-          props.overscan,
-        )
-      void geometry.value
-      return {
-        ...model.range(props.height, offset.value - model.shift, props.overscan),
-        scrollTop: offset.value,
-      }
+    // Resolve a pinned editor when its key or the data changes, never per scroll event.
+    const focusedIndex = computed(() => {
+      const key = focusedKey.value
+      if (key === undefined) return -1
+      return ids.value.indexOf(key)
+    })
+    const fixedWindow = () =>
+      virtualWindow(
+        rendered.value.length,
+        fixedHeight(),
+        props.height,
+        offset.value,
+        props.overscan,
+      )
+    // Track each scroll offset for anchors. Only invalidate the Vue slots when the
+    // realized range or row geometry changes, including an in-place measurement.
+    type WindowRange = { start: number; end: number; totalHeight: number; revision: number }
+    const window = computed<WindowRange>((previous) => {
+      const revision = geometry.value
+      const { start, end, totalHeight } = model
+        ? model.range(props.height, offset.value - model.shift, props.overscan)
+        : fixedWindow()
+      if (
+        previous &&
+        previous.start === start &&
+        previous.end === end &&
+        previous.totalHeight === totalHeight &&
+        previous.revision === revision
+      )
+        return previous
+      return { start, end, totalHeight, revision }
     })
     function syncOffset() {
-      offset.value = window.value.scrollTop
+      if (!model) offset.value = fixedWindow().scrollTop
       if (root.value) root.value.scrollTop = offset.value
     }
 
@@ -215,7 +234,7 @@ const VirtualList = defineComponent({
       for (const [key, height] of heights) changed = model.measure(key, height) || changed
       if (!changed) return align()
       geometry.value++
-      if (!align()) place(model.restore(anchor, keys.value.map(choiceKey), props.height))
+      if (!align()) place(model.restore(anchor, ids.value, props.height))
       return true
     }
     /** Rows mounted by a render are measured before the browser paints them. */
@@ -252,7 +271,7 @@ const VirtualList = defineComponent({
       for (const [key, element] of rowElements)
         if (element.isConnected) model.measure(key, heightOf(element))
       geometry.value++
-      if (!align()) place(model.restore(anchor, keys.value.map(choiceKey), props.height))
+      if (!align()) place(model.restore(anchor, ids.value, props.height))
     }
     function connect() {
       const list = root.value
@@ -325,7 +344,7 @@ const VirtualList = defineComponent({
     function commit(items: readonly unknown[]) {
       const next = virtualKeys(items, props.itemKey)
       if (model) {
-        const previous = keys.value.map(choiceKey)
+        const previous = ids.value
         const anchor = model.anchor(logical(), props.height)
         model.setKeys(next.map(choiceKey), items, (key) => rowElements.has(key))
         rendered.value = [...items]
@@ -344,7 +363,7 @@ const VirtualList = defineComponent({
     }
     useConnectedMotion(root, useMotionContext(), (runtime, target) => {
       const owned = listChanges(runtime, target, {
-        key: (item) => choiceKey(virtualKeys([item], props.itemKey)[0]!),
+        key: (item) => choiceKey(virtualItemKey(item, props.itemKey)),
         move: componentMotion(theme.value, 'layout'),
         enter: true,
         exit: 'fadeOut',
@@ -427,10 +446,9 @@ const VirtualList = defineComponent({
     })
     onUpdated(() => order?.refresh())
     watch(
-      () => props.items.map((item) => ({ item, key: virtualKeys([item], props.itemKey)[0]! })),
-      () => {
+      () => virtualKeys(props.items, props.itemKey),
+      (next) => {
         order?.cancel()
-        const next = virtualKeys(props.items, props.itemKey)
         if (focusedKey.value && !next.some((key) => choiceKey(key) === focusedKey.value)) {
           if (root.value?.contains(document.activeElement))
             root.value.focus({ preventScroll: true })
@@ -579,10 +597,7 @@ const VirtualList = defineComponent({
       const indices = new Set(
         Array.from({ length: state.end - state.start }, (_, i) => state.start + i),
       )
-      if (focusedKey.value) {
-        const focused = keys.value.findIndex((key) => choiceKey(key) === focusedKey.value)
-        if (focused >= 0) indices.add(focused)
-      }
+      if (focusedIndex.value >= 0) indices.add(focusedIndex.value)
       if (retainedIndex.value >= 0) indices.add(retainedIndex.value)
       const measured = model
       const shift = measured?.shift ?? 0

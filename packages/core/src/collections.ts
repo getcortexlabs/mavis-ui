@@ -52,16 +52,21 @@ export interface VirtualListHandle {
   /** Locate the current virtual row by key and wait for its tagged surface to settle. */
   realizeKey(context: SharedReturnContext): Promise<boolean>
 }
+/** Read one identity for an adapter that already owns collection-level validation. */
+export function virtualItemKey<T>(item: T, itemKey: VirtualItemKey<T>): ChoiceValue {
+  const key =
+    typeof itemKey === 'function' ? itemKey(item) : (item as Record<string, unknown>)?.[itemKey]
+  if (
+    (typeof key !== 'string' && typeof key !== 'number') ||
+    (typeof key === 'number' && !Number.isFinite(key))
+  )
+    throw new TypeError('Virtual list items require finite number or string keys.')
+  return key
+}
 export function virtualKeys<T>(items: readonly T[], itemKey: VirtualItemKey<T>): ChoiceValue[] {
   const seen = new Set<string>()
   return items.map((item) => {
-    const key =
-      typeof itemKey === 'function' ? itemKey(item) : (item as Record<string, unknown>)?.[itemKey]
-    if (
-      (typeof key !== 'string' && typeof key !== 'number') ||
-      (typeof key === 'number' && !Number.isFinite(key))
-    )
-      throw new TypeError('Virtual list items require finite number or string keys.')
+    const key = virtualItemKey(item, itemKey)
     const id = choiceKey(key)
     if (seen.has(id)) throw new RangeError('Virtual list keys must be unique.')
     seen.add(id)
