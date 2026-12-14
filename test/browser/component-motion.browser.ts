@@ -43,6 +43,8 @@ for (const language of ['en', 'pt'] as const) {
     const panelTop = () =>
       sheet.locator('.m-sheet-panel').evaluate((el) => Math.round(el.getBoundingClientRect().top))
     const scrolled = () => body.evaluate((el) => el.scrollTop)
+    // The dialog opens before its lazy controller chooses how to move the panel.
+    await expect(sheet).toHaveAttribute('data-execution', /^(scroll|gestures)$/)
     const native = (await sheet.getAttribute('data-execution')) === 'scroll'
     await expect.poll(native ? panelTop : panelY).toBe(0)
     const start = await body.evaluate((el) => {
