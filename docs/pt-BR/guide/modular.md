@@ -83,16 +83,16 @@ A tabela compara o JavaScript inicial em bytes na RC.24 com Jolt RC.27 e no repo
 
 | Página                     | Antes, min. | Agora, min. | Antes, gzip | Agora, gzip |
 | -------------------------- | ----------: | ----------: | ----------: | ----------: |
-| MButton                    |      249152 |      144352 |       85829 |       51461 |
-| MChip                      |      257556 |      159177 |       88437 |       56448 |
-| MCard                      |      165186 |       84748 |       57007 |       30687 |
+| MButton                    |      249152 |      144532 |       85829 |       51568 |
+| MChip                      |      257556 |      159357 |       88437 |       56554 |
+| MCard                      |      165186 |       85050 |       57007 |       30869 |
 | MBox · values → coreValues |      175969 |      103812 |       59131 |       36447 |
 | MScreen · scroll           |      289914 |      189151 |       97966 |       65258 |
 | MScreen · scrollHeader     |      302444 |      284839 |      102768 |       96977 |
-| MSheet                     |      332787 |      326160 |      113284 |      111665 |
-| createMavis()              |     1108175 |     1148809 |      361613 |      377019 |
+| MSheet                     |      332787 |      331531 |      113284 |      113106 |
+| createMavis()              |     1108175 |     1148849 |      361613 |      377066 |
 
-O relatório de `scripts/check-modular-consumer.mjs` inclui módulos iniciais, módulos adiados e tamanhos totais em `artifacts/release/modular-consumer.json`. O teste impede que o motor entre no carregamento inicial das cinco primeiras páginas e verifica uma única cópia com camadas explícitas, cabeçalho ou folha. `MSheet` mantém a entrada completa para escolher entre rolagem nativa e gestos, inclusive quando há relações ou movimento reduzido. Adiar o carregamento do executor de grafos até montar um deck reduziu o JavaScript inicial do registro completo de 388.599 para 377.019 bytes gzip nesta branch. Com o código adiado, o mesmo consumidor mede 388.535 bytes gzip. Outros empacotadores podem dividir os módulos de outra forma.
+O relatório de `scripts/check-modular-consumer.mjs` inclui módulos iniciais, módulos adiados e tamanhos totais em `artifacts/release/modular-consumer.json`. O teste impede que o motor entre no carregamento inicial das cinco primeiras páginas e verifica uma única cópia com camadas explícitas, cabeçalho ou folha. `MSheet` mantém a entrada completa para escolher entre rolagem nativa e gestos, inclusive quando há relações ou movimento reduzido. Adiar o carregamento do executor de grafos até montar um deck reduziu o JavaScript inicial do registro completo de 388.599 para 377.066 bytes gzip nesta branch. Com o código adiado, o mesmo consumidor mede 388.877 bytes gzip. O acompanhamento do ponteiro é carregado no primeiro hover. Somando todos os módulos, a página com um botão mede 99.376 bytes gzip. Outros empacotadores podem dividir os módulos de outra forma.
 
 ## Ícones Web seletivos
 

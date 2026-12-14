@@ -74,6 +74,12 @@ Alpha.4 adds experimental `motionSurface` on Button. [Read the shared animation 
 - **Loading hand-over (Web).** When `loading` changes, the old label leaves while the new one arrives and the width eases to its new size, in both directions. Keyboard focus stays on the button.
 - **Outcome.** To show how an action went, give the button an outcome surface and play it when the work settles. A confirmation pops, a refusal shakes; both compose with press and add a light/medium haptic where the device supports it.
 
+**In the next release**, the light appears on first contact and Jolt loads pointer tracking on hover. The decorative layer uses the control's local coordinates. Leaving or unmounting releases the binding. Reduced motion or an unavailable module leaves the highlight at its initial position.
+
+**Chromium on macOS, in English.** The light follows the mouse on buttons and the interactive card. Pressing and leaving change the card shadow.
+
+<video controls playsinline preload="none" aria-label="Pointer light in Chromium" src="/media/pointer-light-chromium-en.mp4" style="width:100%;max-width:390px;border-radius:16px"></video>
+
 ```vue
 <script setup lang="ts">
 import { useActionOutcome } from '@getcortexlabs/mavis/vue' // Web: @getcortexlabs/mavis-web

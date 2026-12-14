@@ -134,6 +134,11 @@ for (const [name, code] of Object.entries(entries)) {
         'Services must not include motion backends',
       )
     }
+    if (name === 'selected' || name === 'card') {
+      const tracker = (file) => file.endsWith('/dist/pointer-tracking.js')
+      assert(modules.some(tracker), `${name} needs its hover tracker`)
+      assert(!initialModules.some(tracker), `${name} must defer the hover tracker`)
+    }
     if (name === 'selected') {
       assert(
         modules.some((path) => path.includes('/components/MButton')),
