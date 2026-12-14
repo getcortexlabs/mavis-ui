@@ -74,6 +74,12 @@ A alpha.4 adiciona `motionSurface` experimental ao Button. [Veja a animação co
 - **Troca no loading (Web).** Quando `loading` muda, o rótulo antigo sai enquanto o novo chega e a largura acompanha, nos dois sentidos. O foco do teclado continua no botão.
 - **Resultado.** Para mostrar como uma ação terminou, passe uma superfície de resultado ao botão e toque-a quando o trabalho acabar. A confirmação pulsa e a recusa balança; as duas se somam à pressão e usam háptico leve/médio onde o aparelho suporta.
 
+**Na próxima versão**, o brilho aparece no primeiro contato e o Jolt carrega o acompanhamento do ponteiro durante o hover. A camada decorativa usa as coordenadas locais do controle. Ao sair ou desmontar o controle, a Mavis libera o vínculo. O brilho fica na posição inicial com movimento reduzido ou se o módulo não carregar.
+
+**Chromium no macOS, interface em inglês.** O brilho acompanha o mouse nos botões e no card interativo. A pressão e a saída do ponteiro mudam a sombra do card.
+
+<video controls playsinline preload="none" aria-label="Luz do ponteiro no Chromium" src="/media/pointer-light-chromium-en.mp4" style="width:100%;max-width:390px;border-radius:16px"></video>
+
 ```vue
 <script setup lang="ts">
 import { useActionOutcome } from '@getcortexlabs/mavis/vue' // Web: @getcortexlabs/mavis-web
