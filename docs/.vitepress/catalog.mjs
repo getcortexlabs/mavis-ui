@@ -203,22 +203,13 @@ export const componentCategories = [
 
 // Items already shipped carry the release version. Add an item to the upcoming list for changes after it.
 export const upcomingComponents = []
-export const componentUpdates = {
-  kanban: 'updated',
-  'data-table': 'updated',
-  button: 'updated',
-  card: 'updated',
-  sheet: 'updated',
-  'swipe-actions': 'updated',
-  'swipe-deck': 'updated',
-  'virtual-list': 'updated',
-}
+export const componentUpdates = {}
 export const upcomingGuides = []
 export const guideUpdates = {
-  modular: 'updated',
-  motion: 'updated',
+  foundation: 'updated',
+  'native-adapters': 'updated',
+  'native-desktop': 'updated',
   'adopt-platforms': 'updated',
-  'web-motion': 'updated',
 }
 const statusText = (status, pt) =>
   status === 'new'

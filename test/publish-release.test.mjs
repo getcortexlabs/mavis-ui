@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { versions } from '../packages/create-mavis/src/capabilities.mjs'
 import {
   channelOf,
   checkRelease,
@@ -408,6 +410,25 @@ test('latest follows the newest prerelease until a stable release, and never mov
   assert.equal(shouldMoveLatest('0.1.0', '0.1.0-rc.13'), true)
   assert.equal(shouldMoveLatest('0.2.0-rc.1', '0.1.0'), false)
   assert.equal(shouldMoveLatest('0.1.1', '0.1.0'), true)
+})
+
+test('the creator, all renderers and the native catalogs share the same Jolt release', () => {
+  const name = '@rafaelaugusto/jolt'
+  const manifest = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'))
+  const expected = manifest('../package.json').devDependencies[name]
+  assert.match(expected, /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/)
+  assert.equal(versions.jolt, expected)
+  assert.equal(versions.webJolt, expected)
+  for (const example of ['catalog', 'native-adapters']) {
+    const directory = `../examples/${example}`
+    assert.equal(manifest(`${directory}/package.json`).dependencies[name], expected, example)
+    const lock = manifest(`${directory}/package-lock.json`)
+    assert.equal(lock.packages[`node_modules/${name}`].version, expected, example)
+  }
+  for (const renderer of ['web', 'nativescript', 'desktop']) {
+    const pkg = manifest(`../packages/${renderer}/package.json`)
+    assert.equal(pkg.peerDependencies[name], `^${expected}`, renderer)
+  }
 })
 
 test('the checked-out packages describe one coherent release', () => {

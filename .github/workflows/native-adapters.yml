@@ -48,6 +48,9 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: node scripts/generate-native-adapters.mjs --check
+      # The direct consumer uses a different Babel preset from NativeScript-Vue.
+      - run: npm ci --prefix examples/native-adapters --no-audit --no-fund
+      - run: npm run bundle:android --prefix examples/native-adapters
       - run: node scripts/pack-release.mjs
       - uses: actions/upload-artifact@v4
         with:

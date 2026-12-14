@@ -147,7 +147,7 @@ const nativeFoundation = {
     streaming: 'unsupported',
     rsc: 'unsupported',
   },
-  motion: { engine: 'jolt', minimum: '0.1.0-rc.28', start: 'native-loaded' },
+  motion: { engine: 'jolt', minimum: '0.1.0-rc.29', start: 'native-loaded' },
   lifecycle: { unload: 'release-native-resources', reload: 'reattach', dispose: 'final' },
   compatibility: {
     node: '22.23.3',
@@ -155,7 +155,7 @@ const nativeFoundation = {
     nativeCore: '9.1.4',
     ios: '9.1.0',
     android: '9.1.1',
-    jolt: '0.1.0-rc.28',
+    jolt: '0.1.0-rc.29',
     peerOverrides: 'examples/native-adapters/package.json',
     upstreamIssue: 'https://github.com/rafaelaugustos/jolt/issues/517',
   },
@@ -170,7 +170,7 @@ const nativeFoundation = {
 export const targetCapabilities = {
   version: 1,
   source: 'repository',
-  publishedBaseline: '0.1.0-rc.25',
+  publishedBaseline: '0.1.0-rc.26',
   developmentMotion: {
     availability: 'published',
     joltCommit: null,
@@ -255,7 +255,7 @@ export const targetCapabilities = {
         streaming: 'unsupported',
         rsc: 'unsupported',
       },
-      motion: { engine: 'jolt', minimum: '0.1.0-rc.28', start: 'native-loaded' },
+      motion: { engine: 'jolt', minimum: '0.1.0-rc.29', start: 'native-loaded' },
     },
     ...(
       [

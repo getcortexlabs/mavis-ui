@@ -133,7 +133,7 @@ export async function projectFiles(options) {
         dependencies: {
           ...dependencies,
           '@getcortexlabs/mavis-web': v.mavis,
-          '@rafaelaugusto/jolt': v.webJolt,
+          '@rafaelaugusto/jolt': v.jolt,
           vue: v.vue,
           '@vue/runtime-core': v.vue,
           ...(directory && preset.web === 'vite' ? { 'vue-router': v.router } : {}),
