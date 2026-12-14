@@ -6,6 +6,7 @@
 
 - Use **Jolt 0.1.0-rc.29** across Web, NativeScript and desktop. New projects, the catalogs and the native adapter checks use the same version. The creator keeps `webJolt` as an alias for tooling that reads the RC.25 capabilities output.
 - Keep the Mavis packages used by each app on **0.1.0-rc.26**. Update Jolt in each host, commit the lockfiles and rebuild native apps. If you use the optional `@rafaelaugusto/jolt-native` adapters, update them to the matching RC.29.
+- Fix the direct NativeScript adapter build when Babel compiles `VirtualRows`. The shared row geometry keeps the same API and incremental update algorithm. Apps need no extra Babel plugins.
 - Apps on Mavis RC.25 can already use Jolt RC.29. Existing projects keep their dependency choices until you update them.
 
 ## 0.1.0-rc.25 — 2026-12-14

@@ -39,6 +39,21 @@ export function virtualAlignment(options: VirtualScrollOptions | undefined): Vir
   return align
 }
 
+// The NativeScript adapter Babel preset supports private fields but not private methods.
+function addRowDelta(sums: Float64Array, index: number, delta: number) {
+  for (let i = index + 1; i < sums.length; i += i & -i) sums[i] = sums[i]! + delta
+}
+
+function rebuildRowSums(sums: Float64Array, rows: VirtualRows) {
+  // A change of order already visits all keys. Rebuild in a single linear pass.
+  sums.fill(0)
+  for (let i = 1; i < sums.length; i++) {
+    sums[i] = sums[i]! + rows.heightAt(i - 1)
+    const parent = i + (i & -i)
+    if (parent < sums.length) sums[parent] = sums[parent]! + sums[i]!
+  }
+}
+
 /**
  * Row geometry for a list whose rows take the height of their content. Heights are kept by
  * stable key, so they follow a row through inserts, moves and filters; a key that leaves the
@@ -102,7 +117,7 @@ export class VirtualRows {
     this.#keys = [...keys]
     this.#index = index
     if (this.#sums.length !== keys.length + 1) this.#sums = new Float64Array(keys.length + 1)
-    this.#rebuild()
+    rebuildRowSums(this.#sums, this)
   }
 
   /** Records the height a row took. Returns whether the geometry changed. */
@@ -111,7 +126,7 @@ export class VirtualRows {
     if (position === undefined || !Number.isFinite(height) || height < 0) return false
     const previous = this.#heights.get(key) ?? this.estimate
     this.#heights.set(key, height)
-    if (height !== previous) this.#add(position, height - previous)
+    if (height !== previous) addRowDelta(this.#sums, position, height - previous)
     return Math.abs(previous - height) > tolerance
   }
 
@@ -120,30 +135,14 @@ export class VirtualRows {
     if (key === undefined) {
       if (!this.#heights.size) return
       this.#heights.clear()
-      this.#rebuild()
+      rebuildRowSums(this.#sums, this)
       return
     }
     const position = this.#index.get(key)
     const previous = this.#heights.get(key)
     if (position === undefined || previous === undefined) return
     this.#heights.delete(key)
-    this.#add(position, this.estimate - previous)
-  }
-
-  #add(index: number, delta: number) {
-    for (let i = index + 1; i < this.#sums.length; i += i & -i)
-      this.#sums[i] = this.#sums[i]! + delta
-  }
-
-  #rebuild() {
-    const sums = this.#sums
-    // A change of order already visits all keys. Rebuild in a single linear pass.
-    sums.fill(0)
-    for (let i = 1; i < sums.length; i++) {
-      sums[i] = sums[i]! + this.heightAt(i - 1)
-      const parent = i + (i & -i)
-      if (parent < sums.length) sums[parent] = sums[parent]! + sums[i]!
-    }
+    addRowDelta(this.#sums, position, this.estimate - previous)
   }
 
   heightAt(index: number) {
