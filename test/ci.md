@@ -58,7 +58,9 @@ label. Delete the variable and they return to `macos-15`:
     gh variable set IOS_RUNNER --body '["self-hosted","macOS","mavis-ios"]'
     gh variable delete IOS_RUNNER
 
-When the Mac is off, jobs sent to it wait until it returns, so delete the variable first.
+On the maintainer's Mac, `~/actions-runner/runner.sh on mavis-ui` starts its runners and sets
+the variable, and `~/actions-runner/runner.sh off mavis-ui` deletes it and stops them. When the
+Mac is off, jobs sent to it wait until it returns, so delete the variable first.
 Each runner on the Mac reserves its own iPhone and iPad simulators through
 `MAVIS_IOS_SIMULATOR` in its `.env` file, so several jobs can run at once without sharing
 an app installation. The AppKit and generated desktop jobs stay on hosted Macs because
