@@ -1,6 +1,6 @@
 {
   "name": "@getcortexlabs/mavis",
-  "version": "0.1.0-rc.25",
+  "version": "0.1.0-rc.26",
   "description": "Mavis UI foundations and direct NativeScript framework integrations.",
   "type": "module",
   "sideEffects": [
@@ -51,7 +51,7 @@
   },
   "peerDependencies": {
     "@nativescript/core": "^9.1.3",
-    "@rafaelaugusto/jolt": "^0.1.0-rc.28",
+    "@rafaelaugusto/jolt": "^0.1.0-rc.29",
     "nativescript-vue": "^3.1.3"
   },
   "peerDependenciesMeta": {
@@ -60,7 +60,7 @@
     }
   },
   "dependencies": {
-    "@getcortexlabs/mavis-core": "0.1.0-rc.25"
+    "@getcortexlabs/mavis-core": "0.1.0-rc.26"
   },
   "nativescript": {
     "platforms": {

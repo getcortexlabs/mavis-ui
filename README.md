@@ -74,7 +74,7 @@ createApp(App).use(createMavis()).mount('#app')
 **Existing NativeScript-Vue app**
 
 ```sh
-npm install @getcortexlabs/mavis@rc @rafaelaugusto/jolt@0.1.0-rc.28
+npm install @getcortexlabs/mavis@rc @rafaelaugusto/jolt@0.1.0-rc.29
 ```
 
 ```ts

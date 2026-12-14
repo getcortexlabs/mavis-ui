@@ -1,6 +1,6 @@
 # Platform motion integration probe
 
-Install the locked dependencies with `npm ci` in the repository root and in `examples/catalog`, then build the Mavis packages. The native catalog pins published Jolt 0.1.0-rc.28. In `examples/catalog`, build each native app with `ns build ios --for-device false --env.platformCheck` or `ns build android --env.platformCheck`. Rebuild the native application after upgrading Jolt so SDK compilation includes its native helpers. The optional `@rafaelaugusto/jolt-native` adapters are not used by these probes.
+Install the locked dependencies with `npm ci` in the repository root and in `examples/catalog`, then build the Mavis packages. The native catalog pins published Jolt 0.1.0-rc.29. In `examples/catalog`, build each native app with `ns build ios --for-device false --env.platformCheck` or `ns build android --env.platformCheck`. Rebuild the native application after upgrading Jolt so SDK compilation includes its native helpers. The optional `@rafaelaugusto/jolt-native` adapters are not used by these probes.
 
 Run `node scripts/check-native-platforms.mjs ios SIMULATOR_UDID` or `node scripts/check-native-platforms.mjs android EMULATOR_SERIAL`. The script installs the build, starts the opt-in probe and saves its report under `artifacts/platforms`. Use dedicated devices. Restore normal builds without `platformCheck` afterward.
 
