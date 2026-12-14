@@ -2,27 +2,42 @@ import type { WebRuntime } from '@rafaelaugusto/jolt/web'
 import { pointerFollow } from '@rafaelaugusto/jolt/web/gestures'
 import { bind } from '@rafaelaugusto/jolt/web/values'
 
-/** One follower per active hover. Map local, normalized coordinates to the unscaled host. */
+/** A pressed control or an ancestor may tilt. Read the pointer in the stable
+ * document space and map the hovered control's bounds onto its private light. */
 export function trackLight(
   runtime: WebRuntime,
   host: HTMLElement,
   light: HTMLElement,
-  rest: { x: number; y: number },
+  point: { x: number; y: number },
 ) {
-  const pointer = pointerFollow(runtime, host, { rest, spring: { duration: 380, bounce: 0 } })
+  const document = host.ownerDocument
+  const view = document.defaultView!
+  const root = document.documentElement
+  const center = () => {
+    const rect = root.getBoundingClientRect()
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+  }
+  const origin = center()
+  const pointer = pointerFollow(runtime, root, {
+    coordinates: 'pixels',
+    rest: { x: point.x - origin.x, y: point.y - origin.y },
+    spring: { duration: 380, bounce: 0 },
+  })
   let release: (() => void) | undefined
-  let width = 0
-  let height = 0
+  let bounds: number[] = []
   function measure() {
-    if (pointer.disposed) return
-    const w = host.offsetWidth
-    const h = host.offsetHeight
-    if (!w || !h || (w === width && h === height)) return
+    if (pointer.disposed || !light.isConnected) return dispose()
+    const box = host.getBoundingClientRect()
+    if (!box.width || !box.height) return
+    const origin = center()
+    const left = box.left - origin.x
+    const top = box.top - origin.y
+    const next = [left, top, box.width, box.height, host.offsetWidth, host.offsetHeight]
+    if (next.every((n, i) => n === bounds[i])) return
     release?.()
-    width = w
-    height = h
-    const x = pointer.x.to([-1, 1], [0, width])
-    const y = pointer.y.to([-1, 1], [0, height])
+    bounds = next
+    const x = pointer.x.to([left, left + box.width], [0, host.offsetWidth])
+    const y = pointer.y.to([top, top + box.height], [0, host.offsetHeight])
     let binding: ReturnType<typeof bind> | undefined
     release = () => {
       binding?.dispose()
@@ -31,15 +46,17 @@ export function trackLight(
     }
     binding = bind(runtime, light, { x, y })
   }
-  const observer = new host.ownerDocument.defaultView!.ResizeObserver(() => {
+  function refresh() {
     try {
       measure()
     } catch {
       dispose()
     }
-  })
+  }
+  const observer = new view.ResizeObserver(refresh)
   function dispose() {
     observer.disconnect()
+    document.removeEventListener('scroll', refresh, true)
     try {
       release?.()
     } finally {
@@ -50,6 +67,8 @@ export function trackLight(
   try {
     measure()
     observer.observe(host, { box: 'border-box' })
+    observer.observe(root, { box: 'border-box' })
+    document.addEventListener('scroll', refresh, { capture: true, passive: true })
     return dispose
   } catch (error) {
     dispose()
