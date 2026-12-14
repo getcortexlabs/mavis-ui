@@ -16,7 +16,19 @@ const pageWith = (components, feature) => `
   ${feature ? `import { ${feature} } from '@getcortexlabs/mavis-web/motion'` : ''}
   export const plugin = createMavisServices({ motion: [${feature ?? ''}] })
 `
+// One component per consumer. Check the startup cost and the cost with lazy chunks.
+const componentBudgets = {
+  MSwipeActions: [118_000, 126_000],
+  MSwipeDeck: [128_000, 151_000],
+  MAnimatedText: [76_000, 76_000],
+  MGauge: [92_000, 93_000],
+  MCarousel: [107_000, 117_000],
+  MNumberFlow: [87_000, 87_000],
+  MCalendar: [98_000, 114_000],
+  MSearchBar: [112_000, 125_000],
+}
 const entries = {
+  ...Object.fromEntries(Object.keys(componentBudgets).map((name) => [name, pageWith(name)])),
   chip: pageWith('MChip'),
   card: pageWith('MCard'),
   coreValues: pageWith('MBox', 'coreValues'),
@@ -44,7 +56,7 @@ export default { plugins: [jolt(), vue()] }
 `
 // Check the code reachable immediately. Deferred decorations are measured separately.
 const coreBudgets = {
-  selected: 63_000,
+  selected: 44_000,
   chip: 69_000,
   card: 42_000,
   coreValues: 42_000,
@@ -109,6 +121,28 @@ for (const [name, code] of Object.entries(entries)) {
     const engines = initialModules.filter((file) =>
       /@rafaelaugusto\/jolt\/dist\/web\/engine\.js$/.test(file),
     )
+    if (name in componentBudgets) {
+      const [initial, total] = componentBudgets[name]
+      const file = { MCalendar: 'discovery-controls', MSearchBar: 'editor-controls' }[name] ?? name
+      assert(
+        initialModules.some((path) => path.endsWith('/dist/components/' + file + '.js')),
+        name + ' is missing',
+      )
+      assert(
+        !modules.some((path) =>
+          /\/dist\/(?:components\/MSortableList|web\/reorder)\.js$/.test(path),
+        ),
+        name + ' includes reordering',
+      )
+      for (const [key, limit] of [
+        ['initialGzipBytes', initial],
+        ['gzipBytes', total],
+      ])
+        assert(
+          results[name][key] <= limit,
+          name + ' ' + key + ' ' + results[name][key] + ' exceeds ' + limit,
+        )
+    }
     if (name in coreBudgets) {
       assert.equal(engines.length, 0, `${name} pulled in the full Jolt engine`)
       assert(
@@ -122,7 +156,11 @@ for (const [name, code] of Object.entries(entries)) {
       const graph = (path) => path.endsWith('/dist/web/interaction-graph.js')
       assert(!initialModules.some(graph), 'Full registration must defer the deck interpreter')
       assert(modules.some(graph), 'The first mounted deck must be able to load its interpreter')
-      assert(results.full.initialGzipBytes <= 385_000, 'Full Web registration exceeds 385 KB gzip')
+      assert(results.full.initialGzipBytes <= 376_000, 'Full Web registration exceeds 376 KB gzip')
+      assert(
+        results.full.gzipBytes <= 388_500,
+        'Full Web registration exceeds 388.5 KB gzip including deferred chunks',
+      )
     }
     if (name === 'services') {
       assert(
@@ -140,6 +178,10 @@ for (const [name, code] of Object.entries(entries)) {
       assert(!initialModules.some(tracker), `${name} must defer the hover tracker`)
     }
     if (name === 'selected') {
+      assert(
+        !initialModules.some((path) => path.endsWith('/mavis-core/dist/experimental.js')),
+        'Button loaded the motion surface runtime at startup',
+      )
       assert(
         modules.some((path) => path.includes('/components/MButton')),
         'Selected Button missing',

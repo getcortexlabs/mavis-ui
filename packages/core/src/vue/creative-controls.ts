@@ -63,7 +63,10 @@ export interface CreativeUI {
   GaugeFallback: Component
   Sight: Component
 }
-export function createColorPicker(ui: CreativeUI, platform: 'web' | 'native') {
+export function createColorPicker(
+  ui: Pick<CreativeUI, 'Box' | 'Column' | 'Row' | 'Text' | 'Button' | 'Input' | 'Slider'>,
+  platform: 'web' | 'native',
+) {
   const Swatch = defineComponent({
     name: 'MColorSwatch',
     props: { color: { type: String, required: true }, selected: Boolean, border: String },
@@ -314,7 +317,10 @@ export function createColorPicker(ui: CreativeUI, platform: 'web' | 'native') {
     },
   })
 }
-export function createGauge(ui: CreativeUI, platform: 'web' | 'native') {
+export function createGauge(
+  ui: Pick<CreativeUI, 'Box' | 'Column' | 'Text' | 'GaugeFallback' | 'NumberFlow' | 'Sight'>,
+  platform: 'web' | 'native',
+) {
   const tones = ['success', 'warning', 'danger'] as const
   type Arc = 'base' | (typeof tones)[number]
   return defineComponent({
@@ -585,7 +591,10 @@ export interface TransferPlacement {
 type Departure = { from: PlacedPoint; base: PlacedPoint }
 const nodeOf = (instance: unknown) => (instance as ComponentPublicInstance | null)?.$el as unknown
 export function createTransferList(
-  ui: CreativeUI &
+  ui: Pick<
+    CreativeUI,
+    'Box' | 'Column' | 'Row' | 'Text' | 'Button' | 'Card' | 'Checkbox' | 'Input' | 'Stack'
+  > &
     Partial<TransferPlacement> & {
       /** The renderer's reduced-motion reading; moved items skip their arrival under it. */
       reduced?: MotionPreference
