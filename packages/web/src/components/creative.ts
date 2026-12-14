@@ -1,5 +1,4 @@
 import { placement } from '../placement.js'
-import { prefersReducedMotion } from '../reduced-reading.js'
 import {
   defineComponent,
   h,
@@ -26,7 +25,7 @@ import {
 import type { gaugeGeometry } from '@getcortexlabs/mavis-core'
 import { MBox, MColumn, MRow } from './layout.js'
 import { useMotionContext } from '../motion-context.js'
-import { followReducedMotion } from '../reduced-motion.js'
+import { followReducedMotion, webMotionPreference } from '../reduced-motion.js'
 import { MStack } from './MStack.js'
 import { MCard } from './MCard.js'
 import { MText } from './MText.js'
@@ -266,7 +265,7 @@ export const MColorPicker = createColorPicker(ui, 'web')
 export const MGauge = createGauge(ui, 'web')
 export const MSwipeDeck = createSwipeDeck(ui, 'web')
 export const MTransferList = createTransferList(
-  { ...ui, ...placement, reduced: prefersReducedMotion },
+  { ...ui, ...placement, reduced: webMotionPreference },
   'web',
 )
 export const MMarquee = createMarquee({ ...ui, Icon: MIcon }, 'web')

@@ -124,6 +124,12 @@ const release = configureMavisWebMotion(region, { reducedMotion: 'always' })
 
 Vue Web in Chromium, at real speed. The first region always reduces: its chart and divider go straight to the new values while the second region animates, until that one is set to `always` too.
 
+**In the next release**, this policy also covers item arrivals, the choice confirmation in `MMenu`, results in `MCommandPalette` and the path in `MBreadcrumb`. Call `createMavisNavigation(router)` in the `setup` of a component inside the region to give route transitions the same policy. Call `navigation.dispose()` when that component unmounts. An app-level adapter created outside a region follows the system. With reduced motion, navigation still commits the route and moves focus without taking a snapshot.
+
+<video controls playsinline preload="none" aria-label="Vue Web · Chromium · list transfers, menu and route under two motion policies" src="/media/reduced-decisions-web.mp4" style="width:100%;max-width:760px;border-radius:16px"></video>
+
+Vue Web in Chromium at real speed. Playwright activates the controls and emulates the system preference. With `always`, the compass changes lists immediately and the menu closes as soon as an action is selected. With `never`, items travel between lists and the route slides even when the system requests reduced motion.
+
 A change of the system setting, or of the policy, settles an update in flight at once. `never` overrides a person's system setting: keep it for motion that carries meaning and has no other form.
 
 This is Web-only. On NativeScript the preference is Jolt's own configuration for the whole application, and components keep following it.

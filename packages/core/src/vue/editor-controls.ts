@@ -1,3 +1,4 @@
+import { useReducedMotion, type MotionPreference } from './reduced-motion.js'
 import {
   defineComponent,
   h,
@@ -60,7 +61,7 @@ export function createEditorControls(
     /** A plain `tag` element that hosts a private layout region. */
     Host?: Component
     /** The renderer's reduced-motion reading; TagInput skips its tag arrivals under it. */
-    reduced?: () => boolean
+    reduced?: MotionPreference
   },
   platform: 'web' | 'native',
 ) {
@@ -151,6 +152,7 @@ export function createEditorControls(
     props: tagInputProps,
     emits: { 'update:modelValue': (_v: string[]) => true },
     setup(props, { emit, expose }) {
+      const reduced = useReducedMotion(ui.reduced)
       const draft = ref('')
       const editor = ref<InputHandle>()
       let composing = false
@@ -304,7 +306,7 @@ export function createEditorControls(
                 },
                 {
                   default: () => {
-                    const arrives = settled.value && !ui.reduced?.()
+                    const arrives = settled.value && !reduced()
                     let order = 0
                     const present = new Set<string>()
                     const cells = props.modelValue.map((tag, i) => {

@@ -1,3 +1,4 @@
+import { useReducedMotion, type MotionPreference } from './reduced-motion.js'
 import {
   computed,
   defineComponent,
@@ -35,7 +36,7 @@ export function createComposer(
     Chip: Component
     Text: Component
     /** The renderer's reduced-motion reading; attachments skip their arrival under it. */
-    reduced?: () => boolean
+    reduced?: MotionPreference
   },
   platform: 'web' | 'native',
 ) {
@@ -53,6 +54,7 @@ export function createComposer(
       blur: () => true,
     },
     setup(props, { attrs, emit, expose, slots }) {
+      const reduced = useReducedMotion(ui.reduced)
       const editor = ref<{ focus(): void; blur(): void }>()
       const surface = markRaw(createMotionSurface())
       const { theme } = useMavisTheme()
@@ -189,7 +191,7 @@ export function createComposer(
                       },
                       {
                         default: () => {
-                          const arrives = settled.value && !ui.reduced?.()
+                          const arrives = settled.value && !reduced()
                           let order = 0
                           const present = new Set<string>()
                           const cells = props.attachments.map((a) => {

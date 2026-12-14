@@ -1,3 +1,4 @@
+import { useReducedMotion, type MotionPreference } from './reduced-motion.js'
 import {
   useComponentLayoutWith,
   useComponentMoment,
@@ -43,7 +44,7 @@ export function createCommandPalette(
     Badge: Component
     Box: Component
     Icon: Component
-    reduced(): boolean
+    reduced: MotionPreference
     focus(component: unknown): void
     shortcut?(callback: () => void, enabled: () => boolean): () => void
   },
@@ -56,8 +57,9 @@ export function createCommandPalette(
     name: 'MCommandPaletteEntry',
     props: { ...arrival, lit: Boolean, marker: Object as PropType<MotionSurface> },
     setup(props, { slots }) {
+      const reduced = useReducedMotion(ui.reduced)
       const { theme } = useMavisTheme()
-      const motion = useArrival({ animated: props.arrive, index: props.index, reduced: ui.reduced })
+      const motion = useArrival({ animated: props.arrive, index: props.index, reduced })
       return () =>
         h(
           ui.Box,
@@ -90,12 +92,13 @@ export function createCommandPalette(
       query: String,
     },
     setup(props) {
-      const motion = useArrival({ animated: props.arrive, index: props.index, reduced: ui.reduced })
+      const reduced = useReducedMotion(ui.reduced)
+      const motion = useArrival({ animated: props.arrive, index: props.index, reduced })
       const mark = useComponentMoment(
         () => props.query,
         (query, previous) =>
           props.empty && previous !== undefined && query !== previous ? 'shake' : false,
-        { appear: props.arrive && props.empty && !ui.reduced() ? 'pop' : false },
+        { appear: props.arrive && props.empty && !reduced() ? 'pop' : false },
       )
       return () =>
         h(ui.Box, { motionSurface: motion.surface }, () =>

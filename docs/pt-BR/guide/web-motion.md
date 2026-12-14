@@ -122,6 +122,12 @@ const release = configureMavisWebMotion(region, { reducedMotion: 'always' })
 
 Vue Web no Chromium, em velocidade real, com a tela de checagem em inglês. A primeira região sempre reduz: o gráfico e o divisor vão direto para os valores novos enquanto a segunda anima, até que ela também receba `always`.
 
+**Na próxima versão**, a mesma política também controla a chegada de itens, a confirmação de uma escolha no `MMenu`, os resultados de `MCommandPalette` e o caminho em `MBreadcrumb`. Crie `createMavisNavigation(router)` no `setup` de um componente dentro da região para que as transições de rota sigam essa configuração. Chame `navigation.dispose()` ao desmontá-lo. Um adaptador global criado fora de uma região segue o sistema. Com movimento reduzido, a navegação confirma a rota e transfere o foco sem iniciar uma transição visual.
+
+<video controls playsinline preload="none" aria-label="Vue Web · Chromium · transferência de itens, menu e rota sob duas políticas" src="/media/reduced-decisions-web.mp4" style="width:100%;max-width:760px;border-radius:16px"></video>
+
+Vue Web no Chromium, em velocidade real. O Playwright aciona os controles em inglês e simula a preferência do sistema. Com `always`, a bússola muda de lista imediatamente e o menu fecha assim que a pessoa escolhe uma ação. Com `never`, os itens percorrem o espaço entre as listas e a rota desliza mesmo com o sistema em movimento reduzido.
+
 Uma mudança na configuração do sistema, ou na política, assenta de imediato uma atualização em andamento. `never` passa por cima da configuração de sistema da pessoa: reserve para movimento que carrega significado e não tem outra forma.
 
 Isto é só da Web. No NativeScript a preferência é a configuração do próprio Jolt para o aplicativo inteiro, e os componentes continuam seguindo essa configuração.

@@ -1,3 +1,4 @@
+import { useReducedMotion, type MotionPreference } from './reduced-motion.js'
 import {
   computed,
   defineComponent,
@@ -180,7 +181,7 @@ export function createTreeSelect(
   ui: AdvancedUI & {
     Icon: Component
     /** The renderer's reduced-motion reading; arriving rows are skipped under it. */
-    reduced?: () => boolean
+    reduced?: MotionPreference
   },
   platform: 'web' | 'native',
 ) {
@@ -209,6 +210,7 @@ export function createTreeSelect(
     name: 'MTreeSelectRow',
     props: { animated: Boolean, order: { type: Number, default: 0 } },
     setup(props, { slots }) {
+      const reduced = useReducedMotion(ui.reduced)
       const { theme } = useMavisTheme()
       const surface = markRaw(createMotionSurface())
       onScopeDispose(
@@ -217,7 +219,7 @@ export function createTreeSelect(
           // intercept a click mid-expansion. New rows settle into their final boxes, one after
           // another, from just under the parent that revealed them.
           const entry =
-            props.animated && !ui.reduced?.()
+            props.animated && !reduced()
               ? owner.animate(
                   { opacity: [0, 1], y: [-6, 0] },
                   {

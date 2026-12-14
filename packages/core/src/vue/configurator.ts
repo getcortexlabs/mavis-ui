@@ -1,3 +1,4 @@
+import { useReducedMotion, type MotionPreference } from './reduced-motion.js'
 import { useComponentMoment } from './component-motion.js'
 import {
   computed,
@@ -41,7 +42,7 @@ interface Primitives {
   FieldMessage: Component
   focusTrigger: (component: unknown) => void
   /** The renderer's reduced-motion reading; MultiSelect skips its chip arrivals under it. */
-  reduced?: () => boolean
+  reduced?: MotionPreference
 }
 
 /** Shared controls compose the renderer primitives, keeping editing and selection in one place. */
@@ -224,6 +225,7 @@ export function createConfiguratorControls(ui: Primitives, platform: 'web' | 'na
     props: multiSelectProps,
     emits: { 'update:modelValue': (_values: ChoiceValue[]) => true },
     setup(props, { attrs, emit }) {
+      const reduced = useReducedMotion(ui.reduced)
       // A removed chip leaves through the region; a chosen one pops in where it lands.
       const selectedMotion = useCollectionLayout(() => props.modelValue)
       const settled = useSettled()
@@ -305,7 +307,7 @@ export function createConfiguratorControls(ui: Primitives, platform: 'web' | 'na
               },
               () => {
                 const fresh = selected.filter((option) => !arriving.has(choiceKey(option.value)))
-                const arrives = settled.value && !ui.reduced?.()
+                const arrives = settled.value && !reduced()
                 for (const key of [...arriving.keys()])
                   if (!selected.some((option) => choiceKey(option.value) === key))
                     arriving.delete(key)

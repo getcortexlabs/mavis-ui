@@ -19,7 +19,7 @@ import { MSelect } from './MSelect.js'
 import { MProgress } from './MProgress.js'
 import { MReveal } from './MReveal.js'
 import { DateCalendar } from './DateCalendar.js'
-import { prefersReducedMotion } from '../reduced-reading.js'
+import { webMotionPreference } from '../reduced-motion.js'
 import { installMotionFeatures } from '../motion-features.js'
 import { drag } from '../features/input.js'
 
@@ -42,7 +42,7 @@ export const { MCalendar, MRating } = createDiscoveryControls(ui, 'web')
 export const MTreeView = createTreeView(
   {
     ...ui,
-    reduced: prefersReducedMotion,
+    reduced: webMotionPreference,
     focus: (id) => document.getElementById(id)?.focus(),
     containsFocus: (id) => !!document.getElementById(id)?.contains(document.activeElement),
   },

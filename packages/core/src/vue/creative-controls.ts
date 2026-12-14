@@ -1,3 +1,4 @@
+import { useReducedMotion, type MotionPreference } from './reduced-motion.js'
 import {
   computed,
   defineComponent,
@@ -587,7 +588,7 @@ export function createTransferList(
   ui: CreativeUI &
     Partial<TransferPlacement> & {
       /** The renderer's reduced-motion reading; moved items skip their arrival under it. */
-      reduced?: () => boolean
+      reduced?: MotionPreference
     },
   platform: 'web' | 'native',
 ) {
@@ -656,6 +657,7 @@ export function createTransferList(
     props: transferListProps,
     emits: { 'update:modelValue': (_values: ChoiceValue[]) => true },
     setup(props, { attrs, emit }) {
+      const reduced = useReducedMotion(ui.reduced)
       const checked = ref<ChoiceValue[]>([]),
         search = ref(['', ''])
       watch(
@@ -705,7 +707,7 @@ export function createTransferList(
         layoutKeys(() => [children(false), children(true)]),
         (next, previous) => {
           departures.clear()
-          if (!previous || !props.animated || ui.reduced?.() || !ui.locate) return
+          if (!previous || !props.animated || reduced() || !ui.locate) return
           const [was, now] = [previous as string[][], next as string[][]]
           for (const index of [0, 1]) {
             const base = ui.locate(anchors[index])
@@ -744,7 +746,7 @@ export function createTransferList(
         validateChoices(props.options, null)
         // Only an option that came over from the other list arrives; both lists are read
         // before either is recorded.
-        const arrives = settled.value && props.animated && !ui.reduced?.()
+        const arrives = settled.value && props.animated && !reduced()
         const current = [false, true].map(
           (selected) => new Set(side(selected).map((option) => choiceKey(option.value))),
         )
