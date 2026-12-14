@@ -84,6 +84,7 @@ describe('NativeScript desktop creator', () => {
             target === 'macos' ? '@nativescript/windows-napi' : '@nativescript/macos-node-api',
           )
           expect(pkg.dependencies['@getcortexlabs/mavis-desktop']).toBe(versions.mavis)
+          expect(pkg.dependencies['@rafaelaugusto/jolt']).toBe(versions.jolt)
           const main = files.get(`apps/${target}/src/main.ts`)
           expect(main).toContain('#shared-ui/')
           expect(main).toContain("from '#desktop-host'")
@@ -279,11 +280,11 @@ describe('desktop adoption in an existing project', () => {
     expect(host.dependencies).toMatchObject({
       vue: '3.5.13',
       'vue-router': '^4.5.0',
-      '@rafaelaugusto/jolt': versions.jolt,
+      '@rafaelaugusto/jolt': versions.webJolt,
     })
     expect(host.devDependencies['@vue/compiler-sfc']).toBe('3.5.13')
     expect(plan.diagnostics).toContain(
-      `apps/macos uses vue 3.5.13, vue-router ^4.5.0 and @rafaelaugusto/jolt ${versions.jolt}, as the project does.`,
+      `apps/macos uses vue 3.5.13, vue-router ^4.5.0 and @rafaelaugusto/jolt ${versions.webJolt}, as the project does.`,
     )
 
     delete manifest.dependencies['vue-router']
@@ -293,7 +294,7 @@ describe('desktop adoption in an existing project', () => {
       JSON.parse(added.files.get('apps/windows/package.json')).dependencies['vue-router'],
     ).toBe(versions.router)
     expect(added.diagnostics).toContain(
-      `apps/windows uses vue 3.5.13 and @rafaelaugusto/jolt ${versions.jolt}, as the project does, and vue-router ${versions.router} from this creator.`,
+      `apps/windows uses vue 3.5.13 and @rafaelaugusto/jolt ${versions.webJolt}, as the project does, and vue-router ${versions.router} from this creator.`,
     )
 
     const config = JSON.parse(plan.files.get('apps/macos/tsconfig.json'))
@@ -626,7 +627,7 @@ describe('desktop adoption in an existing project', () => {
       if (packageManager !== 'pnpm') expect(workspace).toBeUndefined()
       else
         expect(workspace).toBe(
-          `packages: []\nnodeLinker: hoisted\nallowBuilds:\n  esbuild: true\nminimumReleaseAgeExclude:\n  - '@getcortexlabs/mavis-core@${versions.mavis}'\n  - '@getcortexlabs/mavis-desktop@${versions.mavis}'\n  - '@rafaelaugusto/jolt@${versions.jolt}'\n`,
+          `packages: []\nnodeLinker: hoisted\nallowBuilds:\n  esbuild: true\nminimumReleaseAgeExclude:\n  - '@getcortexlabs/mavis-core@${versions.mavis}'\n  - '@getcortexlabs/mavis-desktop@${versions.mavis}'\n  - '@rafaelaugusto/jolt@${versions.webJolt}'\n`,
         )
     },
   )
