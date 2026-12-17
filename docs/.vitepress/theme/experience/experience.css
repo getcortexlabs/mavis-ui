@@ -77,7 +77,7 @@ body {
 }
 /* Keep the full navigation usable before there is room for the search shortcut. */
 @media (min-width: 768px) and (max-width: 959px) {
-  .VPNavBar .development-badge,
+  .VPNavBar .release-badge,
   .VPNavBarSearch .DocSearch-Button-Placeholder,
   .VPNavBarSearch .DocSearch-Button-Keys {
     display: none;
@@ -94,7 +94,7 @@ body {
 .VPFooter {
   border-color: var(--site-line) !important;
 }
-.development-badge {
+.release-badge {
   border-radius: 30px;
   font-size: 9px;
   text-transform: uppercase;

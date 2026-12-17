@@ -7,11 +7,11 @@ import { useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import {
   componentCategories,
   componentUpdates,
+  releaseVersion,
   statusLabel,
   statusDescription,
 } from '../catalog.mjs'
 import OrbitSignature from './OrbitSignature.vue'
-import DevelopmentBadge from './DevelopmentBadge.vue'
 import CatalogLegend from './CatalogLegend.vue'
 
 const { page, lang, isDark } = useData()
@@ -27,7 +27,9 @@ const category = computed(() =>
 
 <template>
   <DefaultTheme.Layout>
-    <template #nav-bar-title-after><DevelopmentBadge /></template>
+    <template #nav-bar-title-after>
+      <span class="release-badge">{{ releaseVersion }}</span>
+    </template>
     <template #sidebar-nav-after><CatalogLegend /></template>
     <template #doc-before>
       <div v-if="category" class="doc-masthead">

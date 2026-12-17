@@ -20,6 +20,9 @@ for (const pt of [false, true]) {
       )
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.goto(`${docsOrigin}${prefix}/components/data-table`)
+    const version = page.locator('.VPNavBarTitle .release-badge')
+    await expect(version).toBeVisible()
+    await expect(version).toHaveText(releaseVersion)
     const sidebar = page.locator('.VPSidebar')
     const data = sidebar.locator('.VPSidebarItem.level-0').filter({
       has: page.locator('.catalog-category', {
