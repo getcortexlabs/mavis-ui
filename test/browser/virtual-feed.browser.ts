@@ -324,3 +324,18 @@ test('reports mount, scroll and update costs for ten thousand measured rows', as
   console.log(`virtual feed costs ${JSON.stringify(result)}`)
   expect((await visible(list)).realized).toBeLessThanOrEqual(16)
 })
+
+test('fixed rows reach the last key without retaining the whole list', async ({ page }) => {
+  await page.goto('/playground/#/checks/steps')
+  const list = page.locator('#steps-list')
+  for (const count of [1000, 10000, 100000]) {
+    await page.locator('#size-' + count).click()
+    await expect(list.locator('[aria-setsize]').first()).toHaveAttribute(
+      'aria-setsize',
+      String(count),
+    )
+    await page.locator('#steps-end').click()
+    await expect(list.locator('#level-' + (count - 1))).toBeInViewport()
+    expect(await list.locator('[data-m-list-key]').count()).toBeLessThanOrEqual(16)
+  }
+})

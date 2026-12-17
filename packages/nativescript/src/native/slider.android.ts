@@ -1,3 +1,5 @@
+import { valueProperty } from '@nativescript/core/ui/slider'
+import { reducedMotion } from '@rafaelaugusto/jolt'
 import { Color, Property, Slider, backgroundColorProperty } from '@nativescript/core'
 
 interface SemanticRange {
@@ -6,6 +8,7 @@ interface SemanticRange {
   step: number
   value: number
   label: string
+  text: string
 }
 
 declare const com: {
@@ -28,6 +31,13 @@ declare const com: {
 const semanticRangeProperty = new Property<MavisSlider, SemanticRange>({ name: 'semanticRange' })
 
 export class MavisSlider extends Slider {
+  [valueProperty.setNative](value: number) {
+    const bar = this.nativeViewProtected
+    // SeekBar animates the drawable, never the semantic value or the JS model.
+    if (this.isLoaded && !bar.isPressed() && !reducedMotion())
+      bar.setProgress(value - this.minValue, true)
+    else Reflect.get(Slider.prototype, valueProperty.setNative).call(this, value)
+  }
   createNativeView() {
     return new com.mavis.ui.AccessibleSlider(this._context)
   }
@@ -43,7 +53,7 @@ export class MavisSlider extends Slider {
       range.max,
       range.step,
       range.value,
-      String(range.value),
+      range.text,
       range.label,
     )
   }

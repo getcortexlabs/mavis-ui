@@ -189,3 +189,38 @@ test('vertical movement on the card leaves scrolling to the screen', async ({ pa
   await expect(state(page)).toContainText('forest · 0 requests')
   expect(await counters(page)).toMatchObject({ releases: 0, moves: 0, active: 1 })
 })
+
+test('the bound card, stamp and back layer agree across a busy main thread', async ({ page }) => {
+  await hold(page, 44)
+  await expect.poll(() => offset(page)).toBeGreaterThan(30)
+  const samples = await card(page).evaluate((el) => {
+    const pose = () => {
+      const matrix = (node: Element) => new DOMMatrixReadOnly(getComputedStyle(node).transform)
+      const card = matrix(el)
+      const stamp = el.parentElement!.querySelector('.m-swipe-deck-stamp')!
+      return {
+        x: card.m41,
+        tilt: (Math.atan2(card.b, card.a) * 180) / Math.PI,
+        stamp: Number(getComputedStyle(stamp).opacity),
+        back: matrix(el.previousElementSibling!).m42,
+      }
+    }
+    const before = pose()
+    const start = performance.now()
+    while (performance.now() - start < 85) {
+      /* busy application task during a held contact */
+    }
+    return [before, pose()]
+  })
+  for (const sample of samples) {
+    const fraction = sample.x / 90
+    expect(fraction).toBeGreaterThan(0.3)
+    expect(sample.tilt).toBeCloseTo(8 * fraction, 1)
+    expect(sample.stamp).toBeCloseTo(fraction, 2)
+    expect(sample.back).toBeCloseTo(6 * (1 - fraction), 1)
+  }
+  await page.mouse.up()
+  await expect.poll(() => offset(page)).toBeCloseTo(0, 1)
+  expect(await counters(page)).toMatchObject({ releases: 1, moves: 0, active: 1 })
+  await expect(state(page)).toContainText('forest · 0 request')
+})

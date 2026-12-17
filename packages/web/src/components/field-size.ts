@@ -10,7 +10,7 @@ export function registerFieldSize(animate: typeof animateSize) {
 /** The message is never held back by a request for a decorative height transition. */
 export function fieldSize() {
   if (!ready && !loading)
-    loading = import('@rafaelaugusto/jolt/web/layout').then(
+    loading = import('../button-size.js').then(
       (module) => registerFieldSize(module.animateSize),
       () => {
         loading = undefined

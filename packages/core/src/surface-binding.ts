@@ -5,6 +5,7 @@ import type {
   MotionSurfaceAdapter,
   MotionPlayback,
   MotionBinding,
+  MotionHapticStyle,
 } from './experimental.js'
 import type { MotionSurfaceLifetime } from './experimental-drawing.js'
 import { motionCleanupError } from './motion-errors.js'
@@ -30,6 +31,15 @@ export function motionSurfaceAdapter(surface: MotionSurface): MotionSurfaceAdapt
   const binding = bindings.get(surface)
   if (!binding?.valid) throw new Error('Motion surface is unavailable.')
   return binding.adapter
+}
+
+/** Only optional component cues may be omitted. An app's own options go through unchanged. */
+export function componentHaptic(surface: MotionSurface, haptic?: MotionHapticStyle) {
+  if (!haptic) return {}
+  const adapter = bindings.get(surface)?.adapter
+  if (!adapter?.componentImpact) return { haptic }
+  adapter.componentImpact(haptic)
+  return {}
 }
 export const setups = new WeakMap<MotionSurface, Set<() => void | (() => void)>>()
 export const lifetimes = new WeakMap<MotionSurface, MotionSurfaceLifetime>()

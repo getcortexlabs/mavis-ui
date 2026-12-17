@@ -88,6 +88,38 @@ it('passes touch prediction to the native drag only when a surface asks for it',
   expect(drag).toHaveBeenLastCalledWith(target, expect.not.objectContaining({ fromPress: true }))
 })
 
+it('suppresses a trailing tap without subscribing to pan updates and preserves explicit moves', async () => {
+  const { drag } = await import('@rafaelaugusto/jolt')
+  const gesture = { pause: vi.fn(), play: vi.fn(), cancel: vi.fn(), dispose: vi.fn() }
+  vi.mocked(drag).mockReturnValue(gesture as never)
+  const target = { on: vi.fn(), off: vi.fn() }
+  const { adapter, allowsActivation } = nativeContinuousSurface(target as never, () => true)
+  const onStart = vi.fn()
+  const onCancel = vi.fn()
+  const onRelease = vi.fn()
+  const control = adapter.drag!({ axis: 'x', onStart, onCancel, onRelease })
+  const input = vi.mocked(drag).mock.calls.at(-1)![1]!
+  expect(input.onMove).toBeUndefined()
+  const contact = target.on.mock.calls[0]![1]
+  expect(allowsActivation()).toBe(true)
+  for (const end of [input.onCancel, input.onRelease]) {
+    input.onStart!({} as never)
+    expect(allowsActivation()).toBe(false)
+    end!({} as never)
+    expect(allowsActivation()).toBe(false)
+    contact({ action: 'down' })
+    expect(allowsActivation()).toBe(true)
+  }
+  expect(onStart).toHaveBeenCalledTimes(2)
+  expect(onCancel).toHaveBeenCalledOnce()
+  expect(onRelease).toHaveBeenCalledOnce()
+  control.dispose()
+  const onMove = vi.fn()
+  const decorated = adapter.drag!({ axis: 'x', onMove })
+  expect(vi.mocked(drag).mock.calls.at(-1)![1]!.onMove).toBe(onMove)
+  decorated.dispose()
+})
+
 it('drags a borrowed native scalar, projects the active snap axis and binds a sibling', async () => {
   const { drag, bind } = await import('@rafaelaugusto/jolt')
   const gesture = { pause: vi.fn(), play: vi.fn(), cancel: vi.fn(), dispose: vi.fn() }

@@ -6,6 +6,7 @@ import {
   GestureTypes,
   Label,
   ListView,
+  Screen,
   TextField,
   Utils,
   View,
@@ -254,6 +255,9 @@ async function drafts() {
     await wait(40)
   }
   await wait(600)
+  // A detached editor may still be in the native reuse pool. Fill a viewport of short rows.
+  tap('feed-notices')
+  await until(() => snapshot().key === 9000 && snapshot().visible > 8, 'dense viewport')
   record('row 7778 is no longer realized', snapshot(), !find('feed-row-7778'))
   tap('feed-jump-start')
   await until(() => !!find('feed-reply-7778'), 'reply field again')
@@ -306,6 +310,109 @@ async function lifecycle() {
   record('suspend and resume keep the reading position', snapshot(), snapshot().key === 0)
 }
 
+async function fixedRows() {
+  const { router } = require('./router') as typeof import('./router')
+  await router.replace('/checks/steps')
+  await until(() => !!find('steps-list')?.isLoaded, 'fixed list', 12000)
+  const view = required('steps-list') as ListView
+  for (const count of [1000, 10000, 100000]) {
+    const started = Date.now()
+    tap('size-' + count)
+    await until(() => view.items?.length === count, 'size ' + count)
+    const loaded = Date.now()
+    tap('steps-end')
+    await until(() => !!find('level-' + (count - 1))?.isLoaded, 'last row ' + count)
+    const realized = views(view).filter((child) => child.id?.startsWith('level-')).length
+    record(
+      'fixed rows ' + count,
+      { loadMs: loaded - started, jumpMs: Date.now() - loaded, realized },
+      realized > 0 && realized <= 16,
+    )
+  }
+}
+async function controls() {
+  const slider = required('steps-single')
+  tap('steps-set')
+  await until(() => text('steps-state') === '70 / 30-90', 'preset')
+  await wait(550)
+  record(
+    'platform adjustable slider with formatted value',
+    slider.accessibilityValue,
+    slider.accessibilityValue === '70 dB' && slider.accessibilityRole === 'adjustable',
+  )
+  const decorations = views().filter(
+    (v) => v instanceof Label && / dB$/.test(v.text) && v.accessibilityHidden,
+  )
+  record(
+    'three hidden value bubbles',
+    decorations.map((v) => (v as Label).text),
+    decorations.length >= 3,
+  )
+  const thumbs = views(required('steps-range')).filter(
+    (v) => v.getGestureObservers(GestureTypes.pan)?.length,
+  )
+  const view = thumbs[0]!
+  const pan = (state: number, deltaX: number) => {
+    for (const listener of view.getGestureObservers(GestureTypes.pan) ?? [])
+      listener.callback.call(listener.context, {
+        eventName: 'pan',
+        object: view,
+        state,
+        deltaX,
+        deltaY: 0,
+      } as never)
+  }
+  pan(1, 0)
+  pan(2, 1000)
+  await wait(400)
+  record(
+    'range handle stops at its neighbour',
+    text('steps-state'),
+    text('steps-state') === '70 / 90-90',
+  )
+  pan(3, 1000)
+  tap('steps-open')
+  await until(() => !!find('steps-expand')?.isLoaded, 'sheet loaded')
+  await wait(800)
+  const y = () => required('steps-panel').getLocationInWindow().y
+  const initial = y()
+  tap('steps-expand')
+  await wait(800)
+  record('non-dismissible sheet expands', { initial, expanded: y() }, initial - y() > 100)
+  tap('steps-close')
+  await until(() => !find('steps-expand'), 'close sheet')
+  if (!File.exists(path.join(knownFolders.documents().path, 'sheet-pulls'))) return
+
+  // The probe records actual layout. The host supplies two independent OS contacts.
+  await wait(600)
+  tap('steps-pulls')
+  await until(() => text('steps-stop') === '100%', 'open full sheet')
+  const screen = Screen.mainScreen
+  const density = isIOS ? 1 : screen.scale
+  async function pull(point: string) {
+    await wait(900)
+    const top = y()
+    record(
+      'pull from ' + point,
+      {
+        top,
+        x: Math.round((screen.widthDIPs * density) / 2),
+        // Stay inside the 24 DIP handle, below Android's system shade hit area.
+        y: Math.round((top + 20) * density),
+        end: Math.round(screen.heightDIPs * density * 0.94),
+      },
+      text('steps-stop') === point,
+    )
+    save()
+    return top
+  }
+  const high = await pull('100%')
+  await until(() => text('steps-stop') === '40%', 'first pull collapsed', 25000)
+  const low = await pull('40%')
+  record('first pull keeps the sheet open at its lowest stop', { high, low }, low - high > 100)
+  await until(() => !find('steps-stop'), 'second pull dismissed', 20000)
+  record('second pull closes the sheet', true, true)
+}
 async function run() {
   if (__VIRTUAL_FEED_READER__) {
     await open()
@@ -370,6 +477,8 @@ async function run() {
     ['drafts', drafts],
     ['bounds', bounds],
     ['lifecycle', lifecycle],
+    ['fixed rows', fixedRows],
+    ['controls', controls],
   ] as const) {
     active = name
     deadline = Date.now() + 60_000

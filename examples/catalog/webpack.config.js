@@ -1,6 +1,28 @@
 const { resolve } = require('node:path')
+const { createHash } = require('node:crypto')
+const { readFileSync, readdirSync } = require('node:fs')
 const webpack = require('@nativescript/webpack')
 const { JoltWebpackPlugin } = require('@rafaelaugusto/jolt/webpack')
+
+function performanceEnvironment(env) {
+  const version = (name) =>
+    require(resolve(__dirname, 'node_modules', name, 'package.json')).version
+  const dir = resolve(__dirname, 'shared/checks/performance')
+  const hash = createHash('sha256')
+  for (const file of readdirSync(dir).sort())
+    hash.update(file).update(readFileSync(resolve(dir, file)))
+  hash.update(readFileSync(resolve(__dirname, 'src/performance-check.ts')))
+  return {
+    fixture: hash.digest('hex'),
+    build: env.production ? 'production' : 'debug',
+    core: version('@nativescript/core'),
+    runtime: version(env.android ? '@nativescript/android' : '@nativescript/ios'),
+    mavis: version('@getcortexlabs/mavis'),
+    mavisCore: version('@getcortexlabs/mavis-core'),
+    jolt: version('@rafaelaugusto/jolt'),
+    vue: version('nativescript-vue'),
+  }
+}
 
 module.exports = (env) => {
   webpack.init(env)
@@ -63,6 +85,8 @@ module.exports = (env) => {
         Boolean(env.screenCheck) && env.screenCheck !== 'keyboard',
       )
       args[0].__PERFORMANCE_CHECK__ = JSON.stringify(Boolean(env.performanceCheck))
+      if (env.performanceCheck)
+        args[0].__PERFORMANCE_ENV__ = JSON.stringify(performanceEnvironment(env))
       args[0].__PERFORMANCE_SUITE__ = JSON.stringify(
         env.performanceCheck === 'catalog' ? 'catalog' : 'standard',
       )

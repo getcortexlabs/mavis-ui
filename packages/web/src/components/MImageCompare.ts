@@ -10,7 +10,9 @@ import { useAnimatedNumber } from '../animated-number.js'
 import { usePartitionPointer } from '../partition-pointer.js'
 import { useCompareHint } from '../compare-hint.js'
 import { useMotionSurface } from '../use-motion-surface.js'
-import { MImage } from './MImage.js'
+import { createImageView } from './image-view.js'
+
+const ComparisonImage = /* @__PURE__ */ createImageView()
 
 export const MImageCompare = defineComponent({
   name: 'MImageCompare',
@@ -99,7 +101,7 @@ export const MImageCompare = defineComponent({
               },
             },
             [
-              h(MImage, {
+              h(ComparisonImage, {
                 src: props.after,
                 alt: props.afterLabel,
                 aspectRatio: props.aspectRatio,
@@ -118,7 +120,7 @@ export const MImageCompare = defineComponent({
                   },
                 },
                 [
-                  h(MImage, {
+                  h(ComparisonImage, {
                     src: props.before,
                     alt: props.beforeLabel,
                     aspectRatio: props.aspectRatio,

@@ -41,6 +41,8 @@ O destaque no calendário mostra um intervalo ordenado; não representa confirma
 
 O componente guarda datas civis, não diárias, durações, agendamentos ou instantes. Conversão para instantes e interpretação dos limites inclusivos pertencem ao app. Os locales gregorianos incorporados são `en-US` e `pt-BR`; ambos usam `YYYY-MM-DD` por padrão na edição.
 
+Quando a data final é inválida, o campo na Web mantém o foco para você corrigi-la. Com importação local e `createMavisServices()`, esse aviso já funciona na primeira edição.
+
 <details>
 <summary>Ver código</summary>
 

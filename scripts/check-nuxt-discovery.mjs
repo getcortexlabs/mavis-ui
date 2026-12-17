@@ -41,6 +41,8 @@ export async function checkNuxtDiscovery(origin, mode) {
       }
       await expect(page.locator('#discovery-ready')).toHaveText('ready')
       await expect(page.locator('#discovery-range')).toHaveText('21,80')
+      // A CSS transition would block Jolt from binding the halo on hydration.
+      await expect(page.locator('.m-range-halo').first()).toHaveCSS('transition-duration', '0s')
       await page.getByRole('button', { name: 'Name', exact: true }).click()
       await page.getByRole('checkbox', { name: 'Select one', exact: true }).check()
       await page.getByRole('button', { name: 'Next slide', exact: true }).click()

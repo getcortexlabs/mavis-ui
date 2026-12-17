@@ -79,8 +79,7 @@ export function createTimePicker(
       let alive = true
       let revision = 0
       let requested: LocalTime | null | undefined
-      const refusals = ref(0)
-      const refusal = useComponentMoment(() => refusals.value, 'shake', { haptic: 'light' })
+      const refusal = useComponentMoment(undefined, 'shake', { haptic: 'light' })
       const issue = computed(
         () =>
           !['valid', 'empty'].includes(validation.value.status) &&
@@ -89,7 +88,7 @@ export function createTimePicker(
       watch(
         () => issue.value || Boolean(props.error),
         (now, before) => {
-          if (now && !before) refusals.value++
+          if (now && !before) refusal.play('shake')
         },
       )
       const clock = computed(() => {
@@ -138,7 +137,7 @@ export function createTimePicker(
         void nextTick(() => {
           if (!alive || current !== revision) return
           if (props.modelValue !== value) {
-            refusals.value++
+            refusal.play('shake')
             setDraft(formatTime(props.modelValue, props))
           }
           requested = undefined

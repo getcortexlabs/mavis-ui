@@ -38,6 +38,8 @@ Durante o arraste, cada grupo de ações cresce a partir de uma pose menor e mai
 
 ## Largura das ações
 
+No NativeScript, o deslocamento da linha controla a aparência dos botões por meio de um valor compartilhado. A Mavis evita o toque acidental ao fim do arraste sem precisar de um callback a cada movimento. Um novo toque pode ativar a ação imediatamente.
+
 Cada botão ocupa a largura definida em `actionWidth`, em pixels CSS na Web ou em pixels independentes de densidade no NativeScript. Com a largura padrão, uma ação desloca a linha em 96 e duas ações no mesmo lado a deslocam em 192. Aumente a largura se a palavra mais longa de uma tradução precisar de mais espaço.
 
 Na Mavis RC.25, o deslocamento da linha controla a escala e a opacidade das ações. A largura de toque permanece fixa. As ações fechadas ficam fora do foco do teclado. Um gesto interrompido volta ao lado escolhido pelo aplicativo. [Veja os dois gestos no Chromium](../guide/motion#drag-values).

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
+import { pathToFileURL } from 'node:url'
 import { build } from 'vite'
 
 const root = process.argv[2]
@@ -25,6 +26,12 @@ const componentBudgets = {
   MCarousel: [107_000, 117_000],
   MNumberFlow: [87_000, 87_000],
   MCalendar: [66_000, 114_000],
+  MTimePicker: [65_000, 137_000],
+  MDatePicker: [69_000, 140_000],
+  MImageCompare: [45_000, 45_000],
+  MImageCropper: [64_000, 115_000],
+  MResizablePanels: [64_000, 103_000],
+  MScheduler: [66_000, 117_000],
   MSearchBar: [112_000, 125_000],
   MKanban: [77_000, 138_000],
   MSparkline: [114_000, 130_000],
@@ -32,7 +39,7 @@ const componentBudgets = {
   MGradientBackground: [89_000, 89_000],
   MMasonry: [82_000, 82_000],
   MTreeSelect: [115_000, 130_000],
-  MDataTable: [81_000, 158_000],
+  MDataTable: [78_000, 155_000],
   MVirtualList: [34_000, 85_000],
 }
 const entries = {
@@ -85,7 +92,18 @@ const coreBudgets = {
   lazy: 88_000,
   MVirtualList: 34_000,
   MKanban: 77_000,
-  MDataTable: 81_000,
+  ...Object.fromEntries(
+    [
+      'MDataTable',
+      'MCalendar',
+      'MTimePicker',
+      'MDatePicker',
+      'MImageCompare',
+      'MImageCropper',
+      'MResizablePanels',
+      'MScheduler',
+    ].map((name) => [name, componentBudgets[name][0]]),
+  ),
   auto: 33_000,
   icon: 35_000,
   input: 58_000,
@@ -304,7 +322,45 @@ for (const [name, code] of Object.entries(entries)) {
       const photo = (file) => file.endsWith('/components/MImage.js')
       assert(!initialModules.some(photo) && modules.some(photo), 'Deck photos must load on demand')
     }
+    if (name === 'MImageCompare') {
+      assert(
+        !modules.some((file) => file.endsWith('/web/zoomable.js')),
+        'Comparison photos imported zoom',
+      )
+    }
+    if (name === 'MImageCropper' || name === 'MScheduler') {
+      assert(
+        !initialModules.some((file) => file.endsWith('/mavis-core/dist/icons.js')),
+        name + ' pulled the icon catalog into its text buttons',
+      )
+      assert(
+        !initialModules.some((file) => file.endsWith('/components/contact-driver.js')),
+        name + ' must defer gestures',
+      )
+    }
     if (name === 'full') {
+      const messages = {}
+      for (const renderer of ['core', 'web']) {
+        const path = join(
+          root,
+          'node_modules/@getcortexlabs/mavis-' + renderer,
+          'dist/validation-messages.json',
+        )
+        Object.assign(messages, JSON.parse(readFileSync(path, 'utf8')))
+      }
+      // Non-Vite consumers keep the diagnostic and its error type.
+      const { sliderScale } = await import(
+        pathToFileURL(join(root, 'node_modules/@getcortexlabs/mavis-core/dist/index.js')).href
+      )
+      const message = 'Slider min must be less than max'
+      assert.throws(() => sliderScale(1, 1, 1), { name: 'RangeError', message })
+      assert(!js.includes(message), 'Production retained the full slider error')
+      const codes = [...js.matchAll(/Mavis (M[CW][0-9A-F]{6})/g)]
+      assert(
+        codes.some(([, code]) => messages[code] === message),
+        'Missing production slider diagnostic',
+      )
+      for (const [, code] of codes) assert(messages[code], 'Missing validation message ' + code)
       const graph = (path) => path.endsWith('/dist/web/interaction-graph.js')
       assert(!initialModules.some(graph), 'Full registration must defer the deck interpreter')
       assert(modules.some(graph), 'The first mounted deck must be able to load its interpreter')

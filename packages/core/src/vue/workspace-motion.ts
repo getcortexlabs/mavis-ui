@@ -75,14 +75,22 @@ export function createWorkspaceCell(ui: { Box: Component }, platform: 'web' | 'n
       function play(frames: MotionFrames, options: MotionOptions) {
         if (surface.available) active = surface.animate(frames, options)
       }
-      const lift = () => 1 + (1 - theme.value.motion.pressScale) * 0.75
+      // The event contains the drag handles. Its Web ancestors must preserve
+      // viewport distances even while the event lifts or moves into view.
+      const draggable = platform === 'web' && props.fill
+      const lift = (held: boolean) =>
+        draggable
+          ? { y: held ? -2 : 0 }
+          : { scale: held ? 1 + (1 - theme.value.motion.pressScale) * 0.75 : 1 }
       onScopeDispose(
         surface.use((owner) => {
-          if (props.lifted && !pending) owner.set({ scale: lift() })
+          if (props.lifted && !pending) owner.set(lift(true))
           if (pending) {
             const delay = momentStagger(theme.value, props.index, 8)
             const { keyframes, transition } = momentMotion(theme.value, props.moment ?? 'arrive')
-            play(props.moment ? keyframes : arrivalFrames(theme.value, props.from), {
+            const frames = props.moment ? keyframes : arrivalFrames(theme.value, props.from)
+            const { scale, ...translation } = frames
+            play(draggable && scale ? translation : frames, {
               ...transition,
               ...(delay ? { delay } : {}),
             })
@@ -102,7 +110,7 @@ export function createWorkspaceCell(ui: { Box: Component }, platform: 'web' | 'n
           if (value === previous) return
           void nextTick(() => {
             const { keyframes, transition } = momentMotion(theme.value, 'bump')
-            play(keyframes, transition)
+            play(draggable ? { y: [0, -2, 0] } : keyframes, transition)
           })
         },
         { flush: 'post' },
@@ -121,7 +129,7 @@ export function createWorkspaceCell(ui: { Box: Component }, platform: 'web' | 'n
       watch(
         () => props.lifted,
         (lifted) => {
-          play({ scale: lifted ? lift() : 1 }, componentMotion(theme.value, 'feedback'))
+          play(lift(lifted), componentMotion(theme.value, 'feedback'))
         },
         { flush: 'post' },
       )

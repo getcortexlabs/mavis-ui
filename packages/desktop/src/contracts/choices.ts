@@ -13,8 +13,10 @@ const slider = [
   'showValue',
   'formatValue',
   'ticks',
+  'hapticOnStep',
   'onUpdate:modelValue',
 ] as const
+const sliderInert = { hapticOnStep: 'Step haptics require a mobile device.' }
 const noForm = 'HTML form participation has no meaning outside the browser.'
 
 /** The desktop contract of the choices family. Data only: it imports no code. */
@@ -49,8 +51,8 @@ export const choicesContracts: Readonly<Record<string, DesktopComponent>> = Obje
   MSegmentedControl: {
     props: [...sized, 'options', 'modelValue', 'label', 'disabled', 'wrap', 'onUpdate:modelValue'],
   },
-  MSlider: { props: slider },
-  MRangeSlider: { props: [...slider, 'lowerLabel', 'upperLabel', 'readonly'] },
+  MSlider: { props: slider, inert: sliderInert },
+  MRangeSlider: { inert: sliderInert, props: [...slider, 'lowerLabel', 'upperLabel', 'readonly'] },
   MNumberInput: {
     props: [
       ...sized,

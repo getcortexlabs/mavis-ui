@@ -358,11 +358,7 @@ export const MImageViewer = defineComponent({
           h(
             'div',
             {
-              style: {
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,150px),1fr))',
-                gap: '12px',
-              },
+              class: 'm-image-viewer-grid',
             },
             props.images.map((image) =>
               h(
@@ -400,23 +396,12 @@ export const MImageViewer = defineComponent({
                     src: image.thumbnail ?? image.src,
                     alt: '',
                     loading: 'lazy',
-                    style: {
-                      display: 'block',
-                      width: '100%',
-                      aspectRatio: String(image.aspectRatio ?? 1.5),
-                      objectFit: 'cover',
-                    },
+                    style: { aspectRatio: String(image.aspectRatio ?? 1.5) },
                   }),
                   h(
                     'span',
                     {
-                      style: {
-                        display: 'block',
-                        padding: '10px 12px',
-                        color: theme.value.colors.text,
-                        textAlign: 'start',
-                        font: 'inherit',
-                      },
+                      style: { color: theme.value.colors.text },
                     },
                     image.alt,
                   ),
@@ -439,20 +424,8 @@ export const MImageViewer = defineComponent({
                 else restoreFocus()
               },
               onKeydown: key,
-              style: {
-                boxSizing: 'border-box',
-                width: '100vw',
-                height: '100dvh',
-                maxWidth: 'none',
-                maxHeight: 'none',
-                padding:
-                  'max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))',
-                margin: 0,
-                border: 0,
-                background: 'transparent',
-                color: theme.value.colors.text,
-                overflow: 'hidden',
-              },
+              class: 'm-image-viewer-dialog',
+              style: { color: theme.value.colors.text },
             },
             presented.value && displayed.value
               ? [
@@ -460,22 +433,12 @@ export const MImageViewer = defineComponent({
                     ref: backdrop,
                     class: 'm-image-viewer-backdrop',
                     'aria-hidden': 'true',
-                    style: {
-                      position: 'absolute',
-                      inset: 0,
-                      background: theme.value.colors.background,
-                    },
+                    style: { background: theme.value.colors.background },
                   }),
                   h(
                     'div',
                     {
-                      style: {
-                        position: 'relative',
-                        display: 'grid',
-                        gridTemplateRows: 'auto minmax(0,1fr) auto',
-                        gap: '12px',
-                        height: '100%',
-                      },
+                      class: 'm-image-viewer-layout',
                     },
                     [
                       h(
@@ -483,26 +446,12 @@ export const MImageViewer = defineComponent({
                         {
                           ref: chrome,
                           class: 'm-image-viewer-chrome',
-                          style: {
-                            gridRow: '1 / 4',
-                            gridColumn: '1',
-                            display: 'grid',
-                            gridTemplateRows: ['auto minmax(0,1fr) auto', 'subgrid'],
-                            gap: '12px',
-                            minHeight: 0,
-                          },
                         },
                         [
                           h(
                             'div',
                             {
-                              style: {
-                                gridRow: '1',
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                gap: '12px',
-                              },
+                              class: 'm-image-viewer-header',
                             },
                             [
                               h(
@@ -521,14 +470,7 @@ export const MImageViewer = defineComponent({
                           h(
                             'div',
                             {
-                              style: {
-                                gridRow: '3',
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                gap: '8px',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                              },
+                              class: 'm-image-viewer-controls',
                             },
                             [
                               h(MButton, {
@@ -570,12 +512,7 @@ export const MImageViewer = defineComponent({
                                 ? h(
                                     'p',
                                     {
-                                      style: {
-                                        flexBasis: '100%',
-                                        textAlign: 'center',
-                                        margin: 0,
-                                        color: theme.value.colors.muted,
-                                      },
+                                      style: { color: theme.value.colors.muted },
                                     },
                                     displayed.value.caption,
                                   )
@@ -590,18 +527,7 @@ export const MImageViewer = defineComponent({
                           ref: viewport,
                           tabindex: 0,
                           'aria-label': displayed.value.alt,
-                          style: {
-                            gridRow: '2',
-                            gridColumn: '1',
-                            zIndex: 1,
-                            position: 'relative',
-                            minHeight: 0,
-                            overflow: 'hidden',
-                            touchAction: 'none',
-                            display: 'grid',
-                            placeItems: 'center',
-                            borderRadius: '12px',
-                          },
+                          class: 'm-image-viewer-viewport',
                         },
                         [
                           h('img', {
@@ -610,13 +536,7 @@ export const MImageViewer = defineComponent({
                             src: displayed.value.src,
                             alt: displayed.value.alt,
                             draggable: false,
-                            style: {
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'contain',
-                              display: 'block',
-                              minHeight: 0,
-                            },
+
                             onLoad: (event: Event) => {
                               if (event.currentTarget !== photo.value) return
                               loaded.value = true

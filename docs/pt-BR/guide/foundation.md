@@ -9,6 +9,8 @@ A versão `0.1.0-rc.26` é um prerelease para testar a Mavis em apps reais. A AP
 
 **Atualização para a RC.26** — Use `@rafaelaugusto/jolt@0.1.0-rc.29` na Web, no NativeScript, no macOS e no Windows. Atualize os pacotes da Mavis juntos em cada app, salve o lockfile no repositório e recompile os apps nativos. Se usar os adaptadores opcionais de `@rafaelaugusto/jolt-native`, atualize-os também para a RC.29.
 
+**Código em desenvolvimento** — Este checkout usa Jolt `0.1.0-rc.30` nas quatro plataformas. Ao testar os pacotes locais, atualize o Jolt e recompile os apps nativos. Os comandos abaixo são da RC.26 publicada.
+
 ::: info Desktop NativeScript · RC.19
 A CLI RC.19 usa NativeScript AppKit para Mac e XAML para Windows pelo novo pacote `@getcortexlabs/mavis-desktop`, com 99 componentes em fase experimental. [Desktop nativo](./native-desktop) · [Componentes de desktop](./desktop-components).
 :::

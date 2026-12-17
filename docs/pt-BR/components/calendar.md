@@ -31,6 +31,8 @@ O calendário se move com Jolt. Ao trocar de mês, a grade entra pelo lado para 
 
 A Mavis nunca lê o relógio do aparelho; para marcar o dia de hoje, informe `today`. Valores, foco e anúncios mudam na hora: o movimento é decoração e respeita a preferência de movimento reduzido.
 
+Na Web, basta usar `createMavisServices()` para o calendário avisar quando o intervalo cruza um dia indisponível. Escolha outra data final para concluir o intervalo a partir do mesmo início.
+
 <<< @/../examples/catalog/shared/demos/CalendarDemo.vue
 
 ## Desktop

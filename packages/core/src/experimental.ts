@@ -364,6 +364,8 @@ export type MotionDragAdapter = Omit<MotionDrag, 'disposed' | 'x' | 'y'> & {
 }
 export interface MotionSurfaceAdapter
   extends Partial<MotionVisualAdapter>, Partial<MotionGlyphAdapter> {
+  /** Platforms with a separate immediate impact can consume a built-in cue here. */
+  componentImpact?(style: MotionHapticStyle): void
   sensor?(kind: MotionSensorKind, options?: MotionSensorOptions): MotionSensorAdapter
   haptic?(style: MotionHapticStyle): MotionHapticResult
   /** The renderer borrows its host runtime and owns only this child's resources. */

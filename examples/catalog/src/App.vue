@@ -58,7 +58,7 @@ else if (__PLATFORM_CHECK__) initial = '/checks/inspection'
 else if (__JOLT15_CHECK__) initial = '/checks/scroll-execution'
 else if (__VISUAL_CHECK__ || __EFFECTS_CHECK__) initial = '/showcase/lustre'
 else if (__CONFIGURATOR_CHECK__) initial = '/showcase/forma'
-else if (__MOTION_CHECK__ === 'deck') initial = '/checks/deck'
+else if (__MOTION_CHECK__ === 'deck' || __MOTION_CHECK__ === 'deck-stall') initial = '/checks/deck'
 else if (__MOTION_CHECK__ === 'lustre' || __MOTION_CHECK__ === 'current')
   initial = `/showcase/${__MOTION_CHECK__}`
 else if (__COMPOSITION_CHECK__) initial = '/checks/composition'

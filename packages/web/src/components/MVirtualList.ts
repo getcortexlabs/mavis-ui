@@ -64,7 +64,9 @@ const VirtualList = defineComponent({
     const instance = getCurrentInstance()!
     const { theme } = useMavisTheme()
     const rendered = shallowRef<readonly unknown[]>([...props.items])
-    const keys = computed(() => virtualKeys(rendered.value, props.itemKey))
+    // Validate a new key sequence once. The displayed keys stay with their rows until commit.
+    const incoming = computed(() => virtualKeys(props.items, props.itemKey))
+    const keys = shallowRef(incoming.value)
     const ids = computed(() => keys.value.map(choiceKey))
     const root = ref<HTMLElement>()
     useScrollMotion(
@@ -163,6 +165,9 @@ const VirtualList = defineComponent({
         if (Math.abs(list.scrollTop - top) > 0.5) list.scrollTop = Math.round(top)
         written = list.scrollTop
       }
+      // A second measurement can arrive before the scroll event, or with no event
+      // when the difference is subpixel. Anchor it to the position actually shown.
+      if (list) offset.value = list.scrollTop
     }
     /** Rows drawn off their logical place leave a gap or hide a row only at the ends. */
     function gapShown() {
@@ -348,12 +353,14 @@ const VirtualList = defineComponent({
     onBeforeUnmount(disconnect)
 
     function commit(items: readonly unknown[]) {
-      const next = virtualKeys(items, props.itemKey)
+      // listChanges calls render synchronously with its own immutable copy.
+      const next = incoming.value
       if (model) {
         const previous = ids.value
         const anchor = model.anchor(logical(), props.height)
-        model.setKeys(next.map(choiceKey), items, (key) => rowElements.has(key))
-        rendered.value = [...items]
+        keys.value = next
+        model.setKeys(ids.value, items, (key) => rowElements.has(key))
+        rendered.value = items
         if (!align()) place(model.restore(anchor, previous, props.height))
         measureFresh()
         return
@@ -362,7 +369,8 @@ const VirtualList = defineComponent({
       // Reconcile the window and its anchor together. A shorter spacer can make
       // the browser clamp scrollTop and dispatch scroll before Jolt's deferred
       // layout pass; that event would cancel the pending anchor restoration.
-      rendered.value = [...items]
+      keys.value = next
+      rendered.value = items
       offset.value = anchored
       instance.update()
       syncOffset()
@@ -488,7 +496,7 @@ const VirtualList = defineComponent({
     })
     onUpdated(() => order?.refresh())
     watch(
-      () => virtualKeys(props.items, props.itemKey),
+      incoming,
       (next) => {
         order?.cancel()
         if (focusedKey.value && !next.some((key) => choiceKey(key) === focusedKey.value)) {
@@ -496,8 +504,8 @@ const VirtualList = defineComponent({
             root.value.focus({ preventScroll: true })
           focusedKey.value = undefined
         }
-        if (controller && !controller.disposed) controller.update([...props.items])
-        else commit(props.items)
+        if (controller && !controller.disposed) controller.update(props.items)
+        else commit([...props.items])
       },
       { flush: 'pre' },
     )
@@ -632,11 +640,11 @@ const VirtualList = defineComponent({
         throw new RangeError('initialIndex must be a nonnegative integer.')
       virtualRowHeight(props.rowHeight, props.estimatedRowHeight)
       const state = window.value
-      const indices = new Set(
-        Array.from({ length: state.end - state.start }, (_, i) => state.start + i),
-      )
-      if (focusedIndex.value >= 0) indices.add(focusedIndex.value)
-      if (retainedIndex.value >= 0) indices.add(retainedIndex.value)
+      const indices = Array.from({ length: state.end - state.start }, (_, i) => state.start + i)
+      for (const pin of [focusedIndex.value, retainedIndex.value]) {
+        if (pin >= 0 && !indices.includes(pin)) indices.push(pin)
+      }
+      if (indices.length > state.end - state.start) indices.sort((a, b) => a - b)
       const measured = model
       const shift = measured?.shift ?? 0
       return h(
@@ -650,10 +658,6 @@ const VirtualList = defineComponent({
           class: 'm-virtual-list',
           style: {
             height: `${props.height}px`,
-            overflow: 'auto',
-            position: 'relative',
-            overflowAnchor: 'none',
-            flexShrink: 0,
           },
           onScroll: () => {
             const next = root.value?.scrollTop ?? 0
@@ -700,67 +704,51 @@ const VirtualList = defineComponent({
                   role: 'list',
                   style: {
                     height: `${state.totalHeight + Math.max(0, shift)}px`,
-                    position: 'relative',
                   },
                 },
-                [...indices]
-                  .sort((a, b) => a - b)
-                  .map((index) => {
-                    const itemKey = keys.value[index]!
-                    const key = choiceKey(itemKey)
-                    return h(
-                      'div',
-                      {
-                        key,
-                        ref: (element: unknown) => {
-                          if (element instanceof HTMLElement) {
-                            if (rowElements.get(key) === element) return
-                            rowElements.set(key, element)
-                            if (!measured) return
-                            elementKeys.set(element, key)
-                            fresh.add(element)
-                            return
-                          }
-                          const previous = rowElements.get(key)
-                          rowElements.delete(key)
-                          if (!previous) return
-                          observer?.unobserve(previous)
-                          elementKeys.delete(previous)
-                          fresh.delete(previous)
-                          waiting.delete(previous)
-                        },
-                        onVnodeBeforeUnmount: (node: { el?: unknown }) => {
-                          if (node.el instanceof HTMLElement) notifyRecycling?.(node.el)
-                        },
-                        role: 'listitem',
-                        'data-m-list-key': key,
-                        'aria-posinset': index + 1,
-                        'aria-setsize': rendered.value.length,
-                        style: measured
-                          ? {
-                              position: 'absolute',
-                              top: `${measured.top(index) + shift}px`,
-                              left: 0,
-                              right: 0,
-                              boxSizing: 'border-box',
-                            }
-                          : {
-                              position: 'absolute',
-                              top: `${index * fixedHeight()}px`,
-                              left: 0,
-                              right: 0,
-                              height: `${fixedHeight()}px`,
-                              overflow: 'hidden',
-                              boxSizing: 'border-box',
-                            },
+                indices.map((index) => {
+                  const itemKey = keys.value[index]!
+                  const key = choiceKey(itemKey)
+                  return h(
+                    'div',
+                    {
+                      key,
+                      ref: (element: unknown) => {
+                        if (element instanceof HTMLElement) {
+                          if (rowElements.get(key) === element) return
+                          rowElements.set(key, element)
+                          if (!measured) return
+                          elementKeys.set(element, key)
+                          fresh.add(element)
+                          return
+                        }
+                        const previous = rowElements.get(key)
+                        rowElements.delete(key)
+                        if (!previous) return
+                        observer?.unobserve(previous)
+                        elementKeys.delete(previous)
+                        fresh.delete(previous)
+                        waiting.delete(previous)
                       },
-                      slots.default?.({
-                        item: rendered.value[index],
-                        index,
-                        itemKey,
-                      }),
-                    )
-                  }),
+                      onVnodeBeforeUnmount: (node: { el?: unknown }) => {
+                        if (node.el instanceof HTMLElement) notifyRecycling?.(node.el)
+                      },
+                      role: 'listitem',
+                      'data-m-list-key': key,
+                      'aria-posinset': index + 1,
+                      'aria-setsize': rendered.value.length,
+                      style: {
+                        top: `${measured ? measured.top(index) + shift : index * fixedHeight()}px`,
+                        ...(!measured && { height: `${fixedHeight()}px`, overflow: 'hidden' }),
+                      },
+                    },
+                    slots.default?.({
+                      item: rendered.value[index],
+                      index,
+                      itemKey,
+                    }),
+                  )
+                }),
               ),
             ]
           : (slots.empty?.() ?? [h(MText, { text: props.emptyLabel, tone: 'muted' })]),

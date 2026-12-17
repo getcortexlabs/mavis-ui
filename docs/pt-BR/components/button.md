@@ -69,6 +69,8 @@ A alpha.4 adiciona `motionSurface` experimental ao Button. [Veja a animação co
 
 ## Movimento e retorno
 
+Na Web, a animação de largura carrega sob demanda. Se `loadingText` mudar durante a transição, o botão parte da largura visível. Se o download falhar, ele volta à largura automática com o texto atual. No NativeScript, o ícone e o botão compartilham o mesmo observador de pressão, removido quando o controle sai da tela.
+
 - **Luz do ponteiro (Web).** Onde existe hover, uma luz suave acompanha o cursor pelo botão e o ícone se inclina na própria direção: setas andam para onde apontam, `plus` e `settings` giram, os demais crescem um pouco. A pressão leva o gesto adiante. A luz fica em uma camada decorativa própria, criada no primeiro hover, então a marcação, o nome acessível e o seu `motionSurface` não mudam. Cores forçadas a escondem.
 - **Toque (NativeScript).** Sem hover, botões compostos (slots, indicador de loading ou ícones no Android) movem os ícones na pressão. Botões simples no iOS mantêm o texto do sistema.
 - **Troca no loading (Web).** Quando `loading` muda, o rótulo antigo sai enquanto o novo chega e a largura acompanha, nos dois sentidos. O foco do teclado continua no botão.

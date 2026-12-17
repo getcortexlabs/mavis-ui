@@ -38,6 +38,10 @@ Ao trocar de período, os dias e eventos chegam do lado de onde vieram. Um event
 
 O movimento usa Jolt e respeita movimento reduzido. Use `:animated="false"` para apresentação estática.
 
+Enquanto o arraste permanece no mesmo dia e horário da grade, o agendador reutiliza a proposta. Ao cruzar um intervalo, recalcula a hora no fuso selecionado. Na Web, só a alça ativa observa a rolagem e o redimensionamento da janela durante o arraste.
+
+Na Web, o Jolt acompanha o movimento da alça. O evento sobe ligeiramente sem mudar de escala, preservando a distância entre ponteiro e horário.
+
 <<< @/../examples/catalog/shared/demos/SchedulerDemo.vue
 
 ## Desktop

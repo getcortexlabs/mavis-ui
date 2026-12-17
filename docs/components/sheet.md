@@ -52,6 +52,26 @@ import { MSheet } from '@getcortexlabs/mavis-web/scroll-sheet'
 
 The sheet is controlled: a dismissal emits `update:open` with `false` and `close` with its reason, and the panel leaves when `open` changes. Content mounts when the sheet opens and is removed after it settles closed. A sheet without `title` or `accessibilityLabel` throws a RangeError. `dismissible` and `fullscreen` are read when the sheet opens.
 
+## Snap points
+
+```vue
+<MSheet
+  v-model:open="open"
+  v-model:snap="height"
+  :snap-points="['40%', 'content', '100%']"
+  title="Filters"
+  expand-label="Expand"
+  collapse-label="Collapse"
+  :format-snap="(value) => (value === 'content' ? 'Fit content' : String(value))"
+/>
+```
+
+Initialize `height` to `'40%'`. The value is the point itself. Use positive numbers in CSS pixels or DIPs, percentages above zero through 100%, or `'content'`. Supply at least one point, with no duplicates. The controlled point must belong to the list. Without `snapPoints` the panel uses its content height or `100%` with `fullscreen`.
+
+On the Web and NativeScript, `update:snap` requests a height when dragging or using the handle. If the parent keeps `snap` unchanged, the panel returns to the accepted value. Omit `snap` to let Jolt open at the lowest height and manage changes. Content scrolls at the highest stop. With several heights, `:dismissible="false"` keeps handle adjustments available. Use arrows, Home and End on the Web. `expandLabel` and `collapseLabel` describe the actions and `formatSnap` supplies the spoken value. Desktop keeps one height.
+
+On Web and NativeScript a drag can dismiss a multi-stop sheet only if it begins at the lowest stop. With `['40%', '100%']`, a long pull from 100% stops at 40%. Release and pull again to dismiss. The order of the points in the array does not change the rule.
+
 ## Naming a sheet
 
 A sheet always requires a name, even with `open=false`. The trimmed `title` is used first and displayed as its heading. If the title is absent or whitespace-only, the trimmed `accessibilityLabel` supplies the name without a heading. If neither contains text, rendering throws `RangeError`.
@@ -60,7 +80,7 @@ Direct imports and globally registered components require either `title` or `acc
 
 ## NativeScript
 
-The panel lives inside the page, above the Screen content, and is driven by [Jolt's bottom sheet](https://jolt.rafaelaugusto.dev/guide/bottom-sheet): a drag handle with Expand, Collapse and Dismiss accessibility actions, a spring that follows the finger, scroll handoff inside the content, a scrim, keyboard following and Android back. The content snaps to its own height, or to the usable height with `fullscreen`. `MSheet` needs an `MScreen` ancestor. While a sheet is presented, the Screen hides the covered content from assistive technology and VoiceOver treats the panel as modal; focus returns to the previous element after the sheet settles.
+The panel lives inside the page, above the Screen content, and is driven by [Jolt's bottom sheet](https://jolt.rafaelaugusto.dev/guide/bottom-sheet): a drag handle with Expand, Collapse and Dismiss accessibility actions, a spring that follows the finger, scroll handoff inside the content, a scrim, keyboard following and Android back. By default the content snaps to its own height, or to the usable height with `fullscreen`. `MSheet` needs an `MScreen` ancestor. While a sheet is presented, the Screen hides the covered content from assistive technology and VoiceOver treats the panel as modal; focus returns to the previous element after the sheet settles.
 
 On iOS, the scrim covers the whole window and the panel's surface reaches the bottom edge. Its content stays above the home indicator and clear of the notch in landscape; the spacing follows rotation while the sheet is open. This also applies inside a scrolling Screen.
 
@@ -82,7 +102,7 @@ Routed modals with their own stack remain a vue-router-ns feature; `MSheet` is a
 
 ## Web
 
-The Web renderer keeps a modal `<dialog>` for focus containment, Escape/backdrop and restoration of the previously focused opener. Jolt moves the inner panel, including entrance, interruption and departure. The backdrop has its own CSS color transition; it does not map drag distance to opacity.
+The Web renderer keeps a modal `<dialog>` for focus containment, Escape/backdrop and restoration of the previously focused opener. Jolt moves the inner panel, including entrance, interruption and departure. With `snapPoints`, Jolt dims the backdrop as the panel rises. The default sheet keeps its CSS transition.
 
 **Available since Mavis 0.1.0-rc.24, with Jolt 0.1.0-rc.27.** In Chromium and Safari the sheet runs on [native scrolling](#native-scrolling): the browser moves the panel on its own compositor or scrolling thread, so the sheet keeps moving while the page's main thread is busy. Firefox, a sheet with a `gesture` slot and reduced motion keep Jolt's [pointer gestures](#pointer-gestures). Mavis chooses each time the sheet opens, and the dialog's `data-execution` attribute reports `scroll` or `gestures`.
 
@@ -92,7 +112,7 @@ The handle's bar stretches sideways while it is held and springs back when relea
 
 ### Native scrolling
 
-The dialog becomes the scroll container while the sheet is open, and [Jolt's native scrolling](https://jolt.rafaelaugusto.dev/guide/web-native-scrolling#sheet) gives it one snap stop for the open sheet and one for the closed position. Touch drags on the panel, wheels and trackpads move the sheet with the browser's inertia and snapping. Mouse and pen drags follow from script, because browsers do not scroll by dragging them. Calls such as opening and closing start a smooth scroll that the browser also runs off the main thread.
+The dialog becomes the scroll container while the sheet is open, and [Jolt's native scrolling](https://jolt.rafaelaugusto.dev/guide/web-native-scrolling#sheet) gives it the configured stops and a closed position when dismissible. Touch drags on the panel, wheels and trackpads move the sheet with the browser's inertia and snapping. Mouse and pen drags follow from script, because browsers do not scroll by dragging them. Calls such as opening and closing start a smooth scroll that the browser also runs off the main thread.
 
 The sheet grows with content that arrives or resizes in its body while it is open, up to its highest position; past that the body scrolls. Content that scrolls inside the sheet scrolls first; once it reaches its top, the next gesture moves the sheet, because a browser keeps one scroller per gesture. A mouse drag on the content moves the sheet and leaves the content where it was. The browser's snap and smooth-scroll curves settle the panel, so the timing differs between browsers and from the pointer spring.
 
@@ -110,7 +130,7 @@ Headless WebKit 27.2, the engine Safari uses, on macOS at original speed, with P
 
 Firefox has no scroll-driven animations, so it keeps pointer gestures. A sheet with a `gesture` slot keeps them everywhere, because [gesture relations](/guide/platform-motion#gesture-relations) need Jolt's recognizers; its relations connect as before. Under reduced motion the sheet keeps them too, so a release jumps to its stop instead of following the browser's snapping.
 
-Drag only the dedicated handle. Release springs to open or closed using position and velocity; a completed dismissal emits `swipe`. Catching an active snap continues from its visible position. The close button offers the same outcome without a gesture. A rejected controlled dismissal springs back open. `dismissible=false` disables the handle as well as ordinary dismissal controls. Page scrolling pauses while the modal is open; body scrolling remains independent of the handle.
+Drag the handle. Position and velocity determine the next stop. A completed drag dismissal emits `swipe`. Catching a moving sheet continues from its visible position. Page scrolling pauses while the modal is open.
 
 The panel uses a fixed top-left transform origin. Content height, window resize and visual-viewport keyboard changes cancel contact, remeasure the two destinations and retarget the current open/closed intent. Pinch zoom keeps the current geometry. This bounded policy avoids pivot rebasing; it is not nested-scroll handoff or support for transformed/zoomed ancestors. A stale completion cannot close a reopened presentation. Native geometry/gesture implementation remains independent.
 
@@ -128,8 +148,6 @@ MSheet opens inside the window on the Mac and on Windows, centred over a scrim, 
 
 ## Limits
 
-- Snap points other than the content height and the full height are not exposed yet.
-- The Expand and Collapse accessibility actions on the native handle use Jolt's English labels.
 - A native sheet caught mid-dismissal springs back open and emits `update:open` with `true`.
 - On Web native scrolling, WebKit snaps a wheel scroll to the next stop in its direction, so a short wheel turn toward the closed position over the panel dismisses the sheet; Chromium returns it to the nearest stop. This was observed with Playwright's WebKit wheel events, not with a physical trackpad.
 - On Web native scrolling in Playwright's WebKit 27.2, a sheet appears at its open stop without the entrance movement; Chromium scrolls it in. Closing and dismissing move in both.

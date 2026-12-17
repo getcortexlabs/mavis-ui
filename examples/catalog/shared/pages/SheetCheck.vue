@@ -1,5 +1,12 @@
 <script setup lang="ts">
 import { ref, nextTick, onBeforeUnmount } from 'vue'
+import type { SheetSnap } from '@getcortexlabs/mavis-core'
+import ImageCropperDemo from '../demos/ImageCropperDemo.vue'
+const crop = ref(false)
+const multi = ref(false)
+const point = ref<SheetSnap>('40%')
+const locked = ref(false)
+const requests = ref(0)
 const mounted = ref(true)
 const open = ref(false)
 const dismissible = ref(true)
@@ -30,6 +37,34 @@ onBeforeUnmount(() => clearTimeout(timer))
       <m-button @click="mounted = !mounted">{{
         mounted ? 'Unmount sheet' : 'Mount sheet'
       }}</m-button>
+      <m-button @click="multi = true">Open stops</m-button>
+      <m-sheet
+        v-model:open="multi"
+        title="Stops"
+        :snap-points="['40%', 'content', '100%']"
+        :snap="point"
+        expand-label="Ampliar"
+        collapse-label="Recolher"
+        :format-snap="(value) => 'Altura ' + value"
+        :dismissible="dismissible"
+        @update:snap="
+          (value) => {
+            requests++
+            if (!locked) point = value
+          }
+        "
+      >
+        <m-text id="stop-state">{{ point }} / {{ requests }}</m-text>
+        <m-button @click="locked = !locked">{{ locked ? 'Accept stop' : 'Lock stop' }}</m-button>
+        <m-button @click="point = 'content'">Fit contents</m-button>
+        <m-button @click="long = !long">Resize contents</m-button>
+        <m-button @click="dismissible = !dismissible">Toggle dismissal</m-button>
+        <m-text v-for="n in long ? 28 : 0" :key="n">Row {{ n }}</m-text>
+      </m-sheet>
+      <m-button @click="crop = true">Open crop</m-button>
+      <m-sheet v-model:open="crop" title="Photo" :snap-points="['75%', '100%']" snap="100%">
+        <ImageCropperDemo v-if="crop" lang="en" />
+      </m-sheet>
       <m-text id="sheet-close-count">{{ closes }} close requests</m-text>
       <m-sheet
         v-if="mounted"

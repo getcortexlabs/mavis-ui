@@ -120,3 +120,28 @@ test('2,000 stories keep global positions, keyboard focus, filtering and real dr
   expect(await all.count()).toBeLessThan(30)
   await close()
 })
+
+test('virtual table Home and End bubble through the editor without being cancelled', async ({
+  page,
+}) => {
+  const close = await open(page)
+  const view = page.locator('.m-data-table-scroll')
+  await view.locator('.m-data-table-cell-trigger').first().click()
+  const field = view.locator('td input:not([type=checkbox])')
+  await field.fill('Review order')
+  // Browsers differ on caret movement on macOS. Inspect the key after bubbling.
+  await view.evaluate((el) => {
+    el.addEventListener('keydown', (event) => {
+      if (!(event instanceof KeyboardEvent)) return
+      if (event.key === 'Home' || event.key === 'End')
+        el.setAttribute('data-' + event.key, String(event.defaultPrevented))
+    })
+  })
+  for (const key of ['Home', 'End']) {
+    await field.press(key)
+    await expect(view).toHaveAttribute('data-' + key.toLowerCase(), 'false')
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue('Review order')
+  }
+  await close()
+})

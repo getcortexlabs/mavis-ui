@@ -29,7 +29,10 @@ import {
   type DataCellResult,
   type DataColumn,
 } from '../packages/core/src/index.js'
-import { validateEditableColumns } from '../packages/core/src/vue/data-table-edit.js'
+import {
+  useDataCellEditing,
+  validateEditableColumns,
+} from '../packages/core/src/vue/data-table-edit.js'
 import { createMavis, MDataTable } from '../packages/web/src/index.js'
 
 type Order = { id: string | number; customer: string; price: number; status: string }
@@ -94,6 +97,62 @@ const renderer = createRenderer<TestNode, TestNode>({
     if (el.parent) el.parent.children.splice(el.parent.children.indexOf(el), 1)
     el.parent = null
   },
+})
+
+it('stops Tab and Shift+Tab at the first editable neighbour in a large table', async () => {
+  const items = Array.from({ length: 10_000 }, (_, id) => ({ id, title: String(id) }))
+  const keys = items.map((item) => item.id)
+  const focus = vi.fn()
+  const checked = new Set<unknown>()
+  let editing!: ReturnType<typeof useDataCellEditing>
+  const app = renderer.createApp({
+    setup() {
+      editing = useDataCellEditing(
+        {
+          items,
+          columns: [
+            {
+              key: 'title',
+              label: 'Title',
+              editor: {
+                type: 'text',
+                readonly(item) {
+                  checked.add(item.id)
+                  return item.id === 5000
+                },
+              },
+            },
+          ],
+          disabled: false,
+          loading: false,
+          savingLabel: '',
+          savedLabel: '',
+          failedLabel: '',
+          commitCell: vi.fn(),
+        },
+        () => keys,
+        { focus },
+      )
+      return () => null
+    },
+  })
+  app.use(createMavis()).mount(node('root'))
+  try {
+    for (const [start, direction, end] of [
+      [4999, 'next', 5001],
+      [5001, 'previous', 4999],
+    ] as const) {
+      editing.start(start, 'title')
+      await nextTick()
+      checked.clear()
+      editing.commit(direction)
+      await nextTick()
+      expect(focus).toHaveBeenLastCalledWith({ row: 'n:' + end, column: 'title', part: 'cell' })
+      expect([...checked]).toEqual([start, 5000, end])
+    }
+  } finally {
+    app.unmount()
+  }
 })
 
 function walk(root: TestNode, test: (node: TestNode) => boolean): TestNode[] {

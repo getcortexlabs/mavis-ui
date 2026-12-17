@@ -10,7 +10,7 @@ vi.mock('@rafaelaugusto/jolt/reorder', () => ({ ReorderHandle: class {}, reorder
 import { nativeEvents } from './renderer.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref, resolveComponent, type App } from 'vue'
-import { animate } from '@rafaelaugusto/jolt'
+import { animate, haptic, reducedMotion } from '@rafaelaugusto/jolt'
 import { attachPressFeedback } from '../packages/nativescript/src/native/press.js'
 import { mavis, midnight } from '../packages/nativescript/src/index.js'
 import {
@@ -20,6 +20,7 @@ import {
   MColumn,
   MRow,
   MSlider,
+  MRangeSlider,
   MSwitch,
   MCheckbox,
   MText,
@@ -34,6 +35,8 @@ vi.mock('../packages/nativescript/src/native/press.ts', () => ({
 }))
 vi.mock('@rafaelaugusto/jolt', () => ({
   listTransferOptions: vi.fn(),
+  haptic: vi.fn(),
+  reducedMotion: vi.fn(() => false),
   listTransferScroll: vi.fn(),
   animate: vi.fn(() => ({ stop: vi.fn() })),
 }))
@@ -227,7 +230,7 @@ describe('Vue integration', () => {
     expect(button.props.text).toBe('Continuar')
     const native = { scaleX: 1, scaleY: 1 }
     fire(button, 'onLoaded', { object: native })
-    expect(attachPressFeedback).toHaveBeenLastCalledWith(native, mavis.motion)
+    expect(attachPressFeedback).toHaveBeenLastCalledWith(native, mavis.motion, expect.any(Function))
     const remove = vi.mocked(attachPressFeedback).mock.results.at(-1)!.value
     expect(button.props.style).toMatchObject({ backgroundColor: mavis.colors.primary })
     changeTheme()
@@ -394,6 +397,39 @@ describe('Vue integration', () => {
     expect(changes).toHaveBeenCalledWith(22.5)
   })
 
+  it('coalesces range pan samples inside each step and suppresses ticks under reduced motion', async () => {
+    vi.mocked(haptic).mockClear()
+    const update = vi.fn()
+    const { root } = mount(
+      {
+        render: () =>
+          h(MRangeSlider, {
+            label: 'Range',
+            modelValue: [20, 80],
+            step: 10,
+            ticks: true,
+            hapticOnStep: true,
+            'onUpdate:modelValue': update,
+          }),
+      },
+      true,
+    )
+    const track = find(root, 'AbsoluteLayout')
+    fire(track, 'onLayoutChanged', { object: { getActualSize: () => ({ width: 348 }) } })
+    await nextTick()
+    const handle = track.children.find((child) => child.props.onPan)!
+    const pan = (state: number, deltaX: number) =>
+      fire(handle, 'onPan', { object: handle, state, deltaX })
+    pan(1, 0)
+    for (let i = 0; i < 100; i++) pan(2, 30 + i / 20)
+    expect(update.mock.calls).toEqual([[[30, 80]]])
+    expect(haptic).toHaveBeenCalledTimes(1)
+    vi.mocked(reducedMotion).mockReturnValueOnce(true)
+    pan(2, 500)
+    pan(3, 500)
+    expect(update).toHaveBeenLastCalledWith([80, 80])
+    expect(haptic).toHaveBeenCalledTimes(1)
+  })
   it('snaps slider input and does not emit feedback for model updates', async () => {
     const value = ref(21),
       changes = vi.fn()

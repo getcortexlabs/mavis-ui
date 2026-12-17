@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 let errors: string[]
@@ -69,9 +70,15 @@ test('follows the shared path facing its tangent and stays inside the declared b
   expect(rest.rotate).toBeCloseTo(69.444, 1)
 
   await press(page, 'Path with x')
-  await expect(page.locator('#depth-failure')).toHaveText(
-    'A path owns x and y. Remove them or drop the path.',
+  // Vite preview serves the production build. Decode its diagnostic outside the app.
+  const messages = JSON.parse(
+    readFileSync(
+      new URL('../../packages/core/dist/validation-messages.json', import.meta.url),
+      'utf8',
+    ),
   )
+  await expect(page.locator('#depth-failure')).toHaveText('Mavis MCB54116')
+  expect(messages.MCB54116).toBe('A path owns x and y. Remove them or drop the path.')
   expect((await pose(courier)).x).toBeCloseTo(196, 1)
   await press(page, 'Bring back')
   await expect.poll(async () => (await pose(courier)).x).toBeCloseTo(0, 1)

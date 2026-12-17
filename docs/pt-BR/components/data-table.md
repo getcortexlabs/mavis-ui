@@ -99,6 +99,8 @@ Na Web, no iOS e no Android, ao filtrar ou excluir uma linha com chave, as linha
 
 Acrescente `:virtual="{ height: 430, estimatedRowHeight: 60, overscan: 3 }"` ao `MDataTable`. Defina uma altura positiva em pixels CSS e mantenha chaves estáveis. A tabela começa com uma estimativa de 60 px, mede as linhas e mantém três linhas extras de cada lado por padrão. A célula em edição e a linha com foco podem ficar montadas fora da janela para preservar o rascunho e a navegação com Tab.
 
+Com o foco na área de rolagem, pressione **End** uma vez para chegar à última linha, mesmo enquanto a tabela troca as alturas estimadas pelas medidas. **Home** volta à primeira linha. Dentro do editor, essas teclas movem o cursor no texto. **Tab** e **Shift+Tab** param na próxima célula editável na ordem atual das linhas e pulam as de leitura.
+
 O índice dos slots, a posição anunciada ao leitor de tela e a seleção de todos consideram os itens recebidos, inclusive os que estão fora da janela. O app continua responsável por buscar e ordenar os dados. Em outras plataformas, use paginação para conjuntos grandes.
 
 <video controls playsinline preload="none" aria-label="Tabela com 10.000 linhas na Web" src="https://media.rafaelaugusto.dev/jolt/mavis-table-window-web.mp4" style="width:100%;border-radius:16px"></video>

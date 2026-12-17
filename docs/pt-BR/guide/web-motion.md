@@ -5,11 +5,11 @@ description: Coreografia compartilhada, composição de SVG e HTML e a matriz ve
 
 # Capacidades do Jolt Web
 
-Estas integrações estão disponíveis desde o **Mavis 0.1.0-rc.12**. A Mavis RC.25 usa o **Jolt 0.1.0-rc.29** ([notas da release](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.29)). Continuam experimentais.
+Estas integrações estão disponíveis desde o **Mavis 0.1.0-rc.12**. Este checkout usa o **Jolt 0.1.0-rc.30** ([notas da release](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.30)). Continuam experimentais.
 
 A RC.18 permite combinar [valores de movimento](./motion#valores-combinados-com-jolt-rc-15), animar [saídas de itens com orçamento](./adopt-platforms#animar-listas-filtradas-e-reordenadas) e acompanhar [mudanças por chave em listas virtualizadas](../components/virtual-list). A integração com a CollectionView nativa continua em [#185](https://github.com/getcortexlabs/mavis-ui/issues/185).
 
-Veja também as [integrações de efeitos e coleções](./visual-motion) e [movimento de plataforma](./platform-motion). Os templates Web fixam Mavis RC.25 com Jolt RC.29.
+Veja também as [integrações de efeitos e coleções](./visual-motion) e [movimento de plataforma](./platform-motion). Os templates Web fixam Mavis RC.26 com Jolt RC.30.
 
 ## Coreografia compartilhada
 
@@ -122,7 +122,7 @@ const release = configureMavisWebMotion(region, { reducedMotion: 'always' })
 
 Vue Web no Chromium, em velocidade real, com a tela de checagem em inglês. A primeira região sempre reduz: o gráfico e o divisor vão direto para os valores novos enquanto a segunda anima, até que ela também receba `always`.
 
-**Na Mavis RC.25**, a mesma política também controla a chegada de itens, a confirmação de uma escolha no `MMenu`, os resultados de `MCommandPalette` e o caminho em `MBreadcrumb`. Crie `createMavisNavigation(router)` no `setup` de um componente dentro da região para que as transições de rota sigam essa configuração. Chame `navigation.dispose()` ao desmontá-lo. Um adaptador global criado fora de uma região segue o sistema. Com movimento reduzido, a navegação confirma a rota e transfere o foco sem iniciar uma transição visual.
+**Na Mavis RC.26**, a mesma política também controla a chegada de itens, a confirmação de uma escolha no `MMenu`, os resultados de `MCommandPalette` e o caminho em `MBreadcrumb`. Crie `createMavisNavigation(router)` no `setup` de um componente dentro da região para que as transições de rota sigam essa configuração. Chame `navigation.dispose()` ao desmontá-lo. Um adaptador global criado fora de uma região segue o sistema. Com movimento reduzido, a navegação confirma a rota e transfere o foco sem iniciar uma transição visual.
 
 <video controls playsinline preload="none" aria-label="Vue Web · Chromium · transferência de itens, menu e rota sob duas políticas" src="/media/reduced-decisions-web.mp4" style="width:100%;max-width:760px;border-radius:16px"></video>
 

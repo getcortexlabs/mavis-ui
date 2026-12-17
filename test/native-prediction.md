@@ -168,8 +168,10 @@ measure the four actual surfaces.
 
 1. Use the same npm setup as Android. Point `JOLT_SOURCE` at a local Jolt
    checkout containing `demo/native-fixture/platforms/ios/src/JoltPredictionTrace.{h,m}`.
-   The reference revision above supplies the native observer. It goes into the
-   generated test app only. The runtime still comes from the catalog lockfile.
+   Match the source revision to the catalog's installed Jolt version. For
+   RC.29 the observer is at `18a8ecf88de092cf0afc919324421bd2e59e8ff7`.
+   Preparation marks the last sample per event in the generated test app's
+   copy. The runtime still comes from the catalog lockfile.
 
    ```sh
    node test/native/prediction/prepare.mjs --ios "${JOLT_SOURCE:?Set the Jolt checkout path}"
@@ -214,7 +216,8 @@ measure the four actual surfaces.
 ### Reading the iPhone trace
 
 The observer stores each real and coalesced touch in window points, its
-timestamp, phase, last predicted coordinates if available, and delivery time.
+timestamp, phase, last predicted coordinates if available, delivery time and
+a flag for the final sample in the event.
 Each display link frame includes its timestamp, target timestamp, presentation
 translation and callback time. `moves` records real x, velocity and callback
 time. `offsets` records the time and x/y offsets Jolt read. `releases` records
@@ -232,9 +235,15 @@ reported local extrema. The straight-line stop estimate assumes a final
 Hand-drawn releases will vary. Verify decisions against the real release data
 for each pass independently.
 
-Count UIKit prediction availability separately from nonzero Jolt offsets.
-Coalesced samples are more numerous than move events. Missing or sparse
-predictions at the turns leave the comparison inconclusive. Inspect the
+Use `predictedEventFraction` for the share of UIKit move events with a
+prediction. Each delivery counts once, including those with coalesced touches.
+Older traces lack the final-sample flag and return null for this fraction.
+`nonzeroXFraction` counts Jolt offset reads above 0.001 pt in magnitude
+divided by all reads, or null when the predictor is off. Verify the resulting
+displacement in the display frames. The device's maximum frame rate and
+the median interval between observed targets are reported separately.
+
+Missing or sparse predictions at the turns leave the comparison inconclusive. Inspect the
 individual traces for visible overshoot and the return to the real input
 after the 40 ms expiry. Neither a smaller average alone nor a run with no
 predictions qualifies a component. The display link estimates presentation

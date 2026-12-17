@@ -29,7 +29,15 @@ if (platform !== 'ios-device')
 let readReport
 let stopApp = () => {}
 if (platform === 'android') {
-  metadata.fontScale = adb('shell', 'settings', 'get', 'system', 'font_scale')
+  metadata.target =
+    device.startsWith('emulator-') ||
+    adb('shell', 'getprop', 'ro.kernel.qemu') === '1' ||
+    adb('shell', 'getprop', 'ro.boot.qemu') === '1'
+      ? 'emulator'
+      : 'physical'
+  metadata.osBuild = adb('shell', 'getprop', 'ro.build.fingerprint')
+  const scale = adb('shell', 'settings', 'get', 'system', 'font_scale')
+  metadata.fontScale = scale === 'null' ? '1.0' : scale
   adb(
     'install',
     '-r',
@@ -127,13 +135,7 @@ while (Date.now() < deadline) {
     continue
   }
   report.environment.target =
-    platform === 'android'
-      ? device.startsWith('emulator-')
-        ? 'emulator'
-        : 'physical'
-      : platform === 'ios-device'
-        ? 'physical'
-        : 'simulator'
+    metadata.target ?? (platform === 'ios-device' ? 'physical' : 'simulator')
   Object.assign(report.environment, metadata)
   writeFileSync(resolve(output, 'measurements.json'), JSON.stringify(report, null, 2))
   if (stage !== report.stage) {

@@ -20,12 +20,13 @@
   },
   "files": [
     "dist/**/*.js",
+    "dist/validation-messages.json",
     "dist/**/*.d.ts",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/build-validation-messages.mjs",
     "build:debug": "tsc -p tsconfig.build.json --sourceMap --declarationMap"
   },
   "peerDependencies": {

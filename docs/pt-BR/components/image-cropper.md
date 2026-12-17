@@ -29,6 +29,10 @@ O movimento usa Jolt e respeita movimento reduzido. Use `:animated="false"` para
 
 As guias da regra dos terços ficam discretas em repouso e se acendem enquanto você arrasta ou faz pinça, voltando a se apagar quando você solta. Os botões de direção, o slider de zoom, girar e redefinir também as acendem por um instante, e com `animated` a foto vai com uma mola até o novo recorte. As guias são decorativas e ficam ocultas para a tecnologia assistiva.
 
+Na Web, o recortador só observa a rolagem da página e o redimensionamento da janela durante um gesto. Ambos cancelam o ajuste em curso. A rotação continua em passos de 90° para manter as coordenadas em pixels do retângulo exportado alinhadas à imagem girada.
+
+Na Web, arraste para mover a foto, faça pinça ou use Ctrl com a roda do mouse para ajustar o zoom. A roda sozinha continua rolando a página. O Jolt move a prévia durante o gesto e a Mavis atualiza o recorte ao soltar.
+
 <<< @/../examples/catalog/shared/demos/ImageCropperDemo.vue
 
 ## Desktop

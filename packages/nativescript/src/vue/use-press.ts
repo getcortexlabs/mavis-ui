@@ -7,6 +7,7 @@ export function usePressFeedback(
   enabled: () => boolean,
   theme: Readonly<Ref<MavisTheme>>,
   keyboard?: Readonly<Ref<boolean>>,
+  onPressed?: (pressed: boolean) => void,
 ) {
   let view: View | undefined
   let remove: ReturnType<typeof attachPressFeedback> | undefined
@@ -18,7 +19,7 @@ export function usePressFeedback(
   const refresh = () => {
     if (view && enabled()) {
       if (remove) remove.update(theme.value.motion)
-      else remove = attachPressFeedback(view, theme.value.motion)
+      else remove = attachPressFeedback(view, theme.value.motion, onPressed)
     } else release()
   }
   const unloaded = () => {

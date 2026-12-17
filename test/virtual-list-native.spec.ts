@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h, nextTick, ref } from 'vue'
+import { h, nextTick, ref, shallowRef } from 'vue'
 import { resolveListTarget } from '@rafaelaugusto/jolt/shared-navigation'
 import type { VirtualListHandle } from '@getcortexlabs/mavis-core'
 import type { ListView, View } from '@nativescript/core'
@@ -15,7 +15,8 @@ vi.mock('nativescript-vue', async () => ({
   useItemTemplates: () => ({
     itemTemplates: [{ key: 'default', createView() {} }],
     cellVNodes: () => [],
-    renderCell: ({ item }: { item: { id: number } }, previous: any) => {
+    renderCell: (context: { item: any }, previous: any) => {
+      const item = evidence.ios ? context.item : context.item.item
       evidence.events.push(`render:${item.id}`)
       return Object.assign(previous ?? {}, { key: item.id })
     },
@@ -99,6 +100,80 @@ class FakeList {
 }
 
 describe('native list data ownership', () => {
+  it.each([1000, 10000, 100000])('validates %i keys only when the data changes', async (count) => {
+    const items = shallowRef(Array.from({ length: count }, (_, id) => ({ id })))
+    const label = ref('Rows')
+    let reads = 0
+    const itemKey = (item: unknown) => {
+      reads++
+      return (item as { id: number }).id
+    }
+    const app = renderer.createApp({
+      render: () =>
+        h(MVirtualList, {
+          items: items.value,
+          itemKey,
+          label: label.value,
+          rowHeight: 56,
+          height: 224,
+        }),
+    })
+    const root = node('root')
+    const start = performance.now()
+    app.mount(root)
+    const view = new FakeList()
+    fire(find(root, 'MavisVirtualList'), 'onLoaded', { object: view })
+    await nextTick()
+    const mounted = performance.now()
+    const initial = reads
+    for (let i = 0; i < 10; i++) {
+      label.value = String(i)
+      await nextTick()
+    }
+    const relabelled = performance.now()
+    const unchanged = reads - initial
+    reads = 0
+    items.value = items.value.slice().reverse()
+    await nextTick()
+    const updated = performance.now()
+    if (process.env.MAVIS_LIST_BENCH)
+      console.info(
+        'list',
+        count,
+        initial,
+        unchanged,
+        reads,
+        ...[mounted - start, relabelled - mounted, updated - relabelled].map((n) => n.toFixed(2)),
+      )
+    expect(view.cells).toHaveLength(4)
+    expect(view.cells[0].key).toBe(count - 1)
+    app.unmount()
+    expect([initial, unchanged, reads]).toEqual([count, 0, count])
+  })
+  it('tracks in-place key edits and key selector changes', async () => {
+    const items = ref([{ id: 1, alt: 2 }])
+    const field = ref((item: unknown) => (item as { id: number }).id)
+    const root = node('root')
+    const app = renderer.createApp({
+      render: () =>
+        h(MVirtualList, {
+          items: items.value,
+          itemKey: field.value,
+          label: 'Rows',
+          rowHeight: 56,
+          height: 224,
+        }),
+    })
+    app.mount(root)
+    fire(find(root, 'MavisVirtualList'), 'onLoaded', { object: new FakeList() })
+    const control = evidence.controls.at(-1)
+    items.value[0]!.id = 3
+    await nextTick()
+    field.value = (item: unknown) => (item as { alt: number }).alt
+    await nextTick()
+    expect(control.update).toHaveBeenCalledTimes(2)
+    app.unmount()
+  })
   it('recaptures a reading anchor after an empty render and yields to a touch in progress', () => {
     const restore = vi.fn()
     const target = { nativeViewProtected: {} }

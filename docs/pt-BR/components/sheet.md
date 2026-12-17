@@ -52,6 +52,26 @@ import { MSheet } from '@getcortexlabs/mavis-web/scroll-sheet'
 
 A sheet é controlada: uma dispensa emite `update:open` com `false` e `close` com o motivo, e o painel sai quando `open` muda. O conteúdo é montado ao abrir e removido depois que a sheet termina de recolher. Uma sheet sem `title` ou `accessibilityLabel` lança RangeError. `dismissible` e `fullscreen` são lidos quando a sheet abre.
 
+## Alturas de parada
+
+```vue
+<MSheet
+  v-model:open="aberta"
+  v-model:snap="altura"
+  :snap-points="['40%', 'content', '100%']"
+  title="Filtros"
+  expand-label="Ampliar"
+  collapse-label="Recolher"
+  :format-snap="(valor) => (valor === 'content' ? 'Ajustar ao conteúdo' : String(valor))"
+/>
+```
+
+Inicialize `altura` com `'40%'`. O valor é o próprio ponto, sem índice. Use números positivos em pixels CSS ou DIP, porcentagens acima de zero e até 100%, ou `'content'`. A lista precisa de ao menos um ponto e não aceita repetições. O ponto controlado deve pertencer à lista. Sem `snapPoints`, o painel usa o conteúdo ou `100%` com `fullscreen`.
+
+Na Web e no NativeScript, `update:snap` solicita uma altura ao arrastar ou usar a alça. Se o pai mantiver `snap`, a folha volta ao valor aceito. Omita `snap` para o Jolt escolher a menor altura na abertura e controlar as mudanças. O conteúdo rola na altura máxima. Com várias alturas, `:dismissible="false"` preserva o ajuste pela alça. Na Web use as setas, Home e End. `expandLabel` e `collapseLabel` descrevem as ações e `formatSnap` dá o valor falado. O desktop mantém uma altura.
+
+Na Web e no NativeScript, um arraste só pode fechar uma folha com várias alturas se começar na menor. Com `['40%', '100%']`, um puxão longo a partir de 100% para em 40%. Solte e puxe de novo para fechar. A ordem dos pontos na lista não muda essa regra.
+
 ## Nome do Sheet
 
 Um Sheet sempre exige nome, mesmo com `open=false`. O `title` sem espaços nas extremidades tem precedência e aparece como cabeçalho. Quando o título está ausente ou contém apenas espaços, o `accessibilityLabel` sem espaços nas extremidades fornece o nome sem cabeçalho. Se nenhum contém texto, o render lança `RangeError`.
@@ -60,7 +80,7 @@ Imports diretos e componentes registrados globalmente exigem `title` ou `accessi
 
 ## NativeScript
 
-O painel fica dentro da página, acima do conteúdo da Screen, movido pelo [bottom sheet do Jolt](https://jolt.rafaelaugusto.dev/guide/bottom-sheet): alça arrastável com ações de acessibilidade Expand, Collapse e Dismiss, mola que acompanha o dedo, rolagem interna que continua o gesto, fundo escurecido, acompanhamento do teclado e voltar do Android. O conteúdo encaixa na própria altura, ou na altura útil com `fullscreen`. `MSheet` exige uma `MScreen` como ancestral. Enquanto a sheet está aberta, a Screen esconde o conteúdo coberto das tecnologias assistivas e o VoiceOver trata o painel como modal; o foco volta ao elemento anterior depois que a sheet recolhe.
+O painel fica dentro da página, acima do conteúdo da Screen, movido pelo [bottom sheet do Jolt](https://jolt.rafaelaugusto.dev/guide/bottom-sheet): alça arrastável com ações de acessibilidade Expand, Collapse e Dismiss, mola que acompanha o dedo, rolagem interna que continua o gesto, fundo escurecido, acompanhamento do teclado e voltar do Android. Por padrão, o conteúdo encaixa na própria altura, ou na altura útil com `fullscreen`. `MSheet` exige uma `MScreen` como ancestral. Enquanto a sheet está aberta, a Screen esconde o conteúdo coberto das tecnologias assistivas e o VoiceOver trata o painel como modal; o foco volta ao elemento anterior depois que a sheet recolhe.
 
 No iOS, o fundo escurecido cobre toda a janela e a superfície do painel chega à borda inferior. O conteúdo fica acima do indicador de início e fora do recorte da câmera em paisagem; os espaçamentos acompanham a rotação com a sheet aberta. Isso também vale dentro de uma Screen com rolagem.
 
@@ -82,7 +102,7 @@ Modais com rota e pilha própria continuam sendo um recurso do vue-router-ns; `M
 
 ## Web
 
-O renderizador Web mantém um `<dialog>` modal para conter o foco, tratar Escape/fundo e restaurar o acionador que estava focado. O Jolt move o painel interno, incluindo entrada, interrupção e saída. O fundo tem sua própria transição CSS de cor; sua opacidade não acompanha a distância do drag.
+O renderizador Web mantém um `<dialog>` modal para conter o foco, tratar Escape/fundo e restaurar o acionador que estava focado. O Jolt move o painel interno, incluindo entrada, interrupção e saída. Com `snapPoints`, o Jolt escurece o fundo à medida que o painel sobe. A folha padrão mantém a transição CSS.
 
 **Disponível desde a Mavis 0.1.0-rc.24, com o Jolt 0.1.0-rc.27.** No Chromium e no Safari a folha roda sobre a [rolagem nativa](#rolagem-nativa): o navegador move o painel na sua própria thread de composição ou de rolagem, então a folha continua se movendo enquanto a thread principal da página está ocupada. O Firefox, uma folha com o slot `gesture` e o movimento reduzido mantêm os [gestos de ponteiro](#gestos-de-ponteiro) do Jolt. O Mavis escolhe a cada abertura, e o atributo `data-execution` do diálogo informa `scroll` ou `gestures`.
 
@@ -92,7 +112,7 @@ A barra da alça se estica para os lados enquanto é segurada e volta com uma mo
 
 ### Rolagem nativa
 
-Enquanto a folha está aberta, o diálogo vira o contêiner de rolagem, e a [rolagem nativa do Jolt](https://jolt.rafaelaugusto.dev/pt-BR/guide/web-native-scrolling#sheet) dá a ele um ponto de encaixe para a folha aberta e outro para a posição fechada. Arrastos por toque no painel, rodas de mouse e trackpads movem a folha com a inércia e o encaixe do navegador. Arrastos de mouse e caneta são acompanhados por script, porque os navegadores não rolam ao arrastá-los. Chamadas como abrir e fechar iniciam uma rolagem suave que o navegador também executa fora da thread principal.
+Enquanto a folha está aberta, o diálogo vira o contêiner de rolagem, e a [rolagem nativa do Jolt](https://jolt.rafaelaugusto.dev/pt-BR/guide/web-native-scrolling#sheet) dá a ele as paradas configuradas e uma posição fechada quando a folha permite dispensa. Arrastos por toque no painel, rodas de mouse e trackpads movem a folha com a inércia e o encaixe do navegador. Arrastos de mouse e caneta são acompanhados por script, porque os navegadores não rolam ao arrastá-los. Chamadas como abrir e fechar iniciam uma rolagem suave que o navegador também executa fora da thread principal.
 
 A folha cresce com o conteúdo que chega ou muda de tamanho no corpo enquanto está aberta, até a posição mais alta; a partir daí o corpo rola. O conteúdo que rola dentro da folha rola primeiro; quando chega ao topo, o gesto seguinte move a folha, porque o navegador mantém um único elemento rolando por gesto. Um arrasto de mouse sobre o conteúdo move a folha e deixa o conteúdo onde estava. As curvas de encaixe e de rolagem suave do navegador assentam o painel, então o tempo varia entre navegadores e em relação à mola dos gestos de ponteiro.
 
@@ -110,7 +130,7 @@ WebKit 27.2 headless, o motor do Safari, no macOS, em velocidade original, com m
 
 O Firefox não tem animações guiadas por rolagem, então mantém os gestos de ponteiro. Uma folha com o slot `gesture` os mantém em qualquer navegador, porque as [relações entre gestos](/pt-BR/guide/platform-motion#relacoes-entre-gestos) precisam dos reconhecedores do Jolt; suas relações se conectam como antes. Com movimento reduzido a folha também os mantém, então uma soltura salta para o ponto de encaixe em vez de seguir o encaixe do navegador.
 
-Arraste somente a alça. A posição e a velocidade da soltura levam a mola para aberto ou fechado; uma dispensa completa emite `swipe`. Pegar um snap em andamento continua da posição visível. O botão de fechar oferece o mesmo resultado sem gesto. Se o app rejeitar a solicitação controlada de fechar, o painel volta a abrir. `dismissible=false` desativa a alça e os controles usuais de dispensa. A página para de rolar enquanto o modal está aberto; a rolagem do corpo continua independente da alça.
+Arraste a alça. A posição e a velocidade definem a próxima parada. A dispensa por arraste emite `swipe`. Ao segurar uma folha em movimento, o gesto continua da posição visível. A página para de rolar enquanto a folha está aberta.
 
 A origem da transformação fica fixa no canto superior esquerdo. Mudanças de altura do conteúdo, janela ou viewport visual do teclado cancelam o contato, medem novamente os dois destinos e retomam a intenção atual de abrir/fechar. Zoom por pinça mantém a geometria atual. Essa política limitada evita recalcular a âncora; não oferece transferência de rolagem aninhada nem suporte a ancestrais transformados/com zoom. Uma conclusão antiga não fecha uma apresentação reaberta. O nativo mantém sua própria implementação de geometria e gestos.
 
@@ -128,8 +148,6 @@ No Mac e no Windows, o MSheet abre dentro da janela, centralizado sobre um fundo
 
 ## Limites
 
-- Pontos de encaixe além da altura do conteúdo e da altura total ainda não são expostos.
-- As ações de acessibilidade Expand e Collapse da alça nativa usam os rótulos em inglês do Jolt.
 - Uma sheet nativa segurada no meio da dispensa volta a abrir e emite `update:open` com `true`.
 - Na rolagem nativa da Web, o WebKit encaixa uma rolagem de roda no próximo ponto na sua direção, então um giro curto da roda em direção à posição fechada sobre o painel dispensa a folha; o Chromium volta ao ponto mais próximo. Isso foi observado com eventos de roda do WebKit do Playwright, não com um trackpad físico.
 - Na rolagem nativa da Web no WebKit 27.2 do Playwright, a folha aparece no ponto aberto sem o movimento de entrada; o Chromium a faz subir rolando. Fechar e dispensar se movem nos dois.

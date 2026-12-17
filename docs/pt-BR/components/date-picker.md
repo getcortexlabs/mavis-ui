@@ -82,6 +82,8 @@ Servidor e cliente devem receber o mesmo `locale`, `firstDayOfWeek`, modelo e m�
 
 Os nomes HTML enviam o **rascunho visível**, inclusive se inválido. Não são campos ocultos de valor canônico. Valide no app antes do envio. O envio nativo pertence ao app. Reset HTML segue o contrato controlado de Input: altere modelos explicitamente no handler de reset.
 
+Na Web, com importação local e `createMavisServices()`, uma data impossível como 31 de fevereiro fica no campo para correção. A validação e o foco funcionam sem instalar o motor completo de animação.
+
 <details>
 <summary>Ver código</summary>
 

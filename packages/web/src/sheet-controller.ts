@@ -1,4 +1,5 @@
 import { createWebRuntime, type WebBottomSheet } from '@rafaelaugusto/jolt/web'
+import type { SheetSnap } from '@getcortexlabs/mavis-core'
 import type { MotionGesture } from '@getcortexlabs/mavis-core/experimental'
 import type { bottomSheet } from '@rafaelaugusto/jolt/web/bottom-sheet'
 
@@ -17,10 +18,18 @@ export function controlSheet(
   dialog: HTMLDialogElement,
   panel: HTMLElement,
   handle: HTMLElement,
-  options: () => { dismissible: boolean; fullscreen: boolean; label: string },
+  options: () => {
+    dismissible: boolean
+    fullscreen: boolean
+    label: string
+    points?: readonly SheetSnap[]
+    format?: (point: SheetSnap) => string
+  },
   closed: () => void,
-  swiped: () => void,
+  swiped: (reason: 'swipe' | 'backdrop' | 'escape') => void,
   gesture: () => MotionGesture | undefined = () => undefined,
+  snap: () => SheetSnap | undefined = () => undefined,
+  change?: (point: SheetSnap) => void,
 ) {
   const runtime = createWebRuntime(panel.ownerDocument)
   const content = panel.querySelector<HTMLElement>('.m-sheet-content')!
@@ -99,13 +108,25 @@ export function controlSheet(
       handle,
       content,
       scrollView,
-      snap: [current.fullscreen ? '100%' : 'content'],
+      snap: current.points ?? [current.fullscreen ? '100%' : 'content'],
+      ...(current.points && {
+        ...(current.points.length > 1 && { dragDismiss: 'lowest' as const }),
+        backdrop: dialog.querySelector<HTMLElement>('.m-sheet-scrim')!,
+        backdropOpacity: 0.45,
+        accessibility: {
+          value: (point) =>
+            point === null ? undefined : (options().format?.(point) ?? String(point)),
+        },
+        onChange(point, cause) {
+          if (sheet === controller && open && point !== null && cause !== 'program') change?.(point)
+        },
+      }),
       safeArea: { top: current.fullscreen ? 0 : 24 },
       dismissible: current.dismissible,
       label: current.label,
       execution: current.execution,
       spring: { duration: springDuration, bounce: 0 },
-      onDismiss() {
+      onDismiss(cause) {
         if (
           !sheet ||
           sheet !== controller ||
@@ -116,7 +137,7 @@ export function controlSheet(
         )
           return
         settledClosed = true
-        if (open) swiped()
+        if (open) swiped(cause === 'backdrop' ? 'backdrop' : cause === 'back' ? 'escape' : 'swipe')
         else finishClose()
       },
     })
@@ -124,6 +145,12 @@ export function controlSheet(
     dialog.dataset.motion = 'jolt-bottom-sheet'
     dialog.dataset.execution = controller.execution
     connect()
+  }
+  function reconfigure() {
+    if (disposed || !sheet || !open || JSON.stringify(settings()) === configuration) return false
+    attach()
+    sheet!.open(snap())
+    return true
   }
   try {
     attach()
@@ -146,7 +173,7 @@ export function controlSheet(
       // the user's motion preference immediately for subsequent drags and dismissal.
       if (alreadyVisible) runtime.configure({ reducedMotion: 'always' })
       try {
-        sheet.open()
+        sheet.open(snap())
       } finally {
         if (alreadyVisible) runtime.configure({ reducedMotion: 'user' })
       }
@@ -172,20 +199,14 @@ export function controlSheet(
       closeTimer = setTimeout(finishClose, springDuration * 2)
       sheet.dismiss()
     },
+    snapTo(point: SheetSnap) {
+      if (open && sheet?.isOpen && sheet.snapPoint !== point) sheet.snapTo(point)
+    },
     regesture() {
       if (disposed) return
-      if (sheet && open && JSON.stringify(settings()) !== configuration) {
-        attach()
-        sheet!.open()
-      } else connect()
+      if (!reconfigure()) connect()
     },
-    refresh() {
-      if (disposed || !sheet || !open) return
-      if (JSON.stringify(settings()) !== configuration) {
-        attach()
-        sheet!.open()
-      } else sheet.remeasure()
-    },
+    refresh: reconfigure,
     dispose() {
       if (disposed) return
       disposed = true

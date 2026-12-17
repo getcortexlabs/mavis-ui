@@ -35,6 +35,8 @@ As imagens mantêm sua geometria completa: o divisor revela um recorte, sem espr
 
 A alça se ergue e se alonga ao longo do divisor enquanto você a segura, e volta com uma mola ao soltar. Na Web, cada passo do teclado dá um leve empurrão para o lado em que ela se move, e insistir em uma das pontas gera um pequeno tranco. Com `hint`, o divisor balança uma vez depois que as duas imagens carregam, para que as pessoas descubram que ele se move. A dica nunca muda `modelValue`, o valor do slider nem o que a tecnologia assistiva lê; ela para assim que alguém arrasta, aperta uma tecla ou desativa o controle, e é dispensada com movimento reduzido.
 
+Na Web, a importação local compartilha a decodificação, a troca de imagens e o tratamento de erros com `MImage`. A comparação usa um indicador estático de carregamento e deixa o zoom e o brilho animado fora do pacote.
+
 <<< @/../examples/catalog/shared/demos/ImageCompareDemo.vue
 
 ## Desktop

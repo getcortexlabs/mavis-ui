@@ -1,3 +1,4 @@
+import { componentHaptic } from '../surface-binding.js'
 import {
   defineComponent,
   h,
@@ -219,7 +220,7 @@ export function useProgressCompletion(
         { scaleY: [1, 2.2, 1] },
         {
           ...momentMotion(theme.value, 'bump').transition,
-          ...(celebrate ? { haptic: 'light' as const } : {}),
+          ...(celebrate ? componentHaptic(surface, 'light') : {}),
         },
       )
       if (celebrate && surface.supports('confetti'))

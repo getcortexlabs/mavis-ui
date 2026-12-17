@@ -14,6 +14,8 @@ on:
       - 'scripts/native-jolt-plan.mjs'
       - 'test/native-jolt-plan.test.mjs'
       - 'scripts/check-native-pointer.mjs'
+      - 'scripts/check-native-performance.mjs'
+      - 'test/performance/report.ts'
       - 'scripts/check-native-screen-components.mjs'
       - 'scripts/check-native-touch.mjs'
       - 'scripts/native-input-project.rb'

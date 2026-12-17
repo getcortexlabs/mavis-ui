@@ -1,5 +1,18 @@
 # Sheet checks
 
+## Two independent pulls
+
+Build the catalog with `--env.virtualFeedCheck` and `--no-hmr` on the target platform. From the repository root, use a booted, unlocked emulator or simulator. The iOS option uses Xcode and the Ruby `xcodeproj` gem to build a temporary UI test under `artifacts/virtual-feed`.
+
+```sh
+node scripts/check-native-virtual-feed.mjs android "$SERIAL" --sheet-pulls
+node scripts/check-native-virtual-feed.mjs ios "$UDID" --sheet-pulls
+```
+
+The host drags the handle twice. The catalog measures the panel and checks that it stays open at 40% after a pull from 100%, then closes after a new contact. The points are deliberately listed in descending order. Inspect `artifacts/virtual-feed/<platform>/sheet-pulls/report.json` for positions and failed assertions.
+
+## Manual checks
+
 Build the packages with `npm run build`, then build the catalog from `examples/catalog` with `ns build ios --emulator --no-hmr`. Open Sheet from the catalog. Its component page uses a scrolling Screen. Repeat these checks in both themes:
 
 1. Open the content-height sheet. The scrim must cover the status-bar area, and the panel surface must reach the bottom of the window. Content and actions must clear the home indicator.

@@ -39,12 +39,17 @@ export function virtualAlignment(options: VirtualScrollOptions | undefined): Vir
   return align
 }
 
-// The NativeScript adapter Babel preset supports private fields but not private methods.
+// Symbol keys keep the backing data out of JSON without downlevel WeakMap access in hot loops.
+const rowKeys = Symbol(),
+  rowIndex = Symbol(),
+  rowHeights = Symbol(),
+  rowContents = Symbol(),
+  rowSums = Symbol()
 function addRowDelta(sums: Float64Array, index: number, delta: number) {
   for (let i = index + 1; i < sums.length; i += i & -i) sums[i] = sums[i]! + delta
 }
 
-function rebuildRowSums(sums: Float64Array, rows: VirtualRows) {
+function rebuildRowSums(sums: Float64Array, rows: CollectionRows) {
   // A change of order already visits all keys. Rebuild in a single linear pass.
   sums.fill(0)
   for (let i = 1; i < sums.length; i++) {
@@ -58,44 +63,36 @@ function rebuildRowSums(sums: Float64Array, rows: VirtualRows) {
  * Row geometry for a list whose rows take the height of their content. Heights are kept by
  * stable key, so they follow a row through inserts, moves and filters; a key that leaves the
  * data is forgotten, and a row not measured yet counts as the estimate.
- *
- * Positions are logical: they start at 0 for the first row. A renderer whose user is scrolling
- * keeps the anchor still by drawing every row `shift` further down instead of writing the
- * scroll position, and folds the shift back into the scroll position once scrolling rests.
  */
-export class VirtualRows {
+export class CollectionRows {
   readonly estimate: number
-  #keys: string[] = []
-  #index = new Map<string, number>()
-  #heights = new Map<string, number>()
-  #contents = new Map<string, unknown>()
+  private [rowKeys]: string[] = []
+  private [rowIndex] = new Map<string, number>()
+  private [rowHeights] = new Map<string, number>()
+  private [rowContents]?: readonly unknown[]
   // A one-based Fenwick tree stores sums of adjacent row heights. One resize
   // updates only its ancestors, even at the start of a long unmeasured feed.
-  #sums = new Float64Array(1)
-  /** How far below its logical position every row is drawn while the user scrolls. */
-  shift = 0
+  private [rowSums] = new Float64Array(1)
 
   constructor(estimate: number) {
-    if (!Number.isFinite(estimate) || estimate <= 0)
-      throw new RangeError('Measured virtual lists require a positive estimatedRowHeight.')
-    this.estimate = estimate
+    this.estimate = virtualRowHeight('auto', estimate)
   }
 
   get count() {
-    return this.#keys.length
+    return this[rowKeys].length
   }
   /** How many heights are remembered: never more than the rows in the data. */
   get cached() {
-    return this.#heights.size
+    return this[rowHeights].size
   }
   keyAt(index: number): string | undefined {
-    return this.#keys[index]
+    return this[rowKeys][index]
   }
   indexOf(key: string) {
-    return this.#index.get(key) ?? -1
+    return this[rowIndex].get(key) ?? -1
   }
   measured(key: string) {
-    return this.#heights.has(key)
+    return this[rowHeights].has(key)
   }
 
   /**
@@ -105,55 +102,61 @@ export class VirtualRows {
   setKeys(keys: readonly string[], contents?: readonly unknown[], keep?: (key: string) => boolean) {
     const index = new Map<string, number>()
     keys.forEach((key, position) => index.set(key, position))
-    for (const key of this.#heights.keys()) if (!index.has(key)) this.#heights.delete(key)
-    for (const key of this.#contents.keys()) if (!index.has(key)) this.#contents.delete(key)
-    if (contents)
-      keys.forEach((key, position) => {
-        const content = contents[position]
-        if (this.#contents.has(key) && this.#contents.get(key) !== content && !keep?.(key))
-          this.#heights.delete(key)
-        this.#contents.set(key, content)
-      })
-    this.#keys = [...keys]
-    this.#index = index
-    if (this.#sums.length !== keys.length + 1) this.#sums = new Float64Array(keys.length + 1)
-    rebuildRowSums(this.#sums, this)
+    // Compare only measured rows. An array snapshot replaces a second full keyed map.
+    for (const key of this[rowHeights].keys()) {
+      const position = index.get(key)
+      if (
+        position === undefined ||
+        (contents &&
+          this[rowContents] &&
+          this[rowContents][this[rowIndex].get(key)!] !== contents[position] &&
+          !keep?.(key))
+      )
+        this[rowHeights].delete(key)
+    }
+    const previous = this[rowContents]
+    this[rowContents] =
+      contents?.slice() ?? (previous && keys.map((key) => previous[this[rowIndex].get(key)!]))
+    this[rowKeys] = [...keys]
+    this[rowIndex] = index
+    if (this[rowSums].length !== keys.length + 1) this[rowSums] = new Float64Array(keys.length + 1)
+    rebuildRowSums(this[rowSums], this)
   }
 
   /** Records the height a row took. Returns whether the geometry changed. */
   measure(key: string, height: number): boolean {
-    const position = this.#index.get(key)
+    const position = this[rowIndex].get(key)
     if (position === undefined || !Number.isFinite(height) || height < 0) return false
-    const previous = this.#heights.get(key) ?? this.estimate
-    this.#heights.set(key, height)
-    if (height !== previous) addRowDelta(this.#sums, position, height - previous)
+    const previous = this[rowHeights].get(key) ?? this.estimate
+    this[rowHeights].set(key, height)
+    if (height !== previous) addRowDelta(this[rowSums], position, height - previous)
     return Math.abs(previous - height) > tolerance
   }
 
   /** Forgets one row's height, or every height when the width or the text size changed. */
   invalidate(key?: string) {
     if (key === undefined) {
-      if (!this.#heights.size) return
-      this.#heights.clear()
-      rebuildRowSums(this.#sums, this)
+      if (!this[rowHeights].size) return
+      this[rowHeights].clear()
+      rebuildRowSums(this[rowSums], this)
       return
     }
-    const position = this.#index.get(key)
-    const previous = this.#heights.get(key)
+    const position = this[rowIndex].get(key)
+    const previous = this[rowHeights].get(key)
     if (position === undefined || previous === undefined) return
-    this.#heights.delete(key)
-    addRowDelta(this.#sums, position, this.estimate - previous)
+    this[rowHeights].delete(key)
+    addRowDelta(this[rowSums], position, this.estimate - previous)
   }
 
   heightAt(index: number) {
-    const key = this.#keys[index]
-    return key === undefined ? 0 : (this.#heights.get(key) ?? this.estimate)
+    const key = this[rowKeys][index]
+    return key === undefined ? 0 : (this[rowHeights].get(key) ?? this.estimate)
   }
   /** Logical top of a row; `count` gives the total height. */
   top(index: number) {
     let total = 0
     for (let i = Math.trunc(Math.min(index, this.count)); i > 0; i -= i & -i)
-      total += this.#sums[i]!
+      total += this[rowSums][i]!
     return total
   }
   get totalHeight() {
@@ -166,8 +169,8 @@ export class VirtualRows {
     let sum = 0
     for (let step = 1 << (31 - Math.clz32(this.count)); step > 0; step >>>= 1) {
       const next = index + step
-      if (next < this.count && sum + this.#sums[next]! <= offset) {
-        sum += this.#sums[next]!
+      if (next < this.count && sum + this[rowSums][next]! <= offset) {
+        sum += this[rowSums][next]!
         index = next
       }
     }
@@ -191,7 +194,7 @@ export class VirtualRows {
       throw new RangeError(
         'Virtual list requires positive finite dimensions and nonnegative integer overscan.',
       )
-    const count = this.#keys.length
+    const count = this[rowKeys].length
     if (!count) return { start: 0, end: 0, totalHeight: 0 }
     const top = Math.max(0, offset)
     const start = Math.max(0, this.indexAt(top) - overscan)
@@ -199,18 +202,28 @@ export class VirtualRows {
     const end = last + (this.top(last) < top + height ? 1 : 0) + overscan
     return { start, end: Math.min(count, end), totalHeight: this.totalHeight }
   }
+}
+
+/**
+ * Virtual lists can keep an anchor through reordering and align a row on request.
+ * Tables and board lanes only need the underlying geometry and measured range.
+ */
+export class VirtualRows extends CollectionRows {
+  /** Draw this far below the logical position while scrolling. Fold the shift back
+   * into the scroll position once scrolling rests to keep the anchor still. */
+  shift = 0
 
   /** Every row visible at a logical offset, with how far its top is from the viewport's. */
   anchor(offset: number, height: number): VirtualAnchor | undefined {
-    if (!this.#keys.length) return
+    if (!this.count) return
     let first = this.indexAt(Math.max(0, offset))
     // Scroll positions are rounded to device pixels: a row showing less than a pixel is gone.
-    if (first + 1 < this.#keys.length && this.top(first + 1) - offset < 1) first++
+    if (first + 1 < this.count && this.top(first + 1) - offset < 1) first++
     const rows: { key: string; delta: number }[] = []
-    for (let index = first; index < this.#keys.length; index++) {
+    for (let index = first; index < this.count; index++) {
       const top = this.top(index)
       if (top >= offset + height && rows.length) break
-      rows.push({ key: this.#keys[index]!, delta: top - offset })
+      rows.push({ key: this.keyAt(index)!, delta: top - offset })
     }
     return { index: first, rows }
   }
@@ -221,20 +234,20 @@ export class VirtualRows {
    * to the top of the viewport, then the closest one before it, then the start.
    */
   restore(anchor: VirtualAnchor | undefined, previous: readonly string[], height: number) {
-    if (!anchor || !this.#keys.length) return 0
+    if (!anchor || !this.count) return 0
     for (const row of anchor.rows) {
-      const index = this.#index.get(row.key)
-      if (index !== undefined) return this.clamp(this.top(index) - row.delta, height)
+      const index = this.indexOf(row.key)
+      if (index >= 0) return this.clamp(this.top(index) - row.delta, height)
     }
     const last = anchor.rows.at(-1)?.key
     const from = last === undefined ? anchor.index : Math.max(anchor.index, previous.indexOf(last))
     for (let index = from + 1; index < previous.length; index++) {
-      const found = this.#index.get(previous[index]!)
-      if (found !== undefined) return this.clamp(this.top(found), height)
+      const found = this.indexOf(previous[index]!)
+      if (found >= 0) return this.clamp(this.top(found), height)
     }
     for (let index = Math.min(anchor.index, previous.length) - 1; index >= 0; index--) {
-      const found = this.#index.get(previous[index]!)
-      if (found !== undefined) return this.clamp(this.top(found), height)
+      const found = this.indexOf(previous[index]!)
+      if (found >= 0) return this.clamp(this.top(found), height)
     }
     return 0
   }

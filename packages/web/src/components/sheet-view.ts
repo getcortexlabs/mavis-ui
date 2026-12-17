@@ -15,6 +15,7 @@ import {
 import {
   useButtonAction,
   sheetProps,
+  useSheetSnaps,
   sheetEmits,
   useMavisTheme,
   useCachedActivity,
@@ -58,6 +59,7 @@ export function createSheet(load: () => Driver | Promise<Driver>) {
       let closing: SheetCloseReason | undefined
       let generation = 0
       let motion: ReturnType<typeof sheetMotion> | undefined
+      const snaps = useSheetSnaps(props, emit, (point) => motion?.snapTo(point))
       const handle = ref<HTMLElement>()
       const bar = ref<HTMLElement>()
       let hold: ((held: boolean) => void) | undefined
@@ -78,7 +80,7 @@ export function createSheet(load: () => Driver | Promise<Driver>) {
         }
       })
       function grab(event: PointerEvent) {
-        if (!props.dismissible || event.button > 0) return
+        if ((!props.dismissible && snaps.points.value.length === 1) || event.button > 0) return
         hold?.(true)
         const owner = (event.currentTarget as HTMLElement).ownerDocument
         const letGo = () => {
@@ -228,6 +230,8 @@ export function createSheet(load: () => Driver | Promise<Driver>) {
               handle.value!,
               () => ({
                 dismissible: props.dismissible,
+                points: props.snapPoints && snaps.points.value,
+                format: props.formatSnap,
                 fullscreen: props.fullscreen,
                 label: checkSheetName(props.title, props.accessibilityLabel),
               }),
@@ -239,8 +243,10 @@ export function createSheet(load: () => Driver | Promise<Driver>) {
                 presented.value = false
                 // Retain the opener until the queued native close event releases modal focus.
               },
-              () => request('swipe'),
+              request,
               () => props.gesture,
+              () => props.snap,
+              snaps.changed,
             )
           }
           shown.value = true
@@ -258,8 +264,21 @@ export function createSheet(load: () => Driver | Promise<Driver>) {
         }
       }
       watch(
-        () => [props.dismissible, props.fullscreen, props.title, props.accessibilityLabel],
-        () => motion?.refresh(),
+        () => [
+          props.dismissible,
+          props.fullscreen,
+          props.title,
+          props.accessibilityLabel,
+          ...snaps.points.value,
+          !!props.snapPoints,
+          props.formatSnap,
+          props.snap,
+        ],
+        () => {
+          motion?.refresh()
+          if (props.snap !== undefined) motion?.snapTo(props.snap)
+        },
+        { flush: 'post' },
       )
       watch(
         () => props.gesture,
@@ -346,7 +365,14 @@ export function createSheet(load: () => Driver | Promise<Driver>) {
           {
             ref: dialog,
             id: props.id,
-            class: ['m-sheet', { 'm-sheet-open': shown.value, 'm-sheet-full': props.fullscreen }],
+            class: [
+              'm-sheet',
+              {
+                'm-sheet-open': shown.value,
+                'm-sheet-full': props.fullscreen,
+                'm-sheet-stops': !!props.snapPoints,
+              },
+            ],
             'aria-labelledby': title ? titleId : undefined,
             'aria-label': title ? undefined : name,
             style: {
@@ -388,9 +414,13 @@ export function createSheet(load: () => Driver | Promise<Driver>) {
           },
           presented.value
             ? [
+                ...(props.snapPoints
+                  ? [h('div', { class: 'm-sheet-scrim', 'aria-hidden': 'true' })]
+                  : []),
                 h(
                   'div',
                   {
+                    key: 'panel',
                     class: 'm-sheet-panel',
                     ref: panel,
                   },
@@ -410,7 +440,16 @@ export function createSheet(load: () => Driver | Promise<Driver>) {
                           {
                             ref: handle,
                             class: 'm-sheet-handle',
-                            style: { display: props.dismissible ? undefined : 'none' },
+                            style: {
+                              display:
+                                props.dismissible || snaps.points.value.length > 1
+                                  ? undefined
+                                  : 'none',
+                            },
+                            'aria-description':
+                              snaps.points.value.length > 1
+                                ? `↑ ${props.expandLabel}, ↓ ${props.collapseLabel}`
+                                : undefined,
                             onPointerdown: grab,
                           },
                           [h('span', { ref: bar })],

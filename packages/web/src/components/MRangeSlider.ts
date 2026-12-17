@@ -1,15 +1,5 @@
 import { RangeHalo } from './RangeHalo.js'
-import {
-  computed,
-  defineComponent,
-  h,
-  mergeProps,
-  nextTick,
-  onBeforeUnmount,
-  useId,
-  ref,
-  watch,
-} from 'vue'
+import { computed, defineComponent, h, mergeProps, nextTick, useId, ref, watch } from 'vue'
 import { moveRange, rangeValue, sliderScale, type RangeValue } from '@getcortexlabs/mavis-core'
 import { rangeSliderProps, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { MColumn, MRow } from './layout.js'
@@ -17,61 +7,13 @@ import { MText } from './MText.js'
 import { useHydrationEdit } from '../hydration.js'
 import { useComponentPaint } from '../component-motion.js'
 
-/** Decoration only: each range input keeps its value text, focus and hit target. */
-const RangeBubble = defineComponent({
-  name: 'MavisRangeBubble',
-  props: {
-    active: Boolean,
-    position: { type: Number, required: true },
-    text: { type: String, required: true },
-  },
-  setup(props) {
-    const element = ref<HTMLElement>()
-    const tilt = ref(0)
-    let rest: ReturnType<typeof setTimeout> | undefined
-    watch(
-      () => props.position,
-      (position, previous) => {
-        if (!props.active) return
-        tilt.value = Math.max(-14, Math.min(14, (previous - position) * 220))
-        clearTimeout(rest)
-        rest = setTimeout(() => {
-          tilt.value = 0
-        }, 140)
-      },
-    )
-    onBeforeUnmount(() => clearTimeout(rest))
-    useComponentPaint(
-      element,
-      () => ({
-        scale: props.active ? 1 : 0.5,
-        opacity: props.active ? 1 : 0,
-        y: props.active ? 0 : 8,
-        rotate: props.active ? tilt.value : 0,
-      }),
-      'feedback',
-    )
-    // The anchor follows the thumb; the bubble inside it is centered whatever its width.
-    return () =>
-      h(
-        'span',
-        {
-          class: 'm-range-bubble-anchor',
-          'aria-hidden': 'true',
-          style: { left: `${props.position * 100}%` },
-        },
-        h('span', { ref: element, class: 'm-range-bubble' }, props.text),
-      )
-  },
-})
+import { SliderBubble, useSliderFeedback, sliderTicks } from './slider-feedback.js'
 
 /** The chosen interval thickens while a handle is held; the track below stays the reference. */
 const RangeBand = defineComponent({
   name: 'MavisRangeBand',
   props: {
     active: Boolean,
-    from: { type: Number, required: true },
-    to: { type: Number, required: true },
   },
   setup(props) {
     const element = ref<HTMLElement>()
@@ -85,7 +27,6 @@ const RangeBand = defineComponent({
         ref: element,
         class: 'm-range-band',
         'aria-hidden': 'true',
-        style: { left: `${props.from * 100}%`, width: `${(props.to - props.from) * 100}%` },
       })
   },
 })
@@ -100,27 +41,11 @@ export const MRangeSlider = defineComponent({
     const id = `m-range-${useId()}`
     const active = ref<number | null>(null)
     // A handle is engaged while it is dragged or stepped, and lingers briefly after release.
-    const engaged = ref<number | null>(null)
-    let linger: ReturnType<typeof setTimeout> | undefined
-    function engage(thumb: number) {
-      clearTimeout(linger)
-      engaged.value = thumb
-    }
-    function disengage(delay: number) {
-      clearTimeout(linger)
-      linger = setTimeout(() => {
-        engaged.value = null
-      }, delay)
-    }
-    onBeforeUnmount(() => clearTimeout(linger))
+    const { engaged, engage, disengage, tick } = useSliderFeedback(props)
     watch(
       () => props.disabled || props.readonly,
       (blocked) => {
-        if (blocked) {
-          active.value = null
-          clearTimeout(linger)
-          engaged.value = null
-        }
+        if (blocked) active.value = null
       },
     )
     const pair = computed(() => rangeValue(props.modelValue, props.min, props.max, props.step))
@@ -168,8 +93,8 @@ export const MRangeSlider = defineComponent({
             '--m-range-track': theme.value.colors.border,
             '--m-range-surface': theme.value.colors.surface,
             '--m-range-on': theme.value.colors.onPrimary,
-            '--m-range-from': `${(lower / scale.steps) * 100}%`,
-            '--m-range-to': `${(upper / scale.steps) * 100}%`,
+            '--m-range-from': lower / scale.steps,
+            '--m-range-to': upper / scale.steps,
           },
         }),
         () => [
@@ -184,32 +109,20 @@ export const MRangeSlider = defineComponent({
             h(RangeBand, {
               key: 'band',
               active: engaged.value !== null,
-              from: lower / scale.steps,
-              to: upper / scale.steps,
             }),
-            props.ticks && scale.steps <= 20
-              ? h(
-                  'span',
-                  { key: 'ticks', class: 'm-range-ticks', 'aria-hidden': 'true' },
-                  Array.from({ length: scale.steps + 1 }, (_, step) =>
-                    h('i', {
-                      'data-passed': step > lower && step < upper ? '' : undefined,
-                      'data-current': step === lower || step === upper ? '' : undefined,
-                    }),
-                  ),
-                )
-              : null,
+            props.ticks ? sliderTicks(scale.steps, upper, lower) : null,
             ...([0, 1] as const).flatMap((thumb) => [
               h(RangeHalo, {
                 key: `halo:${thumb}`,
                 active: active.value === thumb && !props.disabled && !props.readonly,
-                position: scale.toNative(pair.value[thumb]) / scale.steps,
+                position: (thumb ? upper : lower) / scale.steps,
               }),
               props.showValue
-                ? h(RangeBubble, {
+                ? h(SliderBubble, {
+                    range: true,
                     key: `bubble:${thumb}`,
                     active: engaged.value === thumb && !props.disabled && !props.readonly,
-                    position: scale.toNative(pair.value[thumb]) / scale.steps,
+                    position: (thumb ? upper : lower) / scale.steps,
                     text: format(pair.value[thumb]),
                   })
                 : null,
@@ -266,8 +179,10 @@ export const MRangeSlider = defineComponent({
                     props.max,
                     props.step,
                   )
-                  if (!props.disabled && !props.readonly && next[thumb] !== pair.value[thumb])
+                  if (!props.disabled && !props.readonly && next[thumb] !== pair.value[thumb]) {
+                    tick(input)
                     emit('update:modelValue', next)
+                  }
                   void nextTick(() => {
                     input.value = String(scale.toNative(pair.value[thumb]))
                   })

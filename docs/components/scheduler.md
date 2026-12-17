@@ -38,6 +38,10 @@ Paging to another range brings its days and events in from the side they came fr
 
 Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static presentation.
 
+Dragging within the same day and time slot reuses the proposed time. Crossing a slot recalculates it in the selected time zone. On the Web, only the active handle listens for scrolling or window resizing during a drag.
+
+On the Web, Jolt tracks the handle. The event lifts slightly while retaining its scale, keeping pointer travel aligned with the time grid.
+
 <<< @/../examples/catalog/shared/demos/SchedulerDemo.vue
 
 ## Desktop

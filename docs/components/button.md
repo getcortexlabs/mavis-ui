@@ -69,6 +69,8 @@ Alpha.4 adds experimental `motionSurface` on Button. [Read the shared animation 
 
 ## Motion and feedback
 
+On the Web, width animation loads on demand. Changing `loadingText` mid-transition starts from the visible width. If the download fails, the button returns to automatic width with the current label. On NativeScript, the icon and button share a press observer that detaches when the control unloads.
+
 - **Pointer light (Web).** Where a pointer can hover, a soft light follows the cursor across the button and the icon leans its own way: arrows travel where they point, `plus` and `settings` turn, other icons swell. Pressing carries the gesture further. The light lives on its own decorative layer, created on the first hover, so the button's markup, name and your own `motionSurface` are untouched. Forced colors hide it.
 - **Touch (NativeScript).** There is no hover, so composed buttons (slots, a loading indicator, or Android icons) move their icons on press. Plain iOS buttons keep the system's text rendering.
 - **Loading hand-over (Web).** When `loading` changes, the old label leaves while the new one arrives and the width eases to its new size, in both directions. Keyboard focus stays on the button.

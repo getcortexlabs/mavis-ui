@@ -2,6 +2,54 @@
 
 Issue [#26](https://github.com/getcortexlabs/mavis-ui/issues/26) establishes a repeatable workload. It does not certify a frame rate or a maximum supported screen size. [#56](https://github.com/getcortexlabs/mavis-ui/issues/56) added a measurement memo to the native layout adapters; the recorded observations before and after it are in `performance/baseline`.
 
+## Published Jolt RC.30, 2026-12-17
+
+Both runs use local Mavis tarballs. The first includes the earlier button, table and list optimizations on RC.29. The second includes the RC.30 integration and compact production diagnostics. The numbers are compressed JavaScript bytes with Vue external. They measure transfer size, without CSS or fonts. They do not measure startup latency.
+
+| Entry                          | Initial RC.29 | Initial RC.30 | Total RC.29 | Total RC.30 |
+| ------------------------------ | ------------: | ------------: | ----------: | ----------: |
+| Deck with `mavisWeb()`, Vite 8 |        76,265 |        76,981 |     118,255 |      96,049 |
+| Deck without plugin, Vite 8    |       100,977 |       101,680 |     117,572 |     118,753 |
+| MImageCropper                  |        61,744 |        52,283 |     111,691 |     111,913 |
+| MScheduler                     |        63,846 |        54,291 |     113,758 |     113,949 |
+| MTimePicker                    |        63,292 |        62,928 |     135,518 |     129,082 |
+| MCalendar                      |        60,785 |        60,446 |     106,356 |     105,312 |
+| MSheet, automatic              |        46,946 |        47,205 |     118,632 |     118,606 |
+| Lazy registry                  |        81,943 |        81,558 |     402,886 |     403,540 |
+| Full registry                  |       360,822 |       358,841 |     390,303 |     390,032 |
+
+For the two deck entries, Vite 8.3.5 counts startup plus the graph, once per chunk. The plugin path loads 17,093 graph-only and 1,975 shared bytes after startup. The 23,525 bytes exclusive to layout remain deferred. The synchronous fallback costs 1,181 more bytes with the graph. The remaining rows use Vite 6.4.5 and include every deferred chunk in the total. Small differences in chunk names can change the compressed total by a few bytes. The cropper and scheduler save over 9 KB each at startup by leaving the icon catalog out of their text actions. Total size grows slightly with the new gesture driver.
+
+### Jolt RC.30 publicado
+
+As duas medições usam pacotes locais da Mavis. A primeira já inclui as otimizações anteriores. As duas primeiras linhas contam a carga inicial e o grafo do deck no Vite 8.3.5. Com o plugin, o total caiu 22.206 bytes gzip. Sem ele, aumentou 1.181 bytes. As demais linhas usam Vite 6.4.5 e incluem todos os módulos adiados no total. O registro completo fica 468 bytes abaixo do teto. A tabela mede transferência de JavaScript, sem CSS, fontes ou Vue. O tempo de abertura precisa de uma medição separada.
+
+## Direct list keys (#185, 2026-12-16)
+
+Run `MAVIS_LIST_BENCH=1 npx vitest run test/virtual-list-native.spec.ts --maxWorkers=1 --minWorkers=1`. The fixture mounts the Vue NativeScript component against a four-cell ListView double and a synchronous list-change adapter. It passes a shallow array, updates only the label ten times with a Vue flush per edit, then reverses the data. Each number is the median of three fresh runs on the same Mac before and after this change. Timings include Vue work and depend on host load. Only key read counts gate the test.
+
+|    Rows | Mount before → after (ms) | Ten labels before → after (ms) | Reverse before → after (ms) |
+| ------: | ------------------------: | -----------------------------: | --------------------------: |
+|   1,000 |               4.01 → 4.45 |                    2.38 → 1.80 |                 0.90 → 0.40 |
+|  10,000 |               7.55 → 1.42 |                   12.85 → 0.46 |                 5.52 → 0.75 |
+| 100,000 |              57.10 → 6.83 |                  148.50 → 0.48 |                68.72 → 9.54 |
+
+For N rows the test saw key reads drop from 2N to N at mount, 10N to zero for the label updates and 3N to N for reversal. Real visible cells and Jolt may also read keys. The smallest mount took slightly longer. This test measures JavaScript work, independent of native rendering and frame rate.
+
+The `virtualFeedCheck` catalog probe also loads fixed lists of 1,000, 10,000 and 100,000 items and jumps to the last key. At the last key the Android emulator retained 8, 8 and 4 labelled row views respectively. The iOS 27 simulator retained 8, 8 and 8. This is a count of mounted row contents, not total heap size. The same run includes a 10,000-post measured feed, editing and recycling, list remount, preset sliders and a non-dismissible sheet with three stops. The probe uses NativeScript events and platform view geometry. Physical-device timings, OS reader traversal and tactile output require separate checks.
+
+### Web package cost for #185, #450 and #442
+
+The two runs used the local tree immediately before and after this group of changes, with Jolt 0.1.0-rc.29. Run `node scripts/pack-release.mjs`, `npm run release:check` and `node scripts/check-modular-consumer.mjs` to measure installed packages. The script reports gzip bytes for the initial JavaScript and for the entire JavaScript graph including deferred chunks.
+
+| Entry             | Initial JS before → after | All JS before → after |
+| ----------------- | ------------------------: | --------------------: |
+| MVirtualList      |           30,239 → 30,049 |       80,918 → 80,740 |
+| MSheet            |           46,521 → 46,946 |     118,022 → 118,632 |
+| Full registration |         360,836 → 360,822 |     390,138 → 390,303 |
+
+The full stylesheet grew from 31,993 to 36,426 bytes minified, or 6,325 to 7,128 bytes with Node gzip, including the static styles moved out of render functions. The icon font was unchanged. The slider loads Web haptics on the first opted-in step. A static import also loaded the engine through the rating and cropping controls, pushing MCalendar and MImageCropper over their startup limits. With the deferred import they start at 60,785 and 61,744 bytes gzip respectively.
+
 ## Workload and clocks
 
 `examples/catalog/shared/checks/performance` supplies the same Vue composition to NativeScript and Web. The fixture is included only in a performance build; the ordinary catalog has no performance route or driver.
@@ -116,3 +164,66 @@ Build the production catalog in both checkouts with `npm run build` and `npm run
 ### Eventos de ponteiro e layout
 
 Compile os dois catálogos com os comandos acima. Na candidata, rode `node test/performance/pointer.mjs ../mavis-base .`. Depois da entrada do mouse, o Chromium gera 22 lotes de 120 eventos por controle. Na segunda passagem muda a largura de outro elemento a cada evento. Confira as leituras de geometria, a quantidade de layouts, a posição final da luz e a mediana do tempo de envio dos últimos 20 lotes. A página estável pode gastar mais tempo em JavaScript. Esse teste de estresse não mede a latência de um aparelho físico.
+
+## Local Web controls, 2026-12-16
+
+The comparison starts at `6994fa91` with Mavis RC.26, Jolt RC.29 and Vue 3.5.44. Each Vite 6.4.5 production entry exports one component and `createMavisServices({ motion: [] })` as its plugin. With esbuild minification, external Vue and Node 26.13.1, the table counts gzip bytes of the joined static JavaScript chunks, then of all JavaScript chunks. CSS, fonts and images are excluded. These are isolated entries. Shared dependencies make the figures non-additive.
+
+| Component     | Initial before | Initial after | Total before | Total after |
+| ------------- | -------------: | ------------: | -----------: | ----------: |
+| MImageCompare |          87868 |         42233 |        87868 |       42233 |
+| MDataTable    |          75990 |         76096 |       151798 |      151904 |
+| MTimePicker   |          62705 |         62775 |       134084 |      134153 |
+| MScheduler    |          63721 |         63821 |       113666 |      113756 |
+| MImageCropper |          61423 |         61488 |       111289 |      111350 |
+
+Use `scripts/check-modular-consumer.mjs` with a packed consumer to check both size limits and which modules load at startup. Chunk boundaries and minified names can change the byte counts slightly. Run `test/browser/local-controls.browser.ts` with Playwright for a fresh document per interaction. The full catalog can install optional motion features before a control mounts and mask a missing dependency.
+
+In headless Chromium 156.0.8078.4 on macOS, the production probe used a 1280 × 1100 viewport and reduced motion. The 10,000-row table had a single editable text column, 380 px viewport, 48 px estimate and three extra rows on each side. Each of 14 synthetic Tab events after warm-up called the read-only predicate 10,001 times before and 3 times after, counted during event dispatch. Six one-pixel scrolls inside the same row window caused 72 cell value reads before and zero after.
+
+With 12 overlapping UTC appointments and 24 handles, idle window scroll listeners in capture mode fell from 24 to zero. At 120 px per hour with 15-minute slots, six pointer steps from 28 to 34 px below the drag origin caused 972 calls to `Intl.DateTimeFormat.formatToParts` before and zero after. Moving into the next slot recalculates the time. These counts measure work, independent of frame rate.
+
+### Controles locais na Web
+
+A tabela compara o JavaScript inicial e total de cada controle isolado, em bytes gzip. A base é `6994fa91`. Cada entrada usa o mesmo Vite em produção com Vue externo e `createMavisServices({ motion: [] })`. Os valores excluem CSS, fontes e imagens. Somá-los contaria dependências compartilhadas mais de uma vez.
+
+Use o consumidor empacotado para conferir os limites e as dependências iniciais. No Playwright, `test/browser/local-controls.browser.ts` abre uma página nova por interação. No Chromium 156.0.8078.4 em macOS com movimento reduzido e janela de 1280 × 1100, cada Tab na tabela de 10 mil linhas passou de 10.001 consultas de edição para 3. Seis movimentos de um pixel na mesma janela de linhas passaram de 72 leituras das células para zero.
+
+No agendador com 12 eventos em UTC e 24 alças, os ouvintes de rolagem em repouso caíram de 24 para zero. Com 120 px por hora e intervalos de 15 minutos, seis movimentos de 28 a 34 px abaixo da origem passaram de 972 chamadas a `formatToParts` para zero. O teste também verifica que o cálculo volta a ocorrer no próximo intervalo. Esses contadores medem trabalho executado. A latência percebida depende também do navegador e do dispositivo.
+
+## Reviewing deck size and native evidence (#543, #430)
+
+After `npm run release:pack` and `npm run release:check`, run `node scripts/check-deck-consumer.mjs`. CI reuses the installed Vite 8 toolchain in the NativeScript Vite consumer to build an independent Web entry. To test a Jolt candidate, use an isolated directory containing the installed Web and core packages and that candidate. Pass the consumer and the Vite installation root as the two arguments. Keep the repository pins intact.
+
+The fixture retains only the named `MSwipeDeck` import on `window`. It externalizes Vue, targets ES2022 and counts each JavaScript chunk once with gzip level 9. In `artifacts/release/deck-consumer.json`, combined means initial plus graph-only plus shared. Layout-only, images and decoration are excluded. With `mavisWeb()` both startup and graph execution must stay free of the full engine. The combined budget is 100,000 bytes. Without the plugin the synchronous fallback stays available.
+
+The native acceptance workflow selects an isolated performance probe on iOS and Android for relevant changes. The `native` label enables device jobs on PRs. A report retains the installed package versions, build mode, motion setting, fixture hash and target. Inspect any `skipped-depth-*` entries separately. The depth guard omits expensive combinations. An omitted depth provides no latency evidence. Run the following command on matching reports.
+
+```sh
+node scripts/compare-performance.mjs CURRENT.json BASELINE.json --allow-version-changes
+```
+
+Use the flag only for a reviewed change in Mavis, its core or Jolt. The default requires identical versions. Keep NativeScript, Vue, target, fixture and motion settings fixed. Rebuild both sides with the current probe when older reports lack these fields. Use the phone procedure above for physical evidence. On Web, a noisy baseline or candidate blocks a pass. A failed or noisy comparison never updates the reference.
+
+## Revisão do deck e das medições nativas
+
+Depois de empacotar e testar os consumidores, execute `node scripts/check-deck-consumer.mjs`. O relatório em `artifacts/release/deck-consumer.json` separa o JavaScript inicial dos arquivos exclusivos do grafo, exclusivos do layout e compartilhados. O total com o grafo soma o inicial, o exclusivo do grafo e o compartilhado uma vez. Com `mavisWeb()`, o total com o grafo deve ficar abaixo de 100.000 bytes sem carregar o motor completo. Para testar um candidato, passe os diretórios isolados do consumidor e do Vite.
+
+A etiqueta `native` habilita as medições em simulador iOS e emulador Android nos PRs pertinentes. O comando acima aceita diferenças nas versões da Mavis, do core da Mavis e do Jolt quando essas mudanças fazem parte da revisão. O modo padrão exige versões iguais. Preserve o mesmo ambiente, NativeScript, Vue, movimento e código de medição. Refaça as duas medições se faltarem dados nos relatórios antigos. Uma profundidade marcada com `skipped-depth-*` ficou sem medição. Mantenha as evidências de aparelhos físicos separadas. Na Web, ruído na base ou na candidata impede a aprovação. Uma comparação que falhou ou teve ruído nunca substitui a referência.
+
+### Local deck comparison, 2026-12-16
+
+These are local experiments with packed Mavis sources. Both sides include the preceding local control changes. The comparison isolates the Web button changes with Vite 8.3.4. The CI-style consumer also reproduced the RC.29 candidate figures with Vite 8.3.5.
+
+| Jolt                                                                   | mavisWeb() | Initial before → after, gzip bytes | With graph before → after, gzip bytes |
+| ---------------------------------------------------------------------- | ---------- | ---------------------------------: | ------------------------------------: |
+| RC.29                                                                  | yes        |                   100,510 → 76,265 |                     119,088 → 118,255 |
+| RC.29                                                                  | no         |                  102,844 → 100,977 |                     119,439 → 117,572 |
+| [PR #703 at 1dd69782](https://github.com/rafaelaugustos/jolt/pull/703) | yes        |                   102,109 → 77,130 |                      119,182 → 96,201 |
+| PR #703 at 1dd69782                                                    | no         |                  104,422 → 102,487 |                     121,495 → 119,558 |
+
+The graph can load as soon as a card mounts. For a visible deck, use the combined cost. The local full Web registration measured 390,138 gzip bytes, up 61 bytes from the preceding local control build. Its 390,500-byte limit is unchanged.
+
+### Comparação local do deck
+
+A tabela compara pacotes locais antes e depois da mudança no botão, mantendo as demais otimizações da Mavis nos dois lados. As colunas mostram os bytes gzip iniciais e os bytes após carregar o grafo. Para um deck visível, considere o total da última coluna. A RC.29 adia a maior parte do custo até a montagem. A medição de 96.201 bytes usou o candidato do Jolt. A seção da RC.30 traz a medição com a versão publicada. O registro Web completo cresceu 61 bytes e permaneceu dentro do limite de 390.500 bytes.

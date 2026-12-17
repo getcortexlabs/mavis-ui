@@ -69,6 +69,14 @@ if (ios) {
     const file = '/JoltPredictionTrace.' + ext
     copyFileSync(source + file, dest + file)
   }
+  // UIKit reports a prediction once per event, even when it delivers many
+  // coalesced samples. Mark the last sample in the test app's copy only.
+  edit('App_Resources/iOS/src/JoltPredictionTrace.m', (source) => {
+    const delivery =
+      'last && isfinite(ahead.y) ? @(ahead.y) : (id)NSNull.null,\n            @(CACurrentMediaTime())'
+    if (!source.includes(delivery)) throw Error('Review the Jolt iOS touch trace format.')
+    return source.replace(delivery, delivery + ', @(last)')
+  })
   writeFileSync(
     dest + '/module.modulemap',
     'module MavisPredictionProbe { header "JoltPredictionTrace.h" export * }\n',

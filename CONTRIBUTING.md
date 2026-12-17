@@ -57,6 +57,7 @@ Say what you ran and where, and what you did not run.
 - Simulator, emulator or physical device, named as such. A simulator run is not a device run.
 - Recordings at real speed, labelled with the platform. If a probe activates the controls, say so.
 - No performance claim without a measurement and its conditions.
+- Compare production builds with the same data, inputs, motion setting and host. Measure idle work separately from interaction. For a local Web import, check initial and total gzip bytes with the packed modular consumer and identify which optional modules load on the first screen.
 - Limits stated plainly: what is not covered, and what differs between platforms.
 
 Do not weaken an assertion or add a sleep to make a test pass. If a test is unstable, find out why.

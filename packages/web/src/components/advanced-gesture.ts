@@ -1,109 +1,105 @@
-import {
-  defineComponent,
-  h,
-  mergeProps,
-  onMounted,
-  onBeforeUnmount,
-  onActivated,
-  onDeactivated,
-  ref,
-  watch,
-} from 'vue'
-import { advancedGestureProps, type AdvancedGesture } from '@getcortexlabs/mavis-core/vue'
+import { computed, defineComponent, h, mergeProps, ref, watch, type PropType } from 'vue'
+import { advancedGestureProps } from '@getcortexlabs/mavis-core/vue'
+import { useConnectedMotion } from '../connected-motion.js'
+import { useMotionContext } from '../motion-context.js'
+
+type CropFrame = Record<
+  'width' | 'height' | 'left' | 'right' | 'top' | 'bottom' | 'min' | 'max',
+  number
+>
 
 export const Gesture = defineComponent({
   inheritAttrs: false,
-  props: advancedGestureProps,
+  props: { ...advancedGestureProps, frame: Object as PropType<CropFrame> },
   emits: ['gesture', 'step'],
   setup(props, { attrs, slots, emit }) {
     const root = ref<HTMLElement>()
-    const points = new Map<number, { x: number; y: number }>()
-    let origin = { x: 0, y: 0 },
-      distance = 0,
-      last = { x: 0, y: 0, scale: 1 },
-      active = false
-    function metrics() {
-      const values = [...points.values()]
-      return {
-        x: values.reduce((a, p) => a + p.x, 0) / values.length,
-        y: values.reduce((a, p) => a + p.y, 0) / values.length,
-        distance:
-          values.length === 2
-            ? Math.hypot(values[0]!.x - values[1]!.x, values[0]!.y - values[1]!.y)
-            : 0,
+    let cancel: (() => void) | undefined
+    const enabled = computed(() => (props.disabled ? undefined : root.value))
+    useConnectedMotion(enabled, useMotionContext(), (runtime, target) => {
+      let disposed = false
+      let stop: (() => void) | undefined
+      void import('./contact-driver.js').then(
+        ({ gestures, bind }) => {
+          if (disposed) return
+          stop = watch(
+            () => props.frame,
+            (frame, _, cleanup) => {
+              const view = target.ownerDocument.defaultView!
+              const reset = () => input.jumpTo({ x: 0, y: 0, scale: 1 })
+              const abort = () => input.cancel()
+              const detach = () => {
+                view.removeEventListener('scroll', abort, true)
+                view.removeEventListener('resize', abort)
+                view.removeEventListener('blur', abort)
+              }
+              const input = gestures(runtime, target, {
+                pan: frame
+                  ? {
+                      bounds: ({ scale }) => {
+                        const dx = (frame.width * (scale - 1)) / 2,
+                          dy = (frame.height * (scale - 1)) / 2
+                        return {
+                          left: -frame.right * scale - dx,
+                          right: frame.left * scale + dx,
+                          top: -frame.bottom * scale - dy,
+                          bottom: frame.top * scale + dy,
+                        }
+                      },
+                    }
+                  : true,
+                ...(frame && {
+                  pinch: { min: Math.min(1, frame.min), max: frame.max },
+                  wheel: 'ctrl' as const,
+                }),
+                onStart() {
+                  view.addEventListener('scroll', abort, true)
+                  view.addEventListener('resize', abort)
+                  view.addEventListener('blur', abort)
+                  emit('gesture', { phase: 'start' })
+                },
+                // The crop layer follows Jolt directly. Only calendar slots need live proposals.
+                onMove: frame ? undefined : (event) => emit('gesture', { ...event, phase: 'move' }),
+                onEnd(event) {
+                  detach()
+                  if (frame) emit('gesture', { ...event, phase: 'move' })
+                  emit('gesture', { phase: 'end' })
+                  reset()
+                },
+                onCancel() {
+                  detach()
+                  emit('gesture', { phase: 'cancel' })
+                  reset()
+                },
+              })
+              const layer = frame && target.querySelector<HTMLElement>('[data-m-crop-layer]')
+              const binding =
+                layer && bind(runtime, layer, { x: input.x, y: input.y, scale: input.scale })
+              const geometry = layer && runtime.observeGeometry(layer)
+              target.dataset.mGesture = 'ready'
+              cancel = abort
+              cleanup(() => {
+                delete target.dataset.mGesture
+                cancel = undefined
+                detach()
+                input.cancel()
+                geometry?.dispose()
+                binding?.dispose()
+                input.dispose()
+              })
+            },
+            { immediate: true, flush: 'post' },
+          )
+        },
+        (error) => {
+          if (!disposed) target.ownerDocument.defaultView?.reportError(error)
+        },
+      )
+      return () => {
+        disposed = true
+        stop?.()
       }
-    }
-    function send(phase: AdvancedGesture['phase']) {
-      emit('gesture', { phase, ...last })
-    }
-    function clear(cancel = true) {
-      if (active) {
-        active = false
-        send(cancel ? 'cancel' : 'end')
-      }
-      for (const id of points.keys()) {
-        if (root.value?.hasPointerCapture(id)) root.value.releasePointerCapture(id)
-      }
-      points.clear()
-      distance = 0
-      last = { x: 0, y: 0, scale: 1 }
-    }
-    function down(e: PointerEvent) {
-      if (props.disabled || e.button !== 0 || points.size >= 2) return
-      e.preventDefault()
-      root.value?.focus({ preventScroll: true })
-      points.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      root.value?.setPointerCapture(e.pointerId)
-      const m = metrics()
-      origin = { x: m.x - last.x, y: m.y - last.y }
-      distance = m.distance / last.scale
-      if (!active) {
-        active = true
-        send('start')
-      }
-    }
-    function move(e: PointerEvent) {
-      if (!points.has(e.pointerId)) return
-      points.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      const m = metrics()
-      last = {
-        x: m.x - origin.x,
-        y: m.y - origin.y,
-        scale: distance && m.distance ? m.distance / distance : last.scale,
-      }
-      send('move')
-    }
-    function up(e: PointerEvent) {
-      if (!points.has(e.pointerId)) return
-      if (points.size === 1) {
-        clear(false)
-        return
-      }
-      points.delete(e.pointerId)
-      if (root.value?.hasPointerCapture(e.pointerId)) root.value.releasePointerCapture(e.pointerId)
-      const m = metrics()
-      origin = { x: m.x - last.x, y: m.y - last.y }
-      distance = 0
-    }
-    function cancel() {
-      clear()
-    }
-    function attach() {
-      window.addEventListener('resize', cancel)
-      window.addEventListener('blur', cancel)
-      window.addEventListener('scroll', cancel, true)
-    }
-    function detach() {
-      cancel()
-      window.removeEventListener('resize', cancel)
-      window.removeEventListener('blur', cancel)
-      window.removeEventListener('scroll', cancel, true)
-    }
-    onMounted(attach)
-    onActivated(attach)
-    onDeactivated(detach)
-    onBeforeUnmount(detach)
-    watch(() => props.disabled, cancel)
+    })
     return () =>
       h(
         'div',
@@ -118,17 +114,13 @@ export const Gesture = defineComponent({
             cursor: props.disabled ? 'default' : 'grab',
             userSelect: 'none',
           },
-          onPointerdown: down,
-          onPointermove: move,
-          onPointerup: up,
-          onPointercancel: cancel,
-          onLostpointercapture: (e: PointerEvent) => {
-            if (points.has(e.pointerId)) cancel()
+          onPointerdown: () => {
+            if (!props.disabled) root.value?.focus({ preventScroll: true })
           },
           onKeydown: (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
               e.preventDefault()
-              cancel()
+              cancel?.()
             }
             if (props.disabled) return
             const d: Record<string, [number, number]> = {

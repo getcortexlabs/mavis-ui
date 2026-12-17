@@ -1,4 +1,4 @@
-import type { SheetReturnFocus } from '../sheet.js'
+import type { SheetReturnFocus, SheetSnap } from '../sheet.js'
 import {
   viewContract,
   flexContract,
@@ -239,12 +239,13 @@ export const sliderProps = {
   step: { type: Number, default: 1 },
   disabled: Boolean,
   label: { type: String, required: true as const },
-  /** Web: a bubble above the thumb while the value is being changed. */
+  /** A bubble above the thumb while the value is being changed. */
   showValue: { type: Boolean, default: true },
-  /** Words for the current value: the bubble on Web and the accessible value text everywhere. */
+  /** Words for the current value: the bubble and the accessible value text everywhere. */
   formatValue: { type: Function as PropType<(value: number) => string>, default: undefined },
-  /** Web: marks each step along the track when there are at most twenty. */
+  /** Marks each step along the track when there are at most twenty. */
   ticks: Boolean,
+  hapticOnStep: Boolean,
 }
 const booleanControlProps = {
   id: viewProps.id,
@@ -404,6 +405,11 @@ export const revealProps = { ...columnLayoutProps, show: Boolean }
 /** Experimental. A slot from createMotionGesture() that receives this component's recognizer. */
 export const gestureProp = { type: Object as PropType<MotionGesture>, default: undefined }
 export const sheetProps = {
+  snapPoints: Array as PropType<readonly SheetSnap[]>,
+  snap: [String, Number] as PropType<SheetSnap>,
+  expandLabel: { type: String, default: 'Expand' },
+  collapseLabel: { type: String, default: 'Collapse' },
+  formatSnap: Function as PropType<(point: SheetSnap) => string>,
   gesture: gestureProp,
   /** Web only. Omit to restore the captured opener; return null to leave focus to the application. */
   returnFocus: {
@@ -424,6 +430,7 @@ export const sheetProps = {
   align: columnProps.align,
 }
 export const sheetEmits = {
+  'update:snap': (_point: SheetSnap) => true,
   'update:open': (value: boolean) => typeof value === 'boolean',
   close: (reason: SheetCloseReason) => sheetCloseReasons.includes(reason),
   opened: () => true,
