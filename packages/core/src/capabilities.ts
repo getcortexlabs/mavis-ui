@@ -170,7 +170,7 @@ const nativeFoundation = {
 export const targetCapabilities = {
   version: 1,
   source: 'repository',
-  publishedBaseline: '0.1.0-rc.26',
+  publishedBaseline: '0.1.0-rc.27',
   developmentMotion: {
     availability: 'published',
     joltCommit: null,

@@ -2,15 +2,18 @@
 
 ## Unreleased
 
+## 0.1.0-rc.27 — 2026-12-17
+
+- Upgrade all Mavis packages in an app together to `0.1.0-rc.27`. New projects pin Jolt RC.30. Existing projects keep their lockfiles until you update them.
 - Update Jolt to `0.1.0-rc.30` in each host and rebuild native apps. In Vite production builds, some static configuration errors use short codes. The matching core and Web packages ship `dist/validation-messages.json` for lookup. Development retains the full messages.
-- The Web cropper and scheduler load Jolt gestures on demand. The crop preview tracks pan, pinch and Ctrl-wheel without publishing a new crop on each frame. Both components use text-only action buttons without the icon catalog (#451).
+- The Web cropper and scheduler load Jolt gestures on demand. The crop preview tracks pan, pinch and Ctrl-wheel and commits on release. Both components use text-only action buttons without the icon catalog (#451).
 
 - `MVirtualList` validates a key sequence once per data change. Android releases editors in parked rows, and iOS keeps the structural anchor when a row height changes during a reload. Direct Vue lists only (#185).
 - Web range sliders preserve edits made before Nuxt hydration without a transition on the focus halo.
 - NativeScript sliders add decorative value bubbles, optional ticks and step feedback while keeping the platform slider and precise range editors. Web and mobile sliders animate preset changes and accept `hapticOnStep` (#450).
 - `MSheet` accepts `snapPoints` and `v-model:snap` on Web and NativeScript. Multi-stop sheets support translated handle text and position-based dimming. Drag dismissal requires a new pull from the lowest stop (#442).
 
-- Web buttons load width animation on demand and retarget it when the loading label changes. A named `MSwipeDeck` import with `mavisWeb()` keeps the layout engine out of startup. Loading the interaction graph also leaves the full engine out (#543).
+- Web buttons load width animation on demand and retarget it when the loading label changes. A named `MSwipeDeck` import with `mavisWeb()` keeps the layout engine out of startup. Loading the interaction graph also leaves the full engine out (#543). With Vue external and Vite 8.3.5, the local plugin build with the graph dropped from 118,255 to 96,049 gzip bytes. The same entry without the plugin grew by 1,181 bytes.
 - NativeScript button icons share the press listener, including the password visibility button in `MInput`. Swipe bindings suppress the trailing tap without installing an extra move callback.
 
 - A focused virtual Web table reaches its last measured row with one End press in WebKit. Home returns to the first row. Editors retain their own key handling. Scrolling within the same row window avoids re-rendering cells, and Tab searches only as far as the next editable cell.

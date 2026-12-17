@@ -9,7 +9,7 @@ These integrations are available since **Mavis 0.1.0-rc.12**. This checkout uses
 
 RC.18 supports [combined motion values](./motion#combined-values-with-jolt-rc-15), [bounded removed-item exits](./adopt-platforms#animate-filtered-and-reordered-lists) and [keyed transitions in virtualized lists](../components/virtual-list). Native CollectionView integration is tracked in [#185](https://github.com/getcortexlabs/mavis-ui/issues/185).
 
-See also the [visual and collection integrations](./visual-motion) and [platform motion](./platform-motion). The Web templates pin Mavis RC.26 with Jolt RC.30.
+See also the [visual and collection integrations](./visual-motion) and [platform motion](./platform-motion). The Web templates pin Mavis RC.27 with Jolt RC.30.
 
 ## Shared choreography
 

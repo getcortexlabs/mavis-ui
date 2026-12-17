@@ -8,7 +8,7 @@ description: Acrescente Web ou NativeScript sem mover a aplicação Mavis e decl
 Os novos apps usam Jolt `0.1.0-rc.30`. Ao adicionar uma plataforma, o gerador preserva os pacotes e lockfiles existentes. Atualize cada app existente antes de recompilá-lo.
 
 ::: info Alpha.10
-Estes comandos e APIs fazem parte do Mavis RC.12. Mantenha core, renderizadores e CLI na mesma versão. Nos comandos abaixo, use `npx @getcortexlabs/create-mavis@0.1.0-rc.26` no lugar de `create-mavis`, ou a CLI instalada no projeto.
+Estes comandos e APIs fazem parte do Mavis RC.12. Mantenha core, renderizadores e CLI na mesma versão. Nos comandos abaixo, use `npx @getcortexlabs/create-mavis@0.1.0-rc.27` no lugar de `create-mavis`, ou a CLI instalada no projeto.
 :::
 
 ## Acrescentar iOS e Android ao Vue ou Nuxt
