@@ -1,12 +1,12 @@
 ---
-description: "Meet Mavis UI, a NativeScript component library starting with Vue. Learn about the planned components, platform support, and current development status."
+description: "Build Vue interfaces for the Web, iOS and Android with Mavis UI. Compare stable client APIs and experimental integrations."
 ---
 
 # What is Mavis UI?
 
-Mavis UI is a component library in development for **NativeScript**, starting with **NativeScript-Vue**. We're working toward a set of components, themes, and screen patterns that feel at home on iOS and Android.
+Mavis UI is a Vue component library for **Web, iOS and Android**. Use Vue on the Web and NativeScript-Vue on mobile to share components, themes and screen layouts.
 
-The idea is straightforward: spend less time rebuilding the same UI, with enough control to make the result feel like your app.
+For example, you can build a profile form once and let each platform handle text selection, keyboard input and focus.
 
 ::: info Project status
 Mavis 0.1.0 provides stable client APIs for NativeScript-Vue and Vue Web. [Install the library](./foundation) and check the [support matrix](./stability).
@@ -16,20 +16,20 @@ Mavis 0.1.0 provides stable client APIs for NativeScript-Vue and Vue Web. [Insta
 
 Mavis provides components and conventions for appearance, behavior, and layout. Use `m-row`, `m-column`, `gap`, and `padding` to compose screens without choosing NativeScript layout classes for everyday UI.
 
-The initial direction includes:
+The library includes these building blocks.
 
-- Everyday components: buttons, inputs, cards, and sheets.
+- Controls such as buttons, inputs, cards and sheets.
 - Theme values for colour, typography, spacing, and shape.
 - Interaction states and animation built into the design.
 - Screen patterns that work with native navigation.
 
-This is the broader scope. The [first-components guide](./foundation) separates the implemented foundation from future work. The [design principles](./design) explain the decisions behind it.
+See the [design principles](./design) for how these pieces work together.
 
-## NativeScript first, Vue first
+## Other integrations
 
-Vue is the first integration. Support for the other NativeScript frameworks is the next step we want to take.
+The [direct NativeScript adapters](./native-adapters) for Angular, React, Svelte and Solid cover a subset of components. These adapters, [desktop hosts](./desktop-components) and [Nuxt server rendering](./nuxt) are experimental.
 
-React Native, Flutter, and direct native integrations may follow further down the line. They are possibilities to explore, not announced releases. See the [roadmap](./roadmap) for the current direction.
+See the [roadmap](./roadmap) for planned work.
 
 ## Motion and navigation
 
@@ -49,4 +49,4 @@ That reference gives the project its personality. The components themselves are 
 
 ## Follow the project
 
-Development happens in [getcortexlabs/mavis-ui](https://github.com/getcortexlabs/mavis-ui). The [first-components guide](./foundation) covers the current experimental API and how to run the native example.
+Follow development on [GitHub](https://github.com/getcortexlabs/mavis-ui). The [getting started guide](./foundation) covers installation and the native example.

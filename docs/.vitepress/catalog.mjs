@@ -225,6 +225,7 @@ export const componentUpdates = {
 }
 export const upcomingGuides = []
 export const guideUpdates = {
+  '': 'updated', // /guide/
   stability: 'new',
   'component-costs': 'new',
   create: 'updated',

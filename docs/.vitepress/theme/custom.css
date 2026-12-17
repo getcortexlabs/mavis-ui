@@ -55,7 +55,7 @@
   --vp-c-tip-soft: rgba(122, 187, 219, 0.1);
 }
 
-.development-badge {
+.release-badge {
   display: inline-flex;
   align-items: center;
   margin-left: 10px;
@@ -108,7 +108,7 @@
 @media (max-width: 639px) {
   .VPHero .image-container { height: 220px; }
   .VPHero .image-src { height: 220px; max-height: 220px; }
-  .development-badge { display: none; }
+  .release-badge { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

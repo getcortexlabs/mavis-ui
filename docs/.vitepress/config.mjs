@@ -31,7 +31,7 @@ function theme(prefix, pt = false) {
       {
         text: pt ? 'Comece aqui' : 'Start here',
         items: [
-          { text: pt ? 'Introdução' : 'Introduction', link: `${prefix}/guide/` },
+          guideLink(prefix, pt, '', pt ? 'Introdução' : 'Introduction'),
           guideLink(prefix, pt, 'foundation', pt ? 'Começar' : 'Getting started'),
           guideLink(
             prefix,
