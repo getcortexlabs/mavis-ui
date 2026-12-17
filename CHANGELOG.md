@@ -10,7 +10,7 @@
 
 - `MVirtualList` validates a key sequence once per data change. Android releases editors in parked rows, and iOS keeps the structural anchor when a row height changes during a reload. Direct Vue lists only (#185).
 - Web range sliders preserve edits made before Nuxt hydration without a transition on the focus halo.
-- NativeScript sliders add decorative value bubbles, optional ticks and step feedback while keeping the platform slider and precise range editors. Web and mobile sliders animate preset changes and accept `hapticOnStep` (#450).
+- NativeScript sliders add decorative value bubbles, optional ticks and step feedback while keeping the platform slider and precise range editors. The slider releases its touch observer and bubble timer on unload. Web and mobile sliders animate preset changes and accept `hapticOnStep` (#450).
 - `MSheet` accepts `snapPoints` and `v-model:snap` on Web and NativeScript. Multi-stop sheets support translated handle text and position-based dimming. Drag dismissal requires a new pull from the lowest stop (#442).
 
 - Web buttons load width animation on demand and retarget it when the loading label changes. A named `MSwipeDeck` import with `mavisWeb()` keeps the layout engine out of startup. Loading the interaction graph also leaves the full engine out (#543). With Vue external and Vite 8.3.5, the local plugin build with the graph dropped from 118,255 to 96,049 gzip bytes. The same entry without the plugin grew by 1,181 bytes.

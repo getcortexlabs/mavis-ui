@@ -36,6 +36,8 @@ Values and handlers in this snippet belong to your component. The full example b
 
 On the Web, iOS and Android, hold or move the thumb to see the bubble. Use `:show-value="false"` to remove it. With `ticks`, the track marks ranges of up to 20 steps. Both decorations stay out of assistive navigation. The platform control keeps focus and adjust actions. `formatValue` supplies its spoken value.
 
+On iOS and Android, the slider listens for touches to show the bubble only while the control is loaded and enabled. Leaving the screen clears the bubble and its timer.
+
 A preset moves the control without emitting another input event. `hapticOnStep` depends on device or browser support. Programmatic updates and reduced motion skip vibration. The option has no effect on desktop.
 
 ## Full example

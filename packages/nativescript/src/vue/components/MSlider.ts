@@ -16,6 +16,7 @@ import {
 import { sliderScale } from '@getcortexlabs/mavis-core'
 import {
   isAndroid,
+  type EventData,
   type PropertyChangeData,
   type TouchGestureEventData,
   type View,
@@ -40,14 +41,20 @@ export const MSlider = defineComponent({
     const held = ref(false)
     const moving = ref(false)
     let timer: ReturnType<typeof setTimeout> | undefined
-    function reset() {
+    let control: View | undefined
+    let observing = false
+    function observe(view: View | undefined) {
+      if (observing) control?.off('touch', touch)
       clearTimeout(timer)
       held.value = moving.value = false
+      control = view
+      observing = !!view && props.showValue && !props.disabled
+      if (observing) view?.on('touch', touch)
     }
-    onBeforeUnmount(reset)
-    watch(() => props.disabled, reset)
-    function touch(event: TouchGestureEventData) {
-      if (props.disabled) return
+    onBeforeUnmount(() => observe(undefined))
+    watch([() => props.disabled, () => props.showValue], () => observe(control))
+    function touch(data: EventData) {
+      const event = data as TouchGestureEventData
       if (event.action === 'down') held.value = true
       if (event.action === 'up' || event.action === 'cancel') held.value = false
     }
@@ -93,7 +100,10 @@ export const MSlider = defineComponent({
             accessibilityState: props.disabled ? 'disabled' : '',
             accessibilityLabel: props.label,
             accessibilityValue: text,
-            onTouch: touch,
+            onLoaded: (event: EventData) => observe(event.object as View),
+            onUnloaded: (event: EventData) => {
+              if (event.object === control) observe(undefined)
+            },
             accessibilityStep: isAndroid ? 1 : props.step,
             onValueChange: (event: PropertyChangeData) => {
               if (props.disabled) return

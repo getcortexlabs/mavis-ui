@@ -36,6 +36,8 @@ Os valores e as funções do trecho pertencem ao seu componente. O exemplo compl
 
 Na Web, no iOS e no Android, segure ou mova o controle para ver o balão. Use `:show-value="false"` para removê-lo. As marcas de `ticks` aparecem em intervalos de até 20 passos. Ambas as decorações ficam fora da navegação assistiva. O controle do sistema mantém o foco e as ações de ajuste. `formatValue` fornece o texto do valor.
 
+No iOS e no Android, o controle só escuta toques para mostrar o balão enquanto está carregado e habilitado. Ao sair da tela, o balão desaparece e o temporizador é cancelado.
+
 Uma alteração pelo aplicativo move o controle sem emitir outro evento. `hapticOnStep` depende do suporte do aparelho ou navegador. Mudanças programáticas e movimento reduzido não solicitam vibração. No desktop essa opção não tem efeito.
 
 ## Exemplo completo
