@@ -383,7 +383,14 @@ export const MTabs = defineComponent({
                 ]),
               ],
             ),
-            props.swipe ? pages.render(panel(), (value) => slots.default?.({ value })) : panel(),
+            props.swipe
+              ? pages.render(panel(), (value) => {
+                  // Never mount a second copy of a cached editor, its dialogs or its effects.
+                  if (!props.keepAlive) return slots.default?.({ value })
+                  const label = props.tabs.find((tab) => tab.value === value)?.label
+                  return h('Label', { text: label, color: colors.muted, textWrap: true })
+                })
+              : panel(),
           ],
         },
       )

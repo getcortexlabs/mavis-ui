@@ -73,22 +73,22 @@
     },
     "image": {
       "initial": {
-        "gzip": 52024,
-        "brotli": 49655,
+        "gzip": 52034,
+        "brotli": 49671,
         "engine": false,
         "controls": ["MButton", "MImageViewer", "MSheet", "MText"],
         "features": ["haptics"]
       },
       "deferred": {
         "gzip": 82863,
-        "brotli": 79840,
+        "brotli": 79841,
         "engine": true,
         "controls": [],
         "features": ["engine", "shared-layout", "zoom"]
       },
       "opening": {
-        "gzip": 87771,
-        "brotli": 84057,
+        "gzip": 87781,
+        "brotli": 84073,
         "engine": false,
         "controls": ["MButton", "MImageViewer", "MSheet", "MText"],
         "features": ["haptics"]
@@ -112,8 +112,8 @@
     },
     "lazy": {
       "initial": {
-        "gzip": 95980,
-        "brotli": 90516,
+        "gzip": 95977,
+        "brotli": 90524,
         "engine": false,
         "controls": [
           "MAvatar",
@@ -131,8 +131,8 @@
         "features": ["haptics"]
       },
       "deferred": {
-        "gzip": 374039,
-        "brotli": 356513,
+        "gzip": 374126,
+        "brotli": 356552,
         "engine": true,
         "controls": [
           "MAccordion",
@@ -207,8 +207,8 @@
     },
     "eager": {
       "initial": {
-        "gzip": 369973,
-        "brotli": 343565,
+        "gzip": 370023,
+        "brotli": 343606,
         "engine": true,
         "controls": [
           "MAccordion",
@@ -476,15 +476,15 @@
     },
     "MCalendar": {
       "initial": {
-        "gzip": 61794,
-        "brotli": 59033,
+        "gzip": 61819,
+        "brotli": 59052,
         "engine": false,
         "controls": ["MButton", "MIcon", "MSlider", "MText"],
         "features": ["haptics"]
       },
       "deferred": {
-        "gzip": 55962,
-        "brotli": 54036,
+        "gzip": 55964,
+        "brotli": 54038,
         "engine": true,
         "controls": [],
         "features": ["engine"]
@@ -722,14 +722,14 @@
     },
     "MDatePicker": {
       "initial": {
-        "gzip": 67793,
-        "brotli": 64327,
+        "gzip": 67816,
+        "brotli": 64348,
         "engine": false,
         "controls": ["MButton", "MInput", "MSheet", "MText"],
         "features": ["haptics"]
       },
       "deferred": {
-        "gzip": 67878,
+        "gzip": 67880,
         "brotli": 65520,
         "engine": true,
         "controls": [],
@@ -738,15 +738,15 @@
     },
     "MDateRangePicker": {
       "initial": {
-        "gzip": 67794,
-        "brotli": 64327,
+        "gzip": 67820,
+        "brotli": 64351,
         "engine": false,
         "controls": ["MButton", "MDatePicker", "MInput", "MSheet", "MText"],
         "features": ["haptics"]
       },
       "deferred": {
         "gzip": 67880,
-        "brotli": 65521,
+        "brotli": 65520,
         "engine": true,
         "controls": [],
         "features": ["engine"]
@@ -978,14 +978,14 @@
     },
     "MImageViewer": {
       "initial": {
-        "gzip": 44678,
-        "brotli": 42653,
+        "gzip": 44688,
+        "brotli": 42663,
         "engine": false,
         "controls": ["MButton"],
         "features": ["haptics"]
       },
       "deferred": {
-        "gzip": 72652,
+        "gzip": 72653,
         "brotli": 70157,
         "engine": true,
         "controls": [],
@@ -1341,15 +1341,15 @@
     },
     "MRating": {
       "initial": {
-        "gzip": 61797,
-        "brotli": 59034,
+        "gzip": 61821,
+        "brotli": 59061,
         "engine": false,
         "controls": ["MButton", "MIcon", "MSlider", "MText"],
         "features": ["haptics"]
       },
       "deferred": {
-        "gzip": 55965,
-        "brotli": 54034,
+        "gzip": 55962,
+        "brotli": 54035,
         "engine": true,
         "controls": [],
         "features": ["engine"]
@@ -1421,15 +1421,15 @@
     },
     "MScheduler": {
       "initial": {
-        "gzip": 53819,
-        "brotli": 51270,
+        "gzip": 53824,
+        "brotli": 51277,
         "engine": false,
         "controls": ["MButton", "MCard", "MStack", "MText"],
         "features": ["haptics"]
       },
       "deferred": {
-        "gzip": 59297,
-        "brotli": 57313,
+        "gzip": 59296,
+        "brotli": 57315,
         "engine": true,
         "controls": [],
         "features": ["engine"]
@@ -1709,15 +1709,15 @@
     },
     "MTabs": {
       "initial": {
-        "gzip": 29396,
-        "brotli": 28293,
+        "gzip": 29438,
+        "brotli": 28338,
         "engine": false,
         "controls": [],
         "features": ["haptics"]
       },
       "deferred": {
         "gzip": 14848,
-        "brotli": 14491,
+        "brotli": 14490,
         "engine": false,
         "controls": [],
         "features": []
@@ -1896,15 +1896,15 @@
     },
     "MTreeSelect": {
       "initial": {
-        "gzip": 96444,
-        "brotli": 92394,
+        "gzip": 96450,
+        "brotli": 92398,
         "engine": true,
         "controls": ["MButton", "MCheckbox", "MIcon", "MInput", "MPopover", "MText"],
         "features": ["haptics"]
       },
       "deferred": {
-        "gzip": 21449,
-        "brotli": 20398,
+        "gzip": 21451,
+        "brotli": 20397,
         "engine": false,
         "controls": [],
         "features": ["engine", "glass"]

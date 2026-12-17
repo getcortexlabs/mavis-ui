@@ -5,7 +5,7 @@ description: Content tabs with controlled selection, an animated indicator and o
 
 # Tabs
 
-Set `swipe` to let a horizontal drag or a Web trackpad gesture change panels. It defaults to false. The indicator follows the drag, skips disabled choices and respects RTL. The parent still controls `modelValue`. A rejected change returns to the selected panel. Adjacent content can mount during a drag, so avoid starting irreversible work on mount. Desktop keeps its keyboard and button navigation.
+Set `swipe` to let a horizontal drag or a Web trackpad gesture change panels. It defaults to false. The indicator follows the drag, skips disabled choices and respects RTL. The parent still controls `modelValue`. A rejected change returns to the selected panel. Adjacent content can mount during a drag, so avoid starting irreversible work on mount. Desktop keeps its keyboard and button navigation. With `keepAlive`, the preview shows the tab label so that a second editor or overlay never mounts.
 
 ```vue
 <MTabs v-model="active" :tabs="sections" label="Sections" swipe />

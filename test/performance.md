@@ -15,13 +15,13 @@ RC.27 uses Jolt RC.30. The same named-import harness builds each local tarball w
 | 8.3.5 | gestures | RC.27 |   46,649 / 44,631 |   70,588 / 68,287 |  101,550 / 97,880 |
 | 8.3.5 | gestures | 0.1.0 |   47,635 / 45,505 |   71,625 / 69,235 |   80,683 / 77,413 |
 | 8.3.5 | image    | RC.27 |   94,106 / 90,133 |   30,807 / 29,571 | 109,224 / 104,672 |
-| 8.3.5 | image    | 0.1.0 |   52,024 / 49,655 |   82,863 / 79,840 |   87,771 / 84,057 |
+| 8.3.5 | image    | 0.1.0 |   52,034 / 49,671 |   82,863 / 79,841 |   87,781 / 84,073 |
 | 8.3.5 | region   | RC.27 |   26,842 / 25,920 |             0 / 0 |                 — |
 | 8.3.5 | region   | 0.1.0 |   27,338 / 26,307 |             0 / 0 |                 — |
 | 8.3.5 | lazy     | RC.27 |   94,517 / 89,245 | 370,847 / 353,357 |                 — |
-| 8.3.5 | lazy     | 0.1.0 |   95,980 / 90,516 | 374,039 / 356,513 |                 — |
+| 8.3.5 | lazy     | 0.1.0 |   95,977 / 90,524 | 374,126 / 356,552 |                 — |
 | 8.3.5 | eager    | RC.27 | 365,480 / 339,580 |   30,943 / 29,811 |                 — |
-| 8.3.5 | eager    | 0.1.0 | 369,973 / 343,565 |   29,969 / 28,860 |                 — |
+| 8.3.5 | eager    | 0.1.0 | 370,023 / 343,606 |   29,969 / 28,860 |                 — |
 | 6.4.5 | MSheet   | RC.27 |   46,510 / 44,411 |   73,167 / 70,807 |  103,300 / 99,487 |
 | 6.4.5 | MSheet   | 0.1.0 |   47,124 / 44,783 |   74,802 / 72,296 |   81,612 / 78,097 |
 | 6.4.5 | scroll   | RC.27 |   60,687 / 57,470 |   49,202 / 47,672 |   60,687 / 57,470 |
@@ -29,17 +29,19 @@ RC.27 uses Jolt RC.30. The same named-import harness builds each local tarball w
 | 6.4.5 | gestures | RC.27 |   46,660 / 44,492 |   73,100 / 70,726 |  103,369 / 99,471 |
 | 6.4.5 | gestures | 0.1.0 |   47,259 / 44,996 |   74,708 / 72,194 |   81,655 / 78,206 |
 | 6.4.5 | image    | RC.27 |   95,765 / 89,926 |   31,529 / 30,285 | 111,036 / 104,587 |
-| 6.4.5 | image    | 0.1.0 |   51,086 / 48,575 |   86,053 / 82,871 |   87,866 / 83,942 |
+| 6.4.5 | image    | 0.1.0 |   51,086 / 48,585 |   86,046 / 82,879 |   87,865 / 83,957 |
 | 6.4.5 | region   | RC.27 |   27,635 / 26,628 |             0 / 0 |                 — |
 | 6.4.5 | region   | 0.1.0 |   28,080 / 27,060 |             0 / 0 |                 — |
 | 6.4.5 | lazy     | RC.27 |   79,669 / 74,773 | 386,631 / 368,838 |                 — |
-| 6.4.5 | lazy     | 0.1.0 |   80,325 / 75,374 | 391,481 / 373,651 |                 — |
+| 6.4.5 | lazy     | 0.1.0 |   80,330 / 75,381 | 391,429 / 373,521 |                 — |
 | 6.4.5 | eager    | RC.27 | 348,916 / 309,807 |   32,520 / 31,201 |                 — |
-| 6.4.5 | eager    | 0.1.0 | 351,514 / 312,160 |   31,696 / 30,460 |                 — |
+| 6.4.5 | eager    | 0.1.0 | 351,585 / 312,216 |   31,702 / 30,460 |                 — |
 
 Run `npm run release:pack`, `npm run release:check`, then `node scripts/component-costs.mjs`. The installed Vite 8 consumer checks every named component against [the recorded baseline](performance/components.json) and rejects new control dependencies or an earlier full engine. Use `--measure --vite6 --sheets artifacts/sheets6.json` for the comparison build. The gestures case creates an explicit relation, image imports both MSheet and MImageViewer, and region creates a motion region alongside MBox. The eager registry intentionally includes the engine.
 
-The named viewer starts at 44,678 gzip bytes, down from 88,018. Its all-chunk cost rises from 106,649 to 117,330 bytes. The separate Vite 6 modular fixture includes application setup. Its full registry starts at 362,701 bytes and totals 392,751, up from 358,841 and 390,032. The extra calendar paging and divider gesture code raises the all-chunk limits for calendar, comparison and panels. Initial limits remain unchanged. The deck plus graph comes to 95,813 bytes with or without the plugin.
+The named viewer starts at 44,688 gzip bytes, down from 88,018. Its all-chunk cost rises from 106,649 to 117,341 bytes. The separate Vite 6 modular fixture includes application setup. Its full registry starts at 362,777 bytes and totals 392,829, up from 358,841 and 390,032. The extra calendar paging and divider gesture code raises the all-chunk limits for calendar, comparison and panels. Initial limits remain unchanged. The deck plus graph comes to 95,813 bytes with or without the plugin.
+
+The built VitePress home requested 221,330 gzip bytes of JavaScript in the first 1.6 seconds of local Chromium navigation, compared with 657,345 for RC.27. Both builds included the playground. The home now starts its live iframe within 200 px of the viewport. Scrolling to it still loads the example. These are compressed response bodies, including prefetches, with external requests blocked.
 
 ### Native layout on phones
 
@@ -51,6 +53,8 @@ The catalog debug build used stable dependencies on both sides of the layout cha
 | iPhone XR, iOS 18.7.12 |      33.3 → 33.4 |     66.7 → 50 |      183 → 66.7 |  1,133.3 → 66.7 | 333.3 → 316.7 |
 
 Both phones passed the eight layout geometry checks, recorded zero layout events in the idle window and had no remaining loaded cards, observers or retained touch handlers after teardown. This does not establish a frame rate or validate assistive speech. The large flat case still merits attention.
+
+The same two phones ran the advanced catalog (26 checks each) and the screen controls probe (27 on Android and 28 on iOS). The probes exercise application code and host views. System input also switched tabs, skipping the disabled tab, on each device. On the XR the gallery paged, pinched to 172%, panned without paging, reset to 100% and paged again. The pinch used XCTest on the phone. No VoiceOver, TalkBack or Narrator speech is inferred from those tests.
 
 ### Runtime and motion audit
 

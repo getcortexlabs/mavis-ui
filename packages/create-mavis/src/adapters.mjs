@@ -6,14 +6,14 @@ export const adapters = {
       id: 'vue-web',
       framework: 'vue',
       renderer: 'dom',
-      status: 'experimental',
+      status: 'stable',
       rendering: ['client', 'serverImport', 'serverHTML', 'hydration', 'ssg', 'streaming'],
     },
     {
       id: 'vue-nativescript',
       framework: 'vue',
       renderer: 'nativescript',
-      status: 'experimental',
+      status: 'stable',
       rendering: ['client'],
     },
     {

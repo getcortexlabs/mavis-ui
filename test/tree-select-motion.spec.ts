@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
 import { createTreeSelect, type AdvancedUI } from '../packages/core/src/vue/advanced-collections.js'
 import {
+  bindMotionRegion,
+  type MotionRegion,
   bindMotionSurface,
   type MotionFrames,
   type MotionSurface,
@@ -46,8 +48,23 @@ function fixture(platform: 'web' | 'native', multiple = true) {
       return () => h('row', {}, slots.default?.())
     },
   })
+  const handoffFocus = vi.fn()
+  const layout = vi.fn(() => ({ finished: Promise.resolve(true), stop() {} }))
   const Column = defineComponent({
-    setup(_, { slots }) {
+    props: { motionRegion: Object as PropType<MotionRegion> },
+    setup(props, { slots }) {
+      let release: (() => void) | undefined
+      onMounted(() => {
+        if (props.motionRegion)
+          release = bindMotionRegion(props.motionRegion, {
+            kind: platform,
+            animateLayout: layout,
+            handoffFocus,
+            viewportEnter: vi.fn(),
+            sharedLayout: vi.fn(),
+          })
+      })
+      onBeforeUnmount(() => release?.())
       return () => h('column', {}, slots.default?.())
     },
   })
@@ -158,7 +175,7 @@ function fixture(platform: 'web' | 'native', multiple = true) {
     fire(control(tag, text), 'onClick')
     await nextTick()
   }
-  return { app, click, control, motions, writes, selected, animated }
+  return { app, click, control, motions, writes, selected, animated, layout, handoffFocus }
 }
 
 describe.each(['web', 'native'] as const)('TreeSelect stable option boxes (%s)', (platform) => {
@@ -182,6 +199,17 @@ describe.each(['web', 'native'] as const)('TreeSelect stable option boxes (%s)',
     )
     f.app.unmount()
     for (const motion of f.motions) expect(motion.stop).toHaveBeenCalledOnce()
+  })
+
+  it('only requests stationary removal snapshots where the host supports them', async () => {
+    const f = fixture(platform)
+    await f.click('trigger')
+    await f.click('button', 'Expand: Guides')
+    f.layout.mockClear()
+    await f.click('button', 'Collapse: Guides')
+    expect(f.handoffFocus).toHaveBeenCalledOnce()
+    expect(f.layout).toHaveBeenCalledTimes(platform === 'native' ? 0 : 1)
+    f.app.unmount()
   })
 
   it('commits a single choice while entry is active and releases the closing rows', async () => {

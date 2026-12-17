@@ -67,10 +67,12 @@ export function useWebPages<T extends PageKey>(options: PageOptions<T>) {
       })
     return () => {
       live = false
+      // KeepAlive has already parked the views. Stop work and release the
+      // owned geometry without sending a new pose to a detached target.
+      runtime = undefined
       dispose?.()
       turn.reset()
       for (const off of geometry) off()
-      runtime = undefined
     }
   })
   function render(content: VNodeChild, preview: (key: T) => VNodeChild, fill = false) {

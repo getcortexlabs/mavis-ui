@@ -28,10 +28,6 @@ export default {
       defineAsyncComponent(() => import('./DesktopContract.vue')),
     )
     app.component(
-      'HomeExperience',
-      defineAsyncComponent(() => import('./experience/HomeExperience.vue')),
-    )
-    app.component(
       'ShowcaseCollection',
       defineAsyncComponent(() => import('./experience/ShowcaseCollection.vue')),
     )

@@ -72,3 +72,19 @@ test('a veto and an editor drag preserve the controlled tab', async ({ page }) =
   await page.mouse.up()
   await expect(page.getByText('Changes: 1', { exact: true })).toBeVisible()
 })
+
+test('a cached panel swipe never mounts a second editor or overlay', async ({ page }) => {
+  await page.goto('/playground/#/checks/tabs')
+  await page.locator('#retain').click()
+  const panel = page.locator('#checked-tabs [data-mavis-pages]')
+  await expect(page.locator('#cached-press')).toHaveCount(1)
+  await expect.poll(() => panel.evaluate((el) => el.style.touchAction)).toBe('pan-y')
+  const box = (await panel.boundingBox())!
+  await page.mouse.move(box.x + box.width - 28, box.y + 4)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 50, box.y + 4, { steps: 9 })
+  await expect(panel.locator('[inert]').first()).toHaveText('String zero')
+  await expect(page.locator('#cached-press')).toHaveCount(1)
+  await page.mouse.up()
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('String zero')
+})

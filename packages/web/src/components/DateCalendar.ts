@@ -54,7 +54,7 @@ const CalendarDay = defineComponent({
             class: 'm-date-day-fill',
             'data-initial': initial,
             'aria-hidden': 'true',
-            style: { backgroundColor: theme.value.colors.primarySoft },
+            style: { '--m-date-fill': theme.value.colors.primarySoft },
           }),
           h('span', { style: { position: 'relative' } }, slots.default?.()),
           props.today

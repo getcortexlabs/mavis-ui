@@ -5,7 +5,7 @@ description: Abas de conteúdo com seleção controlada, indicador animado e uma
 
 # Tabs
 
-Ative `swipe` para mudar de painel com um arraste horizontal ou o trackpad na Web. O padrão é `false`. O indicador acompanha o movimento, pula opções desabilitadas e respeita RTL. O app controla `modelValue`. Se recusar a troca, o painel volta à seleção atual. O painel vizinho pode montar durante o arraste. Evite iniciar ações irreversíveis na montagem. No desktop, use o teclado e os botões.
+Ative `swipe` para mudar de painel com um arraste horizontal ou o trackpad na Web. O padrão é `false`. O indicador acompanha o movimento, pula opções desabilitadas e respeita RTL. O app controla `modelValue`. Se recusar a troca, o painel volta à seleção atual. O painel vizinho pode montar durante o arraste. Evite iniciar ações irreversíveis na montagem. No desktop, use o teclado e os botões. Com `keepAlive`, a prévia mostra o nome da aba para evitar que editores ou diálogos sejam montados em duplicidade.
 
 ```vue
 <MTabs v-model="active" :tabs="sections" label="Seções" swipe />

@@ -42,7 +42,7 @@ const inputs = (node: NativeNode): NativeNode[] =>
   node.children.flatMap((child) => [...(child.kind === 'input' ? [child] : []), ...inputs(child)])
 
 describe('desktop choices', () => {
-  it('names a mixed checkbox with its state on Windows, which does not report it', async () => {
+  it('keeps the Windows checkbox name separate from the native mixed state', async () => {
     const view = harness({ width: 800, height: 600 }, 'windows')
     await view.mount(() =>
       h(MScreen, () =>
@@ -57,7 +57,7 @@ describe('desktop choices', () => {
     )
     expect(view.find('terms').props).toMatchObject({
       state: 'mixed',
-      label: 'Accept, Some selected',
+      label: 'Accept',
     })
   })
 

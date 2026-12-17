@@ -412,7 +412,10 @@ export function createScheduler(
                         ),
                     ),
                     ...column.segments.map((segment) => {
+                      // The live bounds update the child slot each frame. Format the label
+                      // here so pointer motion within one time slot never queries Intl.
                       const item = segment.event,
+                        description = describe(item),
                         editable = !props.disabled && !item.disabled,
                         held = dragging.value && original?.id === item.id,
                         whole = segment.startsHere && segment.endsHere,
@@ -515,7 +518,7 @@ export function createScheduler(
                                             },
                                           }
                                         : {}),
-                                      accessibilityLabel: describe(item),
+                                      accessibilityLabel: description,
                                       size: 'sm',
                                       variant: selected.value === item.id ? 'secondary' : 'ghost',
                                       disabled: props.disabled || item.disabled,

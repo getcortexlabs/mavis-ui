@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { defineTheme, mavis, midnight } from '@getcortexlabs/mavis-core'
 import { useWebMotion } from '@rafaelaugusto/jolt/web/vue'
 import { MButton, MInput, MSwitch, MThemeProvider } from '@getcortexlabs/mavis-web'
@@ -7,6 +7,10 @@ import { useCopy } from './copy.js'
 
 const props = defineProps({ pt: Boolean })
 const root = ref(null)
+const ready = ref(false)
+onMounted(() => {
+  ready.value = true
+})
 const selected = ref('mavis')
 const dark = ref(false)
 const radius = ref(18)
@@ -98,7 +102,7 @@ watch([name, day], () => {
       </p>
     </div>
     <div class="studio-workspace">
-      <div class="studio-controls">
+      <div class="studio-controls" :inert="!ready">
         <div>
           <span class="studio-control-label">01 — {{ pt ? 'Paleta' : 'Palette' }}</span>
           <div

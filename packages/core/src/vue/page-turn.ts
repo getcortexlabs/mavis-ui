@@ -42,7 +42,10 @@ export function usePageTurn<T extends PageKey>(options: PageOptions<T>, host: Pa
     options.progress?.(undefined, 0)
   }
   function move(distance: number) {
-    if (!options.enabled() || !distance) return
+    if (!options.enabled() || !distance) {
+      if (active) reset()
+      return
+    }
     if (!active) {
       reset()
       width = host.width()
@@ -71,7 +74,8 @@ export function usePageTurn<T extends PageKey>(options: PageOptions<T>, host: Pa
     })
   }
   function end(distance: number, velocity: number) {
-    if (!active && distance) move(distance)
+    // The last sample can reverse direction after the last painted frame.
+    if (distance && (!active || Math.sign(distance) === side)) move(distance)
     if (!active) return
     const next = adjacent.value
     if (
