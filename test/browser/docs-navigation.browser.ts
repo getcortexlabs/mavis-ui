@@ -165,9 +165,9 @@ for (const pt of [false, true]) {
     await expect
       .poll(async () => {
         const sizes = (await rows.locator('td:first-of-type').allTextContents()).map((text) =>
-          Number(text.split('/')[0].replace(/\D/g, '')),
+          Number(text.split('/')[0]!.replace(/\D/g, '')),
         )
-        return sizes.length > 90 && sizes.every((v, i) => i === 0 || v <= sizes[i - 1])
+        return sizes.length > 90 && sizes.every((v, i) => i === 0 || v <= sizes[i - 1]!)
       })
       .toBe(true)
   })
