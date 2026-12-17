@@ -7,16 +7,16 @@ outline: deep
 
 A CLI cria apps independentes com **AppKit no macOS** e **XAML Islands no Windows**, pelos runtimes Node-API publicados pelo NativeScript. O Vue executa as telas e o estado compartilhados; o `@getcortexlabs/mavis-desktop` renderiza controles nativos. O app empacotado não usa WebView nem servidor de desenvolvimento.
 
-Novos apps para macOS e Windows usam Jolt `0.1.0-rc.30`. Ao adicionar desktop a um projeto existente, atualize primeiro o Jolt nesse projeto. O gerador reutiliza a versão declarada nele.
+Novos apps para macOS e Windows usam Jolt `0.1.0`. Ao adicionar desktop a um projeto existente, atualize primeiro o Jolt nesse projeto. O gerador reutiliza a versão declarada nele.
 
 ::: info Disponibilidade
-Esses presets experimentais estão disponíveis em `@getcortexlabs/create-mavis@0.1.0-rc.27`, em que os hosts gerados usam o pacote `@getcortexlabs/mavis-desktop` descrito aqui. Hosts da RC.18 ou anterior levam uma cópia própria de doze componentes. `--capabilities --json` informa os presets e sua cobertura de componentes.
+Esses presets experimentais estão disponíveis em `@getcortexlabs/create-mavis@0.1.0`, em que os hosts gerados usam o pacote `@getcortexlabs/mavis-desktop` descrito aqui. Hosts da RC.18 ou anterior levam uma cópia própria de doze componentes. `--capabilities --json` informa os presets e sua cobertura de componentes.
 :::
 
 ## Criar e executar
 
 ```sh
-npx @getcortexlabs/create-mavis@0.1.0-rc.27 studio --targets macos,windows --example directory --no-install
+npx @getcortexlabs/create-mavis@0.1.0 studio --targets macos,windows --example directory --no-install
 cd studio
 npm run install:apps
 npm run macos       # no macOS

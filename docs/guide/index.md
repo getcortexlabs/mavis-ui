@@ -9,7 +9,7 @@ Mavis UI is a component library in development for **NativeScript**, starting wi
 The idea is straightforward: spend less time rebuilding the same UI, with enough control to make the result feel like your app.
 
 ::: info Project status
-The repository includes an experimental NativeScript-Vue library and the interactive component catalog. The release candidate is available for testing in real apps; the component API is not stable. [Install the first components](./foundation).
+Mavis 0.1.0 provides stable client APIs for NativeScript-Vue and Vue Web. [Install the library](./foundation) and check the [support matrix](./stability).
 :::
 
 ## A UI library

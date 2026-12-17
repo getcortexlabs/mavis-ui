@@ -5,6 +5,8 @@ description: 'Sheet in Mavis UI. Present content and actions in a layer above th
 
 # Sheet
 
+The automatic Web controller uses the Jolt 0.1.0 core on first open. See the [cost report](../guide/component-costs) for the initial and deferred JavaScript.
+
 `m-sheet` · Content and actions in a layer above the screen.
 
 <ComponentPreview component="sheet" :height="440" />
@@ -104,7 +106,7 @@ Routed modals with their own stack remain a vue-router-ns feature; `MSheet` is a
 
 The Web renderer keeps a modal `<dialog>` for focus containment, Escape/backdrop and restoration of the previously focused opener. Jolt moves the inner panel, including entrance, interruption and departure. With `snapPoints`, Jolt dims the backdrop as the panel rises. The default sheet keeps its CSS transition.
 
-**Available since Mavis 0.1.0-rc.24, with Jolt 0.1.0-rc.27.** In Chromium and Safari the sheet runs on [native scrolling](#native-scrolling): the browser moves the panel on its own compositor or scrolling thread, so the sheet keeps moving while the page's main thread is busy. Firefox, a sheet with a `gesture` slot and reduced motion keep Jolt's [pointer gestures](#pointer-gestures). Mavis chooses each time the sheet opens, and the dialog's `data-execution` attribute reports `scroll` or `gestures`.
+**Available since Mavis 0.1.0-rc.24, with Jolt 0.1.0.** In Chromium and Safari the sheet runs on [native scrolling](#native-scrolling): the browser moves the panel on its own compositor or scrolling thread, so the sheet keeps moving while the page's main thread is busy. Firefox, a sheet with a `gesture` slot and reduced motion keep Jolt's [pointer gestures](#pointer-gestures). Mavis chooses each time the sheet opens, and the dialog's `data-execution` attribute reports `scroll` or `gestures`.
 
 Spatial playback follows live reduced motion; the backdrop's CSS transition is also removed under that preference. The browser can still force-close a non-dismissible dialog after repeated Escape presses; the bound state follows.
 

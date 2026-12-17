@@ -4,6 +4,8 @@ title: ImageViewer
 
 # ImageViewer
 
+Com zoom de 100%, arraste na horizontal para visualizar e solicitar a foto vizinha. Com zoom maior, arraste para mover a foto. Em repouso, arraste para baixo para fechar. Mantenha a chave da imagem em `v-model` para voltar à foto anterior se o app recusar a troca. A Web carrega a transição compartilhada e o zoom na primeira abertura.
+
 ::: info Adicionado na RC.11.1
 Incluído no Mavis 0.1.0-rc.11.1 para Vue + Vite, Nuxt e NativeScript iOS/Android. Mantenha core e renderizadores na mesma versão.
 :::

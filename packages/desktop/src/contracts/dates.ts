@@ -102,6 +102,7 @@ export const datesContracts: Readonly<Record<string, DesktopComponent>> = Object
   },
   MScheduler: {
     props: [
+      'gestureFor',
       'id',
       'label',
       'modelValue',
@@ -134,5 +135,6 @@ export const datesContracts: Readonly<Record<string, DesktopComponent>> = Object
       'onError',
       'onSelect',
     ],
+    inert: { gestureFor: 'The desktop host does not expose a Jolt recognizer for this control.' },
   },
 })

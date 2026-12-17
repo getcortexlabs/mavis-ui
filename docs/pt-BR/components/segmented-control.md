@@ -73,3 +73,5 @@ Use `wrap` quando os rótulos precisarem de mais espaço, inclusive dentro de um
 ## Desktop
 
 No desktop, os segmentos são botões de mesma largura desenhados com as cores do tema; o controle é uma única parada do Tab e as setas, Home e End pedem o próximo segmento. A seleção continua sendo da sua aplicação; veja [Componentes de desktop](../guide/desktop-components#msegmentedcontrol).
+
+No Windows, o host usa o padrão de automação `SelectionItem` para expor o estado. A validação com o Narrador segue na [#489](https://github.com/getcortexlabs/mavis-ui/issues/489). No iOS, o estado de indisponibilidade é aplicado separadamente da seleção.

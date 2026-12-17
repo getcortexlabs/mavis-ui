@@ -11,8 +11,8 @@ import ComponentGallery from '../../.vitepress/theme/ComponentGallery.vue'
 
 Escolha um componente para testar suas variações, consultar as propriedades e copiar o exemplo. As prévias usam a implementação Web; os mesmos arquivos de exemplo também executam no catálogo NativeScript.
 
-::: info Mavis RC.12
-86 componentes compartilhados, incluindo 18 novidades nesta release. [Instale o prerelease](../guide/foundation).
+::: info Mavis 0.1.0
+[Instale a biblioteca](../guide/foundation) e confira o [custo de cada componente](../guide/component-costs).
 :::
 
 <ComponentGallery />

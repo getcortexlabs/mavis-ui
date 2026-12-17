@@ -2,6 +2,14 @@
 import { ref, nextTick, onBeforeUnmount } from 'vue'
 import type { SheetSnap } from '@getcortexlabs/mavis-core'
 import ImageCropperDemo from '../demos/ImageCropperDemo.vue'
+import { createMotionGesture, relateMotionGestures } from '@getcortexlabs/mavis-core/experimental'
+const sheetGesture = createMotionGesture()
+const cropGesture = createMotionGesture()
+const relation = relateMotionGestures([
+  { gesture: cropGesture, kind: 'pinch', other: sheetGesture, relation: 'block' },
+  { gesture: sheetGesture, other: cropGesture, otherKind: 'pan', relation: 'waitFor' },
+])
+onBeforeUnmount(() => relation.dispose())
 const crop = ref(false)
 const multi = ref(false)
 const point = ref<SheetSnap>('40%')
@@ -62,8 +70,14 @@ onBeforeUnmount(() => clearTimeout(timer))
         <m-text v-for="n in long ? 28 : 0" :key="n">Row {{ n }}</m-text>
       </m-sheet>
       <m-button @click="crop = true">Open crop</m-button>
-      <m-sheet v-model:open="crop" title="Photo" :snap-points="['75%', '100%']" snap="100%">
-        <ImageCropperDemo v-if="crop" lang="en" />
+      <m-sheet
+        :gesture="sheetGesture"
+        v-model:open="crop"
+        title="Photo"
+        :snap-points="['75%', '100%']"
+        snap="100%"
+      >
+        <ImageCropperDemo :gesture="cropGesture" v-if="crop" lang="en" />
       </m-sheet>
       <m-text id="sheet-close-count">{{ closes }} close requests</m-text>
       <m-sheet

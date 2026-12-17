@@ -4,7 +4,7 @@ description: "Follow the Mavis UI roadmap: selection/form controls and queued To
 
 # Roadmap
 
-Mavis has experimental packages on npm for NativeScript-Vue and Vue Web. The API can change between prerelease versions; there is no stable release date. [Install the current release candidate](./foundation).
+Mavis 0.1.0 provides stable client APIs for NativeScript-Vue and Vue Web. [Install the library](./foundation) and check the [support matrix](./stability).
 
 ## Published: Vue SSR, Nuxt and the project creator
 
@@ -84,8 +84,8 @@ React Native, Flutter, and direct native integrations are possible future direct
 
 | Platform | Direction |
 | --- | --- |
-| NativeScript-Vue | Experimental implementation in the repository |
-| Vue Web | Experimental implementation with shared screens |
+| NativeScript-Vue | Stable client API |
+| Vue Web | Stable client API with shared screens |
 | Other NativeScript frameworks | Experimental direct foundation in the repository; six components |
 | React Native | Future possibility |
 | Flutter | Future possibility |

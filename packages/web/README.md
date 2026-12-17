@@ -1,11 +1,11 @@
 # Mavis for Vue Web
 
-Vue Web components and themes for Mavis UI, version `0.1.0-rc.27`. Experimental prerelease for testing in real apps; the API can change between prerelease versions. Licensed under MIT.
+Vue Web components and themes for Mavis UI, version `0.1.0`. The [0.1.x compatibility policy](https://mavis-ui.getcortexlabs.com/guide/stability) covers stable APIs. Licensed under MIT.
 
 Install the Web renderer and its Jolt peer in an existing Vue application.
 
 ```sh
-npm install @getcortexlabs/mavis-web@0.1.0-rc.27 @rafaelaugusto/jolt@0.1.0-rc.30
+npm install @getcortexlabs/mavis-web@0.1.0 @rafaelaugusto/jolt@0.1.0
 ```
 
 ```ts

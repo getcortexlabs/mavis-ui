@@ -8,7 +8,7 @@ import {
 } from '@getcortexlabs/mavis-core/vue'
 import { useAnimatedNumber } from '../animated-number.js'
 import { useMotionSurface } from '../use-motion-surface.js'
-import { usePartitionPointer } from '../partition-pointer.js'
+import { useDivider } from '../partition.js'
 import { MButton } from './MButton.js'
 
 export const MResizablePanels = defineComponent({
@@ -43,22 +43,30 @@ export const MResizablePanels = defineComponent({
     const grip = useCompareHandle(() => state.dragging.value, vertical)
     const gripMotion = useMotionSurface(() => grip.surface)
     const visual = (delta: number) => (!vertical() && props.direction === 'rtl' ? -delta : delta)
-    function finish() {
+    function finish(velocity = 0, released = value.value) {
+      const projected = released + Math.min(7, Math.max(-7, velocity * 0.055))
       state.end()
       const closest = props.snap
         .filter((point) => Number.isFinite(point) && point >= props.min && point <= props.max)
-        .sort((a, b) => Math.abs(a - value.value) - Math.abs(b - value.value))[0]
-      if (closest !== undefined && Math.abs(closest - value.value) <= 3) {
-        if (closest !== value.value) grip.nudge(visual(closest - value.value))
+        .sort((a, b) => Math.abs(a - projected) - Math.abs(b - projected))[0]
+      if (
+        closest !== undefined &&
+        (Math.abs(closest - projected) <= 3 || Math.abs(closest - released) <= 3)
+      ) {
+        if (closest !== released) grip.nudge(visual(closest - released))
         emit('update:modelValue', closest)
       }
       emit(
         'resize',
-        closest !== undefined && Math.abs(closest - value.value) <= 3 ? closest : value.value,
+        closest !== undefined &&
+          (Math.abs(closest - projected) <= 3 || Math.abs(closest - released) <= 3)
+          ? closest
+          : released,
       )
     }
-    const gestures = usePartitionPointer({
+    const gestures = useDivider({
       ...state,
+      gesture: () => props.gesture,
       value: () => value.value,
       vertical,
       direction: () => (props.direction === 'rtl' ? -1 : 1),

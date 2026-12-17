@@ -4,6 +4,8 @@ title: ImageCompare
 
 # ImageCompare
 
+On Web and NativeScript, the divider uses Jolt and accepts a `gesture` slot. Release velocity helps it settle near the midpoint.
+
 ::: info Added in RC.11.1
 Included in Mavis 0.1.0-rc.11.1 for Vue + Vite, Nuxt and NativeScript iOS/Android. Keep core and renderers on the same version.
 :::

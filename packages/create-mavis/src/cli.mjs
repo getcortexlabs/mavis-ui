@@ -70,6 +70,8 @@ const help = `Create Mavis — Web, Native (iOS/Android), Mac and Windows
   --yes, -y                    Use defaults without prompts (skip installation)
   --install / --no-install     Install dependencies now or later
   --dry-run                    Show the complete file plan without writing
+  --update                     Update this project to the creator's Mavis release
+  --to <version>               Exact target in the same release line (with --update)
   --doctor                     Check a generated project's prerequisites
   --ota init|baseline|publish|serve
                                Signed over-the-air updates for the NativeScript app:
@@ -133,6 +135,8 @@ try {
       'no-install': { type: 'boolean' },
       'dry-run': { type: 'boolean' },
       doctor: { type: 'boolean' },
+      update: { type: 'boolean' },
+      to: { type: 'string' },
       ota: { type: 'string' },
       orbit: { type: 'string' },
       workspace: { type: 'string' },
@@ -151,7 +155,41 @@ try {
     },
   })
   if (values.help) console.log(help)
-  else if (values.capabilities)
+  else if (values.update || values.to !== undefined) {
+    if (
+      !values.update ||
+      positionals.length ||
+      Object.keys(values).some((key) => !['update', 'to', 'json', 'dry-run', 'yes'].includes(key))
+    )
+      throw new Error('Use --update [--to VERSION] [--dry-run] [--json] from the project root.')
+    const { planUpdate, applyUpdate } = await import('./update.mjs')
+    const update = await planUpdate(process.cwd(), { to: values.to, signal: cancellation.signal })
+    const info = update.summary
+    if (values.json) console.log(JSON.stringify(info, null, 2))
+    else {
+      console.log(
+        'Mavis ' +
+          info.from +
+          ' (' +
+          info.channel +
+          ') → ' +
+          info.to +
+          ' (' +
+          info.destinationChannel +
+          ') · ' +
+          info.manager +
+          ' · ' +
+          info.targets.join(', '),
+      )
+      if (!info.files.length) console.log('Already up to date.')
+      for (const dep of info.dependencies)
+        console.log(dep.path + ' · ' + dep.name + ' ' + dep.from + ' → ' + dep.to)
+      for (const path of info.files) console.log('  ' + path)
+      if (info.rebuild) console.log('Rebuild native hosts after installation.')
+    }
+    if (!values['dry-run'] && info.files.length)
+      await applyUpdate(update, { signal: cancellation.signal })
+  } else if (values.capabilities)
     console.log(
       values.json ? JSON.stringify(describeCapabilities(), null, 2) : formatCapabilities(),
     )

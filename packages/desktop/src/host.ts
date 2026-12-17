@@ -107,7 +107,7 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
   let scheduled = false
   let reduced: boolean | null = null
 
-  function create(kind: string): NativeNode {
+  function create(kind: string, initial?: Record<string, unknown> | null): NativeNode {
     if (kind[0] !== '#' && !(kind in hostProps))
       throw new Error(
         `<${kind}> is not a desktop element. Shared screens are built from Mavis components.`,
@@ -115,7 +115,7 @@ export function createDesktopHost(backend: Backend, onClose: () => void = () => 
     const node: NativeNode = { kind, text: '', props: {}, children: [], parent: null }
     nodes.add(node)
     if (kind[0] === '#') return node
-    backend.create(node)
+    backend.create(node, initial)
     node.dispose = () => {
       motions.get(node)?.dispose()
       motions.delete(node)

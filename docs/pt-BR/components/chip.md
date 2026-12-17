@@ -89,7 +89,7 @@ A [Biblioteca](../showcase/library) usa chips nos assuntos e EmptyState para rec
 
 ## Desktop
 
-No Mac e no Windows um chip selecionável é um botão nativo, e a ação de remover é outro botão, com nome próprio. A seleção aparece pela cor e pela marca. No Mac um chip selecionável é lido como um botão de alternar, ligado ou desligado; o Windows ainda não informa o estado ([#489](https://github.com/getcortexlabs/mavis-ui/issues/489)). Veja [Componentes de desktop](../guide/desktop-components#mchip).
+No Mac e no Windows um chip selecionável é um botão nativo, e a ação de remover é outro botão, com nome próprio. A seleção aparece pela cor e pela marca. No Mac um chip selecionável é lido como um botão de alternar, ligado ou desligado.
 
 ## Exemplo completo
 
@@ -99,3 +99,5 @@ No Mac e no Windows um chip selecionável é um botão nativo, e a ação de rem
 <<< @/../examples/catalog/shared/demos/ChipDemo.vue
 
 </details>
+
+No Windows, o host usa o padrão de automação `Toggle` para expor o estado. A validação com o Narrador segue na [#489](https://github.com/getcortexlabs/mavis-ui/issues/489).

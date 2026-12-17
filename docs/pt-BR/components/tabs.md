@@ -5,11 +5,13 @@ description: Abas de conteúdo com seleção controlada, indicador animado e uma
 
 # Tabs
 
-`MTabs` · Um espaço, várias perspectivas.
+Ative `swipe` para mudar de painel com um arraste horizontal ou o trackpad na Web. O padrão é `false`. O indicador acompanha o movimento, pula opções desabilitadas e respeita RTL. O app controla `modelValue`. Se recusar a troca, o painel volta à seleção atual. O painel vizinho pode montar durante o arraste. Evite iniciar ações irreversíveis na montagem. No desktop, use o teclado e os botões.
 
-::: info Próxima alpha
-Disponível na `0.1.0-alpha.4`.
-:::
+```vue
+<MTabs v-model="active" :tabs="sections" label="Seções" swipe />
+```
+
+`MTabs` · Um espaço, várias perspectivas.
 
 <ComponentPreview component="tabs" :height="920" />
 
@@ -77,7 +79,7 @@ No nativo, cada aba é um botão rotulado com estado de seleção; os controles 
 
 O indicador viaja com Jolt nos dois renderizadores: a borda da frente chega primeiro à nova aba, a de trás acompanha e assenta com o bounce do tema. O novo painel entra pelo lado para onde a seleção andou (espelhado em RTL); o `tabpanel` focável fica parado e só um invólucro interno se move, liberado ao chegar. Os rótulos encolhem levemente enquanto pressionados. Movimento reduzido posiciona o indicador direto e pula a entrada do painel. Unload/unmount libera animações, listeners, medições pendentes e observadores; páginas nativas retidas refazem a medição ao voltar. Isso é comportamento básico, não uma auditoria completa de leitores de tela.
 
-Tabs organiza conteúdo local. Rotas, deep links, tab bar de navegação, orientação vertical, cabeçalhos livres e swipe entre painéis ficam fora deste contrato.
+Tabs organiza conteúdo local. Rotas, deep links, tab bar de navegação, orientação vertical, cabeçalhos livres ficam fora deste contrato.
 
 ## Exemplo completo
 
@@ -109,3 +111,5 @@ Veja os formulários independentes em [Morrow](../showcase/morrow) e o [ciclo de
 ## Desktop
 
 No desktop, a lista de abas é uma parada só de Tab: as setas para a esquerda e para a direita, Home e End movem o teclado entre as abas sem escolher nenhuma, e a ativação do sistema escolhe a aba. Com `keepAlive`, os painéis visitados passam pelo KeepAlive do Vue como nos outros hosts: um painel sai da janela com as views e o estado guardados, e `onActivated` e `onDeactivated` são chamados. Uma tela compartilhada também pode usar `<KeepAlive>` diretamente no desktop. Veja [Componentes de desktop](../guide/desktop-components#mtabs).
+
+No Windows, o host usa o padrão de automação `SelectionItem` para expor o estado. A validação com o Narrador segue na [#489](https://github.com/getcortexlabs/mavis-ui/issues/489).

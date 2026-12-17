@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'nod
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { nativeRecording } from './native-recording.mjs'
-import { readySimulator, startSimulator } from './check-native-simulator.mjs'
+import { readySimulator, startSimulator, simulatorDiagnostics } from './check-native-simulator.mjs'
 
 const [platform, framework] = process.argv.slice(2)
 if (
@@ -23,6 +23,7 @@ const run = (cmd, args) =>
   execFileSync(cmd, args, { encoding: 'utf8', timeout: 180000, maxBuffer: 16 * 1024 * 1024 }).trim()
 const simulator = platform === 'ios' ? startSimulator() : undefined
 try {
+  if (simulator) readySimulator(simulator.device, output, simulator.owned)
   execFileSync(
     'ns',
     [
@@ -51,7 +52,6 @@ try {
     device = simulator.device
     booted = simulator.owned
     const sim = (...args) => run('xcrun', ['simctl', ...args])
-    readySimulator(device)
     const build = resolve(cwd, 'platforms/ios/build/Debug-iphonesimulator')
     const bundle = readdirSync(build).find((name) => name.endsWith('.app'))
     if (!bundle) throw new Error('Missing built iOS application')
@@ -108,6 +108,7 @@ try {
   console.log(JSON.stringify(report, null, 2))
   if (report.failures.length) throw new Error(`${framework}: ${report.failures.join('\n')}`)
 } catch (error) {
+  if (simulator) simulatorDiagnostics(device, output, 'launch-or-acceptance', error)
   acceptanceFailure = error
   throw error
 } finally {

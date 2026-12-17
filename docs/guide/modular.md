@@ -5,6 +5,8 @@ description: Application services, local components and selective Web icons.
 
 # Modular installation
 
+Compare startup and on-demand JavaScript in the [0.1.0 component cost report](./component-costs).
+
 **Included in RC.12.** `createMavisServices` installs application-scoped theme/appearance and Toast services without registering any global components. Import the components used by each Vue screen locally.
 
 ```ts

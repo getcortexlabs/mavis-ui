@@ -17,7 +17,7 @@ export interface NativeNode extends LayoutNode {
 }
 
 export interface NativeHost {
-  create(kind: string): NativeNode
+  create(kind: string, initial?: Record<string, unknown> | null): NativeNode
   update(node: NativeNode, key?: string, previous?: unknown): void
   attach(node: NativeNode, parent: NativeNode): void
   /** Takes the view out of the window and keeps it, for KeepAlive to attach again later. */
@@ -282,7 +282,7 @@ export interface Backend {
   name: string
   target: 'macos' | 'windows'
   root(node: NativeNode): void
-  create(node: NativeNode): void
+  create(node: NativeNode, initial?: Record<string, unknown> | null): void
   apply(node: NativeNode, key: string, value: unknown, previous: unknown): void
   insert(parent: NativeNode, child: NativeNode, before: NativeNode | undefined): void
   remove(child: NativeNode): void

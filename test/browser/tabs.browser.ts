@@ -168,7 +168,9 @@ async function travel(page: import('@playwright/test').Page, name: string) {
     while (performance.now() < end) {
       await new Promise(requestAnimationFrame)
       widest = Math.max(widest, marker.getBoundingClientRect().width)
-      const content = document.querySelector<HTMLElement>('.m-tab-content')
+      const content = document.querySelector<HTMLElement>(
+        '[data-mavis-pages] > :first-child, .m-tab-content',
+      )
       const matrix = content && new DOMMatrixReadOnly(getComputedStyle(content).transform)
       if (matrix && Math.abs(matrix.e) > Math.abs(shift)) shift = matrix.e
     }

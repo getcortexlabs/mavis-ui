@@ -37,6 +37,7 @@ function update(next: ChoiceValue) {
         ><m-text as="h1" variant="heading">Tabs checks</m-text><ThemeSwitch
       /></m-row>
       <m-tabs
+        swipe
         v-if="mounted"
         id="checked-tabs"
         :modelValue="value"

@@ -85,17 +85,25 @@ export function atLeast(version, minimum) {
   return major > wantedMajor || (major === wantedMajor && minor >= wantedMinor)
 }
 
-export async function runInstall(manager, cwd, signal) {
+export async function runInstall(manager, cwd, signal, { update = false } = {}) {
   packageCommands(manager)
   signal?.throwIfAborted()
   await new Promise((resolve, reject) => {
-    const child = spawn(manager, ['install'], {
-      cwd,
-      stdio: 'inherit',
-      // Commands and arguments are fixed; cwd is never interpolated into a shell command.
-      shell: process.platform === 'win32',
-      env: { ...process.env, COREPACK_ENABLE_AUTO_PIN: '0' },
-    })
+    const child = spawn(
+      manager,
+      update && manager === 'pnpm' ? ['install', '--no-frozen-lockfile'] : ['install'],
+      {
+        cwd,
+        stdio: update ? ['ignore', 2, 2] : 'inherit',
+        // Commands and arguments are fixed; cwd is never interpolated into a shell command.
+        shell: process.platform === 'win32',
+        env: {
+          ...process.env,
+          COREPACK_ENABLE_AUTO_PIN: '0',
+          ...(update && manager === 'yarn' ? { YARN_ENABLE_IMMUTABLE_INSTALLS: 'false' } : {}),
+        },
+      },
+    )
     const abort = () => child.kill('SIGINT')
     signal?.addEventListener('abort', abort, { once: true })
     const cleanup = () => signal?.removeEventListener('abort', abort)

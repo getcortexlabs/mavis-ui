@@ -154,7 +154,8 @@ test('dragging a photo down fades the viewer around it and a page change slides 
         Number(getComputedStyle(document.querySelector(selector)!).opacity),
       ),
     )
-  const photo = dialog.locator('img')
+  const photo = dialog.locator('.m-image-viewer-viewport img')
+  const slide = dialog.locator('[data-mavis-pages] > :first-child')
   const box = (await photo.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
@@ -168,10 +169,12 @@ test('dragging a photo down fades the viewer around it and a page change slides 
   await dialog.getByRole('button', { name: 'Next image', exact: true }).click()
   await expect(dialog.getByRole('status')).toContainText('2 / 3')
   await expect
-    .poll(() => photo.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).e))
+    .poll(() => slide.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).e))
     .toBeGreaterThan(1)
   await expect(zoomIn).toBeEnabled()
-  expect(await photo.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).e)).toBe(0)
+  await expect
+    .poll(() => slide.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).e))
+    .toBe(0)
   await page.keyboard.press('Escape')
   await expect(dialog).not.toBeVisible()
   expect(errors).toEqual([])

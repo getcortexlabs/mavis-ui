@@ -4,6 +4,8 @@ title: Calendar
 
 # Calendar
 
+Na Web e no NativeScript, arraste a grade de dias na horizontal para ver o mês anterior ou seguinte. A navegação respeita `min`, `max` e RTL e preserva a seleção. Toque em um dia para escolher a data. Em telas estreitas com rolagem horizontal, role a grade e use os botões de mês.
+
 ::: info Adicionado na alpha.11
 Incluído no Mavis 0.1.0-alpha.11 para Vue + Vite, Nuxt e NativeScript iOS/Android. Mantenha core e renderizadores na mesma versão.
 :::

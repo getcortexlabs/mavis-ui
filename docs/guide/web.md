@@ -5,11 +5,11 @@ description: Run the same Mavis Vue screens on NativeScript and the Web. Explore
 
 # Share a screen with the Web
 
-Mavis now has experimental implementations for **NativeScript-Vue and Vue Web**. The catalog uses the same example files and application state in both builds. Larger compositions live in the Showcase section.
+Mavis offers stable client APIs for **NativeScript-Vue and Vue Web**. The catalog uses the same example files and application state in both builds. Larger compositions live in the Showcase section.
 
 <a href="/playground/" target="_blank" rel="noopener">Open the catalog in your browser ↗</a>
 
-The Web version renders HTML controls with keyboard support, focus indicators, and accessible names. The native version keeps NativeScript views and Jolt. The release candidate is available for testing in real apps.
+The Web version renders HTML controls with keyboard support, focus indicators, and accessible names. The native version keeps NativeScript views and Jolt.
 
 ## Run it locally
 
@@ -34,7 +34,7 @@ Open the `/playground/` URL printed by Vite. The Web example needs no native SDK
 | Native rendering and Jolt integration | `packages/nativescript/src` |
 | HTML rendering and browser styles | `packages/web/src` |
 
-Shared screens import Vue APIs from `vue`, themes from `@getcortexlabs/mavis-core`, and `useMavisTheme` from `@getcortexlabs/mavis-core/vue`. NativeScript's build resolves `vue` to its native renderer. Each app registers its own Mavis implementation once. If shared code imports core directly, declare `@getcortexlabs/mavis-core@0.1.0-rc.27` as a dependency of each app.
+Shared screens import Vue APIs from `vue`, themes from `@getcortexlabs/mavis-core`, and `useMavisTheme` from `@getcortexlabs/mavis-core/vue`. NativeScript's build resolves `vue` to its native renderer. Each app registers its own Mavis implementation once. If shared code imports core directly, declare `@getcortexlabs/mavis-core@0.1.0` as a dependency of each app.
 
 For example, this template works in both:
 
@@ -50,10 +50,10 @@ For example, this template works in both:
 
 ## Register the Web implementation
 
-In an existing Vue app, install the release candidate:
+In an existing Vue app, install the matching versions.
 
 ```sh
-npm install @getcortexlabs/mavis-web@0.1.0-rc.27 @rafaelaugusto/jolt@0.1.0-rc.30
+npm install @getcortexlabs/mavis-web@0.1.0 @rafaelaugusto/jolt@0.1.0
 ```
 
 Then register the components and load the CSS:
@@ -73,7 +73,7 @@ The stylesheet supplies focus indicators, box overlays, and motion. Theme change
 
 The shared catalog screens receive a small navigation interface. NativeScript uses vue-router-ns; the Web entry uses Vue Router. The demo uses hash routes so it can be hosted as static files, including direct access to its details screen.
 
-Button/Card/Reveal now use Jolt `0.1.0-rc.30` on both Web and NativeScript. Web now requires Jolt as a peer, without installing NativeScript. See [motion and migration](./motion).
+Button/Card/Reveal now use Jolt `0.1.0` on both Web and NativeScript. Web now requires Jolt as a peer, without installing NativeScript. See [motion and migration](./motion).
 
 ## Portability limits
 

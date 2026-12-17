@@ -11,8 +11,8 @@ import ComponentGallery from '../.vitepress/theme/ComponentGallery.vue'
 
 Choose a component to try its variations, inspect its props and copy the example. Previews use the Web implementation; the same example files also run in the NativeScript catalog.
 
-::: info Mavis RC.12
-86 shared components, including 18 additions in this release. [Install the prerelease](../guide/foundation).
+::: info Mavis 0.1.0
+[Install the library](../guide/foundation) and compare [component costs](../guide/component-costs).
 :::
 
 <ComponentGallery />

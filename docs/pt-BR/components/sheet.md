@@ -5,6 +5,8 @@ description: 'Sheet no Mavis UI. Apresente conteúdo e ações em uma camada aci
 
 # Sheet
 
+Na Web, o controlador automático usa o núcleo do Jolt 0.1.0 na primeira abertura. Veja o JavaScript inicial e sob demanda no [relatório de custo](../guide/component-costs).
+
 `m-sheet` · Conteúdo e ações em uma camada acima da tela.
 
 <ComponentPreview component="sheet" :height="440" />
@@ -104,7 +106,7 @@ Modais com rota e pilha própria continuam sendo um recurso do vue-router-ns; `M
 
 O renderizador Web mantém um `<dialog>` modal para conter o foco, tratar Escape/fundo e restaurar o acionador que estava focado. O Jolt move o painel interno, incluindo entrada, interrupção e saída. Com `snapPoints`, o Jolt escurece o fundo à medida que o painel sobe. A folha padrão mantém a transição CSS.
 
-**Disponível desde a Mavis 0.1.0-rc.24, com o Jolt 0.1.0-rc.27.** No Chromium e no Safari a folha roda sobre a [rolagem nativa](#rolagem-nativa): o navegador move o painel na sua própria thread de composição ou de rolagem, então a folha continua se movendo enquanto a thread principal da página está ocupada. O Firefox, uma folha com o slot `gesture` e o movimento reduzido mantêm os [gestos de ponteiro](#gestos-de-ponteiro) do Jolt. O Mavis escolhe a cada abertura, e o atributo `data-execution` do diálogo informa `scroll` ou `gestures`.
+**Disponível desde a Mavis 0.1.0-rc.24, com o Jolt 0.1.0.** No Chromium e no Safari a folha roda sobre a [rolagem nativa](#rolagem-nativa): o navegador move o painel na sua própria thread de composição ou de rolagem, então a folha continua se movendo enquanto a thread principal da página está ocupada. O Firefox, uma folha com o slot `gesture` e o movimento reduzido mantêm os [gestos de ponteiro](#gestos-de-ponteiro) do Jolt. O Mavis escolhe a cada abertura, e o atributo `data-execution` do diálogo informa `scroll` ou `gestures`.
 
 O movimento espacial segue a preferência de movimento reduzido em tempo real; a transição CSS do fundo também é removida nessa preferência. O navegador ainda pode forçar o fechamento de um diálogo não dispensável após Escape repetido; o estado vinculado acompanha.
 

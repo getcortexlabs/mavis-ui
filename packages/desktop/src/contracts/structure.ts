@@ -40,6 +40,7 @@ export const structureContracts: Readonly<Record<string, DesktopComponent>> = Ob
   },
   MResizablePanels: {
     props: [
+      'gesture',
       'id',
       'label',
       'modelValue',
@@ -63,6 +64,7 @@ export const structureContracts: Readonly<Record<string, DesktopComponent>> = Ob
       orientation: 'The Mac shows a resize cursor over the divider; Windows keeps the arrow.',
     },
     slots: ['primary', 'secondary'],
+    inert: { gesture: 'The desktop host does not expose a Jolt recognizer for this control.' },
   },
   MListDetail: {
     props: [

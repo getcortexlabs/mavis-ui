@@ -38,7 +38,9 @@ export const navigationContracts: Readonly<Record<string, DesktopComponent>> = O
     },
   },
   MTabs: {
+    inert: { swipe: 'Use tab buttons and keyboard navigation on desktop.' },
     props: [
+      'swipe',
       'id',
       'accessibilityHidden',
       'grow',

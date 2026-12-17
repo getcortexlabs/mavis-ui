@@ -89,7 +89,7 @@ const remove = (tag: string) =>
 
 ## Desktop
 
-On the Mac and on Windows a selectable chip is a native button and its remove action is a separate button with its own name. Selection is shown by the colour and the check mark. On the Mac a selectable chip is read as a toggle button that is on or off; Windows does not report the state yet ([#489](https://github.com/getcortexlabs/mavis-ui/issues/489)). See [Desktop components](../guide/desktop-components#mchip).
+On the Mac and on Windows a selectable chip is a native button and its remove action is a separate button with its own name. Selection is shown by the colour and the check mark. On the Mac a selectable chip is read as a toggle button that is on or off.
 
 ## Full example
 
@@ -99,3 +99,5 @@ On the Mac and on Windows a selectable chip is a native button and its remove ac
 <<< @/../examples/catalog/shared/demos/ChipDemo.vue
 
 </details>
+
+On Windows the host uses the `Toggle` automation pattern for state. [#489](https://github.com/getcortexlabs/mavis-ui/issues/489) tracks Narrator verification.

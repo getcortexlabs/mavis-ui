@@ -5,12 +5,12 @@ description: Execute o catálogo Mavis UI na Web, no iOS ou no Android e registr
 
 # Começar
 
-A versão `0.1.0-rc.27` é um prerelease para testar a Mavis em apps reais. A API pode mudar entre prereleases. Código e documentação usam a licença MIT.
+A Mavis 0.1.0 inicia a linha estável. Consulte a [política de compatibilidade e a matriz de plataformas](./stability). Código e documentação usam a licença MIT.
 
-**Atualização para a RC.27** — Use `@rafaelaugusto/jolt@0.1.0-rc.30` na Web, no NativeScript, no macOS e no Windows. Atualize os pacotes da Mavis juntos em cada app, salve o lockfile no repositório e recompile os apps nativos. Se usar os adaptadores opcionais de `@rafaelaugusto/jolt-native`, atualize-os também para a RC.30.
+**Atualização para 0.1.0** — Use Jolt `0.1.0` em todos os hosts. Execute o [atualizador](./create#update) na raiz do projeto, revise os arquivos de lock e recompile os apps nativos. Atualize também `@rafaelaugusto/jolt-native` se usar os adaptadores opcionais.
 
-::: info Desktop NativeScript · RC.19
-A CLI RC.19 usa NativeScript AppKit para Mac e XAML para Windows pelo novo pacote `@getcortexlabs/mavis-desktop`, com 99 componentes em fase experimental. [Desktop nativo](./native-desktop) · [Componentes de desktop](./desktop-components).
+::: info Desktop NativeScript
+A CLI usa NativeScript AppKit para Mac e XAML para Windows pelo novo pacote `@getcortexlabs/mavis-desktop`, com 99 componentes em fase experimental. [Desktop nativo](./native-desktop) · [Componentes de desktop](./desktop-components).
 :::
 
 ## Crie um projeto
@@ -26,7 +26,7 @@ Escolha Web, iOS/Android, Mac e Windows conforme o [catálogo da CLI](./create).
 Em um app **NativeScript-Vue** existente, com Core 9.1.4 e NativeScript-Vue 3.1.3:
 
 ```sh
-npm install @getcortexlabs/mavis@0.1.0-rc.27 @rafaelaugusto/jolt@0.1.0-rc.30
+npm install @getcortexlabs/mavis@0.1.0 @rafaelaugusto/jolt@0.1.0
 ```
 
 O Jolt é uma dependência obrigatória. O pacote core é instalado como dependência da Mavis. Alterações no adapter Android exigem um build nativo; ao atualizar um app existente, execute `ns clean` se houver metadados de uma versão anterior.
@@ -34,12 +34,12 @@ O Jolt é uma dependência obrigatória. O pacote core é instalado como depend�
 Em um app **Vue Web** com Vue 3.5.42:
 
 ```sh
-npm install @getcortexlabs/mavis-web@0.1.0-rc.27 @rafaelaugusto/jolt@0.1.0-rc.30
+npm install @getcortexlabs/mavis-web@0.1.0 @rafaelaugusto/jolt@0.1.0
 ```
 
-Importe `@getcortexlabs/mavis-web/style.css` na inicialização. Exige Jolt `0.1.0-rc.30`, sem precisar dos SDKs nativos. Veja [movimento](./motion).
+Importe `@getcortexlabs/mavis-web/style.css` na inicialização. Exige Jolt `0.1.0`, sem precisar dos SDKs nativos. Veja [movimento](./motion).
 
-As tags npm `rc` e `latest` terão `0.1.0-rc.27` após a publicação. Mantenha a versão exata enquanto testa. Layouts nativos profundos ainda podem ser lentos ([#56](https://github.com/getcortexlabs/mavis-ui/issues/56)). O VoiceOver pode pular um status recém-inserido fora da área visível ([#54](https://github.com/getcortexlabs/mavis-ui/issues/54)). A matriz de aparelhos e teclados ainda está incompleta. Consulte as [notas da versão](https://github.com/getcortexlabs/mavis-ui/blob/main/CHANGELOG.md) antes de adotar a release candidate.
+Use `latest` para a versão estável e `rc` para testes. Layouts nativos profundos ainda podem ser lentos ([#56](https://github.com/getcortexlabs/mavis-ui/issues/56)). O VoiceOver pode pular um status recém-inserido fora da área visível ([#54](https://github.com/getcortexlabs/mavis-ui/issues/54)). A matriz de aparelhos e teclados ainda está incompleta. Consulte as [notas da versão](https://github.com/getcortexlabs/mavis-ui/blob/main/CHANGELOG.md) antes de adotar a release.
 
 O catálogo abre nos componentes individuais; exemplos completos ficam em Showcase. Para contribuir ou executar o catálogo pelo código-fonte, siga os passos abaixo.
 

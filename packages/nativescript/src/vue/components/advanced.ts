@@ -1,5 +1,9 @@
+import { GestureSurface, gestures, type GestureEvent } from '@rafaelaugusto/jolt/gestures'
+import { attachMotionGesture } from '@getcortexlabs/mavis-core/experimental'
+import { relateNativeGestures } from '../../native/gesture-relate'
 import {
   defineComponent,
+  registerElement,
   h,
   mergeProps,
   onBeforeUnmount,
@@ -10,13 +14,7 @@ import {
 } from 'nativescript-vue'
 import { reducedMotion } from '@rafaelaugusto/jolt'
 import { MIcon } from './MIcon.js'
-import {
-  type View,
-  type EventData,
-  type PanGestureEventData,
-  type PinchGestureEventData,
-  Application,
-} from '@nativescript/core'
+import { type View, type EventData, Application } from '@nativescript/core'
 import {
   createTreeSelect,
   createMasonry,
@@ -27,7 +25,6 @@ import {
   advancedCanvasProps,
   advancedCellProps,
   advancedGestureProps,
-  type AdvancedGesture,
 } from '@getcortexlabs/mavis-core/vue'
 import type { CropSource } from '@getcortexlabs/mavis-core'
 import type { MotionSurface } from '@getcortexlabs/mavis-core/experimental'
@@ -138,71 +135,93 @@ const Scroll = defineComponent({
       )
   },
 })
+registerElement('MavisContact', () => GestureSurface, { viewFlags: 4 })
 const Gesture = defineComponent({
   inheritAttrs: false,
   props: advancedGestureProps,
   emits: ['gesture', 'step'],
   setup(props, { attrs, slots, emit }) {
-    const active = new Set<string>()
-    let last = { x: 0, y: 0, scale: 1 }
-    function send(phase: AdvancedGesture['phase']) {
-      emit('gesture', { phase, ...last })
+    let view: GestureSurface | undefined
+    let input: ReturnType<typeof gestures> | undefined
+    let detach: (() => void) | undefined
+    const cancel = () => input?.cancel()
+    function release() {
+      Application.off(Application.suspendEvent, cancel)
+      detach?.()
+      detach = undefined
+      input?.dispose()
+      input = undefined
     }
-    function cancel() {
-      if (active.size) send('cancel')
-      active.clear()
-      last = { x: 0, y: 0, scale: 1 }
-    }
-    function update(name: string, state: number, value: Partial<typeof last>) {
-      if (props.disabled) return
-      if (state === 1) {
-        if (!active.size) {
-          last = { x: 0, y: 0, scale: 1 }
-          send('start')
-        }
-        active.add(name)
-      }
-      if (state === 2 && active.has(name)) {
-        last = { ...last, ...value }
-        send('move')
-      }
-      if (state === 3 && active.has(name)) {
-        active.delete(name)
-        if (!active.size) {
-          send('end')
-          last = { x: 0, y: 0, scale: 1 }
+    function connect() {
+      release()
+      if (!view?.isLoaded || props.disabled) return
+      const frame = props.frame
+      function bounds(scale: number) {
+        if (!frame) return
+        const dx = (frame.width * (scale - 1)) / 2,
+          dy = (frame.height * (scale - 1)) / 2
+        return {
+          left: Math.min(0, -frame.right * scale - dx),
+          right: Math.max(0, frame.left * scale + dx),
+          top: Math.min(0, -frame.bottom * scale - dy),
+          bottom: Math.max(0, frame.top * scale + dy),
         }
       }
-      if (state === 4) cancel()
-    }
-    let listening = false
-    function loaded() {
-      if (listening) return
-      listening = true
+      let previousScale = 1
+      function move(event: GestureEvent) {
+        if (frame && previousScale !== event.scale) {
+          previousScale = event.scale
+          input?.updateBounds(bounds(event.scale)!)
+        }
+        emit('gesture', { ...event, phase: 'move' })
+      }
+      function reset() {
+        previousScale = 1
+        if (frame) input?.updateBounds(bounds(1)!)
+        input?.jumpTo({ x: 0, y: 0, scale: 1 })
+      }
+      input = gestures(view, {
+        pan: frame ? { bounds: bounds(1) } : true,
+        ...(frame && { pinch: { min: Math.min(1, frame.min), max: frame.max } }),
+        onStart() {
+          emit('gesture', { phase: 'start' })
+        },
+        onMove: move,
+        onEnd(event) {
+          move(event)
+          emit('gesture', { phase: 'end' })
+          reset()
+        },
+        onCancel() {
+          emit('gesture', { phase: 'cancel' })
+          reset()
+        },
+      })
+      if (props.gesture)
+        detach = attachMotionGesture(props.gesture, {
+          gesture: input,
+          relate: relateNativeGestures,
+        })
       Application.on(Application.suspendEvent, cancel)
     }
-    function unloaded() {
-      listening = false
-      cancel()
-      Application.off(Application.suspendEvent, cancel)
-    }
-    onBeforeUnmount(unloaded)
-    onDeactivated(unloaded)
-    onActivated(loaded)
-    watch(() => props.disabled, cancel)
+    onBeforeUnmount(release)
+    onDeactivated(release)
+    onActivated(connect)
+    watch(() => [props.disabled, props.gesture, props.frame], connect)
     return () =>
       h(
-        'GridLayout',
+        'MavisContact',
         mergeProps(attrs, {
           accessibilityLabel: props.label,
           accessible: true,
           isEnabled: !props.disabled,
-          onLoaded: loaded,
-          onUnloaded: unloaded,
-          onPan: (e: PanGestureEventData) => update('pan', e.state, { x: e.deltaX, y: e.deltaY }),
-          onPinch: (e: PinchGestureEventData) => update('pinch', e.state, { scale: e.scale }),
-          onTouch: (e: { action: string }) => {
-            if (e.action === 'cancel') cancel()
+          onLoaded: (e: EventData) => {
+            view = e.object as GestureSurface
+            connect()
+          },
+          onUnloaded: () => {
+            release()
+            view = undefined
           },
         }),
         slots.default?.(),

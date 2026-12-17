@@ -4,6 +4,8 @@ title: ImageCropper
 
 # ImageCropper
 
+On Web and NativeScript, Jolt combines pan and pinch. Pass a stable `gesture` slot from `createMotionGesture()` to coordinate it with a sheet. Rotation stays in 90° steps because crop coordinates and both pixel exporters use axis-aligned source rectangles.
+
 ::: info RC.12.1
 Included in RC.12.1 for Vue + Vite, Nuxt and NativeScript.
 :::

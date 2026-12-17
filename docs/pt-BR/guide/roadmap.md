@@ -5,7 +5,7 @@ description: "Acompanhe o roadmap do Mavis UI: componentes atuais, SSR no Nuxt, 
 
 # Roadmap
 
-O Mavis tem pacotes experimentais no npm para NativeScript-Vue e Vue Web. A API pode mudar entre prereleases; ainda não há data para uma versão estável. [Instale a release candidate atual](./foundation).
+A Mavis 0.1.0 oferece APIs de cliente estáveis para NativeScript-Vue e Vue Web. [Instale a biblioteca](./foundation) e consulte a [matriz de suporte](./stability).
 
 ## Publicado: Vue SSR, Nuxt e CLI de projetos
 
@@ -85,8 +85,8 @@ React Native, Flutter e integrações nativas diretas são possibilidades futura
 
 | Plataforma | Direção |
 | --- | --- |
-| NativeScript-Vue | Implementação experimental no repositório |
-| Vue Web | Implementação experimental com telas compartilhadas |
+| NativeScript-Vue | API de cliente estável |
+| Vue Web | API de cliente estável com telas compartilhadas |
 | Demais frameworks do NativeScript | Fundação direta experimental no repositório; seis componentes |
 | React Native | Possibilidade futura |
 | Flutter | Possibilidade futura |

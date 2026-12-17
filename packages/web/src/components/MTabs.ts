@@ -1,3 +1,4 @@
+import { useWebPages } from '../pages.js'
 import { fontFamily } from '@getcortexlabs/mavis-core'
 import {
   computed,
@@ -77,8 +78,10 @@ export const MTabs = defineComponent({
       validateTabs(props.tabs, props.modelValue, props.label)
       return props.tabs.find((tab) => tab.value === props.modelValue)
     })
+    const preview = ref<{ x: number; width: number }>()
     const indicator = useElasticIndicator(
       () => selected.value && controls.get(choiceKey(selected.value.value)),
+      { preview: () => preview.value },
     )
     const travel = ref<-1 | 0 | 1>(0)
     watch(
@@ -188,6 +191,42 @@ export const MTabs = defineComponent({
       button?.focus({ preventScroll: true })
       if (button) reveal(button)
     }
+    const pages = useWebPages<TabOption['value']>({
+      current: () => (props.swipe ? props.modelValue : undefined),
+      enabled: () => props.swipe && !props.disabled,
+      neighbour(direction) {
+        let i = props.tabs.findIndex((tab) => tab.value === props.modelValue)
+        if (i < 0) return
+        for (i += direction; i >= 0 && i < props.tabs.length; i += direction)
+          if (!props.tabs[i]!.disabled) return props.tabs[i]!.value
+      },
+      select(value) {
+        const tab = props.tabs.find((item) => item.value === value)
+        if (tab && canChoose(tab, props.modelValue, props.disabled))
+          emit('update:modelValue', value)
+      },
+      order: (next, before) =>
+        selectionDirection(
+          props.tabs.map((tab) => tab.value),
+          before,
+          next,
+        ),
+      progress(target, fraction) {
+        if (!props.swipe) return
+        const from = selected.value && controls.get(choiceKey(selected.value.value))
+        const to = target != null ? controls.get(choiceKey(target)) : undefined
+        if (!from || !to) {
+          preview.value = undefined
+          if (from) reveal(from)
+          return
+        }
+        preview.value = {
+          x: from.offsetLeft + (to.offsetLeft - from.offsetLeft) * fraction,
+          width: from.offsetWidth + (to.offsetWidth - from.offsetWidth) * fraction,
+        }
+        reveal(fraction > 0.5 ? to : from)
+      },
+    })
     return () => {
       const active = selected.value
       const { colors, typography } = theme.value
@@ -196,6 +235,49 @@ export const MTabs = defineComponent({
       const focus =
         props.tabs.find((tab) => !tab.disabled && tab.value === focusValue.value) ??
         props.tabs.find((tab) => !tab.disabled)
+      const panel = () =>
+        props.keepAlive
+          ? props.tabs.map((tab) =>
+              h(
+                KeepAlive,
+                { key: choiceKey(tab.value), max: 1 },
+                {
+                  default: () =>
+                    active?.value === tab.value
+                      ? h(
+                          TabPanel,
+                          {
+                            direction: props.swipe ? 0 : travel.value,
+                            id: `${id}-panel`,
+                            class: 'm-tab-panel',
+                            role: 'tabpanel',
+                            tabindex: 0,
+                            'aria-labelledby': tabId(tab),
+                            style: { '--m-focus': colors.primary },
+                          },
+                          { default: () => slots.default?.({ value: tab.value }) },
+                        )
+                      : null,
+                },
+              ),
+            )
+          : active
+            ? h(
+                'div',
+                {
+                  key: choiceKey(active.value),
+                  id: `${id}-panel`,
+                  class: 'm-tab-panel',
+                  role: 'tabpanel',
+                  tabindex: 0,
+                  'aria-labelledby': tabId(active),
+                  style: { '--m-focus': colors.primary },
+                },
+                h(TabContent, { direction: props.swipe ? 0 : travel.value }, () =>
+                  slots.default?.({ value: active.value }),
+                ),
+              )
+            : null
       return h(
         MColumn,
         mergeProps(attrs, {
@@ -275,48 +357,7 @@ export const MTabs = defineComponent({
                 ),
               ],
             ),
-            props.keepAlive
-              ? props.tabs.map((tab) =>
-                  h(
-                    KeepAlive,
-                    { key: choiceKey(tab.value), max: 1 },
-                    {
-                      default: () =>
-                        active?.value === tab.value
-                          ? h(
-                              TabPanel,
-                              {
-                                direction: travel.value,
-                                id: `${id}-panel`,
-                                class: 'm-tab-panel',
-                                role: 'tabpanel',
-                                tabindex: 0,
-                                'aria-labelledby': tabId(tab),
-                                style: { '--m-focus': colors.primary },
-                              },
-                              { default: () => slots.default?.({ value: tab.value }) },
-                            )
-                          : null,
-                    },
-                  ),
-                )
-              : active
-                ? h(
-                    'div',
-                    {
-                      key: choiceKey(active.value),
-                      id: `${id}-panel`,
-                      class: 'm-tab-panel',
-                      role: 'tabpanel',
-                      tabindex: 0,
-                      'aria-labelledby': tabId(active),
-                      style: { '--m-focus': colors.primary },
-                    },
-                    h(TabContent, { direction: travel.value }, () =>
-                      slots.default?.({ value: active.value }),
-                    ),
-                  )
-                : null,
+            props.swipe ? pages.render(panel(), (value) => slots.default?.({ value })) : panel(),
           ],
         },
       )

@@ -418,7 +418,13 @@ export async function xaml(context: XamlContext) {
   await check(
     'Checkboxes and switches toggle on a click, in the colours of the theme',
     async () => {
+      const peers = Xaml.Automation.Peers
+      const toggle = new peers.CheckBoxAutomationPeer(find('choice-agree').native).GetPattern(
+        peers.PatternInterface.Toggle,
+      )
+      assert.equal(Number(toggle.ToggleState), 0)
       await click(find('choice-agree'))
+      assert.equal(Number(toggle.ToggleState), 1)
       has('agree:true')
       assert.deepEqual(fill(find('choice-agree').children[0]!), rgb(mavis.colors.primary))
       await click(find('choice-wifi'))
@@ -435,6 +441,13 @@ export async function xaml(context: XamlContext) {
     assert.equal(Boolean(options[1]!.native.IsEnabled), false)
     await click(options[2]!)
     has('plan:pro')
+    const peers = Xaml.Automation.Peers
+    assert.equal(
+      new peers.RadioButtonAutomationPeer(options[2]!.native).GetPattern(
+        peers.PatternInterface.SelectionItem,
+      ).IsSelected,
+      true,
+    )
     assert.notEqual(options[2]!.native.IsTabStop, false)
     assert.equal(options[0]!.native.IsTabStop, false)
     await click(labelled('Week'))

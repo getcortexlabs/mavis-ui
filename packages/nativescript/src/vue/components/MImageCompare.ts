@@ -1,5 +1,6 @@
+import { useDivider } from '../divider.js'
 import { defineComponent, h, mergeProps, ref, watch } from 'nativescript-vue'
-import type { EventData, PanGestureEventData, View } from '@nativescript/core'
+import type { EventData, View } from '@nativescript/core'
 import { finiteRange, positiveSize } from '@getcortexlabs/mavis-core'
 import {
   imageCompareProps,
@@ -31,7 +32,12 @@ export const MImageCompare = defineComponent({
       () => state.canonical.value,
       () => state.dragging.value,
     )
-    let origin = 50
+    function finish(velocity = 0) {
+      state.end()
+      const projected = state.canonical.value + Math.min(6, Math.max(-6, velocity * 0.04))
+      if (Math.abs(projected - 50) <= 2) state.update(50)
+    }
+
     watch(
       () => props.orientation,
       () => state.cancel(),
@@ -59,6 +65,18 @@ export const MImageCompare = defineComponent({
         if (busy) hint.stop()
       },
     )
+    const divider = useDivider({
+      ...state,
+      disabled: () => props.disabled,
+      gesture: () => props.gesture,
+      end: finish,
+      vertical: () => props.orientation === 'vertical',
+      value: () => state.canonical.value,
+      travel: () =>
+        props.orientation === 'vertical'
+          ? width.value / positiveSize(props.aspectRatio, 'aspectRatio')
+          : width.value,
+    })
     return () => {
       const vertical = props.orientation === 'vertical',
         height = width.value / positiveSize(props.aspectRatio, 'aspectRatio'),
@@ -141,21 +159,10 @@ export const MImageCompare = defineComponent({
                   }),
               ),
             ]),
-            h(MBox, {
+            h('MavisDivider', {
               accessibilityHidden: true,
               backgroundColor: '#00000000',
-              onPan: (event: PanGestureEventData) => {
-                if (props.disabled) return
-                if (event.state === 1) {
-                  if (state.begin()) origin = state.canonical.value
-                }
-                if (event.state === 2 && state.dragging.value)
-                  state.update(
-                    origin + (vertical ? event.deltaY / height : event.deltaX / width.value) * 100,
-                  )
-                if (event.state === 3) state.end()
-                if (event.state === 4) state.cancel()
-              },
+              ...divider,
             }),
             h(MText, {
               text: props.beforeLabel,

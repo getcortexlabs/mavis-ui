@@ -4,6 +4,8 @@ title: Scheduler
 
 # Scheduler
 
+On Web and NativeScript, supply `gestureFor(id, action)` to coordinate a handle with another recognizer. Return a stable slot for each event and action (`move` or `resize`). The final time follows `slotMinutes`.
+
 ::: info RC.12.1
 Included in RC.12.1 for Vue + Vite, Nuxt and NativeScript.
 :::

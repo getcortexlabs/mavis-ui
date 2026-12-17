@@ -1,3 +1,4 @@
+import { useNativePages } from '../pages.js'
 import {
   computed,
   defineComponent,
@@ -12,7 +13,7 @@ import {
   watch,
 } from 'nativescript-vue'
 import { isAndroid, type EventData, type Image, type View } from '@nativescript/core'
-import { animate, reducedMotion, zoomable, type Zoomable } from '@rafaelaugusto/jolt'
+import { zoomable, type Zoomable } from '@rafaelaugusto/jolt'
 import { sharedLayout, type SharedLayout } from '@rafaelaugusto/jolt/shared-layout'
 import {
   choiceKey,
@@ -64,9 +65,7 @@ export const MImageViewer = defineComponent({
       panel: View | undefined,
       backdrop: View | undefined,
       chrome: View | undefined,
-      opener: View | undefined,
-      sliding: ReturnType<typeof animate> | undefined,
-      slideFrom = 0
+      opener: View | undefined
     let shared: SharedLayout | undefined, zoom: Zoomable | undefined
     let detachPhoto = () => {},
       offBack = () => {},
@@ -104,7 +103,6 @@ export const MImageViewer = defineComponent({
         !photo.imageSource ||
         !viewport?.isLoaded ||
         flying ||
-        sliding ||
         zoom
       )
         return
@@ -152,36 +150,13 @@ export const MImageViewer = defineComponent({
       if (isAndroid) view.android?.performAccessibilityAction(64, null)
       else notifyAccessibilityLayout(view)
     }
-    function stopSlide() {
-      const playback = sliding
-      sliding = undefined
-      playback?.stop()
-    }
-    // A gallery page arrives from the side it was asked from; zoom waits until it rests.
-    function slide() {
-      const side = slideFrom
-      slideFrom = 0
-      stopSlide()
-      if (!side || !viewport?.isLoaded || reducedMotion()) return
-      const playback = animate(
-        viewport,
-        { x: [side * 56, 0], opacity: [0, 1] },
-        { type: 'spring', duration: 380, bounce: 0.08 },
-      )
-      sliding = playback
-      void playback.finished.then(() => {
-        if (sliding !== playback) return
-        sliding = undefined
-        startZoom()
-      })
-    }
     function finishClose() {
       if (requested.value || !presented.value) {
         pendingClose = false
         return
       }
       pendingClose = false
-      stopSlide()
+      pages.turn.reset()
       releaseZoom()
       releaseBack()
       const token = ++generation
@@ -220,9 +195,6 @@ export const MImageViewer = defineComponent({
           releaseZoom()
           flying = false
           ready.value = failed.value = false
-          const from = props.images.findIndex((image) => image.key === displayed.value?.key)
-          const to = props.images.findIndex((image) => image.key === selected.value?.key)
-          slideFrom = from < 0 || to < 0 || from === to ? 0 : to > from ? 1 : -1
           displayed.value = selected.value
         }
         return
@@ -264,6 +236,24 @@ export const MImageViewer = defineComponent({
       emit('update:open', false)
       emit('close', reason)
     }
+    const pages = useNativePages<ViewerImage['key']>({
+      current: () => (presented.value ? displayed.value?.key : undefined),
+      enabled: () =>
+        !!requested.value &&
+        presented.value &&
+        !flying &&
+        !props.disabled &&
+        scale.value <= 1.001 &&
+        (zoom?.state.scale ?? 1) <= 1.001,
+      neighbour: (direction) =>
+        props.images[
+          props.images.findIndex((item) => item.key === displayed.value?.key) + direction
+        ]?.key,
+      order: (a, b) =>
+        props.images.findIndex((item) => item.key === a) -
+        props.images.findIndex((item) => item.key === b),
+      select: (key) => emit('update:modelValue', key),
+    })
     function move(delta: number) {
       const index = props.images.findIndex((image) => image.key === selected.value?.key)
       const next = props.images[index + delta]
@@ -318,7 +308,7 @@ export const MImageViewer = defineComponent({
               onUnloaded: () => {
                 if (panel) setModal(panel, false)
                 panel = undefined
-                stopSlide()
+                pages.turn.reset()
                 releaseZoom()
               },
             },
@@ -368,64 +358,69 @@ export const MImageViewer = defineComponent({
                   }),
                 ],
               ),
-              h(
-                'GridLayout',
-                {
-                  row: 1,
-                  clipToBounds: true,
-                  borderRadius: 12,
-                  onLoaded: (event: EventData) => {
-                    viewport = event.object as View
-                    startZoom()
-                  },
-                  onUnloaded: () => {
-                    stopSlide()
-                    viewport = undefined
-                    releaseZoom()
-                  },
-                },
-                [
-                  h('Image', {
-                    key: `${choiceKey(image.key)}:${image.src}`,
-                    src: image.src,
-                    stretch: 'aspectFit',
-                    accessibilityLabel: image.alt,
+              pages.render(
+                h(
+                  'GridLayout',
+                  {
+                    clipToBounds: true,
+                    borderRadius: 12,
                     onLoaded: (event: EventData) => {
-                      photo = event.object as Image
-                      attachImage(photo)
-                      slide()
+                      viewport = event.object as View
                       startZoom()
-                    },
-                    onLayoutChanged: () => {
-                      startZoom()
-                      void refreshZoomReady()
-                    },
-                    onImageSourceChange: () => {
-                      if (photo?.imageSource) {
-                        failed.value = false
-                        startZoom()
-                        void refreshZoomReady()
-                      }
-                    },
-                    onIsLoadingChange: () => {
-                      if (photo?.isLoaded && !photo.isLoading && !photo.imageSource) {
-                        failed.value = true
-                        emit('error', image)
-                      }
                     },
                     onUnloaded: () => {
+                      pages.turn.reset()
+                      viewport = undefined
                       releaseZoom()
-                      photo = undefined
                     },
-                  }),
-                  failed.value
-                    ? h(MText, {
-                        text: props.errorLabel,
-                        align: 'center',
-                        verticalAlignment: 'middle',
-                      })
-                    : null,
-                ],
+                  },
+                  [
+                    h('Image', {
+                      key: `${choiceKey(image.key)}:${image.src}`,
+                      src: image.src,
+                      stretch: 'aspectFit',
+                      accessibilityLabel: image.alt,
+                      onLoaded: (event: EventData) => {
+                        photo = event.object as Image
+                        attachImage(photo)
+                        startZoom()
+                      },
+                      onLayoutChanged: () => {
+                        startZoom()
+                        void refreshZoomReady()
+                      },
+                      onImageSourceChange: () => {
+                        if (photo?.imageSource) {
+                          failed.value = false
+                          startZoom()
+                          void refreshZoomReady()
+                        }
+                      },
+                      onIsLoadingChange: () => {
+                        if (photo?.isLoaded && !photo.isLoading && !photo.imageSource) {
+                          failed.value = true
+                          emit('error', image)
+                        }
+                      },
+                      onUnloaded: () => {
+                        releaseZoom()
+                        photo = undefined
+                      },
+                    }),
+                    failed.value
+                      ? h(MText, {
+                          text: props.errorLabel,
+                          align: 'center',
+                          verticalAlignment: 'middle',
+                        })
+                      : null,
+                  ],
+                ),
+                (key) => {
+                  const item = props.images.find((entry) => entry.key === key)
+                  return item ? h('Image', { src: item.src, stretch: 'aspectFit' }) : null
+                },
+                true,
               ),
               h(MColumn, { row: 2, gap: 'sm', paddingTop: theme.value.space.md }, () => [
                 h(MRow, { gap: 'xs', justify: 'center', wrap: true }, () => [

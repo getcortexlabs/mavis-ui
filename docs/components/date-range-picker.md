@@ -5,6 +5,8 @@ description: Inclusive civil-date ranges with independent drafts and two themed 
 
 # Date Range Picker
 
+On Web and NativeScript, swipe the day grid horizontally to preview the next or previous month. The calendar respects `min`, `max` and RTL. Paging preserves the selection. Tap a day to choose it. On narrow screens with horizontal overflow, scroll the grid and use the month buttons.
+
 `MDateRangePicker` edits an inclusive start/end pair using the [Date Picker](./date-picker) contract. Each endpoint has a labelled editor (ISO by default) and a themed calendar; applications do not need to compose raw inputs or native pickers.
 
 <ComponentPreview component="date-range-picker" :height="800" />

@@ -26,12 +26,12 @@ export function desktopRenderer(host: NativeHost) {
     discard(node)
   }
   return createRenderer<NativeNode, NativeNode>({
-    createElement(kind) {
+    createElement(kind, _namespace, _is, props) {
       // KeepAlive keeps deactivated subtrees in a container it creates as a <div> and never
       // places in the tree. A <div> written in a screen is refused when it is placed.
       if (kind === 'div')
         return { kind: '#storage', text: '', props: {}, children: [], parent: null }
-      return host.create(kind)
+      return host.create(kind, props)
     },
     createText(text) {
       const node = host.create('#text')

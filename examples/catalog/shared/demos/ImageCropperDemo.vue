@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount } from 'vue'
 import { useCatalogLocale } from '../locale'
-const props = defineProps<{ lang?: 'en' | 'pt' }>()
+import type { MotionGesture } from '@getcortexlabs/mavis-core/experimental'
+const props = defineProps<{ lang?: 'en' | 'pt'; gesture?: MotionGesture }>()
 const { locale } = useCatalogLocale(() => props.lang)
 const t = (en: string, pt: string) => ((props.lang ?? locale.value) === 'pt' ? pt : en)
 const animated = ref(true)
@@ -35,6 +36,7 @@ onBeforeUnmount(() => {
     <MStack direction="column" :responsive="{ at: 900, direction: 'row' }" gap="lg" align="start">
       <MBox :grow="1"
         ><MImageCropper
+          :gesture="props.gesture"
           id="studio-cropper"
           v-model="crop"
           :src="alternate ? coast : mountains"

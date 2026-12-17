@@ -192,9 +192,7 @@ motion.use((scope, element) => {
             >{{ pt ? `Explore os ${count} componentes` : `Explore all ${count} components` }}
             <span aria-hidden="true">↗</span></a
           ><small>{{
-            pt
-              ? `Mavis ${releaseVersion}. Pré-release experimental.`
-              : `Mavis ${releaseVersion}. Experimental prerelease.`
+            pt ? `Mavis ${releaseVersion}. Jolt 0.1.0.` : `Mavis ${releaseVersion}. Jolt 0.1.0.`
           }}</small>
         </div>
       </div>

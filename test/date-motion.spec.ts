@@ -243,3 +243,6 @@ describe('native date and time motion', () => {
     }
   })
 })
+
+vi.mock('@rafaelaugusto/jolt/gestures', () => ({ GestureSurface: class {} }))
+vi.mock('@rafaelaugusto/jolt', () => ({ reducedMotion: () => true, set: vi.fn() }))

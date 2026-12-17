@@ -31,9 +31,21 @@ final class ContentWidth implements AutoCloseable {
             boolean preventStretch = fixed && flex != null && column
                     && ((flex.alignSelf == -1 && parentStretch)
                     || flex.alignSelf == FlexboxLayout.ALIGN_ITEMS_STRETCH);
-            if (!percent && !preventStretch) continue;
+            // A stretched child in one column, or the only growing child of a row,
+            // already has a final width. Avoid measuring the subtree at its intrinsic
+            // width first. Leave wraps, relative margins and constrained sizes to Core.
+            boolean allocated = !fixed && flex != null && child instanceof FlexLayout
+                    && parent instanceof FlexLayout && ((FlexLayout) parent).getFlexWrap() == FlexboxLayout.FLEX_WRAP_NOWRAP
+                    && View.MeasureSpec.getMode(widthSpec) == View.MeasureSpec.EXACTLY
+                    && params.leftMarginPercent <= 0 && params.rightMarginPercent <= 0
+                    && params.maxWidthPercent <= 0 && (params.maxWidth <= 0 || params.maxWidth >= available)
+                    && (column ? (flex.alignSelf == -1 && parentStretch)
+                            || flex.alignSelf == FlexboxLayout.ALIGN_ITEMS_STRETCH
+                            : parent.getChildCount() == 1 && flex.flexGrow > 0);
+            if (!percent && !preventStretch && !allocated) continue;
             if (result == null) result = new ContentWidth();
             result.changed.add(new Saved(params, flex));
+            if (allocated) params.width = Math.max(0, available - params.leftMargin - params.rightMargin);
             if (percent) {
                 params.width = Math.round(available * params.widthPercent);
                 params.widthPercent = -1;

@@ -89,6 +89,24 @@ export class MavisFlexLayout extends FlexboxLayout {
   }
 
   measure(widthSpec: number, heightSpec: number) {
+    // Core has already subtracted content insets and margins. These children
+    // receive the whole remaining width during the subsequent flex pass.
+    const parent = this.parent
+    if (
+      layout.getMeasureSpecMode(widthSpec) === layout.AT_MOST &&
+      this.effectiveWidth < 0 &&
+      parent instanceof MavisFlexLayout &&
+      parent.flexWrap === 'nowrap' &&
+      layout.getMeasureSpecMode((parent as unknown as FlexMeasurement)._currentWidthMeasureSpec) ===
+        layout.EXACTLY
+    ) {
+      const align = FlexboxLayout.getAlignSelf(this)
+      const fills = parent.flexDirection.startsWith('column')
+        ? align === 'stretch' || (align === 'auto' && parent.alignItems === 'stretch')
+        : parent.getChildrenCount() === 1 && FlexboxLayout.getFlexGrow(this) > 0
+      if (fills)
+        widthSpec = layout.makeMeasureSpec(layout.getMeasureSpecSize(widthSpec), layout.EXACTLY)
+    }
     if (reuseMeasurement(this, widthSpec, heightSpec)) return
     super.measure(widthSpec, heightSpec)
     recordMeasurement(

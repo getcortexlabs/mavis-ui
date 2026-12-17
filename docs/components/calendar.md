@@ -4,6 +4,8 @@ title: Calendar
 
 # Calendar
 
+On Web and NativeScript, swipe the day grid horizontally to preview the next or previous month. The calendar respects `min`, `max` and RTL. Paging preserves the selection. Tap a day to choose it. On narrow screens with horizontal overflow, scroll the grid and use the month buttons.
+
 ::: info Added in alpha.11
 Included in Mavis 0.1.0-alpha.11 for Vue + Vite, Nuxt and NativeScript iOS/Android. Keep core and renderers on the same version.
 :::

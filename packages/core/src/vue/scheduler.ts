@@ -84,6 +84,18 @@ export function createScheduler(
         lastMinutes: number | undefined,
         lastDays: number | undefined,
         kind: 'move' | 'resize' = 'move'
+      type Bounds = { x: number; y: number; width: number; height: number }
+      let start: Bounds | undefined
+      const live = ref<Bounds>()
+      // Only the held cell observes the pointer. Recalculate time zones and
+      // neighbouring lanes only when the proposed time slot actually changes.
+      const EventCell = defineComponent({
+        inheritAttrs: false,
+        props: { held: Boolean },
+        setup(cell, { attrs, slots }) {
+          return () => h(ui.Cell, cell.held && live.value ? live.value : attrs, slots)
+        },
+      })
       const shown = computed(() =>
         draft.value ? changeSchedulerEvent(props.modelValue, draft.value) : props.modelValue,
       )
@@ -115,11 +127,12 @@ export function createScheduler(
           ),
         ],
         false,
-        () => props.animated && !dragging.value,
+        () => props.animated,
       )
       const describe = (event: SchedulerEvent) =>
         `${event.title} · ${clock.parts(event.start, props.timeZone).date} ${time(clock.parts(event.start, props.timeZone).minute)}–${time(clock.parts(event.end, props.timeZone).minute)} · ${props.timeZone} ${schedulerOffset(event.start, props.timeZone, clock)} → ${schedulerOffset(event.end, props.timeZone, clock)}`
       function cancel() {
+        start = live.value = undefined
         draft.value = undefined
         original = undefined
         dragging.value = false
@@ -193,16 +206,22 @@ export function createScheduler(
         event: SchedulerEvent,
         operation: 'move' | 'resize',
         input: AdvancedGesture,
+        bounds: Bounds,
       ) {
         if (props.disabled || event.disabled) return
         if (input.phase === 'start') {
+          start = bounds
           original = { ...event }
           lastMinutes = lastDays = undefined
           kind = operation
           dragging.value = true
           failure.value = ''
         }
-        if (input.phase === 'move' && original) {
+        if (input.phase === 'move' && original && start) {
+          live.value =
+            kind === 'move'
+              ? { ...start, x: start.x + input.x, y: start.y + input.y }
+              : { ...start, height: Math.max(28, start.height + input.y) }
           const minutes =
               Math.round(((input.y / props.hourHeight) * 60) / props.slotMinutes) *
               props.slotMinutes,
@@ -395,25 +414,30 @@ export function createScheduler(
                     ...column.segments.map((segment) => {
                       const item = segment.event,
                         editable = !props.disabled && !item.disabled,
+                        held = dragging.value && original?.id === item.id,
+                        whole = segment.startsHere && segment.endsHere,
                         full =
-                          segment.startsHere &&
-                          segment.endsHere &&
-                          ((segment.bottom - segment.top) / 60) * props.hourHeight >= 100
+                          held ||
+                          (whole && ((segment.bottom - segment.top) / 60) * props.hourHeight >= 100)
+                      const bounds = {
+                        x:
+                          64 +
+                          day * props.dayWidth +
+                          (segment.lane * props.dayWidth) / segment.lanes +
+                          3,
+                        y: 44 + ((segment.top - props.startHour * 60) / 60) * props.hourHeight,
+                        width: props.dayWidth / segment.lanes - 6,
+                        height: Math.max(
+                          28,
+                          ((segment.bottom - segment.top) / 60) * props.hourHeight - 3,
+                        ),
+                      }
                       return h(
-                        ui.Cell,
+                        EventCell,
                         {
-                          key: `event-${column.date}-${item.id}`,
-                          x:
-                            64 +
-                            day * props.dayWidth +
-                            (segment.lane * props.dayWidth) / segment.lanes +
-                            3,
-                          y: 44 + ((segment.top - props.startHour * 60) / 60) * props.hourHeight,
-                          width: props.dayWidth / segment.lanes - 6,
-                          height: Math.max(
-                            28,
-                            ((segment.bottom - segment.top) / 60) * props.hourHeight - 3,
-                          ),
+                          key: whole ? `event-${item.id}` : `segment-${column.date}-${item.id}`,
+                          held,
+                          ...bounds,
                         },
                         () =>
                           h(
@@ -425,7 +449,7 @@ export function createScheduler(
                               index: day + segment.lane,
                               signal: bumps.value[item.id] ?? 0,
                               refused: refusals.value[item.id] ?? 0,
-                              lifted: dragging.value && draft.value?.id === item.id,
+                              lifted: held,
                             },
                             () =>
                               h(
@@ -454,10 +478,11 @@ export function createScheduler(
                                       ? h(
                                           ui.Gesture,
                                           {
+                                            gesture: props.gestureFor?.(item.id, 'move'),
                                             label: `${props.moveLabel}: ${item.title}`,
                                             disabled: !editable,
                                             onGesture: (input: AdvancedGesture) =>
-                                              gesture(item, 'move', input),
+                                              gesture(item, 'move', input, bounds),
                                             onStep: (v: { x: number; y: number }) =>
                                               change(item, v.y * props.slotMinutes, v.x, 'move'),
                                           },
@@ -500,10 +525,11 @@ export function createScheduler(
                                       ? h(
                                           ui.Gesture,
                                           {
+                                            gesture: props.gestureFor?.(item.id, 'resize'),
                                             label: `${props.resizeLabel}: ${item.title}`,
                                             disabled: !editable,
                                             onGesture: (input: AdvancedGesture) =>
-                                              gesture(item, 'resize', input),
+                                              gesture(item, 'resize', input, bounds),
                                             onStep: (v: { x: number; y: number }) =>
                                               change(
                                                 item,

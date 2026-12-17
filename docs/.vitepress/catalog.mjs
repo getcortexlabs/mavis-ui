@@ -204,37 +204,36 @@ export const componentCategories = [
 // Items already shipped carry the release version. Add an item to the upcoming list for changes after it.
 export const upcomingComponents = []
 export const componentUpdates = {
-  button: 'updated',
+  'tree-select': 'updated',
   calendar: 'updated',
-  'data-table': 'updated',
   'date-picker': 'updated',
   'date-range-picker': 'updated',
+  tabs: 'updated',
+  'image-viewer': 'updated',
   'image-compare': 'updated',
   'image-cropper': 'updated',
-  kanban: 'updated',
-  'range-slider': 'updated',
+  'resizable-panels': 'updated',
   scheduler: 'updated',
   sheet: 'updated',
   slider: 'updated',
-  'swipe-actions': 'updated',
-  'swipe-deck': 'updated',
-  'time-picker': 'updated',
-  'virtual-list': 'updated',
+  'range-slider': 'updated',
+  chip: 'updated',
+  checkbox: 'updated',
+  switch: 'updated',
+  radio: 'updated',
+  'segmented-control': 'updated',
 }
 export const upcomingGuides = []
 export const guideUpdates = {
-  'component-contract': 'updated',
-  'platform-motion': 'updated',
-  'visual-motion': 'updated',
-  'web-motion': 'updated',
-  web: 'updated',
-  nuxt: 'updated',
-  modular: 'updated',
-  motion: 'updated',
+  stability: 'new',
+  'component-costs': 'new',
+  create: 'updated',
   foundation: 'updated',
+  modular: 'updated',
+  web: 'updated',
   'native-adapters': 'updated',
   'native-desktop': 'updated',
-  'adopt-platforms': 'updated',
+  motion: 'updated',
 }
 const statusText = (status, pt) =>
   status === 'new'
