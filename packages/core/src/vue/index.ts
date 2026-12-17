@@ -224,3 +224,5 @@ export * from './advanced-collections.js'
 export * from './image-cropper.js'
 
 export * from './scheduler.js'
+
+export * from './page-turn.js'

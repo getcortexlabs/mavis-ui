@@ -5,11 +5,13 @@ description: Content tabs with controlled selection, an animated indicator and o
 
 # Tabs
 
-`MTabs` · One space, different perspectives.
+Set `swipe` to let a horizontal drag or a Web trackpad gesture change panels. It defaults to false. The indicator follows the drag, skips disabled choices and respects RTL. The parent still controls `modelValue`. A rejected change returns to the selected panel. Adjacent content can mount during a drag, so avoid starting irreversible work on mount. Desktop keeps its keyboard and button navigation. With `keepAlive`, the preview shows the tab label so that a second editor or overlay never mounts.
 
-::: info Next alpha
-Available in `0.1.0-alpha.4`.
-:::
+```vue
+<MTabs v-model="active" :tabs="sections" label="Sections" swipe />
+```
+
+`MTabs` · One space, different perspectives.
 
 <ComponentPreview component="tabs" :height="920" />
 
@@ -77,7 +79,7 @@ Native tabs are labelled buttons with selected state and follow system text size
 
 The indicator travels with Jolt on both renderers: its leading edge reaches the new tab first, the trailing edge follows and settles with the theme's bounce. The new panel enters from the side the selection moved toward (mirrored in RTL); its focusable `tabpanel` stays still and only an inner wrapper moves, released once it arrives. Tab labels shrink slightly while pressed. Reduced motion places the indicator directly and skips the panel entrance. Unload/unmount releases animations, listeners, pending measurements and observers; retained native pages measure again on return. This is basic behavior, not a comprehensive screen-reader audit.
 
-Tabs organizes local content. Routes, deep links, bottom navigation bars, vertical orientation, arbitrary header slots and swiping between panels are outside this contract.
+Tabs organizes local content. Routes, deep links, bottom navigation bars, vertical orientation, arbitrary header slots are outside this contract.
 
 ## Full example
 
@@ -109,3 +111,5 @@ See the independent forms in [Morrow](../showcase/morrow) and [Vue's KeepAlive l
 ## Desktop
 
 On the desktop the tab list is one tab stop: the left and right arrows, Home and End move the keyboard among the tabs without choosing one, and the system's activation chooses it. With `keepAlive`, visited panels go through Vue's KeepAlive as on the other hosts: a panel leaves the window with its views and state kept, and `onActivated` and `onDeactivated` are called. A shared screen can also use `<KeepAlive>` itself on the desktop. See [Desktop components](../guide/desktop-components#mtabs).
+
+On Windows the host uses the `SelectionItem` automation pattern for state. [#489](https://github.com/getcortexlabs/mavis-ui/issues/489) tracks Narrator verification.

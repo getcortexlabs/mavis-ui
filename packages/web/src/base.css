@@ -1827,23 +1827,32 @@ button.m-chip-label:disabled {
 .m-date-day-fill[data-initial='painted'] {
   opacity: 1;
 }
-.m-date-day[data-tone='band'] .m-date-day-fill,
-.m-date-day[data-tone='preview'] .m-date-day-fill {
+/* Keep the animated surface's dimensions stable when a range changes.
+   Only the paint extends across the gap between two days. */
+.m-date-day-fill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--m-date-fill);
+  border-radius: inherit;
+}
+.m-date-day[data-tone='band'] .m-date-day-fill::before,
+.m-date-day[data-tone='preview'] .m-date-day-fill::before {
   inset-inline: -4px;
   border-radius: 0;
 }
-.m-date-day[data-edge='start'] .m-date-day-fill {
+.m-date-day[data-edge='start'] .m-date-day-fill::before {
   inset-inline-end: -4px;
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 }
-.m-date-day[data-edge='end'] .m-date-day-fill {
+.m-date-day[data-edge='end'] .m-date-day-fill::before {
   inset-inline-start: -4px;
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
 @media (forced-colors: active) {
-  .m-date-day-fill,
+  .m-date-day-fill::before,
   .m-date-today {
     background: Highlight;
     forced-color-adjust: none;

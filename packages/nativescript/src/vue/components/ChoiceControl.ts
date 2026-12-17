@@ -1,3 +1,5 @@
+import { onUpdated } from 'nativescript-vue'
+import { syncChoiceTraits } from '../accessibility.js'
 import { useChoicePaint } from '../use-choice-paint.js'
 import {
   defineComponent,
@@ -32,6 +34,7 @@ export const ChoiceControl = defineComponent({
   },
   emits: ['activate'],
   setup(props, { attrs, emit }) {
+    onUpdated(() => syncChoiceTraits(touchView))
     const { theme } = useMavisTheme()
     const nativeAttrs = useNativeViewAttrs(props)
     const paint = useChoicePaint(
@@ -167,6 +170,7 @@ export const ChoiceControl = defineComponent({
               onLoaded: (event: EventData) => {
                 unload()
                 touchView = event.object as View
+                syncChoiceTraits(touchView)
                 touchView.on('touch', touch)
                 armed = setTimeout(() => {
                   armed = true

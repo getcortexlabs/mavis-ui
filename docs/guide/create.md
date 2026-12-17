@@ -47,6 +47,18 @@ Explicit flags are preserved. **Back** revisits an answer; **Change choices** re
 | `--shared-root` / `--entry`     | Shared folder and Vue entry for desktop adoption; only what the entry imports is checked |
 | `--starter`                     | Write a starter entry that fits the desktop contract for the new host          |
 
+## Update an existing project {#update}
+
+In the directory containing `mavis.config.json`, preview the plan and apply the creator's version. In CI, pin the creator and add `--json` for a machine-readable plan without prompts.
+
+```sh
+npx @getcortexlabs/create-mavis@latest --update --dry-run
+npx @getcortexlabs/create-mavis@latest --update
+npx --yes @getcortexlabs/create-mavis@0.1.0 --update --to 0.1.0 --dry-run --json
+```
+
+The plan lists channels, versions, hosts and affected files. `--dry-run` leaves the project untouched. Applying uses npm, pnpm or Yarn, updates existing packages and records the versions. Running again on a current project gives an empty plan. If installation fails, the creator attempts to restore manifests and locks. Run the original install to restore `node_modules`. Rebuild native hosts and review the [migration guide](./stability).
+
 ## What can be created
 
 `--capabilities` prints the creator's catalog: every combination of targets, its Web hosts and rendering modes, its examples, the pinned versions and the tools a project needs. Each combination says how far it has been taken: **published and validated**, **published, experimental**, or **in the repository** until the next release. The wizard, the flags, `--doctor` and CI all read this one catalog, and the frameworks and hosts that are not built yet come from `targetCapabilities` in Mavis core, each with the issue that tracks it.

@@ -4,6 +4,8 @@ title: ImageCompare
 
 # ImageCompare
 
+Na Web e no NativeScript, o divisor usa Jolt e aceita uma referência em `gesture`. A velocidade de soltura ajuda a encaixar o divisor perto do ponto central.
+
 ::: info Adicionado na RC.11.1
 Incluído no Mavis 0.1.0-rc.11.1 para Vue + Vite, Nuxt e NativeScript iOS/Android. Mantenha core e renderizadores na mesma versão.
 :::

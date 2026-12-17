@@ -48,3 +48,16 @@ export function useNativeViewAttrs(props: {
     },
   })
 }
+
+// NS Core derives selected from checked, but its iOS choice branch skips disabled.
+// Add the trait after Vue has finished writing the role, state and enabled flag.
+declare const UIAccessibilityTraitNotEnabled: number
+export function syncChoiceTraits(view: View | undefined) {
+  if (!view?.ios || typeof UIAccessibilityTraitNotEnabled === 'undefined') return
+  const traits = Number(view.ios.accessibilityTraits)
+  const mask = UIAccessibilityTraitNotEnabled
+  const disabled = (traits & mask) !== 0
+  if (disabled === !view.isEnabled) return
+  // UIKit traits are 64-bit. Preserve higher bits when toggling the low flag.
+  view.ios.accessibilityTraits = traits + (view.isEnabled ? -mask : mask)
+}

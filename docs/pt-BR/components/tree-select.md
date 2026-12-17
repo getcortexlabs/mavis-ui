@@ -35,7 +35,7 @@ Novas linhas se acomodam nas posições finais com Jolt, uma após a outra, desc
 
 <<< @/../examples/catalog/shared/demos/TreeSelectDemo.vue
 
-Na Web, no iOS e no Android, as linhas de um ramo recolhido podem desaparecer gradualmente no mesmo lugar. As opções restantes ficam paradas durante a saída para preservar o alvo do mouse ou do toque.
+Na Web, as linhas de um ramo recolhido podem desaparecer gradualmente no mesmo lugar. No iOS e no Android, a remoção é imediata até o [Jolt oferecer suporte à saída isolada](https://github.com/rafaelaugustos/jolt/issues/710). As opções restantes ficam paradas durante a saída para preservar o alvo do mouse ou do toque.
 
 ## Desktop
 

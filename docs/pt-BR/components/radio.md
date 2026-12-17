@@ -87,4 +87,6 @@ A [sessão de foco](../showcase/focus) usa Radio para o ambiente junto de Slider
 
 ## Desktop
 
-No desktop, cada opção é um botão desenhado com as cores do tema, e o grupo é uma única parada do Tab: as setas, Home e End selecionam a próxima opção disponível. O Mac informa ao VoiceOver qual opção está escolhida; o Windows ainda não ([#489](https://github.com/getcortexlabs/mavis-ui/issues/489)); veja [Componentes de desktop](../guide/desktop-components#mradiogroup).
+No desktop, cada opção é um botão desenhado com as cores do tema, e o grupo é uma única parada do Tab: as setas, Home e End selecionam a próxima opção disponível. O Mac informa ao VoiceOver qual opção está escolhida.
+
+No Windows, o host usa o padrão de automação `SelectionItem` para expor o estado. A validação com o Narrador segue na [#489](https://github.com/getcortexlabs/mavis-ui/issues/489). No iOS, o estado de indisponibilidade é aplicado separadamente da seleção.

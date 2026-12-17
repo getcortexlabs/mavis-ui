@@ -184,3 +184,6 @@ it('native range editing keeps reversed drafts, rejects blocked interior days an
     app.unmount()
   }
 })
+
+vi.mock('@rafaelaugusto/jolt/gestures', () => ({ GestureSurface: class {} }))
+vi.mock('@rafaelaugusto/jolt', () => ({ reducedMotion: () => true, set: vi.fn() }))

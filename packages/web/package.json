@@ -1,6 +1,6 @@
 {
   "name": "@getcortexlabs/mavis-web",
-  "version": "0.1.0-rc.27",
+  "version": "0.1.0",
   "description": "Mavis components for Vue Web.",
   "type": "module",
   "sideEffects": [
@@ -99,11 +99,11 @@
     "build:debug": "tsc -p tsconfig.build.json --sourceMap --declarationMap && node ../../scripts/build-web-assets.mjs"
   },
   "dependencies": {
-    "@getcortexlabs/mavis-core": "0.1.0-rc.27"
+    "@getcortexlabs/mavis-core": "0.1.0"
   },
   "peerDependencies": {
     "vue": "^3.5.42",
-    "@rafaelaugusto/jolt": "^0.1.0-rc.30"
+    "@rafaelaugusto/jolt": "^0.1.0"
   },
   "license": "MIT",
   "author": "Rafael Augusto",
@@ -118,7 +118,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "rc",
+    "tag": "latest",
     "registry": "https://registry.npmjs.org/"
   },
   "keywords": [

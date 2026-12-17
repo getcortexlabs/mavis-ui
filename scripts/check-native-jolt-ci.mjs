@@ -27,6 +27,7 @@ const ownedSimulators = new Set()
 const usedDevices = new Set()
 const appId = 'com.getcortexlabs.mavis.catalog'
 function check(probe) {
+  const output = resolve('artifacts', probe, platform)
   let device, runtime
   if (platform === 'ios') {
     const simulator = startSimulator(
@@ -34,6 +35,7 @@ function check(probe) {
     )
     ;({ device, runtime } = simulator)
     if (simulator.owned) ownedSimulators.add(device)
+    if (!usedDevices.has(device)) readySimulator(device, output, simulator.owned)
   }
   if (process.argv.includes('--build'))
     execFileSync(
@@ -50,11 +52,8 @@ function check(probe) {
         timeout: 900000,
       },
     )
-  const output = resolve('artifacts', probe, platform)
   mkdirSync(output, { recursive: true })
-  if (platform === 'ios') {
-    if (!usedDevices.has(device)) readySimulator(device)
-  } else {
+  if (platform === 'android') {
     device = run('adb', ['devices'])
       .split('\n')
       .find((line) => /^emulator-\d+\s+device$/.test(line))

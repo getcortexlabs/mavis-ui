@@ -4,6 +4,8 @@ title: Scheduler
 
 # Scheduler
 
+Na Web e no NativeScript, use `gestureFor(id, action)` para coordenar uma alça com outro reconhecedor. Retorne uma referência estável para cada evento e ação (`move` ou `resize`). O horário final respeita `slotMinutes`.
+
 ::: info RC.12.1
 Incluído na RC.12.1 para Vue + Vite, Nuxt e NativeScript.
 :::

@@ -3,7 +3,7 @@
 <p align="center">Vue components for native iOS, Android, macOS and Windows apps, and for the Web.</p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@getcortexlabs/mavis"><img alt="Mavis release candidate on npm" src="https://img.shields.io/npm/v/@getcortexlabs/mavis/rc?label=npm%40rc"></a>
+  <a href="https://www.npmjs.com/package/@getcortexlabs/mavis"><img alt="Mavis on npm" src="https://img.shields.io/npm/v/@getcortexlabs/mavis/latest?label=npm"></a>
   <a href="https://github.com/getcortexlabs/mavis-ui/actions/workflows/ci.yml"><img alt="Check library" src="https://github.com/getcortexlabs/mavis-ui/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/getcortexlabs/mavis-ui"></a>
 </p>
@@ -48,7 +48,7 @@ The Vue catalog ships **99 components on Web and mobile**. Native desktop implem
 **New project.** The creator can generate one target or a shared application. This creates a working Directory app for all five targets. Node 22.23.3 or later is required for the desktop and direct-framework starters.
 
 ```sh
-npx @getcortexlabs/create-mavis@rc directory --targets web,native,macos,windows --example directory --no-install
+npx @getcortexlabs/create-mavis@0.1.0 directory --targets web,native,macos,windows --example directory --no-install
 cd directory
 npm run install:apps
 npm run dev:web
@@ -59,7 +59,7 @@ Edit `shared/Directory.vue`. Run `npm run ios`, `npm run android`, `npm run maco
 **Existing Vue Web app**
 
 ```sh
-npm install @getcortexlabs/mavis-web@rc @rafaelaugusto/jolt@0.1.0-rc.30
+npm install @getcortexlabs/mavis-web@0.1.0 @rafaelaugusto/jolt@0.1.0
 ```
 
 ```ts
@@ -74,7 +74,7 @@ createApp(App).use(createMavis()).mount('#app')
 **Existing NativeScript-Vue app**
 
 ```sh
-npm install @getcortexlabs/mavis@rc @rafaelaugusto/jolt@0.1.0-rc.30
+npm install @getcortexlabs/mavis@0.1.0 @rafaelaugusto/jolt@0.1.0
 ```
 
 ```ts
@@ -85,7 +85,7 @@ import App from './App.vue'
 createApp(App).use(createMavis()).start()
 ```
 
-Rebuild the native application after upgrading Jolt. Keep installed Mavis packages on the same version and commit the lockfile. The public `rc` channel contains prereleases. [Release notes and compatibility](CHANGELOG.md)
+Rebuild the native application after upgrading Jolt. Keep installed Mavis packages on the same version and commit the lockfile. Use `latest` for stable releases and `rc` for previews. See the [upgrade guide](https://mavis-ui.getcortexlabs.com/guide/stability) and [component costs](https://mavis-ui.getcortexlabs.com/guide/component-costs). [Release notes and compatibility](CHANGELOG.md)
 
 ## Platform support
 
@@ -100,7 +100,7 @@ Rebuild the native application after upgrading Jolt. Keep installed Mavis packag
 The desktop set is `MScreen`, `MColumn`, `MRow`, `MGrid`, `MText`, `MInput`, `MButton`, `MLink`, `MCard`, `MAlert`, `MEmptyState` and `MReveal`. The examples below use the Vue Web and mobile catalog unless a desktop host is named. Check the installed creator for current target and property coverage.
 
 ```sh
-npx @getcortexlabs/create-mavis@rc --capabilities --json
+npx @getcortexlabs/create-mavis@0.1.0 --capabilities --json
 ```
 
 ## Working with Vue components

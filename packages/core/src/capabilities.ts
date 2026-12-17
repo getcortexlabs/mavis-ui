@@ -106,7 +106,8 @@ export const componentNames = [
   'MChart',
 ] as const
 export type ComponentName = (typeof componentNames)[number]
-export type CapabilityStatus = 'experimental' | 'partial' | 'planned' | 'unsupported' | 'unverified'
+export type CapabilityStatus =
+  'stable' | 'experimental' | 'partial' | 'planned' | 'unsupported' | 'unverified'
 
 /** Direct adapters share this native foundation and an experimental mobile creator preset. */
 const nativeFoundation = {
@@ -147,7 +148,7 @@ const nativeFoundation = {
     streaming: 'unsupported',
     rsc: 'unsupported',
   },
-  motion: { engine: 'jolt', minimum: '0.1.0-rc.30', start: 'native-loaded' },
+  motion: { engine: 'jolt', minimum: '0.1.0', start: 'native-loaded' },
   lifecycle: { unload: 'release-native-resources', reload: 'reattach', dispose: 'final' },
   compatibility: {
     node: '22.23.3',
@@ -155,7 +156,7 @@ const nativeFoundation = {
     nativeCore: '9.1.4',
     ios: '9.1.0',
     android: '9.1.1',
-    jolt: '0.1.0-rc.30',
+    jolt: '0.1.0',
     peerOverrides: 'examples/native-adapters/package.json',
     upstreamIssue: 'https://github.com/rafaelaugustos/jolt/issues/517',
   },
@@ -170,11 +171,11 @@ const nativeFoundation = {
 export const targetCapabilities = {
   version: 1,
   source: 'repository',
-  publishedBaseline: '0.1.0-rc.27',
+  publishedBaseline: '0.1.0',
   developmentMotion: {
     availability: 'published',
     joltCommit: null,
-    publishedJoltRelease: '0.1.0-rc.30',
+    publishedJoltRelease: '0.1.0',
     features: {
       gradient: ['web', 'ios', 'android'],
       loadingEffects: ['web', 'ios', 'android'],
@@ -201,10 +202,10 @@ export const targetCapabilities = {
       id: 'vue-web',
       framework: 'vue',
       renderer: 'dom',
-      status: 'experimental',
+      status: 'stable',
       components: componentNames,
       rendering: {
-        client: 'experimental',
+        client: 'stable',
         serverImport: 'experimental',
         serverHTML: 'experimental',
         hydration: 'experimental',
@@ -212,7 +213,7 @@ export const targetCapabilities = {
         streaming: 'unverified',
         rsc: 'unsupported',
       },
-      motion: { engine: 'jolt', minimum: '0.1.0-rc.30', start: 'client-mount' },
+      motion: { engine: 'jolt', minimum: '0.1.0', start: 'client-mount' },
       ssr: {
         availability: '0.1.0-alpha.5',
         host: 'nuxt',
@@ -244,10 +245,10 @@ export const targetCapabilities = {
       id: 'vue-nativescript',
       framework: 'vue',
       renderer: 'nativescript',
-      status: 'experimental',
+      status: 'stable',
       components: componentNames,
       rendering: {
-        client: 'experimental',
+        client: 'stable',
         serverImport: 'unsupported',
         serverHTML: 'unsupported',
         hydration: 'unsupported',
@@ -255,7 +256,7 @@ export const targetCapabilities = {
         streaming: 'unsupported',
         rsc: 'unsupported',
       },
-      motion: { engine: 'jolt', minimum: '0.1.0-rc.30', start: 'native-loaded' },
+      motion: { engine: 'jolt', minimum: '0.1.0', start: 'native-loaded' },
     },
     ...(
       [

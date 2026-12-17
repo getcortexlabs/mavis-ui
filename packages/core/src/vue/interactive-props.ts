@@ -53,6 +53,7 @@ export const swipeActionsProps = {
   closeLabel: { type: String, default: 'Close actions' },
 }
 export const resizablePanelsProps = {
+  gesture: gestureProp,
   id: String,
   label,
   modelValue: { type: Number, default: 40 },
@@ -71,6 +72,7 @@ export const resizablePanelsProps = {
   expandLabel: { type: String, default: 'Expand panel' },
 }
 export const imageCompareProps = {
+  gesture: gestureProp,
   label,
   before: { type: String, required: true as const },
   after: { type: String, required: true as const },

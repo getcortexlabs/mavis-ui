@@ -1,3 +1,4 @@
+import { useWebPages } from '../pages.js'
 import {
   computed,
   defineComponent,
@@ -21,8 +22,7 @@ import {
 import { imageViewerProps, useCachedActivity, useMavisTheme } from '@getcortexlabs/mavis-core/vue'
 import { useMotionContext } from '../motion-context.js'
 import { MButton } from './MButton.js'
-import { sharedLayout } from '@rafaelaugusto/jolt/web/shared-layout'
-import { zoomable } from '@rafaelaugusto/jolt/web/zoom'
+type ViewerDriver = typeof import('./viewer-driver.js')
 
 export const MImageViewer = defineComponent({
   name: 'MImageViewer',
@@ -63,7 +63,6 @@ export const MImageViewer = defineComponent({
       zoom: WebZoomable | undefined
     let generation = 0,
       flying = false,
-      sliding: { stop(): void } | undefined,
       pendingClose = false
     let detachPhoto = () => {},
       opener: HTMLElement | undefined,
@@ -74,6 +73,9 @@ export const MImageViewer = defineComponent({
       detachPhoto = () => {}
       if (element && shared) detachPhoto = shared.attach(element, 'photo')
     }
+    let driver: ViewerDriver | undefined
+    let loading = false,
+      unavailable = false
     let zoomRevision = 0
     function releaseZoom() {
       ++zoomRevision
@@ -84,6 +86,7 @@ export const MImageViewer = defineComponent({
     }
     function startZoom() {
       if (
+        !driver ||
         !lease ||
         !requested.value ||
         !presented.value ||
@@ -91,12 +94,11 @@ export const MImageViewer = defineComponent({
         !viewport.value ||
         !loaded.value ||
         flying ||
-        sliding ||
         zoom
       )
         return
       const owner = ++zoomRevision
-      zoom = zoomable(lease.runtime, photo.value, {
+      zoom = driver.zoomable(lease.runtime, photo.value, {
         viewport: viewport.value,
         backdrop: backdrop.value,
         chrome: chrome.value,
@@ -144,48 +146,13 @@ export const MImageViewer = defineComponent({
         target.focus({ preventScroll: true })
       opener = undefined
     }
-    function stopSlide() {
-      sliding?.stop()
-      sliding = undefined
-    }
-    // A gallery page arrives from the side it was asked from; zoom waits until it rests.
-    function slide(side: number) {
-      stopSlide()
-      const target = photo.value
-      if (!lease || !target?.isConnected || !side || lease.runtime.reducedMotion()) return false
-      const runtime = lease.runtime
-      const playback = runtime.animate(
-        target,
-        { x: [side * 56, 0], opacity: [0, 1] },
-        { type: 'spring', duration: 380, bounce: 0.08 },
-      )
-      // Shared layout and zoom take the photo over only once it rests.
-      const settle = () => {
-        if (target.isConnected) runtime.release(target)
-        if (target === photo.value && presented.value) attachImage(target)
-      }
-      const current = {
-        stop() {
-          playback.stop()
-          settle()
-        },
-      }
-      sliding = current
-      void playback.finished.then(() => {
-        if (sliding !== current) return
-        sliding = undefined
-        settle()
-        startZoom()
-      })
-      return true
-    }
     function finishClose() {
       if (!presented.value || requested.value) {
         pendingClose = false
         return
       }
       pendingClose = false
-      stopSlide()
+      pages.turn.reset()
       releaseZoom()
       const token = ++generation
       flying = false
@@ -213,6 +180,29 @@ export const MImageViewer = defineComponent({
         finishClose()
         return
       }
+      if (!driver && !unavailable) {
+        if (!loading) {
+          loading = true
+          void import('./viewer-driver.js')
+            .then(
+              (module) => {
+                driver = module
+              },
+              () => {
+                unavailable = true
+              },
+            )
+            .then(() => {
+              loading = false
+              sync()
+            })
+        }
+        return
+      }
+      if (driver && !shared)
+        shared = driver.sharedLayout(lease.runtime, document.body, {
+          transition: { type: 'spring', duration: 460, bounce: 0.06 },
+        })
       pendingClose = false
       if (presented.value) {
         if (
@@ -224,14 +214,9 @@ export const MImageViewer = defineComponent({
           releaseZoom()
           flying = false
           loaded.value = failed.value = false
-          const from = props.images.findIndex((image) => image.key === displayed.value?.key)
-          const to = props.images.findIndex((image) => image.key === selected.value?.key)
-          const rtl =
-            !!viewport.value && getComputedStyle(viewport.value).direction === 'rtl' ? -1 : 1
           displayed.value = selected.value
           void nextTick(() => {
-            if (!slide(from < 0 || to < 0 || from === to ? 0 : (to > from ? 1 : -1) * rtl))
-              attachImage(photo.value)
+            attachImage(photo.value)
             if (photo.value?.complete && photo.value.naturalWidth) {
               loaded.value = true
               startZoom()
@@ -276,6 +261,24 @@ export const MImageViewer = defineComponent({
       emit('update:open', false)
       emit('close', reason)
     }
+    const pages = useWebPages<ViewerImage['key']>({
+      current: () => (presented.value ? displayed.value?.key : undefined),
+      enabled: () =>
+        !!requested.value &&
+        presented.value &&
+        !flying &&
+        !props.disabled &&
+        scale.value <= 1.001 &&
+        (zoom?.state.scale ?? 1) <= 1.001,
+      neighbour: (direction) =>
+        props.images[
+          props.images.findIndex((item) => item.key === displayed.value?.key) + direction
+        ]?.key,
+      order: (a, b) =>
+        props.images.findIndex((item) => item.key === a) -
+        props.images.findIndex((item) => item.key === b),
+      select: (key) => emit('update:modelValue', key),
+    })
     function move(delta: number) {
       const index = props.images.findIndex((image) => image.key === selected.value?.key)
       const next = props.images[index + delta]
@@ -306,20 +309,20 @@ export const MImageViewer = defineComponent({
         (event.key === 'ArrowRight' || event.key === 'ArrowLeft')
       ) {
         event.preventDefault()
-        move(event.key === 'ArrowRight' ? 1 : -1)
+        move(
+          (event.key === 'ArrowRight' ? 1 : -1) *
+            (viewport.value && getComputedStyle(viewport.value).direction === 'rtl' ? -1 : 1),
+        )
       }
     }
     function connect() {
       if (lease) return
       lease = context.acquire(document)
-      shared = sharedLayout(lease.runtime, document.body, {
-        transition: { type: 'spring', duration: 460, bounce: 0.06 },
-      })
       sync()
     }
     function cleanup() {
       ++generation
-      stopSlide()
+      pages.turn.reset()
       pendingClose = flying = false
       releaseZoom()
       detachPhoto()
@@ -521,43 +524,57 @@ export const MImageViewer = defineComponent({
                           ),
                         ],
                       ),
-                      h(
-                        'div',
-                        {
-                          ref: viewport,
-                          tabindex: 0,
-                          'aria-label': displayed.value.alt,
-                          class: 'm-image-viewer-viewport',
-                        },
-                        [
-                          h('img', {
-                            key: `${choiceKey(displayed.value.key)}:${displayed.value.src}`,
-                            ref: photo,
-                            src: displayed.value.src,
-                            alt: displayed.value.alt,
-                            draggable: false,
+                      pages.render(
+                        h(
+                          'div',
+                          {
+                            ref: viewport,
+                            style: { gridRow: 1 },
+                            tabindex: 0,
+                            'aria-label': displayed.value.alt,
+                            class: 'm-image-viewer-viewport',
+                          },
+                          [
+                            h('img', {
+                              key: `${choiceKey(displayed.value.key)}:${displayed.value.src}`,
+                              ref: photo,
+                              src: displayed.value.src,
+                              alt: displayed.value.alt,
+                              draggable: false,
 
-                            onLoad: (event: Event) => {
-                              if (event.currentTarget !== photo.value) return
-                              loaded.value = true
-                              failed.value = false
-                              startZoom()
-                            },
-                            onError: (event: Event) => {
-                              if (event.currentTarget !== photo.value) return
-                              failed.value = true
-                              loaded.value = false
-                              if (displayed.value) emit('error', displayed.value)
-                            },
-                          }),
-                          failed.value
-                            ? h(
-                                'p',
-                                { role: 'status', style: { position: 'absolute' } },
-                                props.errorLabel,
-                              )
-                            : null,
-                        ],
+                              onLoad: (event: Event) => {
+                                if (event.currentTarget !== photo.value) return
+                                loaded.value = true
+                                failed.value = false
+                                startZoom()
+                              },
+                              onError: (event: Event) => {
+                                if (event.currentTarget !== photo.value) return
+                                failed.value = true
+                                loaded.value = false
+                                if (displayed.value) emit('error', displayed.value)
+                              },
+                            }),
+                            failed.value
+                              ? h(
+                                  'p',
+                                  { role: 'status', style: { position: 'absolute' } },
+                                  props.errorLabel,
+                                )
+                              : null,
+                          ],
+                        ),
+                        (key) => {
+                          const item = props.images.find((entry) => entry.key === key)
+                          return item
+                            ? h('img', {
+                                src: item.src,
+                                alt: '',
+                                style: { width: '100%', height: '100%', objectFit: 'contain' },
+                              })
+                            : null
+                        },
+                        true,
                       ),
                     ],
                   ),

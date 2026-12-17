@@ -381,7 +381,8 @@ export function createImageCropper(
                     {
                       label: props.moveLabel,
                       disabled: props.disabled || !source.value,
-                      ...(platform === 'web' && { frame: frame.value }),
+                      frame: frame.value,
+                      gesture: props.gesture,
                       onGesture: gesture,
                       onStep: (v: { x: number; y: number }) => pan(-v.x, -v.y),
                     },

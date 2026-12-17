@@ -1,16 +1,13 @@
-import { computed, defineComponent, h, mergeProps, ref, watch, type PropType } from 'vue'
+import { attachMotionGesture } from '@getcortexlabs/mavis-core/experimental'
+import { relateWebGestures } from '../gesture-relate.js'
+import { computed, defineComponent, h, mergeProps, ref, watch } from 'vue'
 import { advancedGestureProps } from '@getcortexlabs/mavis-core/vue'
 import { useConnectedMotion } from '../connected-motion.js'
 import { useMotionContext } from '../motion-context.js'
 
-type CropFrame = Record<
-  'width' | 'height' | 'left' | 'right' | 'top' | 'bottom' | 'min' | 'max',
-  number
->
-
 export const Gesture = defineComponent({
   inheritAttrs: false,
-  props: { ...advancedGestureProps, frame: Object as PropType<CropFrame> },
+  props: advancedGestureProps,
   emits: ['gesture', 'step'],
   setup(props, { attrs, slots, emit }) {
     const root = ref<HTMLElement>()
@@ -23,8 +20,8 @@ export const Gesture = defineComponent({
         ({ gestures, bind }) => {
           if (disposed) return
           stop = watch(
-            () => props.frame,
-            (frame, _, cleanup) => {
+            () => [props.frame, props.gesture] as const,
+            ([frame, slot], _, cleanup) => {
               const view = target.ownerDocument.defaultView!
               const reset = () => input.jumpTo({ x: 0, y: 0, scale: 1 })
               const abort = () => input.cancel()
@@ -72,6 +69,8 @@ export const Gesture = defineComponent({
                   reset()
                 },
               })
+              const detachGesture =
+                slot && attachMotionGesture(slot, { gesture: input, relate: relateWebGestures })
               const layer = frame && target.querySelector<HTMLElement>('[data-m-crop-layer]')
               const binding =
                 layer && bind(runtime, layer, { x: input.x, y: input.y, scale: input.scale })
@@ -85,6 +84,7 @@ export const Gesture = defineComponent({
                 input.cancel()
                 geometry?.dispose()
                 binding?.dispose()
+                detachGesture?.()
                 input.dispose()
               })
             },

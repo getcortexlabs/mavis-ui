@@ -281,6 +281,7 @@ export const radioGroupProps = {
 }
 export const radioGroupEmits = { 'update:modelValue': (value: ChoiceValue) => isChoiceValue(value) }
 export const tabsProps = {
+  swipe: Boolean,
   keepAlive: Boolean,
   id: viewProps.id,
   accessibilityHidden: viewProps.accessibilityHidden,

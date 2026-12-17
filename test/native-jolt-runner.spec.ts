@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { readdir, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -30,6 +30,7 @@ async function run(platform: 'android' | 'ios', failure: boolean, hangs = false,
     String.raw`import child from 'node:child_process'
 import { syncBuiltinESMExports } from 'node:module'
 import { appendFileSync } from 'node:fs'
+child.spawnSync = (command,args)=>({status:0,stderr:'',stdout:args.includes('list')?JSON.stringify({devices:{}}):'SpringBoard diagnostic'})
 child.execFileSync = (command, args) => {
   appendFileSync('sdk-calls.jsonl', JSON.stringify({ command, args }) + '\n')
   if (command === process.execPath) {
@@ -108,14 +109,15 @@ it('proves that SpringBoard answers before the probe and restarts a simulator th
     .trim()
     .split('\n')
     .map((line) => JSON.parse(line))
+  const output = join(cwd, 'artifacts/jolt15/ios')
+  const diagnostic = (await readdir(output)).find((name) => name.startsWith('simulator-boot-1-'))!
+  expect(await readFile(join(output, diagnostic), 'utf8')).toContain('SpringBoard diagnostic')
   const probe = calls.findIndex(({ command }) => command === process.execPath)
   expect(calls.slice(0, probe).map(({ args }) => args.slice(1).join(' '))).toEqual([
     'list devices available --json',
-    'boot test-phone',
     'bootstatus test-phone -b',
     'launch test-phone com.apple.Preferences',
     'shutdown test-phone',
-    'boot test-phone',
     'bootstatus test-phone -b',
     'launch test-phone com.apple.Preferences',
     'terminate test-phone com.apple.Preferences',
@@ -129,6 +131,6 @@ it('uses the simulator reserved for this runner instead of the first one availab
     .trim()
     .split('\n')
     .map((line) => JSON.parse(line))
-  expect(calls[1].args).toEqual(['simctl', 'boot', 'reserved-phone'])
+  expect(calls[1].args).toEqual(['simctl', 'bootstatus', 'reserved-phone', '-b'])
   expect(calls.at(-1).args).toEqual(['simctl', 'shutdown', 'reserved-phone'])
 })

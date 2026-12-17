@@ -1,3 +1,5 @@
+import { onUpdated } from 'nativescript-vue'
+import { syncChoiceTraits } from '../accessibility.js'
 import {
   defineComponent,
   h,
@@ -43,6 +45,7 @@ export const MSegmentedControl = defineComponent({
   emits: segmentedEmits,
   setup(props, { attrs, emit }) {
     useButtonAction()
+    onUpdated(() => controls.forEach(syncChoiceTraits))
     const { theme } = useMavisTheme()
     const nativeAttrs = useNativeViewAttrs(props)
     const controls = new Map<string, View>()
@@ -224,6 +227,7 @@ export const MSegmentedControl = defineComponent({
                       onTap: () => request(option),
                       onLoaded: (event: EventData) => {
                         const button = event.object as View
+                        syncChoiceTraits(button)
                         controls.set(key, button)
                         fit()
                         observers.get(key)?.()

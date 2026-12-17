@@ -2,6 +2,66 @@
 
 Issue [#26](https://github.com/getcortexlabs/mavis-ui/issues/26) establishes a repeatable workload. It does not certify a frame rate or a maximum supported screen size. [#56](https://github.com/getcortexlabs/mavis-ui/issues/56) added a measurement memo to the native layout adapters; the recorded observations before and after it are in `performance/baseline`.
 
+## Mavis 0.1.0 and Jolt 0.1.0
+
+RC.27 uses Jolt RC.30. The same named-import harness builds each local tarball with Vue external, ES2022 and the Mavis plugin. Measurements are JavaScript bytes (gzip 9 / Brotli 6) summed once per emitted chunk. Opening counts the static closure of the sheet controller plus initial code. It excludes optional viewer zoom. Deferred includes every lazy chunk, including features a visitor might never use. Do not add opening to initial.
+
+| Vite  | Scenario | Mavis |           Initial |          Deferred |           Opening |
+| ----- | -------- | ----- | ----------------: | ----------------: | ----------------: |
+| 8.3.5 | MSheet   | RC.27 |   46,506 / 44,492 |   70,670 / 68,352 |  101,490 / 97,816 |
+| 8.3.5 | MSheet   | 0.1.0 |   47,497 / 45,385 |   71,706 / 69,309 |   80,628 / 77,379 |
+| 8.3.5 | scroll   | RC.27 |   59,699 / 56,617 |   47,320 / 45,869 |   59,699 / 56,617 |
+| 8.3.5 | scroll   | 0.1.0 |   57,472 / 54,432 |   47,600 / 46,137 |   57,472 / 54,432 |
+| 8.3.5 | gestures | RC.27 |   46,649 / 44,631 |   70,588 / 68,287 |  101,550 / 97,880 |
+| 8.3.5 | gestures | 0.1.0 |   47,635 / 45,505 |   71,625 / 69,235 |   80,683 / 77,413 |
+| 8.3.5 | image    | RC.27 |   94,106 / 90,133 |   30,807 / 29,571 | 109,224 / 104,672 |
+| 8.3.5 | image    | 0.1.0 |   52,034 / 49,671 |   82,863 / 79,841 |   87,781 / 84,073 |
+| 8.3.5 | region   | RC.27 |   26,842 / 25,920 |             0 / 0 |                 — |
+| 8.3.5 | region   | 0.1.0 |   27,338 / 26,307 |             0 / 0 |                 — |
+| 8.3.5 | lazy     | RC.27 |   94,517 / 89,245 | 370,847 / 353,357 |                 — |
+| 8.3.5 | lazy     | 0.1.0 |   95,977 / 90,524 | 374,126 / 356,552 |                 — |
+| 8.3.5 | eager    | RC.27 | 365,480 / 339,580 |   30,943 / 29,811 |                 — |
+| 8.3.5 | eager    | 0.1.0 | 370,023 / 343,606 |   29,969 / 28,860 |                 — |
+| 6.4.5 | MSheet   | RC.27 |   46,510 / 44,411 |   73,167 / 70,807 |  103,300 / 99,487 |
+| 6.4.5 | MSheet   | 0.1.0 |   47,124 / 44,783 |   74,802 / 72,296 |   81,612 / 78,097 |
+| 6.4.5 | scroll   | RC.27 |   60,687 / 57,470 |   49,202 / 47,672 |   60,687 / 57,470 |
+| 6.4.5 | scroll   | 0.1.0 |   58,714 / 55,367 |   49,521 / 47,979 |   58,714 / 55,367 |
+| 6.4.5 | gestures | RC.27 |   46,660 / 44,492 |   73,100 / 70,726 |  103,369 / 99,471 |
+| 6.4.5 | gestures | 0.1.0 |   47,259 / 44,996 |   74,708 / 72,194 |   81,655 / 78,206 |
+| 6.4.5 | image    | RC.27 |   95,765 / 89,926 |   31,529 / 30,285 | 111,036 / 104,587 |
+| 6.4.5 | image    | 0.1.0 |   51,086 / 48,585 |   86,046 / 82,879 |   87,865 / 83,957 |
+| 6.4.5 | region   | RC.27 |   27,635 / 26,628 |             0 / 0 |                 — |
+| 6.4.5 | region   | 0.1.0 |   28,080 / 27,060 |             0 / 0 |                 — |
+| 6.4.5 | lazy     | RC.27 |   79,669 / 74,773 | 386,631 / 368,838 |                 — |
+| 6.4.5 | lazy     | 0.1.0 |   80,330 / 75,381 | 391,429 / 373,521 |                 — |
+| 6.4.5 | eager    | RC.27 | 348,916 / 309,807 |   32,520 / 31,201 |                 — |
+| 6.4.5 | eager    | 0.1.0 | 351,585 / 312,216 |   31,702 / 30,460 |                 — |
+
+Run `npm run release:pack`, `npm run release:check`, then `node scripts/component-costs.mjs`. The installed Vite 8 consumer checks every named component against [the recorded baseline](performance/components.json) and rejects new control dependencies or an earlier full engine. Use `--measure --vite6 --sheets artifacts/sheets6.json` for the comparison build. The gestures case creates an explicit relation, image imports both MSheet and MImageViewer, and region creates a motion region alongside MBox. The eager registry intentionally includes the engine.
+
+The named viewer starts at 44,688 gzip bytes, down from 88,018. Its all-chunk cost rises from 106,649 to 117,341 bytes. The separate Vite 6 modular fixture includes application setup. Its full registry starts at 362,777 bytes and totals 392,829, up from 358,841 and 390,032. The extra calendar paging and divider gesture code raises the all-chunk limits for calendar, comparison and panels. Initial limits remain unchanged. The deck plus graph comes to 95,813 bytes with or without the plugin.
+
+The built VitePress home requested 221,330 gzip bytes of JavaScript in the first 1.6 seconds of local Chromium navigation, compared with 657,345 for RC.27. Both builds included the playground. The home now starts its live iframe within 200 px of the viewport. Scrolling to it still loads the example. These are compressed response bodies, including prefetches, with external requests blocked.
+
+### Native layout on phones
+
+The catalog debug build used stable dependencies on both sides of the layout change. Each cell gives the median of five warm mounts in ms after one discarded mount. The slow-case guard skipped deeper baseline runs on Android. These figures isolate the width change and cannot be used to attribute the difference to a Jolt upgrade.
+
+| Device                 | 4 cards, depth 0 |       Depth 2 |         Depth 4 |         Depth 6 |       64 flat |
+| ---------------------- | ---------------: | ------------: | --------------: | --------------: | ------------: |
+| POCO, Android 16       |      89.1 → 78.2 | 387.7 → 100.3 | skipped → 111.3 | skipped → 113.5 | 989.2 → 866.2 |
+| iPhone XR, iOS 18.7.12 |      33.3 → 33.4 |     66.7 → 50 |      183 → 66.7 |  1,133.3 → 66.7 | 333.3 → 316.7 |
+
+Both phones passed the eight layout geometry checks, recorded zero layout events in the idle window and had no remaining loaded cards, observers or retained touch handlers after teardown. This does not establish a frame rate or validate assistive speech. The large flat case still merits attention.
+
+The same two phones ran the advanced catalog (26 checks each) and the screen controls probe (27 on Android and 28 on iOS). The probes exercise application code and host views. System input also switched tabs, skipping the disabled tab, on each device. On the XR the gallery paged, pinched to 172%, panned without paging, reset to 100% and paged again. The pinch used XCTest on the phone. No VoiceOver, TalkBack or Narrator speech is inferred from those tests.
+
+### Runtime and motion audit
+
+- Run `node scripts/check-jolt-compiler.mjs --browser` against the installed fixture for Vite 6 and 8. The report separates static WAAPI and haptics decisions from dynamic and timed paths.
+- Use `MAVIS_SOAK_SECONDS=3600 node scripts/check-web-lifetime.mjs` for an hour of Chromium mount, close, KeepAlive, reopen, teardown and forced GC checks. CI runs a short cycle. A forced collection verifies reachability under that workload.
+- The RC.18.4 inventory in #460 predates the sheet controller, relation-aware Web and native dividers, image crop gestures and controlled page turns. Keep date arithmetic, snap selection, model vetoes and scheduler collision policy in Mavis. Native tree exits depend on rafaelaugustos/jolt#710 via #547. Physical precision (#532), predictive back extensions (#454) and experimental host parity remain separate work.
+
 ## Published Jolt RC.30, 2026-12-17
 
 Both runs use local Mavis tarballs. The first includes the earlier button, table and list optimizations on RC.29. The second includes the RC.30 integration and compact production diagnostics. The numbers are compressed JavaScript bytes with Vue external. They measure transfer size, without CSS or fonts. They do not measure startup latency.

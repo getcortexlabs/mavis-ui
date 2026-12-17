@@ -206,6 +206,24 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
   const { Windows, XamlWindow, native, toPromise } = runtime
   const Xaml = Windows.UI.Xaml
   const C = Xaml.Controls
+  let radioId = 0
+  const templates = new Map<string, unknown>()
+  function choiceTemplate(type: string) {
+    if (!templates.has(type)) {
+      templates.set(
+        type,
+        Xaml.Markup.XamlReader.Load(
+          `<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="${type}"><ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" /></ControlTemplate>`,
+        ),
+      )
+    }
+    return templates.get(type)
+  }
+  function syncChoice(node: NativeNode) {
+    if (!node.state?.choice) return
+    const state = node.props.state
+    node.native.IsChecked = state === 'mixed' ? null : state === 'checked' || state === 'selected'
+  }
   const Automation = Xaml.Automation.AutomationProperties
   const { title = 'Mavis', width = 780, height = 620, onClose = () => {} } = options
   const fonts = (
@@ -454,7 +472,8 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
         Automation.SetHeadingLevel(node.native, level[`Level${Number(value)}`])
     } else if (key === 'hidden')
       node.native.Visibility = value ? Xaml.Visibility.Collapsed : Xaml.Visibility.Visible
-    else if (key === 'role' || key === 'state') return true
+    else if (key === 'state') syncChoice(node)
+    else if (key === 'role') return true
     else return false
     return true
   }
@@ -852,7 +871,7 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
       node.native = canvas
       node.state = { content: canvas, order: [] }
     },
-    create(node) {
+    create(node, initial) {
       const kind = node.kind
       const state: any = (node.state = {})
       if (kind === 'text') {
@@ -881,7 +900,21 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
             Math.ceil(Number(node.props.fontSize ?? 14) * 1.45) * Number(node.props.rows ?? 1),
         })
       } else if (kind === 'press') {
-        const view = new C.Button()
+        // Vue supplies the initial VNode props before patching fields individually.
+        // Select the automation peer once. Only the template is shared across hosts.
+        const role = initial?.role
+        const radio = role === 'radio' || role === 'tab'
+        const toggle =
+          role === 'switch' || role === 'checkbox' || (role === 'button' && initial?.state != null)
+        const view = radio ? new C.RadioButton() : toggle ? new C.CheckBox() : new C.Button()
+        if (radio || toggle) {
+          state.choice = radio ? 'RadioButton' : 'CheckBox'
+          view.Template = choiceTemplate(state.choice)
+          // The model owns the selection, including vetoes. Never let XAML
+          // implicitly deselect a sibling in a different Mavis group.
+          if (radio) view.GroupName = 'mavis-radio-' + ++radioId
+          else view.IsThreeState = true
+        }
         view.Padding = edges(0)
         view.BorderThickness = edges(0)
         view.MinWidth = 0
@@ -913,6 +946,7 @@ export function createHost(options: WindowsHostOptions = {}): WindowsHost {
         view.PointerCaptureLost = lift
         view.PointerCanceled = lift
         view.Click = () => {
+          syncChoice(node)
           if (closed || node.props.disabled) return
           const at = state.pressedAt
           state.pressedAt = undefined

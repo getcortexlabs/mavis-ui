@@ -25,12 +25,14 @@ const componentBudgets = {
   MGauge: [92_000, 93_000],
   MCarousel: [107_000, 117_000],
   MNumberFlow: [87_000, 87_000],
-  MCalendar: [66_000, 114_000],
+  // The new horizontal month preview and divider recognizers share a deferred
+  // Jolt gesture chunk. See test/performance.md for isolated vs shared costs.
+  MCalendar: [66_000, 118_000],
   MTimePicker: [65_000, 137_000],
   MDatePicker: [69_000, 140_000],
-  MImageCompare: [45_000, 45_000],
+  MImageCompare: [45_000, 52_000],
   MImageCropper: [64_000, 115_000],
-  MResizablePanels: [64_000, 103_000],
+  MResizablePanels: [64_000, 108_000],
   MScheduler: [66_000, 117_000],
   MSearchBar: [112_000, 125_000],
   MKanban: [77_000, 138_000],
@@ -366,8 +368,8 @@ for (const [name, code] of Object.entries(entries)) {
       assert(modules.some(graph), 'The first mounted deck must be able to load its interpreter')
       assert(results.full.initialGzipBytes <= 365_000, 'Full Web registration exceeds 365 KB gzip')
       assert(
-        results.full.gzipBytes <= 390_500,
-        'Full Web registration exceeds 390.5 KB gzip including deferred chunks',
+        results.full.gzipBytes <= 393_000,
+        'Full Web registration exceeds 393 KB gzip including deferred chunks',
       )
     }
     if (name === 'services') {

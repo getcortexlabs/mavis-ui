@@ -5,6 +5,8 @@ description: Edição de datas civis gregorianas e calendário temático em Vue 
 
 # Date Picker
 
+Na Web e no NativeScript, arraste a grade de dias na horizontal para ver o mês anterior ou seguinte. A navegação respeita `min`, `max` e RTL e preserva a seleção. Toque em um dia para escolher a data. Em telas estreitas com rolagem horizontal, role a grade e use os botões de mês.
+
 `MDatePicker` combina um editor de texto com rótulo visível e um calendário temático em [Sheet](./sheet). O valor é uma **data civil** gregoriana, como `2026-11-12`, independente de horário, instante ou fuso.
 
 <ComponentPreview component="date-picker" :height="760" />

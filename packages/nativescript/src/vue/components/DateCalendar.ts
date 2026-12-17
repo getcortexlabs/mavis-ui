@@ -1,3 +1,9 @@
+import { useNativePages } from '../pages.js'
+import {
+  calendarMonth,
+  addCivilMonths,
+  type CivilDate as MonthDate,
+} from '@getcortexlabs/mavis-core'
 import { useMotionSurface } from '../use-motion-surface.js'
 import { defineComponent, h, type PropType } from 'nativescript-vue'
 import { calendarDayLabel } from '@getcortexlabs/mavis-core'
@@ -66,6 +72,16 @@ export const DateCalendar = defineComponent({
   setup(props, { emit }) {
     const { theme } = useMavisTheme()
     const calendar = useDateCalendar(props, (value) => emit('update:activeDate', value))
+    const pages = useNativePages<string>({
+      current: () => props.activeDate.slice(0, 7),
+      enabled: () => !props.disabled,
+      neighbour: (direction) =>
+        calendar.canPage(direction)
+          ? addCivilMonths(props.activeDate, direction).slice(0, 7)
+          : undefined,
+      order: (a, b) => a.localeCompare(b),
+      select: (month) => calendar.page(month > props.activeDate.slice(0, 7) ? 1 : -1),
+    })
     const presentation = useCalendarMotion(() => props.activeDate)
     const motion = useMotionSurface(() => presentation.grid)
     return () => {
@@ -104,75 +120,108 @@ export const DateCalendar = defineComponent({
                 ],
               },
             ),
-            h('ScrollView', { orientation: 'horizontal' }, [
-              h(
-                'GridLayout',
-                {
-                  ...motion,
-                  columns: 'auto,auto,auto,auto,auto,auto,auto',
-                  rows: Array.from(
-                    { length: calendar.cells.value.length / 7 + 1 },
-                    () => 'auto',
-                  ).join(','),
-                },
-                [
-                  ...calendar.weekdays.value.map((weekday, column) =>
-                    h(MText, {
-                      key: `weekday-${weekday}`,
-                      row: 0,
-                      col: column,
-                      text: calendar.words.value.shortWeekdays[weekday],
-                      variant: 'caption',
-                      tone: 'muted',
-                      accessibilityLabel: calendar.words.value.weekdays[weekday],
-                      style: { minWidth: 44, textAlignment: 'center', padding: 8 },
+            pages.render(
+              h('ScrollView', { orientation: 'horizontal' }, [
+                h(
+                  'GridLayout',
+                  {
+                    ...motion,
+                    columns: 'auto,auto,auto,auto,auto,auto,auto',
+                    rows: Array.from(
+                      { length: calendar.cells.value.length / 7 + 1 },
+                      () => 'auto',
+                    ).join(','),
+                  },
+                  [
+                    ...calendar.weekdays.value.map((weekday, column) =>
+                      h(MText, {
+                        key: `weekday-${weekday}`,
+                        row: 0,
+                        col: column,
+                        text: calendar.words.value.shortWeekdays[weekday],
+                        variant: 'caption',
+                        tone: 'muted',
+                        accessibilityLabel: calendar.words.value.weekdays[weekday],
+                        style: { minWidth: 44, textAlignment: 'center', padding: 8 },
+                      }),
+                    ),
+                    ...calendar.cells.value.map((date, index) => {
+                      if (!date) return null
+                      const selected =
+                        date === props.selected ||
+                        date === props.rangeStart ||
+                        date === props.rangeEnd
+                      const tone = calendar.tone(date)
+                      const today = date === calendar.today.value
+                      return h(CalendarDay, {
+                        tone,
+                        delay: tone === 'band' ? calendar.delay(date) : 0,
+                        today,
+                        key: date,
+                        row: Math.floor(index / 7) + 1,
+                        col: index % 7,
+                        text: String(Number(date.slice(8))),
+                        variant: 'ghost',
+                        accessibilityLabel: calendarDayLabel(date, props.locale),
+                        accessibilityValue: [
+                          selected ? calendar.words.value.selected : '',
+                          today ? calendar.words.value.today : '',
+                        ]
+                          .filter(Boolean)
+                          .join(', '),
+                        disabled: props.disabled || props.readonly || !calendar.available(date),
+                        style: {
+                          minWidth: 44,
+                          minHeight: 48,
+                          margin: 1,
+                          paddingLeft: 6,
+                          paddingRight: 6,
+                          borderWidth: 2,
+                          borderColor: selected ? colors.primary : 'transparent',
+                          borderRadius: radius.sm,
+                          color: colors.text,
+                        },
+                        onClick: () => {
+                          if (
+                            pages.acceptTap() &&
+                            !props.disabled &&
+                            !props.readonly &&
+                            calendar.available(date)
+                          )
+                            emit('select', date)
+                        },
+                      })
+                    }),
+                  ],
+                ),
+              ]),
+              (month) => {
+                const labels = [
+                  ...calendar.weekdays.value.map((day) => calendar.words.value.shortWeekdays[day]),
+                  ...calendarMonth((month + '-01') as MonthDate, calendar.firstDay.value).map(
+                    (date) => (date ? String(Number(date.slice(8))) : ''),
+                  ),
+                ]
+                return h(
+                  'GridLayout',
+                  {
+                    columns: '*,*,*,*,*,*,*',
+                    rows: Array(labels.length / 7)
+                      .fill(44)
+                      .join(','),
+                  },
+                  labels.map((text, i) =>
+                    h('Label', {
+                      text,
+                      row: Math.floor(i / 7),
+                      col: i % 7,
+                      textAlignment: 'center',
+                      color: colors.text,
                     }),
                   ),
-                  ...calendar.cells.value.map((date, index) => {
-                    if (!date) return null
-                    const selected =
-                      date === props.selected ||
-                      date === props.rangeStart ||
-                      date === props.rangeEnd
-                    const tone = calendar.tone(date)
-                    const today = date === calendar.today.value
-                    return h(CalendarDay, {
-                      tone,
-                      delay: tone === 'band' ? calendar.delay(date) : 0,
-                      today,
-                      key: date,
-                      row: Math.floor(index / 7) + 1,
-                      col: index % 7,
-                      text: String(Number(date.slice(8))),
-                      variant: 'ghost',
-                      accessibilityLabel: calendarDayLabel(date, props.locale),
-                      accessibilityValue: [
-                        selected ? calendar.words.value.selected : '',
-                        today ? calendar.words.value.today : '',
-                      ]
-                        .filter(Boolean)
-                        .join(', '),
-                      disabled: props.disabled || props.readonly || !calendar.available(date),
-                      style: {
-                        minWidth: 44,
-                        minHeight: 48,
-                        margin: 1,
-                        paddingLeft: 6,
-                        paddingRight: 6,
-                        borderWidth: 2,
-                        borderColor: selected ? colors.primary : 'transparent',
-                        borderRadius: radius.sm,
-                        color: colors.text,
-                      },
-                      onClick: () => {
-                        if (!props.disabled && !props.readonly && calendar.available(date))
-                          emit('select', date)
-                      },
-                    })
-                  }),
-                ],
-              ),
-            ]),
+                )
+              },
+            ),
           ],
         },
       )

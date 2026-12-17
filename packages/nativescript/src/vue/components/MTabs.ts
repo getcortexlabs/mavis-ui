@@ -1,3 +1,6 @@
+import { onUpdated } from 'nativescript-vue'
+import { syncChoiceTraits } from '../accessibility.js'
+import { useNativePages } from '../pages.js'
 import {
   computed,
   KeepAlive,
@@ -40,6 +43,7 @@ export const MTabs = defineComponent({
   slots: Object as SlotsType<{ default: TabPanelProps }>,
   setup(props, { attrs, emit, slots }) {
     useButtonAction()
+    onUpdated(() => controls.forEach(syncChoiceTraits))
     const { theme } = useMavisTheme()
     const nativeAttrs = useNativeViewAttrs(props)
     const controls = new Map<string, View>()
@@ -156,7 +160,7 @@ export const MTabs = defineComponent({
     function arrive(event: EventData) {
       const direction = travel
       travel = 0
-      if (!direction) return
+      if (!direction || props.swipe) return
       const { keyframes, transition } = directionalArrival(theme.value, direction)
       arrival?.stop()
       arrival = animate(event.object as View, keyframes, transition)
@@ -175,9 +179,75 @@ export const MTabs = defineComponent({
         reveal(button)
       }
     }
+    const pages = useNativePages<TabOption['value']>({
+      current: () => (props.swipe ? props.modelValue : undefined),
+      enabled: () => props.swipe && !props.disabled,
+      neighbour(direction) {
+        let i = props.tabs.findIndex((tab) => tab.value === props.modelValue)
+        if (i < 0) return
+        for (i += direction; i >= 0 && i < props.tabs.length; i += direction)
+          if (!props.tabs[i]!.disabled) return props.tabs[i]!.value
+      },
+      select(value) {
+        const tab = props.tabs.find((item) => item.value === value)
+        if (tab && canChoose(tab, props.modelValue, props.disabled))
+          emit('update:modelValue', value)
+      },
+      order: (next, before) =>
+        selectionDirection(
+          props.tabs.map((tab) => tab.value),
+          before,
+          next,
+        ),
+      progress(target, fraction) {
+        if (!props.swipe) return
+        const from = selected.value && controls.get(choiceKey(selected.value.value))
+        const to = target != null ? controls.get(choiceKey(target)) : undefined
+        if (!from || !to || !row || !indicator) {
+          previous = undefined
+          schedule()
+          return
+        }
+        const start = from.getLocationRelativeTo(row),
+          end = to.getLocationRelativeTo(row)
+        if (!start || !end) return
+        motion?.stop()
+        const width = from.getActualSize().width
+        set(indicator, {
+          x: start.x + (end.x - start.x) * fraction,
+          scaleX: (width + (to.getActualSize().width - width) * fraction) / 100,
+        })
+        reveal(fraction > 0.5 ? to : from)
+      },
+    })
     return () => {
       const active = selected.value
       const { colors, typography } = theme.value
+      const panel = () =>
+        props.keepAlive
+          ? props.tabs.map((tab) =>
+              h(
+                KeepAlive,
+                { key: choiceKey(tab.value), max: 1 },
+                {
+                  default: () =>
+                    active?.value === tab.value
+                      ? h(
+                          MColumn,
+                          { onLoaded: arrive },
+                          { default: () => slots.default?.({ value: tab.value }) },
+                        )
+                      : null,
+                },
+              ),
+            )
+          : active
+            ? h(
+                MColumn,
+                { key: choiceKey(active.value), onLoaded: arrive },
+                { default: () => slots.default?.({ value: active.value }) },
+              )
+            : null
       return h(
         MColumn,
         mergeProps(attrs, {
@@ -240,9 +310,7 @@ export const MTabs = defineComponent({
                         accessibilityRole: 'button',
                         accessibilityLabel: tab.label,
                         accessibilityHint: props.label,
-                        accessibilityState: [chosen ? 'selected' : '', disabled ? 'disabled' : '']
-                          .filter(Boolean)
-                          .join(','),
+                        accessibilityState: chosen ? 'selected' : disabled ? 'disabled' : '',
                         isEnabled: !disabled,
                         iosAccessibilityAdjustsFontSize: true,
                         style: {
@@ -271,6 +339,7 @@ export const MTabs = defineComponent({
                         },
                         onLoaded: (event: EventData) => {
                           const button = event.object as View
+                          syncChoiceTraits(button)
                           controls.set(key, button)
                           observers.get(key)?.()
                           observers.set(
@@ -314,30 +383,14 @@ export const MTabs = defineComponent({
                 ]),
               ],
             ),
-            props.keepAlive
-              ? props.tabs.map((tab) =>
-                  h(
-                    KeepAlive,
-                    { key: choiceKey(tab.value), max: 1 },
-                    {
-                      default: () =>
-                        active?.value === tab.value
-                          ? h(
-                              MColumn,
-                              { onLoaded: arrive },
-                              { default: () => slots.default?.({ value: tab.value }) },
-                            )
-                          : null,
-                    },
-                  ),
-                )
-              : active
-                ? h(
-                    MColumn,
-                    { key: choiceKey(active.value), onLoaded: arrive },
-                    { default: () => slots.default?.({ value: active.value }) },
-                  )
-                : null,
+            props.swipe
+              ? pages.render(panel(), (value) => {
+                  // Never mount a second copy of a cached editor, its dialogs or its effects.
+                  if (!props.keepAlive) return slots.default?.({ value })
+                  const label = props.tabs.find((tab) => tab.value === value)?.label
+                  return h('Label', { text: label, color: colors.muted, textWrap: true })
+                })
+              : panel(),
           ],
         },
       )

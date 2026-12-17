@@ -7,7 +7,7 @@ import {
   useMavisTheme,
 } from '@getcortexlabs/mavis-core/vue'
 import { useAnimatedNumber } from '../animated-number.js'
-import { usePartitionPointer } from '../partition-pointer.js'
+import { useDivider } from '../partition.js'
 import { useCompareHint } from '../compare-hint.js'
 import { useMotionSurface } from '../use-motion-surface.js'
 import { createImageView } from './image-view.js'
@@ -32,9 +32,16 @@ export const MImageCompare = defineComponent({
       () => state.dragging.value,
     )
     const vertical = () => props.orientation === 'vertical'
-    const gestures = usePartitionPointer(
+    function finish(velocity = 0) {
+      state.end()
+      const projected = state.canonical.value + Math.min(6, Math.max(-6, velocity * 0.04))
+      if (Math.abs(projected - 50) <= 2) state.update(50)
+    }
+    const gestures = useDivider(
       {
         ...state,
+        gesture: () => props.gesture,
+        end: finish,
         value: () => state.canonical.value,
         vertical,
         direction: () => 1,

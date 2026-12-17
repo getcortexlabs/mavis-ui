@@ -143,3 +143,32 @@ for (const pt of [false, true]) {
     ).toContainText('0.1.0-rc.15')
   })
 }
+
+for (const pt of [false, true]) {
+  test(`search and sort the stable component report (${pt ? 'PT' : 'EN'})`, async ({ page }) => {
+    await page.goto(`${docsOrigin}${pt ? '/pt-BR' : ''}/guide/component-costs`)
+    const report = page.locator('.component-costs')
+    await expect(report.locator('p')).toContainText('Jolt 0.1.0')
+    await page.waitForFunction(
+      () =>
+        !!(document.querySelector('#app') as HTMLElement & { __vue_app__?: unknown })?.__vue_app__,
+    )
+    const query = report.getByRole('searchbox')
+    await query.fill('msHeet')
+    const rows = report.locator('tbody tr')
+    await expect(rows).toHaveCount(1)
+    await rows.locator('summary').click()
+    await expect(rows.locator('small')).toContainText('MButton')
+    await expect(rows.locator('small')).toContainText('jolt/web/')
+    await query.fill('')
+    await report.getByRole('combobox').selectOption('initial')
+    await expect
+      .poll(async () => {
+        const sizes = (await rows.locator('td:first-of-type').allTextContents()).map((text) =>
+          Number(text.split('/')[0]!.replace(/\D/g, '')),
+        )
+        return sizes.length > 90 && sizes.every((v, i) => i === 0 || v <= sizes[i - 1]!)
+      })
+      .toBe(true)
+  })
+}

@@ -75,6 +75,10 @@ const rules = [
   ],
   [spec, (file) => [`spec:${file}`]],
   // Also compiled into the native catalog's layout probe.
+  [
+    /^(test\/performance\/components\.json|scripts\/(component-costs|check-jolt-compiler)\.mjs)$/,
+    ['consumers'],
+  ],
   [/^test\/layout-contract\.ts$/, ['browser', 'consumers']],
   // Also served by the Web catalog at /checks/forms.
   [/^test\/consumers\/WebForms\.vue$/, ['browser', 'consumers']],
@@ -111,7 +115,7 @@ const rules = [
   // The NativeScript replay of the same corpus runs on simulators by hand.
   [/^test\/portable-native\//, []],
   [
-    /^(test\/performance\/|scripts\/(check-web-performance|compare-performance|compare-web-interactions)\.mjs$)/,
+    /^(test\/performance\/|scripts\/(check-web-performance|check-web-lifetime|compare-performance|compare-web-interactions)\.mjs$)/,
     ['performance'],
   ],
   // Unit, contract and type tests; the planner and release tests run in `plan`.

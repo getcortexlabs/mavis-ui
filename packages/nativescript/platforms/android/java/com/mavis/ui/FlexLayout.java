@@ -97,6 +97,14 @@ public class FlexLayout extends FlexboxLayout implements MeasureMemo.Owner {
         }
         super.onMeasure(widthSpec, heightSpec);
 
+        // The corrective pass only fixes the height of children whose width
+        // changed. In a resolved single-child chain that work compounds per level.
+        if (count == 1 && getChildAt(0) instanceof FlexLayout) {
+            View child = getChildAt(0);
+            int fixedWidth = child.getLayoutParams().width;
+            if (fixedWidth >= 0 && child.getMeasuredWidth() == fixedWidth) return;
+        }
+
         int[] widths = new int[count];
         int[] originalWidths = new int[count];
         float[] percentages = new float[count];

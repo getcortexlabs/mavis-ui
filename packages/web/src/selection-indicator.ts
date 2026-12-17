@@ -24,7 +24,7 @@ const base = 100
  */
 export function useElasticIndicator(
   read: () => HTMLElement | undefined,
-  options: { rows?: boolean } = {},
+  options: { rows?: boolean; preview?: () => SelectionBounds | undefined } = {},
 ) {
   const marker = ref<HTMLElement>()
   const { theme } = useMavisTheme()
@@ -135,11 +135,22 @@ export function useElasticIndicator(
       ? undefined
       : runtime.observeGeometry(element)
     const off = watch(state, apply, { flush: 'post' })
+    const offPreview =
+      options.preview &&
+      watch(
+        options.preview,
+        (bounds) => {
+          if (bounds) place({ bounds })
+          else place(state.value)
+        },
+        { flush: 'sync' },
+      )
     const offMotion = runtime.onReducedMotion((reduced) => {
       if (reduced) place(shown)
     })
     return () => {
       off()
+      offPreview?.()
       offMotion()
       playback?.stop()
       runtime.release(element)

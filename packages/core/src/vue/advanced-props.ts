@@ -8,8 +8,8 @@ import type {
 import type { ImageCrop, CropExportOptions } from '../image-crop.js'
 import type { CivilDate, DateLocale } from '../date.js'
 import type { SchedulerEvent, SchedulerDisambiguation } from '../scheduler.js'
-import type { MotionRegion } from '../experimental.js'
-import { spacingProp } from './props.js'
+import type { MotionGesture, MotionRegion } from '../experimental.js'
+import { gestureProp, spacingProp } from './props.js'
 const label = { type: String, required: true as const },
   animated = { type: Boolean, default: true }
 export const treeSelectProps = {
@@ -74,6 +74,7 @@ export const notificationCenterProps = {
   ungroupedLabel: { type: String, default: 'Notifications' },
 }
 export const imageCropperProps = {
+  gesture: gestureProp,
   id: String,
   label,
   src: { type: String, required: true as const },
@@ -97,6 +98,9 @@ export const imageCropperProps = {
   downLabel: { type: String, default: 'Move down' },
 }
 export const schedulerProps = {
+  gestureFor: Function as PropType<
+    (id: string, action: 'move' | 'resize') => MotionGesture | undefined
+  >,
   id: String,
   label,
   modelValue: { type: Array as PropType<readonly SchedulerEvent[]>, required: true as const },
@@ -138,7 +142,14 @@ export const advancedCanvasProps = {
   /** Moves the placed cells, and lets removed ones leave, as the layout changes. */
   motionRegion: { type: Object as PropType<MotionRegion>, default: undefined },
 }
-export const advancedGestureProps = { label, disabled: Boolean }
+export const advancedGestureProps = {
+  label,
+  disabled: Boolean,
+  gesture: gestureProp,
+  frame: Object as PropType<
+    Record<'width' | 'height' | 'left' | 'right' | 'top' | 'bottom' | 'min' | 'max', number>
+  >,
+}
 export interface AdvancedGesture {
   phase: 'start' | 'move' | 'end' | 'cancel'
   x: number

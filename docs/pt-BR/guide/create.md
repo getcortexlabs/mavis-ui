@@ -47,6 +47,18 @@ Flags explícitas são respeitadas. **Back** volta; **Change choices** revisa o 
 | `--shared-root` / `--entry`     | Pasta compartilhada e entrada Vue da adoção desktop; só o que a entrada importa é verificado |
 | `--starter`                     | Escreve uma entrada inicial que cabe no contrato de desktop do novo host     |
 
+## Atualizar um projeto {#update}
+
+Na pasta que contém `mavis.config.json`, confira o plano e aplique a versão do criador. Para CI, use a versão exata do criador e adicione `--json` para obter o plano sem interação.
+
+```sh
+npx @getcortexlabs/create-mavis@latest --update --dry-run
+npx @getcortexlabs/create-mavis@latest --update
+npx --yes @getcortexlabs/create-mavis@0.1.0 --update --to 0.1.0 --dry-run --json
+```
+
+O plano mostra os canais, versões, hosts e arquivos afetados. `--dry-run` preserva o projeto. A aplicação usa npm, pnpm ou Yarn, atualiza os pacotes existentes e registra as novas versões. Reexecutar o comando em um projeto atualizado produz um plano vazio. Se uma instalação falhar, o criador tenta restaurar manifestos e locks. Execute a instalação original para recompor `node_modules`. Recompile os hosts nativos e revise o [guia de migração](./stability).
+
 ## O que dá para criar
 
 `--capabilities` mostra o catálogo da CLI: cada combinação de destinos, seus hosts Web e modos de renderização, seus exemplos, as versões fixadas e as ferramentas que o projeto precisa. Cada combinação diz até onde foi levada: **publicada e validada**, **publicada, experimental** ou **no repositório** até a próxima release. O assistente, as flags, o `--doctor` e o CI leem esse mesmo catálogo, e os frameworks e hosts que ainda não existem vêm de `targetCapabilities` no core do Mavis, cada um com a issue que o acompanha.

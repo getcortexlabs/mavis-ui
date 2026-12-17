@@ -4,6 +4,8 @@ title: RangeSlider
 
 # RangeSlider
 
+O retorno tátil é opcional. Com `hapticOnStep`, mudar de passo pode solicitar uma vibração leve. O suporte do navegador, a interação do usuário e o movimento reduzido influenciam a resposta. O valor e os controles de teclado funcionam sem vibração.
+
 ::: info Adicionado na alpha.11
 Incluído no Mavis 0.1.0-alpha.11 para Vue + Vite, Nuxt e NativeScript iOS/Android. Mantenha core e renderizadores na mesma versão.
 :::

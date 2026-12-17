@@ -47,6 +47,18 @@ function theme(prefix, pt = false) {
             pt ? 'Adicionar uma plataforma' : 'Add a platform',
           ),
           { text: pt ? 'Compartilhar telas' : 'Share screens', link: `${prefix}/guide/sharing` },
+          guideLink(
+            prefix,
+            pt,
+            'stability',
+            pt ? 'Estabilidade e atualização' : 'Stability and upgrades',
+          ),
+          guideLink(
+            prefix,
+            pt,
+            'component-costs',
+            pt ? 'Custo dos componentes' : 'Component costs',
+          ),
           guideLink(prefix, pt, 'modular', pt ? 'Instalação modular' : 'Modular installation'),
           { text: pt ? 'Ícones do aplicativo' : 'App icons', link: `${prefix}/guide/app-icons` },
           {

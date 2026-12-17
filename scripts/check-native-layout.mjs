@@ -4,8 +4,10 @@ import { resolve } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 
 const [platform, device, name = `${platform}-phone`] = process.argv.slice(2)
-if (!['android', 'ios'].includes(platform) || !device || !/^[\w-]+$/.test(name)) {
-  throw new Error('Usage: node scripts/check-native-layout.mjs android|ios DEVICE [capture-name]')
+if (!['android', 'ios', 'ios-device'].includes(platform) || !device || !/^[\w-]+$/.test(name)) {
+  throw new Error(
+    'Usage: node scripts/check-native-layout.mjs android|ios|ios-device DEVICE [capture-name]',
+  )
 }
 const root = resolve(import.meta.dirname, '..')
 const app = 'com.getcortexlabs.mavis.catalog'
@@ -26,6 +28,53 @@ if (platform === 'android') {
   adb('shell', 'run-as', app, 'rm', '-f', 'files/layout-check.json')
   adb('shell', 'am', 'start', '-n', `${app}/com.tns.NativeScriptActivity`)
   readSamples = () => JSON.parse(adb('shell', 'run-as', app, 'cat', 'files/layout-check.json'))
+} else if (platform === 'ios-device') {
+  const deviceRun = (operation, action, ...args) =>
+    run('xcrun', [
+      'devicectl',
+      'device',
+      operation,
+      action,
+      '--device',
+      device,
+      '--timeout',
+      '30',
+      ...args,
+    ])
+  deviceRun(
+    'install',
+    'app',
+    process.env.MAVIS_DEVICE_APP ??
+      resolve(
+        root,
+        'examples/catalog/platforms/ios/build/Debug-iphoneos/catalog.xcarchive/Products/Applications/catalog.app',
+      ),
+  )
+  const file = resolve(output, 'device-layout.json')
+  const domain = ['--domain-type', 'appDataContainer', '--domain-identifier', app]
+  writeFileSync(file, '[]')
+  deviceRun(
+    'copy',
+    'to',
+    '--source',
+    file,
+    '--destination',
+    'Documents/layout-check.json',
+    ...domain,
+  )
+  deviceRun('process', 'launch', '--terminate-existing', app)
+  readSamples = () => {
+    deviceRun(
+      'copy',
+      'from',
+      '--source',
+      'Documents/layout-check.json',
+      '--destination',
+      file,
+      ...domain,
+    )
+    return JSON.parse(readFileSync(file, 'utf8'))
+  }
 } else {
   simctl(
     'install',
@@ -42,7 +91,7 @@ if (platform === 'android') {
 }
 
 let samples = []
-const deadline = Date.now() + 30_000
+const deadline = Date.now() + (platform === 'ios-device' ? 90_000 : 30_000)
 while (Date.now() < deadline) {
   await setTimeout(2000)
   try {
@@ -56,9 +105,11 @@ writeFileSync(resolve(output, 'measurements.json'), JSON.stringify(samples, null
 if (platform === 'android') {
   writeFileSync(
     resolve(output, 'screen.png'),
-    execFileSync('adb', ['-s', device, 'exec-out', 'screencap', '-p'], { maxBuffer: 64 * 1024 * 1024 }),
+    execFileSync('adb', ['-s', device, 'exec-out', 'screencap', '-p'], {
+      maxBuffer: 64 * 1024 * 1024,
+    }),
   )
-} else {
+} else if (platform === 'ios') {
   simctl('io', device, 'screenshot', resolve(output, 'screen.png'))
 }
 if (samples.length !== 8)

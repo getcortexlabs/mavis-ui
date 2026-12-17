@@ -5,6 +5,8 @@ description: 'Slider in Mavis UI. Numeric selection with bounds and integer or f
 
 # Slider
 
+Step feedback is optional. With `hapticOnStep`, changing a step can request a light impact. Browser support, user activation and reduced motion affect delivery. The value and keyboard controls work without vibration.
+
 `m-slider` · Numeric selection with bounds and integer or fractional steps.
 
 <ComponentPreview component="slider" :height="330" />

@@ -73,3 +73,5 @@ Set `wrap` when long labels need more room, including inside a sheet. The contro
 ## Desktop
 
 On the desktop the segments are buttons of equal width drawn with the colours of the theme; the control is one Tab stop and the arrow keys, Home and End ask for the next segment. The selection still belongs to your application; see [Desktop components](../guide/desktop-components#msegmentedcontrol).
+
+On Windows the host uses the `SelectionItem` automation pattern for state. [#489](https://github.com/getcortexlabs/mavis-ui/issues/489) tracks Narrator verification. On iOS, the disabled trait is applied separately from selection.

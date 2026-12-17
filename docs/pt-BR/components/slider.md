@@ -5,6 +5,8 @@ description: 'Slider no Mavis UI. Seleção numérica com limites e passos intei
 
 # Slider
 
+O retorno tátil é opcional. Com `hapticOnStep`, mudar de passo pode solicitar uma vibração leve. O suporte do navegador, a interação do usuário e o movimento reduzido influenciam a resposta. O valor e os controles de teclado funcionam sem vibração.
+
 `m-slider` · Seleção numérica com limites e passos inteiros ou decimais.
 
 <ComponentPreview component="slider" :height="330" />

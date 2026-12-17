@@ -75,11 +75,7 @@ export const MCheckbox = defineComponent({
             { id: props.id, accessibilityHidden: props.accessibilityHidden },
             attrs,
           ),
-          // The Mac reads a mixed state; Windows does not report it yet, so it goes in the name.
-          label:
-            props.indeterminate && target === 'windows'
-              ? `${props.label}, ${props.indeterminateLabel}`
-              : props.label,
+          label: props.label,
           onPress: toggle,
         },
         [

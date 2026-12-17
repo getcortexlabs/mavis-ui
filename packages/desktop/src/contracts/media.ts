@@ -82,6 +82,7 @@ export const mediaContracts: Readonly<Record<string, DesktopComponent>> = Object
   },
   MImageCompare: {
     props: [
+      'gesture',
       'label',
       'before',
       'after',
@@ -95,9 +96,11 @@ export const mediaContracts: Readonly<Record<string, DesktopComponent>> = Object
       'hint',
       'onUpdate:modelValue',
     ],
+    inert: { gesture: 'The desktop host does not expose a Jolt recognizer for this control.' },
   },
   MImageCropper: {
     props: [
+      'gesture',
       'id',
       'label',
       'src',
@@ -122,6 +125,7 @@ export const mediaContracts: Readonly<Record<string, DesktopComponent>> = Object
       'onError',
     ],
     inert: {
+      gesture: 'The desktop host does not expose a Jolt recognizer for this control.',
       output:
         'The hosts draw pictures and do not encode them: there is no export button, and export() reports an error with stage export. The crop rectangle in modelValue is the result.',
       exportLabel: 'There is no export button on desktop.',

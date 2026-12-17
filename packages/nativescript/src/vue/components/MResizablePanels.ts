@@ -1,5 +1,6 @@
+import { useDivider } from '../divider.js'
 import { computed, defineComponent, h, mergeProps, ref, watch } from 'nativescript-vue'
-import type { EventData, PanGestureEventData, View } from '@nativescript/core'
+import type { EventData, View } from '@nativescript/core'
 import { panelValue, positiveSize } from '@getcortexlabs/mavis-core'
 import {
   resizablePanelsProps,
@@ -23,8 +24,7 @@ export const MResizablePanels = defineComponent({
     const value = computed(() =>
       panelValue(props.modelValue, props.min, props.max, props.collapsible),
     )
-    let remembered = Math.max(props.min, 40),
-      origin = 0
+    let remembered = Math.max(props.min, 40)
     const state = usePartition(
       () => value.value,
       () => ({
@@ -48,18 +48,25 @@ export const MResizablePanels = defineComponent({
       state.update(before + delta)
       grip.nudge(visual(Math.sign(delta)))
     }
-    function finish() {
+    function finish(velocity = 0, released = value.value) {
+      const projected = released + Math.min(7, Math.max(-7, velocity * 0.055))
       state.end()
       const closest = props.snap
         .filter((p) => Number.isFinite(p) && p >= props.min && p <= props.max)
-        .sort((a, b) => Math.abs(a - value.value) - Math.abs(b - value.value))[0]
-      if (closest !== undefined && Math.abs(closest - value.value) <= 3) {
-        if (closest !== value.value) grip.nudge(visual(closest - value.value))
+        .sort((a, b) => Math.abs(a - projected) - Math.abs(b - projected))[0]
+      if (
+        closest !== undefined &&
+        (Math.abs(closest - projected) <= 3 || Math.abs(closest - released) <= 3)
+      ) {
+        if (closest !== released) grip.nudge(visual(closest - released))
         emit('update:modelValue', closest)
       }
       emit(
         'resize',
-        closest !== undefined && Math.abs(closest - value.value) <= 3 ? closest : value.value,
+        closest !== undefined &&
+          (Math.abs(closest - projected) <= 3 || Math.abs(closest - released) <= 3)
+          ? closest
+          : released,
       )
     }
     function toggle() {
@@ -73,6 +80,15 @@ export const MResizablePanels = defineComponent({
       () => [props.orientation, props.direction],
       () => state.cancel(),
     )
+    const divider = useDivider({
+      ...state,
+      disabled: () => props.disabled,
+      gesture: () => props.gesture,
+      end: finish,
+      vertical,
+      value: () => value.value,
+      travel: () => visual(Math.max(0, (vertical() ? size.value.height : size.value.width) - 44)),
+    })
     return () => {
       const ratio = Math.max(0, Math.min(100, motion.shown.value)),
         flipped = !vertical() && props.direction === 'rtl'
@@ -112,29 +128,15 @@ export const MResizablePanels = defineComponent({
               [h(MColumn, {}, () => slots.primary?.())],
             ),
             h(
-              MBox,
+              'MavisDivider',
               {
                 row: vertical() ? 1 : 0,
                 col: vertical() ? 0 : 1,
                 backgroundColor: theme.value.colors.elevated,
                 accessibilityHidden: true,
-                onPan: (event: PanGestureEventData) => {
-                  const travel = (vertical() ? size.value.height : size.value.width) - 44
-                  if (props.disabled || travel <= 0) return
-                  if (event.state === 1) {
-                    if (state.begin()) origin = value.value
-                  }
-                  if (event.state === 2 && state.dragging.value)
-                    state.update(
-                      origin +
-                        ((vertical() ? event.deltaY : event.deltaX * (flipped ? -1 : 1)) / travel) *
-                          100,
-                    )
-                  if (event.state === 3 && state.dragging.value) finish()
-                  if (event.state === 4) state.cancel()
-                },
+                ...divider,
               },
-              () =>
+              [
                 h(MBox, {
                   motionSurface: grip.surface,
                   width: vertical() ? 28 : 4,
@@ -146,6 +148,7 @@ export const MResizablePanels = defineComponent({
                   horizontalAlignment: 'center',
                   verticalAlignment: 'middle',
                 }),
+              ],
             ),
             h(
               'ScrollView',

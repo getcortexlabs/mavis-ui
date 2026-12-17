@@ -5,6 +5,8 @@ description: Serviços por aplicação, componentes locais e ícones Web seletiv
 
 # Instalação modular
 
+Consulte o [custo dos componentes na 0.1.0](./component-costs) para comparar o carregamento inicial e os recursos sob demanda.
+
 **Incluído na RC.12.** `createMavisServices` instala os serviços de tema/aparência e Toast por aplicação, sem registrar componentes globais. Importe localmente os componentes usados em cada tela Vue.
 
 ```ts

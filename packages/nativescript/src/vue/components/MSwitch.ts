@@ -1,3 +1,5 @@
+import { onUpdated } from 'nativescript-vue'
+import { syncChoiceTraits } from '../accessibility.js'
 import { useChoicePaint } from '../use-choice-paint.js'
 import { isAndroid } from '@nativescript/core'
 import { defineComponent, h, mergeProps, nextTick, onBeforeUnmount } from 'nativescript-vue'
@@ -25,6 +27,7 @@ export const MSwitch = defineComponent({
   emits: switchEmits,
   setup(props, { attrs, emit }) {
     useButtonAction()
+    onUpdated(() => syncChoiceTraits(control))
     const { theme } = useMavisTheme()
     const nativeAttrs = useNativeViewAttrs(props)
     const paint = useChoicePaint(
@@ -178,6 +181,7 @@ export const MSwitch = defineComponent({
                     onLoaded: (event: EventData) => {
                       release()
                       control = event.object as Switch
+                      syncChoiceTraits(control)
                       control.on('touch', touch)
                       paint.onLoaded(event)
                       // A retained page can unload before a pending restoration.

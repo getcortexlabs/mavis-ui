@@ -35,7 +35,7 @@ New rows settle into their final boxes with Jolt, one after another, dropping a 
 
 <<< @/../examples/catalog/shared/demos/TreeSelectDemo.vue
 
-On Web, iOS and Android, collapsing a branch can fade its outgoing rows in place. The remaining choices stay still during the exit so that a pointer or finger keeps the same target.
+On Web, collapsing a branch can fade its outgoing rows in place. On iOS and Android, removed rows disappear immediately pending [native exit support](https://github.com/rafaelaugustos/jolt/issues/710). The remaining choices stay still during the exit so that a pointer or finger keeps the same target.
 
 ## Desktop
 

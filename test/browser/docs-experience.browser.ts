@@ -158,6 +158,8 @@ test('platform viewer distinguishes live Web from native recordings', async ({ p
   const errors = observeErrors(page)
   await page.goto('/')
   const proof = page.locator('.platform-proof')
+  await expect(proof.locator('iframe')).toHaveCount(1)
+  await expect(proof.locator('iframe')).not.toHaveAttribute('src', /playground/)
   await proof.scrollIntoViewIfNeeded()
   await expect(
     proof.frameLocator('iframe').getByText('Go a little further.', { exact: true }),

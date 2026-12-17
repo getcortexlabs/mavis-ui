@@ -1,3 +1,9 @@
+import { useWebPages } from '../pages.js'
+import {
+  calendarMonth,
+  addCivilMonths,
+  type CivilDate as MonthDate,
+} from '@getcortexlabs/mavis-core'
 import { useMotionSurface } from '../use-motion-surface.js'
 import {
   defineComponent,
@@ -48,7 +54,7 @@ const CalendarDay = defineComponent({
             class: 'm-date-day-fill',
             'data-initial': initial,
             'aria-hidden': 'true',
-            style: { backgroundColor: theme.value.colors.primarySoft },
+            style: { '--m-date-fill': theme.value.colors.primarySoft },
           }),
           h('span', { style: { position: 'relative' } }, slots.default?.()),
           props.today
@@ -103,6 +109,16 @@ export const DateCalendar = defineComponent({
         if (root.value?.querySelector('table')?.contains(document.activeElement)) focusDay()
       },
     )
+    const pages = useWebPages<string>({
+      current: () => props.activeDate.slice(0, 7),
+      enabled: () => !props.disabled,
+      neighbour: (direction) =>
+        calendar.canPage(direction)
+          ? addCivilMonths(props.activeDate, direction).slice(0, 7)
+          : undefined,
+      order: (a, b) => a.localeCompare(b),
+      select: (month) => calendar.page(month > props.activeDate.slice(0, 7) ? 1 : -1),
+    })
     const presentation = useCalendarMotion(
       () => props.activeDate,
       () => !!root.value && getComputedStyle(root.value).direction === 'rtl',
@@ -162,170 +178,194 @@ export const DateCalendar = defineComponent({
                 ],
               },
             ),
-            h(
-              'div',
-              {
-                ref: root,
-                class: 'm-date-calendar',
-                style: { overflowX: 'auto', maxWidth: '100%' },
-              },
-              [
-                h(
-                  'table',
-                  {
-                    ...motion,
-                    role: 'grid',
-                    'aria-label': calendar.title.value,
-                    style: {
-                      borderCollapse: 'separate',
-                      borderSpacing: 0,
-                      tableLayout: 'fixed',
-                      width: '100%',
-                      minWidth: 'max(308px, 17.5em)',
-                      fontFamily: fontFamily(typography.body.fontFamily, 'web'),
-                      fontSize: `${typography.body.fontSize}px`,
-                    },
-                    onPointerleave: () => {
-                      hovered.value = null
-                    },
-                    onFocusin: () => {
-                      inGrid.value = true
-                    },
-                    onFocusout: (event: FocusEvent) => {
-                      const next = event.relatedTarget as Node | null
-                      if (!next || !(event.currentTarget as HTMLElement).contains(next))
-                        inGrid.value = false
-                    },
-                    onKeydown: (event: KeyboardEvent) => {
-                      if (
-                        props.disabled ||
-                        event.altKey ||
-                        event.ctrlKey ||
-                        event.metaKey ||
-                        event.isComposing
-                      )
-                        return
-                      if (
-                        calendar.key(
-                          event.key,
-                          event.shiftKey,
-                          getComputedStyle(root.value!).direction === 'rtl',
+            pages.render(
+              h(
+                'div',
+                {
+                  ref: root,
+                  class: 'm-date-calendar',
+                  style: { overflowX: 'auto', maxWidth: '100%' },
+                },
+                [
+                  h(
+                    'table',
+                    {
+                      ...motion,
+                      role: 'grid',
+                      'aria-label': calendar.title.value,
+                      style: {
+                        borderCollapse: 'separate',
+                        borderSpacing: 0,
+                        tableLayout: 'fixed',
+                        width: '100%',
+                        minWidth: 'max(308px, 17.5em)',
+                        fontFamily: fontFamily(typography.body.fontFamily, 'web'),
+                        fontSize: `${typography.body.fontSize}px`,
+                      },
+                      onPointerleave: () => {
+                        hovered.value = null
+                      },
+                      onFocusin: () => {
+                        inGrid.value = true
+                      },
+                      onFocusout: (event: FocusEvent) => {
+                        const next = event.relatedTarget as Node | null
+                        if (!next || !(event.currentTarget as HTMLElement).contains(next))
+                          inGrid.value = false
+                      },
+                      onKeydown: (event: KeyboardEvent) => {
+                        if (
+                          props.disabled ||
+                          event.altKey ||
+                          event.ctrlKey ||
+                          event.metaKey ||
+                          event.isComposing
                         )
-                      ) {
-                        event.preventDefault()
-                        focusDay()
-                      }
+                          return
+                        if (
+                          calendar.key(
+                            event.key,
+                            event.shiftKey,
+                            getComputedStyle(root.value!).direction === 'rtl',
+                          )
+                        ) {
+                          event.preventDefault()
+                          focusDay()
+                        }
+                      },
                     },
-                  },
-                  [
-                    h('thead', [
+                    [
+                      h('thead', [
+                        h(
+                          'tr',
+                          calendar.weekdays.value.map((weekday) =>
+                            h(
+                              'th',
+                              {
+                                scope: 'col',
+                                abbr: calendar.words.value.weekdays[weekday],
+                                style: { padding: '8px 0', color: colors.muted, fontWeight: 500 },
+                              },
+                              calendar.words.value.shortWeekdays[weekday],
+                            ),
+                          ),
+                        ),
+                      ]),
                       h(
-                        'tr',
-                        calendar.weekdays.value.map((weekday) =>
+                        'tbody',
+                        weeks.map((week, index) =>
                           h(
-                            'th',
-                            {
-                              scope: 'col',
-                              abbr: calendar.words.value.weekdays[weekday],
-                              style: { padding: '8px 0', color: colors.muted, fontWeight: 500 },
-                            },
-                            calendar.words.value.shortWeekdays[weekday],
+                            'tr',
+                            { key: index },
+                            week.map((date, column) => {
+                              if (!date) return h('td', { key: column })
+                              const selected =
+                                date === props.selected ||
+                                date === props.rangeStart ||
+                                date === props.rangeEnd
+                              const available =
+                                !props.disabled && !props.readonly && calendar.available(date)
+                              const active = date === props.activeDate
+                              const tone = calendar.tone(date, preview())
+                              const today = date === calendar.today.value
+                              return h(
+                                'td',
+                                { key: date, 'aria-selected': selected, style: { padding: '2px' } },
+                                [
+                                  h(
+                                    CalendarDay,
+                                    {
+                                      tone,
+                                      delay: tone === 'band' ? calendar.delay(date) : 0,
+                                      today,
+                                      ref: (element: unknown) => {
+                                        if (element)
+                                          days.set(
+                                            date,
+                                            ((element as { $el?: HTMLButtonElement }).$el ??
+                                              element) as HTMLButtonElement,
+                                          )
+                                        else days.delete(date)
+                                      },
+                                      type: 'button',
+                                      tabindex: active ? 0 : -1,
+                                      class: 'm-date-day',
+                                      'aria-label': calendarDayLabel(date, props.locale),
+                                      'aria-disabled': !available || undefined,
+                                      'aria-current': today ? 'date' : undefined,
+                                      'data-tone': tone,
+                                      'data-edge':
+                                        props.rangeStart &&
+                                        props.rangeEnd &&
+                                        props.rangeStart !== props.rangeEnd
+                                          ? date === props.rangeStart
+                                            ? 'start'
+                                            : date === props.rangeEnd
+                                              ? 'end'
+                                              : undefined
+                                          : undefined,
+                                      'data-date': date,
+                                      'data-selected': selected,
+                                      style: {
+                                        display: 'block',
+                                        boxSizing: 'border-box',
+                                        width: '100%',
+                                        minHeight: '44px',
+                                        padding: '8px 2px',
+                                        border: `2px solid ${selected ? colors.primary : 'transparent'}`,
+                                        borderRadius: `${radius.sm}px`,
+                                        color: available ? colors.text : colors.muted,
+                                        opacity: available ? 1 : 0.55,
+                                        font: 'inherit',
+                                        fontWeight: selected ? 700 : 400,
+                                        cursor: available ? 'pointer' : 'default',
+                                        outlineColor: colors.primary,
+                                        outlineOffset: '-2px',
+                                      },
+                                      onPointerenter: () => {
+                                        hovered.value = available ? date : null
+                                      },
+                                      onFocus: () => {
+                                        if (props.activeDate !== date)
+                                          emit('update:activeDate', date)
+                                      },
+                                      onClick: () => {
+                                        if (available) emit('select', date)
+                                      },
+                                    },
+                                    () => String(Number(date.slice(8))),
+                                  ),
+                                ],
+                              )
+                            }),
                           ),
                         ),
                       ),
-                    ]),
-                    h(
-                      'tbody',
-                      weeks.map((week, index) =>
-                        h(
-                          'tr',
-                          { key: index },
-                          week.map((date, column) => {
-                            if (!date) return h('td', { key: column })
-                            const selected =
-                              date === props.selected ||
-                              date === props.rangeStart ||
-                              date === props.rangeEnd
-                            const available =
-                              !props.disabled && !props.readonly && calendar.available(date)
-                            const active = date === props.activeDate
-                            const tone = calendar.tone(date, preview())
-                            const today = date === calendar.today.value
-                            return h(
-                              'td',
-                              { key: date, 'aria-selected': selected, style: { padding: '2px' } },
-                              [
-                                h(
-                                  CalendarDay,
-                                  {
-                                    tone,
-                                    delay: tone === 'band' ? calendar.delay(date) : 0,
-                                    today,
-                                    ref: (element: unknown) => {
-                                      if (element)
-                                        days.set(
-                                          date,
-                                          ((element as { $el?: HTMLButtonElement }).$el ??
-                                            element) as HTMLButtonElement,
-                                        )
-                                      else days.delete(date)
-                                    },
-                                    type: 'button',
-                                    tabindex: active ? 0 : -1,
-                                    class: 'm-date-day',
-                                    'aria-label': calendarDayLabel(date, props.locale),
-                                    'aria-disabled': !available || undefined,
-                                    'aria-current': today ? 'date' : undefined,
-                                    'data-tone': tone,
-                                    'data-edge':
-                                      props.rangeStart &&
-                                      props.rangeEnd &&
-                                      props.rangeStart !== props.rangeEnd
-                                        ? date === props.rangeStart
-                                          ? 'start'
-                                          : date === props.rangeEnd
-                                            ? 'end'
-                                            : undefined
-                                        : undefined,
-                                    'data-date': date,
-                                    'data-selected': selected,
-                                    style: {
-                                      display: 'block',
-                                      boxSizing: 'border-box',
-                                      width: '100%',
-                                      minHeight: '44px',
-                                      padding: '8px 2px',
-                                      border: `2px solid ${selected ? colors.primary : 'transparent'}`,
-                                      borderRadius: `${radius.sm}px`,
-                                      color: available ? colors.text : colors.muted,
-                                      opacity: available ? 1 : 0.55,
-                                      font: 'inherit',
-                                      fontWeight: selected ? 700 : 400,
-                                      cursor: available ? 'pointer' : 'default',
-                                      outlineColor: colors.primary,
-                                      outlineOffset: '-2px',
-                                    },
-                                    onPointerenter: () => {
-                                      hovered.value = available ? date : null
-                                    },
-                                    onFocus: () => {
-                                      if (props.activeDate !== date) emit('update:activeDate', date)
-                                    },
-                                    onClick: () => {
-                                      if (available) emit('select', date)
-                                    },
-                                  },
-                                  () => String(Number(date.slice(8))),
-                                ),
-                              ],
-                            )
-                          }),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
+              (month) => {
+                const labels = [
+                  ...calendar.weekdays.value.map((day) => calendar.words.value.shortWeekdays[day]),
+                  ...calendarMonth((month + '-01') as MonthDate, calendar.firstDay.value).map(
+                    (date) => (date ? String(Number(date.slice(8))) : ''),
+                  ),
+                ]
+                return h(
+                  'div',
+                  {
+                    style: {
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(7,1fr)',
+                      color: colors.text,
+                    },
+                  },
+                  labels.map((text) =>
+                    h('span', { style: { textAlign: 'center', lineHeight: '44px' } }, text),
+                  ),
+                )
+              },
             ),
           ],
         },

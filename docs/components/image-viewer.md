@@ -4,6 +4,8 @@ title: ImageViewer
 
 # ImageViewer
 
+At 100% zoom, swipe horizontally to preview and request the adjacent photo. At higher zoom, drag to pan. A downward drag at rest still dismisses the viewer. Keep the image key in `v-model` so a rejected request returns to the previous photo. Web loads shared layout and zoom on first open.
+
 ::: info Added in RC.11.1
 Included in Mavis 0.1.0-rc.11.1 for Vue + Vite, Nuxt and NativeScript iOS/Android. Keep core and renderers on the same version.
 :::
@@ -39,7 +41,7 @@ On the Web the photo area now comes after the controls in keyboard order, and Ta
 
 Create the entry with `gesture: 'photo'`, a stable item `key`, and a detail `region`. Implement `realize(context)` with the **current** list handle after the collection route has mounted. The handle finds the item in the current data, realizes the row, and verifies the identity and stable bounds of its tagged surface. `fallbackFocusId` identifies a focusable collection action for a deleted item or a thumbnail that misses the deadline. On NativeScript, coordinate the semantic card and fallback with the router’s `useNavigationFocus` return target so the page announcement lands on the same control. With Android touch exploration enabled, the catalogue keeps the collection accessible throughout the return. It uses the current key and skips the snapshot that would temporarily hide the page from TalkBack. The Back button exposes the same return to keyboard and assistive technology. Sending a native app to the background ends the visual entry. On resume, Back checks the guard again and restores the collection by the current key.
 
-This example is in the repository and uses Mavis RC.19 with Jolt RC.19.
+This example is in the repository and uses Mavis 0.1.0 with Jolt 0.1.0.
 
 <video controls playsinline preload="metadata" style="max-width: 390px; width: 100%; border-radius: 16px" src="/media/postcard-return-web-en.mp4"></video>
 

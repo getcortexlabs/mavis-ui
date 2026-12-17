@@ -1,8 +1,27 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const props = defineProps({ pt: Boolean })
 const platform = ref('web')
+// A lazy iframe can still fetch the entire playground several screens early.
+const device = ref()
+const ready = ref(false)
+let observer
+function activate() {
+  ready.value = true
+  observer?.disconnect()
+}
+onMounted(() => {
+  if (!('IntersectionObserver' in window)) return activate()
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) activate()
+    },
+    { rootMargin: '200px 0px' },
+  )
+  observer.observe(device.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 const prefix = computed(() => (props.pt ? '/pt-BR' : ''))
 const platforms = ['web', 'ios', 'android']
 const labels = { web: 'Web', ios: 'iOS', android: 'Android' }
@@ -69,13 +88,13 @@ const source = `<m-screen :motionScroll="source">\n  <m-column padding="lg" gap=
           }}</small>
         </button>
       </div>
-      <div class="platform-device">
+      <div ref="device" class="platform-device" @focusin="activate">
         <div class="platform-device-bar">
           <span>Field Guide</span><span aria-hidden="true">● ● ●</span>
         </div>
         <iframe
           v-if="platform === 'web'"
-          :src="`/playground/#/showcase/field-guide?lang=${pt ? 'pt' : 'en'}`"
+          :src="ready ? `/playground/#/showcase/field-guide?lang=${pt ? 'pt' : 'en'}` : undefined"
           loading="lazy"
           :title="
             pt ? 'Field Guide — exemplo Web interativo' : 'Field Guide — interactive Web example'

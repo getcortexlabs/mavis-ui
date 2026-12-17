@@ -5,11 +5,11 @@ description: Execute as mesmas telas Vue da Mavis no NativeScript e na Web. Conh
 
 # Compartilhe uma tela com a Web
 
-A Mavis agora tem implementações experimentais para **NativeScript-Vue e Vue Web**. O catálogo usa os mesmos arquivos de exemplo e estado da aplicação nos dois builds. As composições maiores ficam na seção Showcase.
+A Mavis oferece APIs de cliente estáveis para **NativeScript-Vue e Vue Web**. O catálogo usa os mesmos arquivos de exemplo e estado da aplicação nos dois builds. As composições maiores ficam na seção Showcase.
 
 <a href="/playground/" target="_blank" rel="noopener">Abra o catálogo no navegador ↗</a>
 
-A versão Web renderiza controles HTML com suporte a teclado, indicação de foco e nomes acessíveis. A versão nativa mantém as views do NativeScript e o Jolt. A release candidate está disponível para testes em apps reais.
+A versão Web renderiza controles HTML com suporte a teclado, indicação de foco e nomes acessíveis. A versão nativa mantém as views do NativeScript e o Jolt.
 
 ## Execute localmente
 
@@ -34,7 +34,7 @@ Abra a URL `/playground/` indicada pelo Vite. O exemplo Web não precisa de SDK 
 | Renderização nativa e integração com Jolt | `packages/nativescript/src` |
 | Renderização HTML e estilos do navegador | `packages/web/src` |
 
-As telas compartilhadas importam as APIs Vue de `vue`, os temas de `@getcortexlabs/mavis-core` e `useMavisTheme` de `@getcortexlabs/mavis-core/vue`. O build do NativeScript resolve `vue` para seu renderizador nativo. Cada aplicação registra sua implementação da Mavis uma vez. Se o código compartilhado importar o core diretamente, declare `@getcortexlabs/mavis-core@0.1.0-rc.27` como dependência de cada app.
+As telas compartilhadas importam as APIs Vue de `vue`, os temas de `@getcortexlabs/mavis-core` e `useMavisTheme` de `@getcortexlabs/mavis-core/vue`. O build do NativeScript resolve `vue` para seu renderizador nativo. Cada aplicação registra sua implementação da Mavis uma vez. Se o código compartilhado importar o core diretamente, declare `@getcortexlabs/mavis-core@0.1.0` como dependência de cada app.
 
 Por exemplo, este template funciona nos dois ambientes:
 
@@ -50,10 +50,10 @@ Por exemplo, este template funciona nos dois ambientes:
 
 ## Registre a implementação Web
 
-Em um app Vue existente, instale a release candidate:
+Em um app Vue existente, instale o par de versões.
 
 ```sh
-npm install @getcortexlabs/mavis-web@0.1.0-rc.27 @rafaelaugusto/jolt@0.1.0-rc.30
+npm install @getcortexlabs/mavis-web@0.1.0 @rafaelaugusto/jolt@0.1.0
 ```
 
 Depois, registre os componentes e carregue o CSS:
@@ -73,7 +73,7 @@ A folha de estilos fornece indicação de foco, sobreposição no box e moviment
 
 As telas compartilhadas do catálogo recebem uma pequena interface de navegação. O NativeScript usa vue-router-ns; a inicialização Web usa Vue Router. O demo usa rotas com hash para permitir hospedagem estática, incluindo acesso direto à tela de detalhes.
 
-Button/Card/Reveal agora usam Jolt `0.1.0-rc.30` na Web e no NativeScript. O pacote Web exige Jolt como peer, sem instalar NativeScript. Veja [movimento e migração](./motion).
+Button/Card/Reveal agora usam Jolt `0.1.0` na Web e no NativeScript. O pacote Web exige Jolt como peer, sem instalar NativeScript. Veja [movimento e migração](./motion).
 
 ## Limites do compartilhamento
 

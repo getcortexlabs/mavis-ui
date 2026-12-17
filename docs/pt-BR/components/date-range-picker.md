@@ -5,6 +5,8 @@ description: Intervalos inclusivos de datas civis, rascunhos independentes e cal
 
 # Date Range Picker
 
+Na Web e no NativeScript, arraste a grade de dias na horizontal para ver o mês anterior ou seguinte. A navegação respeita `min`, `max` e RTL e preserva a seleção. Toque em um dia para escolher a data. Em telas estreitas com rolagem horizontal, role a grade e use os botões de mês.
+
 `MDateRangePicker` edita início e fim inclusivos pelo contrato de [Date Picker](./date-picker). Cada extremidade tem editor com rótulo (ISO por padrão) e calendário temático; o app não precisa compor inputs crus nem seletores nativos.
 
 <ComponentPreview component="date-range-picker" :height="800" />

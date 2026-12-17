@@ -286,7 +286,13 @@ export function createTreeSelect(
           ...(visible.value.length ? [] : [':empty']),
           ':clear',
         ],
-        { kind: 'still', focus: true, enabled: () => props.animated && open.value },
+        {
+          kind: 'still',
+          focus: true,
+          // Native layout rejects the per-axis overrides needed for stationary siblings
+          // (rafaelaugustos/jolt#710). Keep focus handoff even without an exit snapshot.
+          enabled: () => platform === 'web' && props.animated && open.value,
+        },
       )
       let shown = new Set<string>()
       return () => {

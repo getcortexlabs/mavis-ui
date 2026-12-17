@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.1.0 — 2026-12-17
+
+- Upgrade the nine packages together and use Jolt 0.1.0. See [stability and upgrades](docs/guide/stability.md) for the 0.1.x compatibility policy and experimental hosts. Use `create-mavis --update --dry-run` to review existing projects before installing (#406).
+- Web and NativeScript add opt-in tab swipes, gallery paging and calendar month gestures. Horizontal gestures respect controlled values and reduced motion. Dividers and the native cropper use Jolt. The scheduler previews the held event before committing (#443, #444, #445, #451).
+- Web defers viewer zoom and shared layout until opening. Sheet opening uses the smaller Jolt runtime. Compare initial, deferred and full-engine costs in the component report (#430, #546). Added functionality increases some total costs, especially calendar paging and dividers.
+- NativeScript avoids measuring nested flexible layouts twice when their width is already known (#56). Filtering a native tree removes rows immediately while keeping focus handoff. Exit-only fades await rafaelaugustos/jolt#710 (#547).
+- iOS choices preserve their disabled accessibility trait. Windows uses native selection and toggle semantics for supported controls. Device screen-reader verification remains open (#54, #112, #489).
+- CI checks compressed sizes, compiler decisions and Web teardown, and records diagnostics for iOS simulator startup (#392).
+
 ## 0.1.0-rc.27 — 2026-12-17
 
 - Upgrade all Mavis packages in an app together to `0.1.0-rc.27`. New projects pin Jolt RC.30. Existing projects keep their lockfiles until you update them.

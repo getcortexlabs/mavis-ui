@@ -1,6 +1,6 @@
 {
   "name": "@getcortexlabs/create-mavis",
-  "version": "0.1.0-rc.27",
+  "version": "0.1.0",
   "description": "Create Vue Web, Nuxt and NativeScript projects with Mavis UI.",
   "type": "module",
   "bin": {
@@ -24,7 +24,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "rc"
+    "tag": "latest"
   },
   "dependencies": {
     "@vue/compiler-sfc": "3.5.44",

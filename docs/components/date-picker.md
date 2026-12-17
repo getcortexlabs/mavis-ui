@@ -5,6 +5,8 @@ description: Gregorian civil-date editing and a themed calendar, shared by Vue W
 
 # Date Picker
 
+On Web and NativeScript, swipe the day grid horizontally to preview the next or previous month. The calendar respects `min`, `max` and RTL. Paging preserves the selection. Tap a day to choose it. On narrow screens with horizontal overflow, scroll the grid and use the month buttons.
+
 `MDatePicker` combines a labelled text editor with a themed calendar in [Sheet](./sheet). The value is a Gregorian **civil date**, such as `2026-11-12`, independent of any time, timestamp or time zone.
 
 <ComponentPreview component="date-picker" :height="760" />

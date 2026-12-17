@@ -26,6 +26,7 @@ export default defineConfig({
       name: 'firefox-motion',
       use: { browserName: 'firefox' },
       testMatch: [
+        '**/page-turn.browser.ts',
         '**/button-card-motion.browser.ts',
         '**/windowed-order.browser.ts',
         '**/replacements.browser.ts',

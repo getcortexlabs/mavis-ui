@@ -441,6 +441,7 @@ export const desktopComponents = {
   },
   MResizablePanels: {
     props: [
+      'gesture',
       'id',
       'label',
       'modelValue',
@@ -464,6 +465,9 @@ export const desktopComponents = {
       orientation: 'The Mac shows a resize cursor over the divider; Windows keeps the arrow.',
     },
     slots: ['primary', 'secondary'],
+    inert: {
+      gesture: 'The desktop host does not expose a Jolt recognizer for this control.',
+    },
   },
   MListDetail: {
     props: [
@@ -640,6 +644,7 @@ export const desktopComponents = {
   },
   MImageCompare: {
     props: [
+      'gesture',
       'label',
       'before',
       'after',
@@ -653,9 +658,13 @@ export const desktopComponents = {
       'hint',
       'onUpdate:modelValue',
     ],
+    inert: {
+      gesture: 'The desktop host does not expose a Jolt recognizer for this control.',
+    },
   },
   MImageCropper: {
     props: [
+      'gesture',
       'id',
       'label',
       'src',
@@ -680,6 +689,7 @@ export const desktopComponents = {
       'onError',
     ],
     inert: {
+      gesture: 'The desktop host does not expose a Jolt recognizer for this control.',
       output:
         'The hosts draw pictures and do not encode them: there is no export button, and export() reports an error with stage export. The crop rectangle in modelValue is the result.',
       exportLabel: 'There is no export button on desktop.',
@@ -1454,7 +1464,11 @@ export const desktopComponents = {
     },
   },
   MTabs: {
+    inert: {
+      swipe: 'Use tab buttons and keyboard navigation on desktop.',
+    },
     props: [
+      'swipe',
       'id',
       'accessibilityHidden',
       'grow',
@@ -1854,6 +1868,7 @@ export const desktopComponents = {
   },
   MScheduler: {
     props: [
+      'gestureFor',
       'id',
       'label',
       'modelValue',
@@ -1886,6 +1901,9 @@ export const desktopComponents = {
       'onError',
       'onSelect',
     ],
+    inert: {
+      gestureFor: 'The desktop host does not expose a Jolt recognizer for this control.',
+    },
   },
   MChart: {
     props: [

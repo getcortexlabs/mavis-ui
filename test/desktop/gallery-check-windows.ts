@@ -92,8 +92,12 @@ export async function run(options: { output: string; runtime: any; capture: stri
   const caption = (node: NativeNode) =>
     String(node.children.find((child) => child.kind === 'text' && !child.props.icon)!.native.Text)
   const click = async (node: NativeNode) => {
-    const peer = new Xaml.Automation.Peers.ButtonAutomationPeer(node.native)
-    peer.GetPattern(Xaml.Automation.Peers.PatternInterface.Invoke).Invoke()
+    const peers = Xaml.Automation.Peers
+    const type = node.state?.choice
+    const peer = new peers[(type ?? 'Button') + 'AutomationPeer'](node.native)
+    if (type === 'CheckBox') peer.GetPattern(peers.PatternInterface.Toggle).Toggle()
+    else if (type === 'RadioButton') peer.GetPattern(peers.PatternInterface.SelectionItem).Select()
+    else peer.GetPattern(peers.PatternInterface.Invoke).Invoke()
     await settle()
   }
   const pointer = () => String(find('pointer').native.Text)

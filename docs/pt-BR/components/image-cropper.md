@@ -4,6 +4,8 @@ title: ImageCropper
 
 # ImageCropper
 
+Na Web e no NativeScript, o Jolt combina arraste e pinça. Passe em `gesture` uma referência estável de `createMotionGesture()` para coordenar com a sheet. A rotação continua em passos de 90° porque as coordenadas e os dois exportadores usam retângulos alinhados aos eixos da imagem.
+
 ::: info RC.12.1
 Incluído na RC.12.1 para Vue + Vite, Nuxt e NativeScript.
 :::

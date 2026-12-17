@@ -4,6 +4,8 @@ title: RangeSlider
 
 # RangeSlider
 
+Step feedback is optional. With `hapticOnStep`, changing a step can request a light impact. Browser support, user activation and reduced motion affect delivery. The value and keyboard controls work without vibration.
+
 ::: info Added in alpha.11
 Included in Mavis 0.1.0-alpha.11 for Vue + Vite, Nuxt and NativeScript iOS/Android. Keep core and renderers on the same version.
 :::

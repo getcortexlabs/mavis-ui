@@ -125,6 +125,8 @@ const members: Record<string, readonly string[]> = {
   Image: [...uiElement, 'Source', 'Stretch', 'ImageOpened', 'ImageFailed'],
   TextBlock: [...uiElement, ...text],
   Button: [...control, 'Content', 'Click'],
+  CheckBox: [...control, 'Content', 'Click', 'Template', 'IsChecked', 'IsThreeState'],
+  RadioButton: [...control, 'Content', 'Click', 'Template', 'IsChecked', 'GroupName'],
   ScrollViewer: [
     ...control,
     'Content',
@@ -219,7 +221,17 @@ function element(type: string) {
         },
         // A control takes the keyboard when it is enabled and a tab stop.
         Focus() {
-          if (!['Button', 'TextBox', 'PasswordBox', 'ScrollViewer'].includes(type)) return false
+          if (
+            ![
+              'Button',
+              'RadioButton',
+              'CheckBox',
+              'TextBox',
+              'PasswordBox',
+              'ScrollViewer',
+            ].includes(type)
+          )
+            return false
           if (self.IsEnabled === false || self.IsTabStop === false) return false
           // XAML refuses to focus what it has not loaded yet.
           if (self.IsLoaded === false) return false
@@ -311,6 +323,8 @@ const Controls = strict('Controls', {
   Border: element('Border'),
   TextBlock: element('TextBlock'),
   Button: element('Button'),
+  RadioButton: element('RadioButton'),
+  CheckBox: element('CheckBox'),
   ScrollViewer: element('ScrollViewer'),
   TextBox: element('TextBox'),
   PasswordBox: element('PasswordBox'),
@@ -406,6 +420,7 @@ export const Windows = strict('Windows', {
         },
       }),
       Documents: strict('Documents', { Run: element('Run') }),
+      Markup: { XamlReader: { Load: (template: string) => ({ template }) } },
       Automation: strict('Automation', {
         AutomationProperties: strict('AutomationProperties', {
           SetAutomationId: attach('automationId'),
@@ -424,7 +439,46 @@ export const Windows = strict('Windows', {
               return { Invoke: () => this.owner.IsEnabled !== false && this.owner.Click?.() }
             }
           },
-          PatternInterface: enumeration('PatternInterface', 'Invoke', 'Selection', 'Value'),
+          CheckBoxAutomationPeer: class {
+            constructor(readonly owner: any) {
+              if (owner.type !== 'CheckBox') throw new TypeError('Expected CheckBox')
+            }
+            GetPattern() {
+              const owner = this.owner
+              return {
+                get ToggleState() {
+                  return owner.IsChecked === null ? 2 : Number(owner.IsChecked)
+                },
+                Toggle() {
+                  if (owner.IsEnabled !== false) owner.Click?.()
+                },
+              }
+            }
+          },
+          RadioButtonAutomationPeer: class {
+            constructor(readonly owner: any) {
+              if (owner.type !== 'RadioButton') throw new TypeError('Expected RadioButton')
+            }
+            GetPattern() {
+              const owner = this.owner
+              return {
+                get IsSelected() {
+                  return !!owner.IsChecked
+                },
+                Select() {
+                  if (owner.IsEnabled !== false) owner.Click?.()
+                },
+              }
+            }
+          },
+          PatternInterface: enumeration(
+            'PatternInterface',
+            'Invoke',
+            'Selection',
+            'Toggle',
+            'SelectionItem',
+            'Value',
+          ),
           AccessibilityView: enumeration('AccessibilityView', 'Raw', 'Control', 'Content'),
           AutomationHeadingLevel: enumeration(
             'AutomationHeadingLevel',
