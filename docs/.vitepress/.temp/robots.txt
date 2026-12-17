@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://mavis-ui.getcortexlabs.com/sitemap.xml
