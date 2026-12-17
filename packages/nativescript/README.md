@@ -1,13 +1,13 @@
 # Mavis UI for NativeScript
 
-NativeScript components and themes for Mavis UI `0.1.0-rc.26`, starting with Vue. Experimental prerelease for testing in real apps; the API can change between prerelease versions. Licensed under MIT.
+NativeScript components and themes for Mavis UI `0.1.0-rc.27`, starting with Vue. Experimental prerelease for testing in real apps; the API can change between prerelease versions. Licensed under MIT.
 
 In an existing NativeScript-Vue application:
 
 Alpha.9 includes `createMavisServices` from `@getcortexlabs/mavis/vue/services` for local component imports and the adaptive `MGrid`. See the [modular installation guide](https://mavis-ui.getcortexlabs.com/guide/modular).
 
 ```sh
-npm install @getcortexlabs/mavis@0.1.0-rc.26 @rafaelaugusto/jolt@0.1.0-rc.30
+npm install @getcortexlabs/mavis@0.1.0-rc.27 @rafaelaugusto/jolt@0.1.0-rc.30
 ```
 
 ```ts

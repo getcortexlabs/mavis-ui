@@ -36,9 +36,9 @@ With `animated`, the card leans toward the side it is dragged to and a stamp wit
 
 ## Releasing a card
 
-On the Web, import `MSwipeDeck` by name and enable [`mavisWeb()`](../guide/modular). In this checkout with Jolt RC.30, both the card and its interaction graph run without the full engine. Button width animation can still load it on demand. The graph uses the current threshold and visible stack depth at mount.
+On the Web, import `MSwipeDeck` by name and enable [`mavisWeb()`](../guide/modular). In Mavis RC.27 with Jolt RC.30, both the card and its interaction graph run without the full engine. Button width animation can still load it on demand. The graph uses the current threshold and visible stack depth at mount.
 
-The published RC.26 was built with Jolt RC.29. The default Web and NativeScript renderers share a Jolt interaction graph. It moves the card, stamps and stack together. On iOS and Android the native executor sends one release event to JavaScript for a completed drag, with no callback per frame. On the Web the graph runs in the browser. If the app opts in to [touch prediction](../guide/motion#touch-prediction) with `touchPrediction: true`, the deck keeps using the prediction-capable drag session. Native builds need a Jolt plugin that supports interaction program format 2. Rebuild the app when upgrading the plugin.
+The default Web and NativeScript renderers share a Jolt interaction graph. It moves the card, stamps and stack together. On iOS and Android the native executor sends one release event to JavaScript for a completed drag, with no callback per frame. On the Web the graph runs in the browser. If the app opts in to [touch prediction](../guide/motion#touch-prediction) with `touchPrediction: true`, the deck keeps using the prediction-capable drag session. Native builds need a Jolt plugin that supports interaction program format 2. Rebuild the app when upgrading the plugin.
 
 Release at or beyond `threshold`, or flick more than 12 units at over 600 units per second. The units are CSS pixels on Web and DIP on NativeScript. The deck projects the release 80 ms ahead. Right accepts and left rejects, including in a right-to-left layout. A shorter, slower drag springs back. Cancelling a drag or disabling the deck makes no decision. To pick a card without dragging, use the labeled buttons, including with the keyboard on Web.
 

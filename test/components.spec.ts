@@ -397,6 +397,46 @@ describe('Vue integration', () => {
     expect(changes).toHaveBeenCalledWith(22.5)
   })
 
+  it('observes touch only while a loaded slider can show its value bubble', async () => {
+    const disabled = ref(false)
+    const showValue = ref(true)
+    const { root, app } = mount({
+      render: () =>
+        h(MSlider, {
+          modelValue: 30,
+          label: 'Duration',
+          disabled: disabled.value,
+          showValue: showValue.value,
+          ticks: true,
+        }),
+    })
+    const slider = find(root, 'MavisSlider')
+    const first = nativeEvents({})
+    const second = nativeEvents({})
+    expect(slider.props.onTouch).toBeUndefined()
+    fire(slider, 'onLoaded', { object: first })
+    expect(first.observerCount('touch')).toBe(1)
+    first.notify('touch', { action: 'down' })
+    fire(slider, 'onUnloaded', { object: first })
+    expect(first.observerCount('touch')).toBe(0)
+    fire(slider, 'onLoaded', { object: second })
+    fire(slider, 'onUnloaded', { object: first })
+    expect(second.observerCount('touch')).toBe(1)
+    disabled.value = true
+    await nextTick()
+    expect(second.observerCount('touch')).toBe(0)
+    disabled.value = false
+    showValue.value = false
+    await nextTick()
+    expect(second.observerCount('touch')).toBe(0)
+    showValue.value = true
+    await nextTick()
+    expect(second.observerCount('touch')).toBe(1)
+    apps.splice(apps.indexOf(app), 1)
+    app.unmount()
+    expect(second.observerCount('touch')).toBe(0)
+  })
+
   it('coalesces range pan samples inside each step and suppresses ticks under reduced motion', async () => {
     vi.mocked(haptic).mockClear()
     const update = vi.fn()
