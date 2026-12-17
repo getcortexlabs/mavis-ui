@@ -34,6 +34,8 @@ Inside the sheet, a large readout shows the provisional time. Hour, minutes and 
 
 Beside the readout, a glyph shows the part of the day for the provisional time: a moon until 05:00, a sunrise until 08:00, a sun until 17:00, a sunset until 20:00 and the moon again after that. It pops in when the part changes, is decorative and is hidden with the readout. Core exports the same rule as `dayPart(time)`.
 
+With `createMavisServices()` on the Web, pasting `25:70` into a 24-hour field keeps the last valid time in the model. You can correct the draft to `13:30` in place. The field reports the error even with reduced motion.
+
 <<< @/../examples/catalog/shared/demos/TimePickerDemo.vue
 
 ## Desktop

@@ -89,7 +89,7 @@ Declared Button/Card surfaces observe their border-box geometry through Jolt. Re
 
 ## Continuous values and drag
 
-Alpha.4 introduced `motionValue`, `springValue`, `bind` and one-axis `drag` to the same surface, on **Button and Card**. Use **Jolt 0.1.0-rc.29** on both Web and NativeScript. Reinstall dependencies and rebuild native applications after upgrading from alpha.3.
+Alpha.4 introduced `motionValue`, `springValue`, `bind` and one-axis `drag` to the same surface, on **Button and Card**. Use **Jolt 0.1.0-rc.30** on both Web and NativeScript. Reinstall dependencies and rebuild native applications after upgrading from alpha.3.
 
 ```ts
 const surface = markRaw(createMotionSurface())
@@ -223,6 +223,8 @@ On a physical M2103K19PG (API 36, 90 Hz), the test catalog dispatched synthetic 
 | MToast        | 7.17 / 5.74 | 3.46 / 2.42 | 15.27 / 14.12 |   0 / 4.8 |
 
 AndroidX moved the drawn position on 264 of 360 slow line moves and 1,404 of 1,500 circle moves. No frame passed the zigzag endpoints. Only 24 of 1,080 zigzag moves received a horizontal correction, and none of the 84 fast flick moves did. All 48 matched pairs preserved move and release data, snap targets and component events. These results estimate tracking in the app. They exclude the digitizer and display pipeline. A physical iPhone still needs a hand-drawn run with UIKit predictions.
+
+For an iPhone run, count the UIKit move events that include a prediction. One event can carry several touch samples. Check how often Jolt reads a nonzero horizontal offset separately, then inspect the displayed position at each turn and stop.
 
 ### Catalog recordings
 

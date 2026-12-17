@@ -5,11 +5,11 @@ description: Shared choreography, Web SVG and HTML composition, and the verified
 
 # Jolt Web capabilities
 
-These integrations are available since **Mavis 0.1.0-rc.12**. Mavis RC.25 uses **Jolt 0.1.0-rc.29** ([release notes](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.29)). They remain experimental.
+These integrations are available since **Mavis 0.1.0-rc.12**. This checkout uses **Jolt 0.1.0-rc.30** ([release notes](https://github.com/rafaelaugustos/jolt/releases/tag/v0.1.0-rc.30)). They remain experimental.
 
 RC.18 supports [combined motion values](./motion#combined-values-with-jolt-rc-15), [bounded removed-item exits](./adopt-platforms#animate-filtered-and-reordered-lists) and [keyed transitions in virtualized lists](../components/virtual-list). Native CollectionView integration is tracked in [#185](https://github.com/getcortexlabs/mavis-ui/issues/185).
 
-See also the [visual and collection integrations](./visual-motion) and [platform motion](./platform-motion). The Web templates pin Mavis RC.25 with Jolt RC.29.
+See also the [visual and collection integrations](./visual-motion) and [platform motion](./platform-motion). The Web templates pin Mavis RC.26 with Jolt RC.30.
 
 ## Shared choreography
 
@@ -124,7 +124,7 @@ const release = configureMavisWebMotion(region, { reducedMotion: 'always' })
 
 Vue Web in Chromium, at real speed. The first region always reduces: its chart and divider go straight to the new values while the second region animates, until that one is set to `always` too.
 
-**In Mavis RC.25**, this policy also covers item arrivals, the choice confirmation in `MMenu`, results in `MCommandPalette` and the path in `MBreadcrumb`. Call `createMavisNavigation(router)` in the `setup` of a component inside the region to give route transitions the same policy. Call `navigation.dispose()` when that component unmounts. An app-level adapter created outside a region follows the system. With reduced motion, navigation still commits the route and moves focus without taking a snapshot.
+**In Mavis RC.26**, this policy also covers item arrivals, the choice confirmation in `MMenu`, results in `MCommandPalette` and the path in `MBreadcrumb`. Call `createMavisNavigation(router)` in the `setup` of a component inside the region to give route transitions the same policy. Call `navigation.dispose()` when that component unmounts. An app-level adapter created outside a region follows the system. With reduced motion, navigation still commits the route and moves focus without taking a snapshot.
 
 <video controls playsinline preload="none" aria-label="Vue Web · Chromium · list transfers, menu and route under two motion policies" src="/media/reduced-decisions-web.mp4" style="width:100%;max-width:760px;border-radius:16px"></video>
 

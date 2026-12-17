@@ -1,7 +1,12 @@
+import { valueProperty } from '@nativescript/core/ui/slider'
+import { reducedMotion } from '@rafaelaugusto/jolt'
 import { Color, Slider, backgroundColorProperty } from '@nativescript/core'
 import { sliderScale } from '@getcortexlabs/mavis-core'
 
 export class MavisSlider extends Slider {
+  [valueProperty.setNative](value: number) {
+    this.ios.setValueAnimated(value, this.isLoaded && !this.ios.tracking && !reducedMotion())
+  }
   // The last interval can be shorter than step. Move by an index so decrementing
   // from max visits that interval instead of skipping the previous value.
   _handlerAccessibilityIncrementEvent() {

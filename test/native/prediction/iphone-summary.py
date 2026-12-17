@@ -5,7 +5,7 @@ import math
 import sys
 from itertools import product
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median
 
 from summary import COMPONENTS, PATHS, position
 
@@ -15,11 +15,18 @@ def describe(t):
         raise ValueError('Expected the iPhone display link trace')
     points = sorted(t['touches'], key=lambda row: row[0])
     times = [row[0] for row in points]
-    delivery = [row for row in points if row[3] == 1]
+    samples = [row for row in points if row[3] == 1]
+    if not samples:
+        raise ValueError('Missing move samples')
+    # Older traces did not identify the final sample of each UIKit event.
+    events = [row for row in samples if row[7]] if all(len(row) >= 8 for row in samples) else []
+    predicted = sum(row[4] is not None for row in events)
+    nonzero = sum(abs(row[1]) > .001 for row in t['offsets'])
     # Newer Jolt traces append callback time to the original four fields.
     frames = [(f[1], f[2]) for f in t['frames'] if times[0] <= f[1] <= times[-1]]
-    if not frames or not delivery or not t['moves'] or len(t['releases']) != 1:
+    if not frames or not t['moves'] or len(t['releases']) != 1:
         raise ValueError('Missing input, display frames or release')
+    intervals = [b[0] - a[0] for a, b in zip(frames, frames[1:]) if b[0] > a[0]]
     if bool(t['offsets']) != t['predict']:
         raise ValueError('Unexpected number of Jolt predictor calls')
     # For an unconstrained horizontal drag beginning at zero, the release
@@ -37,6 +44,7 @@ def describe(t):
         raw.append(abs(x - (finger - start)))
         errors.append(abs(x - (finger - origin)))
     errors.sort()
+    raw.sort()
     xs = [row[1] for row in points]
     turns = []
     if t['path'] == 'zigzag':
@@ -59,19 +67,26 @@ def describe(t):
         if held:
             stop = round(max(0, points[-1][1] - origin - min(held)), 2)
     return {
+        'maximumFramesPerSecond': t['maximumFramesPerSecond'],
+        'medianTargetIntervalMs': round(1000 * median(intervals), 2) if intervals else None,
         'stopOvershootPt': stop,
         'durationMs': round(1000 * (times[-1] - times[0])),
         'travelPt': round(sum(abs(x - y) for x, y in zip(xs, xs[1:])), 2),
         'movingFrames': len(errors),
         'meanRawPt': round(mean(raw), 2) if raw else None,
+        'p95RawPt': round(raw[math.ceil(.95 * len(raw)) - 1], 2) if raw else None,
         'recognitionOffsetPt': round(origin - start, 2),
         'meanAdjustedPt': round(mean(errors), 2) if errors else None,
         'p95AdjustedPt': round(errors[math.ceil(.95 * len(errors)) - 1], 2) if errors else None,
         'leftTurnOvershootPt': [value for _, value in turns],
-        'moveSamples': len(delivery),
-        'samplesWithPrediction': sum(row[4] is not None for row in delivery),
+        'moveSamples': len(samples),
+        'samplesWithPrediction': sum(row[4] is not None for row in samples),
+        'moveEvents': len(events) or None,
+        'eventsWithPrediction': predicted if events else None,
+        'predictedEventFraction': predicted / len(events) if events else None,
         'joltCalls': len(t['offsets']),
-        'nonzeroX': sum(abs(row[1]) > .001 for row in t['offsets']),
+        'nonzeroX': nonzero,
+        'nonzeroXFraction': nonzero / len(t['offsets']) if t['offsets'] else None,
         'release': t['releases'][0],
         'events': t['events'],
         'attached': t['attached'],

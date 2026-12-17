@@ -99,6 +99,8 @@ On Web, iOS and Android, filtering or deleting a keyed row lets the remaining ro
 
 Add `:virtual="{ height: 430, estimatedRowHeight: 60, overscan: 3 }"` to `MDataTable`. Give the viewport a positive height in CSS pixels and use stable keys. The table starts with a 60 px estimate, measures the rows and keeps three extra rows on either side by default. The active editor and focused row can stay mounted outside the window to preserve drafts and Tab navigation.
 
+Focus the scrolling region and press **End** once to reach the last row, even as measured heights replace estimates. **Home** returns to the first row. Inside a cell editor those keys move the caret. **Tab** and **Shift+Tab** stop at the next editable cell in the current row order and skip read-only cells.
+
 Slot indices, accessible row positions and select-all apply to the supplied items, including those outside the window. The app still fetches and sorts the data. Paginate large collections on other platforms.
 
 <video controls playsinline preload="none" aria-label="Web table with 10,000 rows" src="https://media.rafaelaugusto.dev/jolt/mavis-table-window-web.mp4" style="width:100%;border-radius:16px"></video>

@@ -64,12 +64,11 @@ export function virtualItemKey<T>(item: T, itemKey: VirtualItemKey<T>): ChoiceVa
   return key
 }
 export function virtualKeys<T>(items: readonly T[], itemKey: VirtualItemKey<T>): ChoiceValue[] {
-  const seen = new Set<string>()
+  const seen = new Set<ChoiceValue>()
   return items.map((item) => {
     const key = virtualItemKey(item, itemKey)
-    const id = choiceKey(key)
-    if (seen.has(id)) throw new RangeError('Virtual list keys must be unique.')
-    seen.add(id)
+    if (seen.has(key)) throw new RangeError('Virtual list keys must be unique.')
+    seen.add(key)
     return key
   })
 }

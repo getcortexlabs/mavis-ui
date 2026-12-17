@@ -204,3 +204,94 @@ test('a slow controller takes over the visible panel without replaying the entra
   await expect(dialog).toBeHidden()
   await expect(trigger).toBeFocused()
 })
+
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+  test(
+    'controlled stops, veto, dynamic content and scrim with ' + reducedMotion,
+    async ({ page }) => {
+      await page.emulateMedia({ reducedMotion })
+      await page.goto('/playground/#/checks/sheet?lang=en')
+      await page.getByText('Open stops', { exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: 'Stops' })
+      const handle = dialog.getByRole('slider')
+      const value = (point: string) =>
+        expect(handle).toHaveAttribute('aria-valuetext', 'Altura ' + point)
+      await value('40%')
+      await expect(handle).toHaveAttribute('aria-description', /Ampliar.*Recolher/)
+      const top = () => panelTop(dialog)
+      const initial = Math.round(
+        page.viewportSize()!.height - (page.viewportSize()!.height - 24) * 0.4,
+      )
+      await expect.poll(async () => Math.abs((await top()) - initial)).toBeLessThan(2)
+      const opacity = () =>
+        dialog.locator('.m-sheet-scrim').evaluate((el) => Number(getComputedStyle(el).opacity))
+      const dimmed = await opacity()
+      await handle.press('End')
+      await value('100%')
+      await expect.poll(top).toBe(24)
+      await expect(dialog.locator('#stop-state')).toHaveText('100% / 1')
+      if (reducedMotion === 'no-preference') await expect.poll(opacity).toBeGreaterThan(dimmed)
+      const click = (name: string) => dialog.getByText(name, { exact: true }).click()
+      await click('Lock stop')
+      await handle.press('Home')
+      await expect(dialog.locator('#stop-state')).toHaveText('100% / 2')
+      await value('100%')
+      await expect.poll(top).toBe(24)
+      await click('Accept stop')
+      await click('Fit contents')
+      await value('content')
+      // The spoken point updates at the start of the trip. Wait for its actual height before resizing.
+      await expect
+        .poll(() =>
+          dialog.evaluate((el) =>
+            Math.abs(
+              el.clientHeight -
+                el.querySelector('.m-sheet-panel')!.getBoundingClientRect().top -
+                el.querySelector('.m-sheet-content')!.scrollHeight,
+            ),
+          ),
+        )
+        .toBeLessThan(2)
+      await value('content')
+      await click('Resize contents')
+      await expect.poll(top).toBe(24)
+      await click('Toggle dismissal')
+      await handle.press('Home')
+      await value('40%')
+      await handle.press('Escape')
+      await expect(dialog).toBeVisible()
+      await page.setViewportSize({ width: 560, height: 620 })
+      await expect.poll(async () => Math.abs((await top()) - 382)).toBeLessThan(2)
+    },
+  )
+}
+
+test('a high pull proposes a lower stop before a second pull can dismiss', async ({ page }) => {
+  await page.goto('/playground/#/checks/sheet?lang=en')
+  await page.getByText('Open stops', { exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Stops' })
+  const handle = dialog.getByRole('slider')
+  await expect(handle).toHaveAttribute('aria-valuetext', 'Altura 40%')
+  await handle.press('End')
+  await expect.poll(() => panelTop(dialog)).toBe(24)
+  const pull = async () => {
+    const box = (await handle.boundingBox())!
+    const x = box.x + box.width / 2
+    await page.mouse.move(x, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x, page.viewportSize()!.height - 2, { steps: 7 })
+    await page.mouse.up()
+  }
+  await dialog.getByText('Lock stop', { exact: true }).click()
+  await pull()
+  await expect(dialog.locator('#stop-state')).toHaveText('100% / 2')
+  await expect.poll(() => panelTop(dialog)).toBe(24)
+  await dialog.getByText('Accept stop', { exact: true }).click()
+  await pull()
+  await expect(handle).toHaveAttribute('aria-valuetext', 'Altura 40%')
+  await expect
+    .poll(() => panelTop(dialog))
+    .toBe(Math.round(page.viewportSize()!.height * 0.6 + 9.6))
+  await pull()
+  await expect(dialog).toBeHidden()
+})

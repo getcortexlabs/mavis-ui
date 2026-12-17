@@ -1,6 +1,7 @@
 import { attachNativeListScrollSource } from '../../native/scroll-motion.js'
 import type { VirtualListComponent } from '@getcortexlabs/mavis-core/vue'
 import {
+  computed,
   defineComponent,
   h,
   mergeProps,
@@ -8,6 +9,7 @@ import {
   onBeforeUnmount,
   registerElement,
   shallowRef,
+  shallowReactive,
   useItemTemplates,
   watch,
 } from 'nativescript-vue'
@@ -26,6 +28,7 @@ import {
   choiceKey,
   componentMotion,
   virtualAlignment,
+  virtualItemKey,
   virtualKeys,
   virtualRowHeight,
   virtualWindow,
@@ -90,7 +93,13 @@ const VirtualList = defineComponent({
   setup(props, { attrs, slots, expose }) {
     const { theme } = useMavisTheme()
     const list = shallowRef<MavisListView>()
-    let rendered: readonly unknown[] = [...props.items]
+    // Read reactive keys once per data change, independently of cell and label renders.
+    const snapshot = computed(() => {
+      const items = [...props.items]
+      virtualKeys(items, props.itemKey)
+      return items
+    })
+    let rendered: readonly unknown[] = snapshot.value
     const measured = () => props.rowHeight === 'auto'
     /** The row height a fixed list declares, or what a measured row counts as until it is laid out. */
     const rowSize = () => virtualRowHeight(props.rowHeight, props.estimatedRowHeight)
@@ -98,6 +107,7 @@ const VirtualList = defineComponent({
     // changed is measured again.
     let contents = new Map<string, unknown>()
     function trackContents(items: readonly unknown[]) {
+      if (!isIOS) return
       const view = list.value
       const next = new Map<string, unknown>()
       for (const item of items) next.set(choiceKey(key(item)), item)
@@ -131,18 +141,44 @@ const VirtualList = defineComponent({
     )
     onBeforeUnmount(clearSource)
     let requested = props.initialIndex
-    const key = (item: unknown) => virtualKeys([item], props.itemKey)[0]!
+    const key = (item: unknown) => virtualItemKey(item, props.itemKey)
+    // Android's scrap heap keeps GridLayouts alive even after their rows leave the viewport.
+    // Release the slot and its subscriptions in one Vue flush. A reused root has a fresh cell.
+    type Cell = { item: unknown }
+    const cells = new Map<View, Cell>()
+    let sweep: ReturnType<typeof setTimeout> | undefined
+    function releaseParked() {
+      sweep = undefined
+      const native = list.value?.android
+      if (!native) return
+      for (const [view, cell] of cells) {
+        const target = view.nativeViewProtected
+        if (target && native.getPositionForView(target) >= 0) continue
+        cells.delete(view)
+        cell.item = undefined
+      }
+    }
+    function releaseCells() {
+      clearTimeout(sweep)
+      sweep = undefined
+      for (const cell of cells.values()) cell.item = undefined
+      cells.clear()
+    }
+    onBeforeUnmount(releaseCells)
     const templates = useItemTemplates({
       componentName: 'MVirtualList',
       slots: {
-        default: ({ item, index }) => {
+        default: ({ item: entry, index }) => {
           const height = measured() ? undefined : props.rowHeight
+          const item = isAndroid ? (entry as Cell).item : entry
+          if (item === undefined) return [h('GridLayout', { height, bindingContext: null })]
+          const itemKey = key(item)
           return [
             h('GridLayout', { height, bindingContext: item }, [
               h(
                 'GridLayout',
-                { key: choiceKey(key(item)), height },
-                slots.default?.({ item, index, itemKey: key(item) }),
+                { key: choiceKey(itemKey), height },
+                slots.default?.({ item, index, itemKey }),
               ),
             ]),
           ]
@@ -153,10 +189,20 @@ const VirtualList = defineComponent({
       const event = data as ItemEventData
       const item = rendered[event.index]
       if (item === undefined) return
+      const cell = isAndroid ? shallowReactive({ item }) : undefined
       event.view = templates.renderCell(
-        { item, index: event.index, even: event.index % 2 === 0, odd: event.index % 2 !== 0 },
+        {
+          item: cell ?? item,
+          index: event.index,
+          even: event.index % 2 === 0,
+          odd: event.index % 2 !== 0,
+        },
         event.view,
       )
+      if (cell && event.view) {
+        cells.set(event.view, cell)
+        sweep ??= setTimeout(releaseParked, 120)
+      }
     }
     function clear() {
       list.value?.off(NativeList.itemLoadingEvent, renderItem)
@@ -233,8 +279,7 @@ const VirtualList = defineComponent({
       scrollToIndex,
       scrollToKey(target: ChoiceValue, options) {
         const align = virtualAlignment(options)
-        const id = choiceKey(target)
-        const index = rendered.findIndex((item) => choiceKey(key(item)) === id)
+        const index = rendered.findIndex((item) => key(item) === target)
         if (index < 0) return false
         scrollTo(index, align)
         return true
@@ -246,7 +291,17 @@ const VirtualList = defineComponent({
         const page = view.page
         const deadline = Date.now() + 1400
         const stableKey = choiceKey(context.key)
-        const indexOf = (id: string) => rendered.findIndex((item) => choiceKey(key(item)) === id)
+        // A realization can span many frames. Reuse its lookup until the adapter commits new rows.
+        let rows: readonly unknown[] | undefined
+        let found = -1
+        function indexOf(id: string) {
+          if (id !== stableKey) return rendered.findIndex((item) => choiceKey(key(item)) === id)
+          if (rows !== rendered) {
+            rows = rendered
+            found = rows.findIndex((item) => key(item) === context.key)
+          }
+          return found
+        }
         let requestedIndex = -1
         let previous: { index: number; target: View; bounds: number[] } | undefined
         while (
@@ -305,10 +360,8 @@ const VirtualList = defineComponent({
       },
     } satisfies VirtualListHandle)
     watch(
-      () => props.items.map((item) => ({ item, key: key(item) })),
-      () => {
-        virtualKeys(props.items, props.itemKey)
-        const next = [...props.items]
+      snapshot,
+      (next) => {
         if (measured()) trackContents(next)
         if (controller && !controller.disposed) {
           if (!measured()) rendered = next
@@ -340,7 +393,6 @@ const VirtualList = defineComponent({
     onBeforeUnmount(clear)
     return () => {
       virtualWindow(props.items.length, rowSize(), props.height, 0, props.overscan)
-      virtualKeys(props.items, props.itemKey)
       if (measured() && props.motionScroll)
         throw new TypeError(
           'Scroll-linked motion on iOS and Android follows a fixed-row MVirtualList; measured rows link it on the Web.',
@@ -364,10 +416,10 @@ const VirtualList = defineComponent({
             if (!isAndroid) view.rowHeight = 'auto'
             view.rowHeight = props.rowHeight
             view.rowKey = measured() ? (item) => choiceKey(key(item)) : undefined
-            rendered = [...props.items]
+            rendered = snapshot.value
             if (measured()) trackContents(rendered)
             view.on(NativeList.itemLoadingEvent, renderItem)
-            view.items = [...rendered]
+            view.items = snapshot.value
             attach()
             bindSource()
             void nextTick(() => {
@@ -376,6 +428,7 @@ const VirtualList = defineComponent({
             })
           },
           onUnloaded: () => {
+            releaseCells()
             clearSource()
             clear()
             list.value = undefined

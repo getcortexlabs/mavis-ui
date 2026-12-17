@@ -81,6 +81,8 @@ export function createScheduler(
         refused.value++
       }
       let original: SchedulerEvent | undefined,
+        lastMinutes: number | undefined,
+        lastDays: number | undefined,
         kind: 'move' | 'resize' = 'move'
       const shown = computed(() =>
         draft.value ? changeSchedulerEvent(props.modelValue, draft.value) : props.modelValue,
@@ -132,6 +134,7 @@ export function createScheduler(
           props.startHour,
           props.endHour,
           props.slotMinutes,
+          props.disambiguation,
           props.hourHeight,
           props.dayWidth,
         ],
@@ -194,6 +197,7 @@ export function createScheduler(
         if (props.disabled || event.disabled) return
         if (input.phase === 'start') {
           original = { ...event }
+          lastMinutes = lastDays = undefined
           kind = operation
           dragging.value = true
           failure.value = ''
@@ -203,6 +207,12 @@ export function createScheduler(
               Math.round(((input.y / props.hourHeight) * 60) / props.slotMinutes) *
               props.slotMinutes,
             days = kind === 'move' ? Math.round(input.x / props.dayWidth) : 0
+          // Keep the previous proposal until the pointer crosses a slot. Resolving
+          // one local time samples the zone at thirteen instants to account for DST.
+          if (minutes === lastMinutes && days === lastDays) return
+          lastMinutes = minutes
+          lastDays = days
+          failure.value = ''
           try {
             const proposal = propose(original, minutes, days, kind),
               start = clock.parts(proposal.start, props.timeZone),

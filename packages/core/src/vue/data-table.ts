@@ -12,6 +12,7 @@ import {
   type VNodeChild,
 } from '@vue/runtime-core'
 import { choiceKey, type ChoiceValue } from '../choice.js'
+import { cellEditor } from '../data-edit.js'
 import {
   collectionKeys,
   nextDataSort,
@@ -101,13 +102,19 @@ export function createDataTable(
           return !!viewport.value
         }) ?? {},
       )
-      const selectable = computed(() =>
-        keys.value.filter((_, index) => !props.rowDisabled?.(props.items[index]!)),
-      )
+      const selectable = computed(() => {
+        const disabled = props.rowDisabled
+        return disabled
+          ? keys.value.filter((_, index) => !disabled(props.items[index]!))
+          : keys.value
+      })
       const selectedIds = computed(() => new Set(props.selected.map(choiceKey)))
-      const count = computed(
-        () => selectable.value.filter((key) => selectedIds.value.has(choiceKey(key))).length,
-      )
+      const count = computed(() => {
+        if (!props.selectable || !props.selected.length) return 0
+        let total = 0
+        for (const key of selectable.value) if (selectedIds.value.has(choiceKey(key))) total++
+        return total
+      })
       const tally = useComponentMoment(() => count.value, 'bump')
       // The progress bar and the empty or loading message fade in and out instead of swapping.
       const states = useRemovalLayout(
@@ -206,24 +213,27 @@ export function createDataTable(
         const renderRow = (index: number) => {
           const item = props.items[index]!
           const key = keys.value[index]!
+          const row = choiceKey(key)
+          const selected = selectedIds.value.has(row)
           const cells = props.columns.map((column) => {
             const raw = column.value ? column.value(item) : item[column.key]
             const value =
               raw == null || typeof raw === 'string' || typeof raw === 'number' ? raw : String(raw)
             const slot = { item, itemKey: key, column, value, index }
-            const editable = editing.editable(item, column)
+            const editor = props.commitCell && cellEditor(column, item)
             const display =
               slots[`cell:${column.key}`]?.(slot) ??
               slots.cell?.(slot) ??
               h(ui.Text, {
                 text: String(value ?? '—'),
                 align: column.align === 'end' ? 'right' : 'left',
-                ...(editable ? { as: 'span' } : {}),
+                ...(editor ? { as: 'span' } : {}),
               })
-            return editable
+            return editor
               ? renderEditableCell(ui, platform, editing, props, base(), {
                   item,
                   itemKey: key,
+                  editor,
                   column,
                   value,
                   rowLabel: props.rowLabel?.(item),
@@ -235,7 +245,7 @@ export function createDataTable(
             cells.unshift(
               h(ui.Checkbox, {
                 label: `${props.selectLabel} ${props.rowLabel?.(item) ?? String(key)}`,
-                modelValue: selectedIds.value.has(choiceKey(key)),
+                modelValue: selected,
                 disabled: props.disabled || props.loading || props.rowDisabled?.(item),
                 'onUpdate:modelValue': (value: boolean) => {
                   if (!props.rowDisabled?.(item)) select([key], value)
@@ -243,14 +253,13 @@ export function createDataTable(
                 ...(platform === 'web' ? { class: 'm-data-table-selection' } : {}),
               }),
             )
-          const selected = selectedIds.value.has(choiceKey(key))
           return {
             index,
-            key: choiceKey(key),
+            key: row,
             cells,
             selected,
             tint: selected ? theme.value.colors.primarySoft : undefined,
-            editing: open?.row === choiceKey(key) ? open.column : undefined,
+            editing: open?.row === row ? open.column : undefined,
           }
         }
         const rows = view

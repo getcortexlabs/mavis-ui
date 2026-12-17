@@ -133,6 +133,14 @@ createApp(App)
 
 **In Mavis RC.25**, plain `MButton`, `MChip` and `MCard` use the Jolt RC.29 core. For values and scrolling, use `createMavisServices({ motion: [coreValues, scroll] })` with the features from `@getcortexlabs/mavis-web/motion`. Use `values` if you need `playbackProgress`. Include `engine` at installation for custom layers or advanced options on the first frame.
 
+Local date and time controls validate drafts with `createMavisServices()`. On the Web, a refused edit or a slider step with `hapticOnStep` can request immediate tactile feedback during the gesture without loading the full engine. The control also works when the browser blocks vibration. Install `haptics` to call `haptic()` directly or `engine` to schedule feedback within a custom animation.
+
+In Vite production builds some configuration errors use a short code. Look up `MC` codes in `mavis-core` and `MW` codes in `mavis-web` using the installed version. Development builds keep the full message.
+
+```sh
+node -p "require('./node_modules/@getcortexlabs/mavis-core/dist/validation-messages.json').MC0B26E7"
+```
+
 Declaring a `motionSurface` on a pressable control loads the engine to compose the application's scale with press feedback. Input stays immediate while the engine loads. Feedback starts only if the control is still pressed. The button loading decoration, width transition and first screen toast load their modules on demand. Moving values stay with the region until its last owner releases the context.
 
 The table compares initial JavaScript bytes in Mavis RC.24 with Jolt RC.27 and Mavis RC.25 with Jolt RC.29. The measurement uses Vite 6.4.5 with esbuild and Vue external. The button uses an SVG map and `base.css`. The counts exclude CSS, fonts and deferred chunks.
@@ -209,7 +217,9 @@ MIcon and Button adornments use the same app-scoped map. SVG components receive 
 
 With modular imports, lists load change animations or reordering when enabled. A draggable board prepares drop targets at mount. The keyboard and move menu work while the module loads. The table prepares row transitions on focus, pointer entry or the first change. An earlier change takes effect immediately and may skip its animation. Use synchronous registration when every feature must be ready at first contact.
 
-With `mavisWeb()` and Jolt RC.29, `MSwipeActions` and `MSwipeDeck` can use `./web/value-drag` on first contact. In the plugin test, they start at 81982 and 79730 bytes gzip respectively. Both keep working if the optional deck graph cannot load. The component table above uses direct imports without the plugin.
+In the earlier measurement with `mavisWeb()` and Jolt RC.29, `MSwipeActions` and `MSwipeDeck` can use `./web/value-drag` on first contact. In the plugin test, they start at 81982 and 79730 bytes gzip respectively. Both keep working if the optional deck graph cannot load. The component table above uses direct imports without the plugin.
+
+With Vite 8.3.5, Jolt RC.30 and `mavisWeb()`, the isolated deck starts at 76,981 gzip bytes and reaches 96,049 with the graph mounted. Without the plugin the total was 118,753 bytes. These figures cover deck and graph JavaScript with Vue external. Button width animation stays on demand.
 
 ### Installation
 

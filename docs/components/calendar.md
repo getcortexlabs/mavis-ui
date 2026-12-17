@@ -31,6 +31,8 @@ The calendar moves with Jolt. Changing month slides the grid in from the side yo
 
 Mavis never reads the device clock, so pass `today` yourself when you want it marked. Values, focus and announcements change immediately; motion is decoration and follows the reduced motion preference.
 
+On the Web, `createMavisServices()` is enough to announce a range that crosses an unavailable day. Choose another end date to finish the range from the same start.
+
 <<< @/../examples/catalog/shared/demos/CalendarDemo.vue
 
 ## Desktop

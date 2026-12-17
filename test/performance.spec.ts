@@ -46,7 +46,23 @@ function report() {
   return {
     version: 1,
     complete: true,
-    environment: { renderer: 'ios', model: 'test-device', build: 'debug' },
+    environment: {
+      renderer: 'ios',
+      model: 'test-device',
+      build: 'debug',
+      target: 'simulator',
+      suite: 'standard',
+      os: '27',
+      screen: [390, 844],
+      motion: 'full',
+      runtime: '9',
+      core: '9',
+      vue: '3',
+      fixture: 'fixture',
+      mavis: '26',
+      mavisCore: '26',
+      jolt: '29',
+    },
     samples,
     checks,
   }
@@ -102,6 +118,20 @@ describe('performance reports', () => {
     current.environment.model = 'different-device'
     expect(() => compareReports(current, baseline)).toThrow('different model')
   })
+  it('requires complete native evidence even for a reviewed version change', () => {
+    const next = report()
+    next.environment.jolt = '30'
+    expect(() => compareReports(next, report())).toThrow(/different jolt/)
+    const options = { allowVersionChanges: true }
+    expect(compareReports(next, report(), options)).toEqual([])
+    for (const key of ['target', 'runtime', 'core', 'fixture', 'motion', 'vue'] as const) {
+      const other = report()
+      other.environment[key] = 'different'
+      expect(() => compareReports(next, other, options)).toThrow('different ' + key)
+    }
+    next.environment.jolt = ''
+    expect(() => compareReports(next, report(), options)).toThrow('Missing jolt')
+  })
 })
 
 describe('matched production interactions', () => {
@@ -123,6 +153,9 @@ describe('matched production interactions', () => {
         jolt: '27',
       },
       errors: [] as string[],
+      readyMs: 12,
+      firstUpdateMs: 15,
+      observations: Array.from({ length: 30 }, () => ({ nodes: 50 })),
       update: Array<number>(30).fill(2),
       layout: Array<number>(30).fill(0.25),
       nextFrame: Array<number>(30).fill(17),
@@ -142,6 +175,10 @@ describe('matched production interactions', () => {
     const missing = run()
     missing.layout.pop()
     expect(() => compareInteractions(missing, run())).toThrow(/missing samples/)
+    expect(() => compareInteractions({ ...run(), firstUpdateMs: NaN }, run())).toThrow(
+      /first update/,
+    )
+    expect(() => compareInteractions({ ...run(), observations: [] }, run())).toThrow(/resource/)
     for (const key of ['animations', 'extraNodes', 'frames', 'layouts', 'mutations'] as const) {
       const retained = run()
       retained.idle[key] = 1
@@ -152,6 +189,10 @@ describe('matched production interactions', () => {
     const noisy = run()
     noisy.update.fill(60, 15)
     expect(compareInteractions(run(), noisy).status).toBe('noisy')
+    expect(compareInteractions(noisy, run())).toMatchObject({
+      status: 'noisy',
+      noisy: ['candidate.update'],
+    })
     const slow = run()
     slow.update.fill(100, 28)
     expect(compareInteractions(slow, run()).regressions).toEqual(['update.p95'])

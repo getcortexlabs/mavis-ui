@@ -1,3 +1,34 @@
+export type SheetSnap = number | `${number}%` | 'content'
+
+/** A controlled point must have a home even before a lazy controller is attached. */
+export function sheetStops({
+  snapPoints,
+  snap,
+  fullscreen,
+}: {
+  snapPoints?: readonly SheetSnap[]
+  snap?: SheetSnap
+  fullscreen: boolean
+}): readonly SheetSnap[] {
+  const points: readonly SheetSnap[] = snapPoints ?? [fullscreen ? '100%' : 'content']
+  if (
+    !points.length ||
+    new Set(points).size !== points.length ||
+    points.some(
+      (point) =>
+        point !== 'content' &&
+        !(typeof point === 'number'
+          ? Number.isFinite(point) && point > 0
+          : /^(?:\d+(?:\.\d+)?|\.\d+)%$/.test(point) &&
+            parseFloat(point) > 0 &&
+            parseFloat(point) <= 100),
+    ) ||
+    (snap !== undefined && !points.includes(snap))
+  )
+    throw new RangeError('Invalid MSheet snap or snapPoints.')
+  return points
+}
+
 /** Why a sheet closed: the component's own control, a platform dismissal, or `open` set to false. */
 export type SheetCloseReason = 'button' | 'backdrop' | 'escape' | 'back' | 'swipe' | 'program'
 

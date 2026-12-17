@@ -26,6 +26,9 @@ export function mavisListView() {
     rowKey?: (item: unknown) => string
     readonly measuredHeights = new Map<string, number>()
     private anchorRevision = 0
+    cancelHeightRestore() {
+      this.anchorRevision++
+    }
     private layoutWidth?: number
     private heightsChanged?: ReturnType<typeof setTimeout>
     private readonly fontScaleChanged = () => {
@@ -151,16 +154,16 @@ export function mavisListView() {
       const local = first.local
       const version = ++this.anchorRevision
       const restore = () => {
-        const index = this.indexOfKey(key)
         if (
           version !== this.anchorRevision ||
           !this.isLoaded ||
-          index < 0 ||
           table.tracking ||
           table.dragging ||
           table.decelerating
         )
           return
+        const index = this.indexOfKey(key)
+        if (index < 0) return
         table.layoutIfNeeded()
         const path = NSIndexPath.indexPathForRowInSection(index, 0)
         if (!table.cellForRowAtIndexPath(path)) {

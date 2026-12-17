@@ -1,6 +1,11 @@
 import type { SharedNavigationEntry, SharedPhotoDismissal } from '../shared-navigation-entry.js'
 import { markRaw, nextTick, onDeactivated, onScopeDispose, watch } from '@vue/runtime-core'
-import { createMotionSurface, type MotionBlur, type MotionPlayback } from '../experimental.js'
+import {
+  createMotionSurface,
+  type MotionBlur,
+  type MotionPlayback,
+  type MotionSurface,
+} from '../experimental.js'
 import { componentMotion, replacementMotion } from '../motion.js'
 import type { MavisTheme } from '../theme/types.js'
 import { useMavisTheme } from './theme.js'
@@ -91,6 +96,23 @@ export function useImageReveal(
   blur: boolean,
   crossing: () => boolean = () => false,
 ) {
+  return usePhotoTransition(
+    reveal,
+    crossing,
+    blur ? (owner, amount) => owner.blur({ amount, radius: 14 }) : undefined,
+  )
+}
+
+/** Fixed comparison photos use the normal fade and never request a blur filter. */
+export function useImageFade(crossing: () => boolean) {
+  return usePhotoTransition(() => 'fade', crossing)
+}
+
+function usePhotoTransition(
+  reveal: () => ImageReveal,
+  crossing: () => boolean,
+  blur?: (owner: MotionSurface, amount: number) => MotionBlur,
+) {
   const { theme } = useMavisTheme()
   const surface = markRaw(createMotionSurface())
   onScopeDispose(
@@ -110,7 +132,7 @@ export function useImageReveal(
       const fade = 'blur' in recipe ? recipe.blur : undefined
       if (fade && blur && owner.supports('blur')) {
         try {
-          const effect = owner.blur({ amount: fade.from, radius: 14 })
+          const effect = blur(owner, fade.from)
           sharpen = effect
           void effect
             .animate(0, { type: 'tween', duration: fade.duration, ease: 'easeOut' })

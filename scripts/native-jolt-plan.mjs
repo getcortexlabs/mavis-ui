@@ -7,6 +7,7 @@ const groups = [
   { probes: ['touch', 'screen-components'], packed: false },
   { probes: ['visuals'], packed: true },
   { probes: ['dashboard', 'preference'], packed: true },
+  { probes: ['performance'], packed: false },
 ]
 const all = groups.flatMap(({ probes }) => probes)
 const browserSpecs = new Set([
@@ -27,6 +28,14 @@ export function nativeJoltPlan(files, full = false) {
   }
   for (const file of files) {
     if (/\.md$/i.test(file)) continue
+    if (
+      /^(?:examples\/catalog\/shared\/checks\/performance\/|test\/performance\/report\.ts$)/.test(
+        file,
+      )
+    ) {
+      selected.add('performance')
+      continue
+    }
     const spec = /^test\/browser\/(.+)\.browser\.ts$/.exec(file)
     if (spec) {
       if (browserSpecs.has(spec[1])) browser = true

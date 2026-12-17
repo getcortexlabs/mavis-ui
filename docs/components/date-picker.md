@@ -82,6 +82,8 @@ The server and client must receive the same `locale`, `firstDayOfWeek`, model an
 
 HTML names submit the visible **draft string**, including an invalid draft. They are not hidden canonical-value fields. Apply application validation before submission. Native submission belongs to the app. HTML reset follows Input's controlled reset behavior; change your models explicitly in the reset handler.
 
+On the Web, a local import with `createMavisServices()` keeps an impossible date such as February 31 in the field for correction. Validation and focus work without installing the full motion engine.
+
 <details>
 <summary>View source</summary>
 

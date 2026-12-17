@@ -5,7 +5,7 @@ import type { ChoiceValue, ChoiceOption } from '../choice.js'
 import type { DefineComponent } from '@vue/runtime-core'
 import type { ComponentProps } from './component-props.js'
 import type { DialogCloseReason } from '../dialog.js'
-import type { SheetCloseReason } from '../sheet.js'
+import type { SheetCloseReason, SheetSnap } from '../sheet.js'
 import type { InputHandle, InputActionHandle } from '../input.js'
 
 type Action = { onClick?: () => void; onError?: (error: unknown) => void }
@@ -24,6 +24,7 @@ export interface InputPlatformAttributes {}
 /** Action attributes supplied by the card renderer. */
 export interface CardPlatformAttributes {}
 type SheetEvents = {
+  'onUpdate:snap'?: (value: SheetSnap) => void
   'onUpdate:open'?: (value: boolean) => void
   onClose?: (reason: SheetCloseReason) => void
   onOpened?: () => void

@@ -6,7 +6,7 @@ import { loadCropImage } from '../image-crop.js'
 import { MBox, MColumn, MRow } from './layout.js'
 import { MStack } from './MStack.js'
 import { MText } from './MText.js'
-import { MButton } from './MButton.js'
+import { TextButton } from './MButton.js'
 import { MSlider } from './MSlider.js'
 
 import { Host } from './advanced-host.js'
@@ -22,29 +22,36 @@ const CropPreview = defineComponent({
   setup(props) {
     return () =>
       h(
-        MBox,
+        'div',
         {
-          width: props.width,
-          height: props.height,
-          motionSurface: props.motionSurface,
-          style: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },
+          'data-m-crop-layer': '',
+          style: { position: 'absolute', inset: 0, pointerEvents: 'none' },
         },
-        () =>
-          h('img', {
-            src: props.source!.preview,
-            alt: '',
-            draggable: false,
+        h(
+          MBox,
+          {
             width: props.width,
             height: props.height,
-            style: { display: 'block', maxWidth: 'none', width: '100%', height: '100%' },
-          }),
+            motionSurface: props.motionSurface,
+            style: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },
+          },
+          () =>
+            h('img', {
+              src: props.source!.preview,
+              alt: '',
+              draggable: false,
+              width: props.width,
+              height: props.height,
+              style: { display: 'block', maxWidth: 'none', width: '100%', height: '100%' },
+            }),
+        ),
       )
   },
 })
 export const MImageCropper = createImageCropper(
   {
     Box: MBox,
-    Button: MButton,
+    Button: TextButton,
     Column: MColumn,
     Gesture,
     Host,

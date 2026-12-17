@@ -202,15 +202,40 @@ export const componentCategories = [
 ]
 
 // Items already shipped carry the release version. Add an item to the upcoming list for changes after it.
-export const upcomingComponents = []
-export const componentUpdates = {}
-export const upcomingGuides = []
+export const upcomingComponents = [
+  'button',
+  'calendar',
+  'data-table',
+  'date-picker',
+  'date-range-picker',
+  'image-compare',
+  'image-cropper',
+  'kanban',
+  'range-slider',
+  'scheduler',
+  'sheet',
+  'slider',
+  'swipe-actions',
+  'swipe-deck',
+  'time-picker',
+  'virtual-list',
+]
+export const componentUpdates = Object.fromEntries(upcomingComponents.map((id) => [id, 'updated']))
 export const guideUpdates = {
+  'component-contract': 'updated',
+  'platform-motion': 'updated',
+  'visual-motion': 'updated',
+  'web-motion': 'updated',
+  web: 'updated',
+  nuxt: 'updated',
+  modular: 'updated',
+  motion: 'updated',
   foundation: 'updated',
   'native-adapters': 'updated',
   'native-desktop': 'updated',
   'adopt-platforms': 'updated',
 }
+export const upcomingGuides = Object.keys(guideUpdates)
 const statusText = (status, pt) =>
   status === 'new'
     ? pt

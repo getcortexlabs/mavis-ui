@@ -174,6 +174,13 @@ const state = computed(
         <MButton
           size="sm"
           variant="secondary"
+          id="feed-notices"
+          text="Notices"
+          @click="jump(9000, 'start')"
+        />
+        <MButton
+          size="sm"
+          variant="secondary"
           id="feed-hide"
           :text="visible ? 'Hide list' : 'Show list'"
           @click="visible = !visible"
@@ -197,7 +204,14 @@ const state = computed(
           label="Ten thousand posts"
         >
           <template #default="{ item }">
-            <MColumn :id="`feed-row-${item.id}`" paddingX="sm" paddingY="xs" gap="xs">
+            <!-- A dense section forces reuse even when the native cache holds several tall posts. -->
+            <MText
+              v-if="item.id >= 9000 && item.id < 9030"
+              :id="`feed-row-${item.id}`"
+              :text="`Notice ${item.id}`"
+              variant="caption"
+            />
+            <MColumn v-else :id="`feed-row-${item.id}`" paddingX="sm" paddingY="xs" gap="xs">
               <MText :text="`${item.author} · #${item.id}`" variant="caption" tone="muted" />
               <MText
                 :id="`feed-text-${item.id}`"

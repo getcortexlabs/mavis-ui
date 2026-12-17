@@ -86,10 +86,9 @@ export function createDatePickers(primitives: DatePrimitives) {
     let alive = true
     let revision = 0
     let returnFocus = true
-    const refused = { start: ref(0), end: ref(0) }
     const shakes = {
-      start: useComponentMoment(() => refused.start.value, 'shake', { haptic: 'light' }),
-      end: useComponentMoment(() => refused.end.value, 'shake', { haptic: 'light' }),
+      start: useComponentMoment(undefined, 'shake', { haptic: 'light' }),
+      end: useComponentMoment(undefined, 'shake', { haptic: 'light' }),
     }
     const words = computed(() => {
       if (!Object.hasOwn(dateLocales, props.locale))
@@ -186,7 +185,7 @@ export function createDatePickers(primitives: DatePrimitives) {
       watch(
         () => failing.value[which],
         (now, before) => {
-          if (now && !before) refused[which].value++
+          if (now && !before) shakes[which].play('shake')
         },
       )
     onBeforeUnmount(() => {
@@ -227,7 +226,8 @@ export function createDatePickers(primitives: DatePrimitives) {
       // valid proposal returns to the parent's value without manufacturing another edit.
       void nextTick(() => {
         if (!alive || revision !== current) return
-        if (JSON.stringify(props.modelValue) !== JSON.stringify(proposal)) refused[which].value++
+        if (JSON.stringify(props.modelValue) !== JSON.stringify(proposal))
+          shakes[which].play('shake')
         restore()
       })
     }

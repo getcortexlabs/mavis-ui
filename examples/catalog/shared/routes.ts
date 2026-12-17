@@ -86,6 +86,7 @@ export const catalogRoutes = [
   { path: '/checks/date', component: () => import('./pages/DateCheck.vue') },
   { path: '/checks/files', component: () => import('./pages/FilePickerCheck.vue') },
   { path: '/showcase/field-guide', component: () => import('./pages/FieldGuide.vue') },
+  { path: '/checks/steps', component: () => import('./pages/StepsCheck.vue') },
   { path: '/checks/sheet', component: () => import('./pages/SheetCheck.vue') },
   { path: '/showcase/kinetic', component: () => import('./pages/Kinetic.vue') },
   { path: '/showcase/morrow', component: () => import('./pages/Auth.vue') },

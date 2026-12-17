@@ -27,13 +27,16 @@ Values and handlers in this snippet belong to your component. The full example b
 | `step`                 | number                      | `1`        | Step greater than zero.                                                                   |
 | `label`                | string                      | `required` | Accessible control name.                                                                  |
 | `disabled`             | boolean                     | `false`    | Prevents interaction.                                                                     |
-| `showValue`            | boolean                     | `true`     | Web: shows the value in a bubble above the thumb while it is being changed.               |
+| `showValue`            | boolean                     | `true`     | Shows the value in a bubble above the thumb while it is being changed.                    |
 | `formatValue`          | `(value: number) => string` | `—`        | Words for the value, used by the bubble and as the accessible value text on every target. |
-| `ticks`                | boolean                     | `false`    | Web: marks each step on the track when the range has at most twenty steps.                |
+| `ticks`                | boolean                     | `false`    | Marks each step on the track when the range has at most twenty steps.                     |
+| `hapticOnStep`         | boolean                     | `false`    | Requests a light pulse when input changes steps.                                          |
 
 `update:modelValue` emits the numeric value snapped to a step. `min` must be less than `max`; all values must be finite. External values are clamped and snapped for display without automatically rewriting application state. When the range is not divisible by the step, the final step reaches `max`. On the Web, arrow keys, Home and End operate the control.
 
-While a Web slider is dragged or moved by keyboard, its thumb grows and a bubble with the current value springs up above it, leaning against the direction of travel and settling when the movement stops. The bubble is decoration: the range input keeps the value text, the focus ring and the hit target, and `showValue="false"` removes it. NativeScript uses the platform slider, where the bubble and ticks are not drawn; `formatValue` still provides its accessibility value.
+On the Web, iOS and Android, hold or move the thumb to see the bubble. Use `:show-value="false"` to remove it. With `ticks`, the track marks ranges of up to 20 steps. Both decorations stay out of assistive navigation. The platform control keeps focus and adjust actions. `formatValue` supplies its spoken value.
+
+A preset moves the control without emitting another input event. `hapticOnStep` depends on device or browser support. Programmatic updates and reduced motion skip vibration. The option has no effect on desktop.
 
 ## Full example
 

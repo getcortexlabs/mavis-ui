@@ -48,7 +48,7 @@ const rules = [
     /^(package(-lock)?\.json|tsconfig\.json|\.github\/workflows\/ci\.yml|scripts\/ci-plan\.mjs)$/,
     everything,
   ],
-  [/^scripts\/build-web-assets\.mjs$/, everything],
+  [/^scripts\/build-(web-assets|validation-messages)\.mjs$/, everything],
   [/^packages\/(core|web)\//, everything],
   [
     /^packages\/(nativescript|react-nativescript|angular-nativescript|svelte-nativescript|solid-nativescript)\//,
@@ -84,7 +84,7 @@ const rules = [
     ['nuxt'],
   ],
   [
-    /^(test\/consumers\/|scripts\/check-(package-consumers|consumer-web|modular-consumer)\.mjs$)/,
+    /^(test\/consumers\/|scripts\/check-(package-consumers|consumer-web|modular-consumer|deck-consumer)\.mjs$)/,
     ['consumers'],
   ],
   // Every packed consumer installs these tarballs; the packer compares LICENSE files.

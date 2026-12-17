@@ -110,27 +110,46 @@ export function validateReport(report: Report) {
 
 // Relative limits detect regressions on the same target. The 50 ms allowance covers
 // scheduling noise in small samples; it is not a responsiveness or frame-rate promise.
-export function compareReports(current: Report, baseline: Report) {
+export function compareReports(
+  current: Report,
+  baseline: Report,
+  { allowVersionChanges = false } = {},
+) {
   const next = validateReport(current)
   const previous = validateReport(baseline)
-  for (const key of [
+  const native = baseline.environment.renderer !== 'web'
+  const packages = ['mavis', 'mavisCore', 'jolt']
+  const identity = [
     'renderer',
     'build',
     'model',
     'os',
     'screen',
+    'target',
+    'suite',
+    'runtime',
+    'vue',
+    'core',
+    'fixture',
+    'motion',
+    ...packages,
+  ]
+  if (native) {
+    for (const key of identity) {
+      if (!current.environment[key] || !baseline.environment[key]) throw new Error('Missing ' + key)
+    }
+  }
+  for (const key of [
+    ...identity,
     'viewport',
     'browserVersion',
     'host',
-    'core',
-    'jolt',
-    'target',
-    'suite',
     'hardware',
     'osBuild',
     'fontScale',
     'contentSize',
   ]) {
+    if (native && allowVersionChanges && packages.includes(key)) continue
     if (JSON.stringify(current.environment[key]) !== JSON.stringify(baseline.environment[key])) {
       throw new Error(`Cannot compare different ${key}`)
     }
@@ -167,6 +186,9 @@ export function compareReports(current: Report, baseline: Report) {
 
 interface InteractionReport {
   environment: Record<string, unknown>
+  readyMs: number
+  firstUpdateMs: number
+  observations: { nodes: number }[]
   update: number[]
   layout: number[]
   nextFrame: number[]
@@ -220,6 +242,18 @@ export function compareInteractions(
   for (const report of [baseline, candidate]) {
     if (report.errors.length) throw Error('browser error: ' + report.errors[0])
     if (
+      !Number.isFinite(report.readyMs) ||
+      !Number.isFinite(report.firstUpdateMs) ||
+      report.readyMs < 0 ||
+      report.firstUpdateMs < report.readyMs
+    )
+      throw Error('missing first update')
+    if (
+      report.observations?.length !== 30 ||
+      report.observations.some(({ nodes }) => !Number.isInteger(nodes) || nodes < 1)
+    )
+      throw Error('missing resource observations')
+    if (
       report.idle.mutations !== 0 ||
       report.idle.animations !== 0 ||
       report.idle.extraNodes !== 0 ||
@@ -239,8 +273,12 @@ export function compareInteractions(
     const before = summarize(baseline[metric])
     const after = summarize(candidate[metric])
     const noise = summarize(baseline[metric].map((v) => Math.abs(v - before.median))).median
+    const candidateNoise = summarize(
+      candidate[metric].map((v) => Math.abs(v - after.median)),
+    ).median
     const minimum = metric === 'nextFrame' ? Math.max(floor, 17) : floor
-    if (noise > Math.max(minimum, before.median * 0.6)) noisy.push(metric)
+    if (noise > Math.max(minimum, before.median * 0.6)) noisy.push('baseline.' + metric)
+    if (candidateNoise > Math.max(minimum, after.median * 0.6)) noisy.push('candidate.' + metric)
     const median = before.median + Math.max(minimum, 4 * noise, before.median * 0.35)
     const p95 = before.p95 + Math.max(minimum * 2, 6 * noise, before.p95 * 0.65)
     if (after.median > median) regressions.push(metric + '.median')
@@ -250,6 +288,7 @@ export function compareInteractions(
       before: { median: before.median, p95: before.p95 },
       after: { median: after.median, p95: after.p95 },
       noise,
+      candidateNoise,
       limit: { median, p95 },
     }
   })

@@ -180,6 +180,7 @@ test('dependencies, CI, unknown paths, deleted sources and missing history keep 
     ['.github/workflows/ci.yml'],
     ['scripts/ci-plan.mjs'],
     ['scripts/build-web-assets.mjs'],
+    ['scripts/build-validation-messages.mjs'],
   ]) {
     const plan = planChecks({ files, exists: () => false })
     assert.deepEqual(
@@ -201,7 +202,7 @@ test('every tracked file has an explicit rule', () => {
   // Only these deliberately ask for every job; anything else reaching the
   // fallback means a new folder needs a rule in scripts/ci-plan.mjs.
   const complete =
-    /^(package(-lock)?\.json|tsconfig\.json|\.github\/workflows\/ci\.yml|scripts\/(ci-plan|build-web-assets)\.mjs|packages\/(core|web)\/.*)$/
+    /^(package(-lock)?\.json|tsconfig\.json|\.github\/workflows\/ci\.yml|scripts\/(ci-plan|build-web-assets|build-validation-messages)\.mjs|packages\/(core|web)\/.*)$/
   for (const file of files) {
     if (complete.test(file)) continue
     assert.notDeepEqual(impactsOf(file), everything, `${file} has no CI rule`)

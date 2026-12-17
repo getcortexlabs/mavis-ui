@@ -1,3 +1,4 @@
+import type { MavisListView } from './measured-list'
 import {
   isIOS,
   ListView,
@@ -46,6 +47,8 @@ function place(list: ListView, index: number, top: number) {
   }
   const table = list.ios
   if (table.tracking || table.dragging || table.decelerating) return
+  // Heights measured during reload can still have a pending restore for the old row number.
+  ;(list as MavisListView).cancelHeightRestore?.()
   const path = NSIndexPath.indexPathForRowInSection(index, 0)
   if (!table.cellForRowAtIndexPath(path))
     table.scrollToRowAtIndexPathAtScrollPositionAnimated(path, 1, false)
@@ -103,10 +106,16 @@ export function measuredChanges(
       return (next) => {
         if (version !== revision) return
         if (!anchor?.length || !next.length) return releaseAnchor()
-        const positions = new Map<string | number, number>(next.map((key, index) => [key, index]))
-        const row = anchor.find((entry) => positions.has(entry.key)) ?? anchor[0]!
-        const index = positions.get(row.key) ?? Math.min(row.index, next.length - 1)
-        place(list, index, row.top)
+        // Usually the first key survives. Do not allocate an index of the entire feed per edit.
+        const ids: readonly (string | number)[] = next
+        let row = anchor[0]!
+        let index = ids.indexOf(row.key)
+        if (index < 0 && anchor.length > 1) {
+          const remaining = new Set(ids)
+          row = anchor.find((entry) => remaining.has(entry.key)) ?? row
+          index = ids.indexOf(row.key)
+        }
+        place(list, index < 0 ? Math.min(row.index, next.length - 1) : index, row.top)
         requestAnimationFrame(() => {
           if (version === revision) releaseAnchor()
         })

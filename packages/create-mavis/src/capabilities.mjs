@@ -6,7 +6,7 @@ export const catalogVersion = 1
 /** Version of mavis.config.json this creator writes. Older ones are migrated when read. */
 export const schemaVersion = 2
 
-const jolt = '0.1.0-rc.29'
+const jolt = '0.1.0-rc.30'
 
 /** Baseline pins; coordinated releases update Mavis after validating source templates with matching tarballs. */
 export const versions = Object.freeze({

@@ -10,7 +10,11 @@ export function isPressFeedbackCallback(callback: unknown) {
 let nextLayer = 0
 
 /** Press multiplies the app's scale; releasing it removes only that contribution. */
-export function attachPressFeedback(view: View, scale: number | Readonly<MotionTheme>) {
+export function attachPressFeedback(
+  view: View,
+  scale: number | Readonly<MotionTheme>,
+  onPressed?: (pressed: boolean) => void,
+) {
   let motion = pressMotion(scale)
   // Each attachment owns its channel, including after a theme change or reload.
   const layer = `mavis-press-${++nextLayer}`
@@ -23,10 +27,12 @@ export function attachPressFeedback(view: View, scale: number | Readonly<MotionT
     const { action } = event as TouchGestureEventData
     if (action === 'down' && !pressed && view.isEnabled !== false) {
       pressed = true
+      onPressed?.(true)
       used = true
       animate(view, motion.pressed[0], { ...motion.pressed[1], layer })
     } else if ((action === 'up' || action === 'cancel') && pressed) {
       pressed = false
+      onPressed?.(false)
       animate(view, motion.released[0], { ...motion.released[1], layer })
     }
   }
@@ -36,6 +42,7 @@ export function attachPressFeedback(view: View, scale: number | Readonly<MotionT
     offPreference()
     view.off('touch', onTouch)
     view.off('unloaded', remove)
+    if (pressed) onPressed?.(false)
     // A finished press can still hold its multiplier. stop(layer) also removes that rest.
     if (used) {
       stop(view, ['scale'], { layer })

@@ -36,12 +36,7 @@ import {
   iconSizes,
   checkIconOnly,
 } from '@getcortexlabs/mavis-core'
-import {
-  isAndroid,
-  type EventData,
-  type TouchGestureEventData,
-  type View,
-} from '@nativescript/core'
+import { isAndroid, type EventData, type View } from '@nativescript/core'
 import { useMotionSurface } from '../use-motion-surface.js'
 import { usePressFeedback } from '../use-press.js'
 import { MavisButton } from '../../native/button'
@@ -70,13 +65,14 @@ export const MButton = defineComponent({
     const shrink = useLayoutShrink()
     const enabled = () => !props.disabled && !props.loading
     const keyboardPressed = ref(false)
-    const touched = ref(false)
+    const pressed = ref(false)
     // Without hover on touch screens, a composed icon answers the press in its own direction.
-    const iconState = () =>
-      enabled() && (touched.value || keyboardPressed.value) ? 'press' : 'rest'
+    const iconState = () => (enabled() && pressed.value ? 'press' : 'rest')
     const leadingMotion = useButtonIconMotion(() => props.icon, iconState)
     const trailingMotion = useButtonIconMotion(() => props.trailingIcon, iconState)
-    const lifecycle = usePressFeedback(enabled, theme, keyboardPressed)
+    const lifecycle = usePressFeedback(enabled, theme, keyboardPressed, (value) => {
+      pressed.value = value
+    })
     const { allowsActivation, ...surface } = useMotionSurface(() => props.motionSurface, enabled)
     const focused = ref(false)
     let releaseFocus: (() => void) | undefined
@@ -195,10 +191,6 @@ export const MButton = defineComponent({
               onTap: () => {
                 activate()
               },
-              onTouch: (event: TouchGestureEventData) => {
-                if (event.action === 'down') touched.value = true
-                else if (event.action === 'up' || event.action === 'cancel') touched.value = false
-              },
               onLoaded: (event: EventData) => {
                 clearFocus()
                 releaseFocus = observeComposedButton(
@@ -214,10 +206,7 @@ export const MButton = defineComponent({
                   },
                 )
               },
-              onUnloaded: () => {
-                clearFocus()
-                touched.value = false
-              },
+              onUnloaded: clearFocus,
             },
           ),
           {

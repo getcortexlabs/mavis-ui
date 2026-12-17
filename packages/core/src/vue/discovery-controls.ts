@@ -71,8 +71,7 @@ export function createDiscoveryControls(ui: Primitives, platform: 'web' | 'nativ
       )
       const active = ref<CivilDate>(initialCalendarDate(selected.value ?? range.value.start, props))
       const invalid = ref(false)
-      const refusals = ref(0)
-      const refusal = useComponentMoment(() => refusals.value, 'shake', { haptic: 'light' })
+      const refusal = useComponentMoment(undefined, 'shake', { haptic: 'light' })
       watch(
         () => [props.modelValue, props.initialMonth],
         () => {
@@ -96,7 +95,7 @@ export function createDiscoveryControls(ui: Primitives, platform: 'web' | 'nativ
               : { start: range.value.start, end: date }
           if (!validateDateRangeDraft({ start: next.start, end: next.end }, props).valid) {
             invalid.value = true
-            refusals.value++
+            refusal.play('shake')
             emit('invalid')
           } else emit('update:modelValue', next)
         }

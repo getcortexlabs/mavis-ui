@@ -35,6 +35,8 @@ Both images keep their full geometry: the divider reveals a clipped image instea
 
 The handle lifts and stretches along the divider while you hold it, then springs back when you let go. On the Web each keyboard step nudges it toward the side it moves to, and pushing against either end gives a small bump. With `hint`, the divider sways once after both images have loaded, so people discover that it moves. The hint never changes `modelValue`, the slider value or what assistive technology reads; it stops as soon as someone drags, presses a key or disables the control, and it is skipped under reduced motion.
 
+A local Web import shares image decoding, replacement and error handling with `MImage`. The divider uses a static loading placeholder and leaves zoom and shimmer out of the bundle.
+
 <<< @/../examples/catalog/shared/demos/ImageCompareDemo.vue
 
 ## Desktop

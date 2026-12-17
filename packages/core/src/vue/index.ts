@@ -1,3 +1,4 @@
+export { useSheetSnaps } from './sheet-snaps.js'
 export type { CollectionWindow, CreateCollectionWindow } from './collection-window.js'
 export { createThemeContext, themeKey, useMavisTheme } from './theme.js'
 export { useMavisListMotion } from './list-motion.js'
@@ -106,6 +107,7 @@ export { appBarCondensePose } from './wayfinding-motion.js'
 export {
   useImageReturn,
   useImageReveal,
+  useImageFade,
   useCompareHandle,
   useCropGrid,
   imageRevealMotion,

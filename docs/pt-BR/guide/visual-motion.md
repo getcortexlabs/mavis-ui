@@ -5,7 +5,7 @@ description: Gradientes, loading, texto, visibilidade circular e coleções reti
 
 # Efeitos visuais e coleções
 
-Essas integrações são experimentais desde a Mavis RC.12. Os projetos gerados para Web, NativeScript e desktop usam Jolt RC.29. Use a mesma versão em todos os pacotes Mavis e recompile os apps nativos ao atualizar. O plugin `@rafaelaugusto/jolt-native` é opcional.
+Essas integrações são experimentais desde a Mavis RC.12. Os projetos gerados neste checkout para Web, NativeScript e desktop usam Jolt RC.30. Use a mesma versão em todos os pacotes Mavis e recompile os apps nativos ao atualizar. O plugin `@rafaelaugusto/jolt-native` é opcional.
 
 | Capacidade                                  | Web          | iOS          | Android                                            |
 | ------------------------------------------- | ------------ | ------------ | -------------------------------------------------- |

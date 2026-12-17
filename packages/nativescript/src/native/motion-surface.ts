@@ -324,9 +324,15 @@ export function nativeContinuousSurface(
       let paused = false
       const input = {
         ...options,
-        onMove: (event: Parameters<NonNullable<typeof options.onMove>>[0]) => {
+        // Suppress the trailing tap at the gesture boundaries. A value-only drag
+        // needs no per-pan callback or clock read from the renderer.
+        onStart: (point: Parameters<NonNullable<typeof options.onStart>>[0]) => {
+          suppressUntil = Infinity
+          options.onStart?.(point)
+        },
+        onCancel: (point: Parameters<NonNullable<typeof options.onCancel>>[0]) => {
           suppressUntil = Date.now() + 500
-          options.onMove?.(event)
+          options.onCancel?.(point)
         },
         onRelease: (event: Parameters<NonNullable<typeof options.onRelease>>[0]) => {
           suppressUntil = Date.now() + 500
@@ -365,6 +371,7 @@ export function nativeContinuousSurface(
           refreshes.delete(refresh)
           target.off('touch', touch)
           gesture.dispose()
+          if (suppressUntil === Infinity) suppressUntil = Date.now() + 500
         },
       }
     },

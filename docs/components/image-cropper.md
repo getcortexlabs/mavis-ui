@@ -29,6 +29,10 @@ Motion uses Jolt and respects reduced motion. Use `:animated="false"` for static
 
 The rule-of-thirds guides stay faint at rest and brighten while you drag or pinch, then fade back after you let go. The direction buttons, zoom slider, rotate and reset light them briefly too, and with `animated` the photo springs to the new crop. The guides are decorative and hidden from assistive technology.
 
+The Web cropper listens for page scroll and window resize only during a gesture. Either cancels a pending crop. Rotation stays in 90° steps so the pixel coordinates of the exported rectangle remain aligned with the rotated image.
+
+On the Web, drag to pan, pinch or use Ctrl with the wheel to zoom. An ordinary wheel scrolls the page. Jolt moves the preview throughout the gesture and Mavis commits the crop on release.
+
 <<< @/../examples/catalog/shared/demos/ImageCropperDemo.vue
 
 ## Desktop

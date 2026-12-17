@@ -6,6 +6,10 @@ title: VirtualList
 
 **Available in Mavis RC.25.** With `rowHeight="auto"`, changing one height updates a prefix sum index in logarithmic time. Inserting or reordering rows still rebuilds the index. On the Web, scrolling inside the same window reuses the rendered slots and keeps the focused editor by key. Use stable identifiers.
 
+**Large Vue lists.** For immutable collections, keep rows in a `shallowRef` and replace the array on each change. The list validates keys when data changes. Updating just the label skips the scan. With `ref`, reactive edits to a key also invalidate the sequence. Use stable, unique keys.
+
+A row can be reused when it leaves the viewport. Android can retain an empty container after Vue releases its editor. Store drafts in page state by `itemKey` and read the same record when the row returns. On iOS, the visible key takes precedence over pending height adjustments when rows above it are removed from a measured list. This contract covers direct Vue components. SDUI templates remain out of scope.
+
 ::: info Alpha.10
 Available in Mavis alpha.11 for Vue Web and NativeScript. Keep core and renderer versions aligned.
 :::

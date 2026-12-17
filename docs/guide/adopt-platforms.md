@@ -5,7 +5,7 @@ description: Add Web or NativeScript without moving an existing Mavis applicatio
 
 # Add a platform to an existing app
 
-New hosts use Jolt `0.1.0-rc.29`. Adding a platform leaves existing packages and lockfiles in place. Update each existing host separately before rebuilding it.
+New hosts use Jolt `0.1.0-rc.30`. Adding a platform leaves existing packages and lockfiles in place. Update each existing host separately before rebuilding it.
 
 ::: info Alpha.10
 These commands and APIs are included in Mavis RC.12. Keep core, renderers and the creator at the same version. Run the commands below with `npx @getcortexlabs/create-mavis@0.1.0-rc.26` in place of `create-mavis`, or use the CLI installed in your project.

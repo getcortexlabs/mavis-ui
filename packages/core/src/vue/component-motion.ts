@@ -1,4 +1,4 @@
-import { siblingContexts } from '../surface-binding.js'
+import { componentHaptic, siblingContexts } from '../surface-binding.js'
 import {
   computed,
   markRaw,
@@ -279,7 +279,7 @@ export function useComponentMoment<T>(
     active = surface.animate(keyframes, {
       ...transition,
       ...(delay ? { delay } : {}),
-      ...(options.haptic ? { haptic: options.haptic } : {}),
+      ...componentHaptic(surface, options.haptic),
     })
   }
   onScopeDispose(

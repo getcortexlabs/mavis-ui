@@ -1,3 +1,4 @@
+import { haptic } from '@rafaelaugusto/jolt/web/haptics'
 import type { WebReadableValue, WebRuntime, WebMotionScope } from '@rafaelaugusto/jolt/web'
 import { motionKeyframes, type MotionSurfaceAdapter } from '@getcortexlabs/mavis-core/experimental'
 import { explainSurfaceConflicts } from './surface-diagnostics.js'
@@ -97,6 +98,9 @@ export function webMotionSurface(
   }
   const adapter: MotionSurfaceAdapter & WebSurfaceFeatureMethods = {
     ...surfaceFeatureMethods(motion),
+    componentImpact(style) {
+      if (enabled()) haptic(owner, style)
+    },
     supports: (effect) =>
       effect === 'text' || effect === 'textGradient'
         ? plainText()

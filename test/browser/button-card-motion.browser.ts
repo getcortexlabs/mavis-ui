@@ -52,11 +52,25 @@ test('loading hands the label over, keeps keyboard focus and returns to an autom
 }) => {
   const errors = await open(page, 'button')
   const save = page.getByRole('button', { name: 'Save', exact: true })
+  // Capture the outgoing label when inserted, even if the animation finishes
+  // before the next round trip to the browser.
+  await save.evaluate((button) => {
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of Array.from(record.addedNodes)) {
+          if (!(node instanceof HTMLElement) || !node.matches('.m-button-ghost')) continue
+          button.dataset.testGhostHidden = String(node.getAttribute('aria-hidden'))
+          observer.disconnect()
+        }
+      }
+    })
+    observer.observe(button, { childList: true })
+  })
   await save.focus()
   await page.keyboard.press('Enter')
   const busy = page.locator('.m-button[aria-busy="true"]')
   await expect(busy).toBeFocused()
-  await expect(busy.locator('.m-button-ghost')).toHaveAttribute('aria-hidden', 'true')
+  await expect(busy).toHaveAttribute('data-test-ghost-hidden', 'true')
   await expect(busy).toHaveAccessibleName('Saving…')
   await expect(busy.locator('.m-button-ghost')).toHaveCount(0)
   const saved = page.getByRole('button', { name: 'Saved', exact: true })

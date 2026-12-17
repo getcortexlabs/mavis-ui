@@ -30,6 +30,7 @@ import {
 } from '@rafaelaugusto/jolt/bottom-sheet'
 import {
   sheetProps,
+  useSheetSnaps,
   sheetEmits,
   useMavisTheme,
   type MavisThemeContext,
@@ -38,6 +39,7 @@ import {
   checkSheetName,
   sheetHandleMotion,
   type SheetName,
+  type SheetSnap,
   type SheetCloseReason,
 } from '@getcortexlabs/mavis-core'
 import {
@@ -86,6 +88,7 @@ interface Bridge {
   provides: Record<PropertyKey, unknown>
   presented: Ref<boolean>
   requestClose(reason: SheetCloseReason): void
+  changed(event: 'update:snap', point: SheetSnap): void
   dismissed(reason: SheetCloseReason): void
   reopened(): void
   settled(): void
@@ -135,6 +138,10 @@ const SheetLayer = defineComponent({
     const compactEditor = ref(false)
     let title: View | undefined
     let sheet: BottomSheet | undefined
+    function snapTo(point: SheetSnap) {
+      if (sheet?.isOpen && sheet.snapPoint !== point) sheet.snapTo(point)
+    }
+    const snaps = useSheetSnaps(bridge.state, bridge.changed, snapTo)
     let pending: SheetCloseReason | undefined
     let requested = false
     let releaseBack = () => {}
@@ -254,11 +261,17 @@ const SheetLayer = defineComponent({
         scrollView: views.scroll,
         backdrop: views.backdrop,
         safeArea: safeAreaOf(host),
-        snap: [state.fullscreen ? '100%' : 'content'],
+        snap: snaps.points.value,
+        ...(snaps.points.value.length > 1 && { dragDismiss: 'lowest' as const }),
         dismissible: state.dismissible,
         accessibility: {
           label: checkSheetName(state.title, state.accessibilityLabel),
           dismiss: state.closeLabel,
+          expand: state.expandLabel,
+          collapse: state.collapseLabel,
+          value: state.formatSnap
+            ? (point) => (point === null ? undefined : state.formatSnap?.(point))
+            : undefined,
         },
         onChange(point, cause) {
           if (point === null) {
@@ -268,6 +281,7 @@ const SheetLayer = defineComponent({
             return
           }
           requested = false
+          if (cause !== 'program') snaps.changed(point)
           bridge.reopened()
           if (!opened) focusAccessibility(title)
           opened = true
@@ -283,7 +297,7 @@ const SheetLayer = defineComponent({
           queueFocusReveal()
         })
       }
-      sheet.open()
+      sheet.open(state.snap)
     }
 
     onMounted(() => {
@@ -301,6 +315,33 @@ const SheetLayer = defineComponent({
       (presented) => {
         if (!presented) dispose()
       },
+    )
+    const state = bridge.state
+    watch(
+      [
+        () => JSON.stringify(snaps.points.value),
+        () => state.dismissible,
+        () => state.expandLabel,
+        () => state.collapseLabel,
+        () => state.closeLabel,
+        () => state.title,
+        () => state.accessibilityLabel,
+        () => !!state.formatSnap,
+      ],
+      () => {
+        if (sheet && state.open) {
+          dispose()
+          present()
+        }
+      },
+      { flush: 'post' },
+    )
+    watch(
+      () => state.snap,
+      (point) => {
+        if (point !== undefined && state.open) snapTo(point)
+      },
+      { flush: 'post' },
     )
     watch(
       () => bridge.state.gesture,
@@ -405,7 +446,8 @@ const SheetLayer = defineComponent({
                   row: 0,
                   height: compactEditor.value ? 0 : 24,
                   onTouch: (event: TouchGestureEventData) => {
-                    if (event.action === 'down') hold(bridge.state.dismissible)
+                    if (event.action === 'down')
+                      hold(state.dismissible || snaps.points.value.length > 1)
                     else if (event.action === 'up' || event.action === 'cancel') hold(false)
                   },
                 },
@@ -478,6 +520,7 @@ const Sheet = defineComponent({
       content: () => slots.default?.(),
       provides,
       presented,
+      changed: emit,
       requestClose(reason) {
         if (props.open && !closing) announce(reason)
       },

@@ -19,7 +19,10 @@ export const RangeHalo = defineComponent({
         ref: target,
         class: 'm-range-halo',
         'aria-hidden': 'true',
-        style: { left: `${props.position * 100}%`, background: theme.value.colors.primary },
+        style: {
+          insetInlineStart: `${props.position * 100}%`,
+          background: theme.value.colors.primary,
+        },
       })
   },
 })

@@ -15,6 +15,7 @@ const buildFlags = {
   dashboard: 'dashboardCheck',
   visuals: 'visualCheck',
   preference: 'preferenceCheck',
+  performance: 'performanceCheck',
 }
 if (!probes.every((probe) => Object.hasOwn(buildFlags, probe)))
   throw new Error('Unknown native probe')
@@ -116,7 +117,10 @@ function check(probe) {
       ])
       run('adb', [...imePreference, 'put', 'secure', 'show_ime_with_hard_keyboard', '1'])
     }
-    execFileSync(process.execPath, [`scripts/check-native-${probe}.mjs`, platform, device], {
+    const args = [`scripts/check-native-${probe}.mjs`, platform, device]
+    // Store the measurements beside the diagnostics uploaded by this job.
+    if (probe === 'performance') args.push(platform)
+    execFileSync(process.execPath, args, {
       stdio: 'inherit',
       timeout: 660000,
     })

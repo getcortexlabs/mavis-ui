@@ -144,3 +144,60 @@ test('shows a formatted value bubble while the slider moves and removes it after
     .poll(async () => Number(await bubble.evaluate((el) => getComputedStyle(el).opacity)))
     .toBeLessThan(0.05)
 })
+
+for (const reduce of [true, false]) {
+  test('slider presets and step haptics with reduced motion ' + reduce, async ({ page }) => {
+    await page.emulateMedia({
+      reducedMotion: reduce ? 'reduce' : 'no-preference',
+      colorScheme: reduce ? 'dark' : 'light',
+    })
+    await page.goto('/playground/#/checks/steps')
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'vibrate', {
+        value: () => {
+          const root = document.documentElement
+          root.dataset.pulses = String(Number(root.dataset.pulses ?? 0) + 1)
+          return true
+        },
+      })
+    })
+    const gain = page.getByRole('slider', { name: 'Gain' })
+    const track = page.locator('.m-range-track')
+    await expect(gain).toHaveAttribute('aria-valuetext', '20 dB')
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+      document.documentElement.style.fontSize = '22px'
+    })
+    await expect(track).toHaveCSS('direction', 'rtl')
+    const band = track.locator('.m-range-band')
+    await expect(band).toHaveAttribute('aria-hidden', 'true')
+    await expect(page.locator('.m-slider-ticks i')).toHaveCount(11)
+    await expect(page.locator('.m-range-ticks i')).toHaveCount(11)
+    const positions = await page.evaluate(async () => {
+      const field = document.querySelector('.m-slider-field')!
+      const range = document.querySelector('.m-range-track')!
+      const read = () =>
+        [field, range].map((el) =>
+          parseFloat(getComputedStyle(el).getPropertyValue('--m-present-end')),
+        )
+      const initial = read()
+      document.getElementById('steps-set')!.click()
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      return [initial, read()]
+    })
+    expect(positions[0]).toEqual([0.2, 0.8])
+    if (reduce) expect(positions[1]).toEqual([0.7, 0.9])
+    else expect(positions[1]![0]).toBeLessThan(0.7)
+    await expect(gain).toHaveAttribute('aria-valuetext', '70 dB')
+    await expect
+      .poll(() =>
+        track.evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--m-present-end'))),
+      )
+      .toBe(0.9)
+    await expect(page.locator('html')).not.toHaveAttribute('data-pulses')
+    await gain.press('ArrowUp')
+    await expect(gain).toHaveAttribute('aria-valuetext', '80 dB')
+    if (reduce) await expect(page.locator('html')).not.toHaveAttribute('data-pulses')
+    else await expect(page.locator('html')).toHaveAttribute('data-pulses', '1')
+  })
+}

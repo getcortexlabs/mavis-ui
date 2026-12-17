@@ -1,4 +1,4 @@
-import { defineComponent, h, mergeProps, onBeforeUnmount, ref, watch } from 'vue'
+import { defineComponent, h, mergeProps } from 'vue'
 import {
   useButtonAction,
   sliderProps,
@@ -8,55 +8,7 @@ import {
 import { fontFamily, sliderScale } from '@getcortexlabs/mavis-core'
 import { webAttrs } from '../style.js'
 import { useHydrationEdit } from '../hydration.js'
-import { useComponentPaint } from '../component-motion.js'
-
-/** Decoration only: the range input keeps its value text, focus and hit target. */
-const SliderBubble = defineComponent({
-  name: 'MavisSliderBubble',
-  props: {
-    active: Boolean,
-    position: { type: Number, required: true },
-    text: { type: String, required: true },
-  },
-  setup(props) {
-    const element = ref<HTMLElement>()
-    const tilt = ref(0)
-    let rest: ReturnType<typeof setTimeout> | undefined
-    watch(
-      () => props.position,
-      (position, previous) => {
-        if (!props.active) return
-        tilt.value = Math.max(-14, Math.min(14, (previous - position) * 220))
-        clearTimeout(rest)
-        rest = setTimeout(() => {
-          tilt.value = 0
-        }, 140)
-      },
-    )
-    onBeforeUnmount(() => clearTimeout(rest))
-    useComponentPaint(
-      element,
-      () => ({
-        scale: props.active ? 1 : 0.5,
-        opacity: props.active ? 1 : 0,
-        y: props.active ? 0 : 8,
-        rotate: props.active ? tilt.value : 0,
-      }),
-      'feedback',
-    )
-    return () =>
-      h(
-        'span',
-        {
-          ref: element,
-          class: 'm-slider-bubble',
-          'aria-hidden': 'true',
-          style: { left: `calc(10px + (100% - 20px) * ${props.position})` },
-        },
-        props.text,
-      )
-  },
-})
+import { SliderBubble, useSliderFeedback, sliderTicks } from './slider-feedback.js'
 
 export const MSlider = defineComponent({
   name: 'MSlider',
@@ -66,19 +18,7 @@ export const MSlider = defineComponent({
   setup(props, { attrs, emit }) {
     useButtonAction()
     const { theme } = useMavisTheme()
-    const active = ref(false)
-    let linger: ReturnType<typeof setTimeout> | undefined
-    function engage() {
-      clearTimeout(linger)
-      active.value = true
-    }
-    function disengage(delay: number) {
-      clearTimeout(linger)
-      linger = setTimeout(() => {
-        active.value = false
-      }, delay)
-    }
-    onBeforeUnmount(() => clearTimeout(linger))
+    const { engaged, engage, disengage, tick } = useSliderFeedback(props)
     const hydrationEdit = useHydrationEdit(
       (root) => {
         const input = root.querySelector<HTMLInputElement>('.m-slider')
@@ -107,7 +47,7 @@ export const MSlider = defineComponent({
         'span',
         {
           class: ['m-slider-field', className],
-          'data-active': active.value && !props.disabled ? '' : undefined,
+          'data-active': engaged.value !== null && !props.disabled ? '' : undefined,
           style: [
             {
               fontFamily: fontFamily(typography.body.fontFamily, 'web'),
@@ -116,7 +56,7 @@ export const MSlider = defineComponent({
               '--m-slider-track': colors.muted,
               '--m-slider-surface': colors.surface,
               '--m-slider-on': colors.onPrimary,
-              '--m-slider-progress': `${(index / scale.steps) * 100}%`,
+              '--m-slider-progress': index / scale.steps,
             },
             style as never,
           ],
@@ -142,36 +82,28 @@ export const MSlider = defineComponent({
                 'aria-valuemax': props.max,
                 'aria-valuenow': value,
                 'aria-valuetext': text,
-                onPointerdown: engage,
+                onPointerdown: () => engage(0),
                 onPointerup: () => disengage(450),
                 onPointercancel: () => disengage(0),
-                onKeydown: engage,
+                onKeydown: () => engage(0),
                 onKeyup: () => disengage(900),
                 onBlur: () => disengage(0),
                 onInput: (event: Event) => {
                   if (props.disabled) return
                   const input = event.target as HTMLInputElement
                   const next = scale.fromNative(input.valueAsNumber)
-                  if (next !== value) emit('update:modelValue', next)
+                  if (next !== value) {
+                    tick(input)
+                    emit('update:modelValue', next)
+                  }
                 },
               },
             ),
           ),
-          props.ticks && scale.steps <= 20
-            ? h(
-                'span',
-                { class: 'm-slider-ticks', 'aria-hidden': 'true' },
-                Array.from({ length: scale.steps + 1 }, (_, step) =>
-                  h('i', {
-                    'data-passed': step < index ? '' : undefined,
-                    'data-current': step === index ? '' : undefined,
-                  }),
-                ),
-              )
-            : null,
+          props.ticks ? sliderTicks(scale.steps, index) : null,
           props.showValue
             ? h(SliderBubble, {
-                active: active.value && !props.disabled,
+                active: engaged.value !== null && !props.disabled,
                 position: index / scale.steps,
                 text,
               })

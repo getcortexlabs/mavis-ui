@@ -85,6 +85,7 @@
   },
   "files": [
     "dist/**/*.js",
+    "dist/validation-messages.json",
     "dist/**/*.d.ts",
     "dist/*.css",
     "src/*.css",
@@ -94,7 +95,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node ../../scripts/build-web-assets.mjs",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/build-validation-messages.mjs && node ../../scripts/build-web-assets.mjs",
     "build:debug": "tsc -p tsconfig.build.json --sourceMap --declarationMap && node ../../scripts/build-web-assets.mjs"
   },
   "dependencies": {
@@ -102,7 +103,7 @@
   },
   "peerDependencies": {
     "vue": "^3.5.42",
-    "@rafaelaugusto/jolt": "^0.1.0-rc.29"
+    "@rafaelaugusto/jolt": "^0.1.0-rc.30"
   },
   "license": "MIT",
   "author": "Rafael Augusto",

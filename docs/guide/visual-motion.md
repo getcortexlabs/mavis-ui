@@ -5,7 +5,7 @@ description: Gradients, loading, text, circular visibility and retained collecti
 
 # Visual motion and collections
 
-These integrations have been experimental since Mavis RC.12. Generated Web, NativeScript and desktop projects use Jolt RC.29. Keep all Mavis packages at the same version and rebuild native applications after upgrading. The `@rafaelaugusto/jolt-native` plugin is optional.
+These integrations have been experimental since Mavis RC.12. Web, NativeScript and desktop projects generated from this checkout use Jolt RC.30. Keep all Mavis packages at the same version and rebuild native applications after upgrading. The `@rafaelaugusto/jolt-native` plugin is optional.
 
 | Capability                              | Web          | iOS          | Android                                      |
 | --------------------------------------- | ------------ | ------------ | -------------------------------------------- |

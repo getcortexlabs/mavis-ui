@@ -6,6 +6,10 @@ title: VirtualList
 
 **Disponível na Mavis RC.25.** Com `rowHeight="auto"`, uma mudança de altura atualiza um índice de somas parciais em tempo logarítmico. Inserir ou reordenar linhas ainda reconstrói o índice. Na Web, a rolagem dentro da mesma janela reaproveita os slots e mantém a linha em edição por chave. Use identificadores estáveis.
 
+**Listas grandes no Vue.** Para coleções imutáveis, guarde os itens em um `shallowRef` e substitua o array a cada alteração. A lista valida as chaves na troca dos dados. Alterar apenas o rótulo não percorre a coleção. Com `ref`, mudanças reativas em uma chave também invalidam a sequência. Use chaves únicas e estáveis.
+
+A célula pode ser reaproveitada ao sair da tela. No Android o conteúdo Vue de uma célula estacionada pode ser desmontado mesmo que o sistema guarde o contêiner. Salve o rascunho no estado da página, indexado por `itemKey`, e leia esse mesmo registro ao voltar. Em uma lista com altura automática no iOS, a posição da chave visível tem prioridade sobre ajustes de altura pendentes ao remover itens acima dela. Esse contrato cobre o componente Vue direto. Templates SDUI continuam fora do escopo.
+
 ::: info Alpha.10
 Disponível no Mavis alpha.11 para Vue Web e NativeScript. Mantenha core e renderizadores na mesma versão.
 :::

@@ -1,7 +1,7 @@
-import { computed, defineComponent, h, markRaw, mergeProps, ref, watch } from 'nativescript-vue'
-import type { EventData, PanGestureEventData, View } from '@nativescript/core'
-import { moveRange, rangeValue, type RangeValue } from '@getcortexlabs/mavis-core'
-import { createMotionSurface } from '@getcortexlabs/mavis-core/experimental'
+import { computed, defineComponent, h, mergeProps, ref, watch } from 'nativescript-vue'
+import type { PanGestureEventData, View } from '@nativescript/core'
+import { moveRange, rangeValue, sliderScale, type RangeValue } from '@getcortexlabs/mavis-core'
+import { SliderBubble, stepTick, useTrack } from './slider-parts.js'
 import { rangeSliderProps, useMavisTheme, useComponentState } from '@getcortexlabs/mavis-core/vue'
 import { MColumn, MRow, MBox } from './layout.js'
 import { MText } from './MText.js'
@@ -15,10 +15,21 @@ export const MRangeSlider = defineComponent({
   emits: { 'update:modelValue': (_value: RangeValue) => true },
   setup(props, { attrs, emit }) {
     const { theme } = useMavisTheme()
-    const width = ref(0)
-    const surfaces = [markRaw(createMotionSurface()), markRaw(createMotionSurface())]
+    const track = useTrack(24)
+    const scale = computed(() => sliderScale(props.min, props.max, props.step))
     const pair = computed(() => rangeValue(props.modelValue, props.min, props.max, props.step))
     const active = ref<number | null>(null)
+    const index = (thumb: 0 | 1) => scale.value.toNative(pair.value[thumb])
+    const position = (thumb: 0 | 1) => track.position(index(thumb) / scale.value.steps)
+    const handles = ([0, 1] as const).map((thumb) =>
+      useComponentState(
+        () => ({
+          x: position(thumb),
+          scale: active.value === thumb ? 1.12 : 1,
+        }),
+        'feedback',
+      ),
+    )
     const halos = [0, 1].map((index) =>
       useComponentState(
         () => ({
@@ -29,17 +40,48 @@ export const MRangeSlider = defineComponent({
       ),
     )
     // The chosen interval thickens while a handle is held.
-    const band = useComponentState(() => ({ scaleY: active.value === null ? 1 : 1.75 }), 'feedback')
+    const band = useComponentState(
+      () => ({
+        x: (position(0) + position(1) - track.travel.value) / 2,
+        scaleX: (index(1) - index(0)) / scale.value.steps,
+        scaleY: active.value === null ? 1 : 1.75,
+      }),
+      'feedback',
+    )
     watch(
       () => props.disabled || props.readonly,
       (blocked) => {
         if (blocked) {
           active.value = null
-          for (const surface of surfaces) if (surface.available) surface.set({ scale: 1 })
         }
       },
     )
-    const origins = [0, 0]
+    let origin = 0,
+      last = 0
+    // A pan may report dozens of samples inside one step. Only a new step reaches Vue.
+    function pan(thumb: 0 | 1, event: PanGestureEventData) {
+      if (props.disabled || props.readonly || !track.travel.value) return
+      if (event.state === 1 && active.value === null) {
+        active.value = thumb
+        origin = last = index(thumb)
+      } else if (active.value === thumb) {
+        if (event.state === 2) {
+          const delta = ((track.rtl.value ? -1 : 1) * event.deltaX) / track.travel.value
+          const target = Math.round(origin + delta * scale.value.steps)
+          const step =
+            thumb === 0
+              ? Math.max(0, Math.min(index(1), target))
+              : Math.min(scale.value.steps, Math.max(index(0), target))
+          if (step === last) return
+          last = step
+          if (step !== index(thumb)) {
+            stepTick(props.hapticOnStep, event.object as View)
+            update(thumb, scale.value.fromNative(step))
+          }
+        }
+        if (event.state === 3 || event.state === 4) active.value = null
+      }
+    }
     const format = (value: number) => props.formatValue?.(value) ?? String(value)
     function update(thumb: 0 | 1, value: number | null) {
       if (value === null || props.disabled || props.readonly) return
@@ -47,20 +89,32 @@ export const MRangeSlider = defineComponent({
       if (next[thumb] !== pair.value[thumb]) emit('update:modelValue', next)
     }
     return () => {
-      const travel = Math.max(0, width.value - 48)
-      const position = (value: number) => ((value - props.min) / (props.max - props.min)) * travel
+      const travel = track.travel.value
       return h(MColumn, mergeProps({ id: props.id, gap: 'sm' }, attrs), () => [
         h(MRow, { justify: 'between', gap: 'md', wrap: true }, () => [
           h(MText, { text: props.label, weight: '600' }),
           h(MText, { text: `${format(pair.value[0])} – ${format(pair.value[1])}`, tone: 'muted' }),
         ]),
+        props.showValue
+          ? h(
+              'GridLayout',
+              {},
+              ([0, 1] as const).map((thumb) =>
+                h(SliderBubble, {
+                  key: thumb,
+                  text: format(pair.value[thumb]),
+                  width: track.width.value,
+                  center: 24 + position(thumb),
+                  active: active.value === thumb,
+                }),
+              ),
+            )
+          : null,
         h(
           'AbsoluteLayout',
           {
             height: 56,
-            onLayoutChanged: (event: EventData) => {
-              width.value = (event.object as View).getActualSize().width
-            },
+            onLayoutChanged: track.measure,
           },
           [
             h('StackLayout', {
@@ -73,47 +127,28 @@ export const MRangeSlider = defineComponent({
               accessibilityHidden: true,
             }),
             h(MBox, {
-              left: 24 + position(pair.value[0]),
+              left: 24,
               top: 25,
-              width: position(pair.value[1]) - position(pair.value[0]),
+              width: travel,
               height: 6,
               radius: 'full',
               motionSurface: band,
               backgroundColor: theme.value.colors.primary,
               accessibilityHidden: true,
             }),
+            ...(props.ticks ? track.ticks(scale.value.steps, index(0), index(1), 26.5) : []),
             ...([0, 1] as const).map((thumb) =>
               h(
                 MBox,
                 {
                   key: thumb,
-                  left: position(pair.value[thumb]),
+                  left: 0,
+                  motionSurface: handles[thumb],
                   top: 4,
                   width: 48,
                   height: 48,
                   accessibilityHidden: true,
-                  onPan: (event: PanGestureEventData) => {
-                    if (props.disabled || props.readonly || !travel) return
-                    const motion = surfaces[thumb]!
-                    if (event.state === 1) {
-                      active.value = thumb
-                      origins[thumb] = pair.value[thumb]
-                      if (motion.available) motion.animate({ scale: 1.15 }, { duration: 120 })
-                    }
-                    if (event.state === 2)
-                      update(
-                        thumb,
-                        origins[thumb]! + (event.deltaX / travel) * (props.max - props.min),
-                      )
-                    if (event.state === 3 || event.state === 4) {
-                      active.value = null
-                      if (motion.available)
-                        motion.animate(
-                          { scale: 1 },
-                          { type: 'spring', duration: 180, bounce: 0.15 },
-                        )
-                    }
-                  },
+                  onPan: (event: PanGestureEventData) => pan(thumb, event),
                 },
                 () => [
                   h(MBox, {
@@ -127,7 +162,6 @@ export const MRangeSlider = defineComponent({
                     accessibilityHidden: true,
                   }),
                   h(MBox, {
-                    motionSurface: surfaces[thumb],
                     width: 26,
                     height: 26,
                     radius: 'full',

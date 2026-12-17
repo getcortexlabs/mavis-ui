@@ -34,6 +34,8 @@ Dentro da folha, um mostrador grande exibe o horário provisório. Hora, minutos
 
 Ao lado do mostrador, um ícone mostra a parte do dia do horário provisório: lua até 05:00, nascer do sol até 08:00, sol até 17:00, pôr do sol até 20:00 e lua de novo depois disso. Ele surge com um pop quando a parte muda, é decorativo e fica oculto junto com o mostrador. O core exporta a mesma regra como `dayPart(time)`.
 
+Na Web com `createMavisServices()`, colar `25:70` num campo de 24 horas preserva a última hora válida no modelo. Você pode corrigir o rascunho para `13:30` no mesmo campo. O campo indica o erro mesmo com movimento reduzido.
+
 <<< @/../examples/catalog/shared/demos/TimePickerDemo.vue
 
 ## Desktop

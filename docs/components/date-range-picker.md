@@ -41,6 +41,8 @@ Calendar shading displays an ordered draft interval; it does not imply that a ho
 
 This component stores civil dates, not nights, durations, appointments or instants. Any conversion to instants or business interpretation of inclusive endpoints belongs to the host application. The built-in Gregorian locales are `en-US` and `pt-BR`; default parsing remains `YYYY-MM-DD` for both.
 
+When the end date is invalid, the Web field keeps focus so you can correct it. A local import with `createMavisServices()` provides this feedback even on the first edit.
+
 <details>
 <summary>View source</summary>
 

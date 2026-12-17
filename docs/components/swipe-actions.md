@@ -38,6 +38,8 @@ While dragging, each action group grows from a faint, smaller pose as the row un
 
 ## Action width
 
+On NativeScript, a shared value connects the row position to the action buttons. Mavis suppresses a tap at the end of a drag without requesting a callback on every move. A new touch can activate an action immediately.
+
 Each button occupies one `actionWidth` in CSS pixels on the Web or device-independent pixels on NativeScript. With the default width, one action opens the row by 96 and two actions on the same side open it by 192. Choose a larger width if your longest translated word needs more room.
 
 In Mavis RC.25, the row position drives the scale and opacity of the actions. Each hit target keeps its width. Closed actions stay out of keyboard focus. An interrupted gesture returns to the side selected by the app. [Watch both gestures in Chromium](../guide/motion#drag-values).

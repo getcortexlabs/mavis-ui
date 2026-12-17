@@ -1,4 +1,5 @@
 import { isPressFeedbackCallback } from '../../../packages/nativescript/dist/native/press.js'
+import { reducedMotion } from '@rafaelaugusto/jolt'
 import {
   Application,
   Device,
@@ -14,6 +15,7 @@ import { router } from './router'
 
 declare function CACurrentMediaTime(): number
 declare const __PERFORMANCE_SUITE__: string
+declare const __PERFORMANCE_ENV__: Record<string, string>
 declare const java: { lang: { System: { nanoTime(): number } } }
 declare const android: { os: { Debug: { getRuntimeStat(name: string): string | null } } }
 
@@ -44,11 +46,10 @@ configurePerformance({
     renderer: isIOS ? 'ios' : 'android',
     suite: __PERFORMANCE_SUITE__,
     model: Device.model,
+    motion: reducedMotion() ? 'reduce' : 'full',
     os: Device.osVersion,
     screen: { width: Screen.mainScreen.widthDIPs, height: Screen.mainScreen.heightDIPs },
-    build: 'debug',
-    core: '9.1.4',
-    jolt: '0.1.0-rc.1',
+    ...__PERFORMANCE_ENV__,
   },
   now: () => (isIOS ? CACurrentMediaTime() * 1000 : Number(java.lang.System.nanoTime()) / 1e6),
   allocatedBytes: isIOS
@@ -116,6 +117,14 @@ configurePerformance({
       touchObservers: captured.reduce(
         (count, view) => count + (view.getGestureObservers(GestureTypes.touch)?.length ?? 0),
         0,
+      ),
+      retainedTouches: captured.flatMap((view) =>
+        (view.getGestureObservers(GestureTypes.touch) ?? []).map((observer) => ({
+          type: view.typeName,
+          id: view.id,
+          callback: observer.callback.name,
+          label: view.accessibilityLabel,
+        })),
       ),
       unrestoredScale: captured.filter(
         (view) => Math.abs(view.scaleX - 1) > 0.001 || Math.abs(view.scaleY - 1) > 0.001,

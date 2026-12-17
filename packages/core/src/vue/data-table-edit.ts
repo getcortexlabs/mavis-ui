@@ -13,7 +13,6 @@ import {
 } from '@vue/runtime-core'
 import { choiceKey, type ChoiceValue } from '../choice.js'
 import {
-  adjacentCell,
   cellDraft,
   cellEditValue,
   cellEditor,
@@ -120,15 +119,21 @@ export function useDataCellEditing(
   function editable(item: Row, column: DataColumn) {
     return !!props.commitCell && !!cellEditor(column, item)
   }
-  function cells() {
-    const list: DataCellAddress[] = []
-    const order = keys()
-    props.items.forEach((item, index) => {
-      for (const column of props.columns)
-        if (cellEditor(column, item))
-          list.push({ row: choiceKey(order[index]!), column: column.key })
-    })
-    return list
+  // Tab usually moves one cell. Use the current keyed order, including after an
+  // asynchronous save, and stop at the first editable neighbour.
+  function neighbour(from: DataCellAddress, direction: 1 | -1) {
+    const { columns, items } = props
+    let row = rowIndex(from.row)
+    let column = columns.findIndex((c) => c.key === from.column)
+    if (row < 0 || column < 0 || !cellEditor(columns[column]!, items[row]!)) return
+    column += direction
+    for (; row >= 0 && row < items.length; row += direction) {
+      for (; column >= 0 && column < columns.length; column += direction) {
+        const next = columns[column]!
+        if (cellEditor(next, items[row]!)) return { row: choiceKey(keys()[row]!), column: next.key }
+      }
+      column = direction === 1 ? 0 : columns.length - 1
+    }
   }
   function after(fn: () => void) {
     void nextTick(() => {
@@ -149,8 +154,7 @@ export function useDataCellEditing(
   }
   function move(from: CellEditSession, to: CellEditMove) {
     if (focus.holds && !focus.holds(from)) return
-    const target =
-      to === 'cell' ? from : (adjacentCell(cells(), from, to === 'next' ? 1 : -1) ?? from)
+    const target = to === 'cell' ? from : (neighbour(from, to === 'next' ? 1 : -1) ?? from)
     after(() => focus.focus?.({ row: target.row, column: target.column, part: 'cell' }))
   }
   function close(to: CellEditMove) {
@@ -433,6 +437,8 @@ export function renderEditableCell(
     item: Row
     itemKey: ChoiceValue
     column: DataColumn
+    /** Resolved while building the display so a row predicate runs only once. */
+    editor?: DataCellEditor
     value: string | number | null | undefined
     rowLabel?: string
     display: VNodeChild
@@ -440,7 +446,7 @@ export function renderEditableCell(
 ): VNodeChild {
   const { item, itemKey, column } = cell
   const row = choiceKey(itemKey)
-  const editor = editing.editable(item, column) ? cellEditor(column, item) : undefined
+  const editor = cell.editor ?? (props.commitCell && cellEditor(column, item))
   if (!editor) return cell.display
   const id = cellId(base, row, column.key)
   const open = editing.active.value

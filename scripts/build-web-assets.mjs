@@ -55,7 +55,12 @@ for (const [name, prefixes] of Object.entries(styles)) {
     if (!rule.selectors.some((selector) => keep.test(selector))) rule.remove()
   })
   sheet.walkComments((comment) => comment.remove())
+  const declarations = new Set()
+  sheet.walkDecls((decl) => {
+    if (decl.prop.startsWith('--')) declarations.add(decl.prop)
+  })
   sheet.walkAtRules((rule) => {
+    if (rule.name === 'property' && !declarations.has(rule.params)) rule.remove()
     if (rule.nodes?.length === 0) rule.remove()
   })
   emit(name + '.css', sheet.toString())

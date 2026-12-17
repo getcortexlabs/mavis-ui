@@ -827,6 +827,12 @@ export const desktopComponents = {
       'title',
       'dismissible',
       'fullscreen',
+      'onUpdate:snap',
+      'collapseLabel',
+      'expandLabel',
+      'formatSnap',
+      'snap',
+      'snapPoints',
       'closeLabel',
       'padding',
       'gap',
@@ -839,6 +845,12 @@ export const desktopComponents = {
     ],
     inert: {
       gesture: 'A desktop sheet has no drag gesture to hand to the slot.',
+      snapPoints: 'Desktop sheets use one height and have no snap handle.',
+      snap: 'Desktop sheets use one height and have no snap handle.',
+      formatSnap: 'Desktop sheets use one height and have no snap handle.',
+      expandLabel: 'Desktop sheets use one height and have no snap handle.',
+      collapseLabel: 'Desktop sheets use one height and have no snap handle.',
+      'onUpdate:snap': 'Desktop sheets use one height and have no snap handle.',
       returnFocus:
         'Web only in the published contract. On desktop the keyboard returns to the control that opened the panel.',
     },
@@ -1051,10 +1063,17 @@ export const desktopComponents = {
       'showValue',
       'formatValue',
       'ticks',
+      'hapticOnStep',
       'onUpdate:modelValue',
     ],
+    inert: {
+      hapticOnStep: 'Step haptics require a mobile device.',
+    },
   },
   MRangeSlider: {
+    inert: {
+      hapticOnStep: 'Step haptics require a mobile device.',
+    },
     props: [
       'id',
       'accessibilityHidden',
@@ -1067,6 +1086,7 @@ export const desktopComponents = {
       'showValue',
       'formatValue',
       'ticks',
+      'hapticOnStep',
       'onUpdate:modelValue',
       'lowerLabel',
       'upperLabel',
@@ -2077,6 +2097,7 @@ export const desktopComponents = {
 }
 export const desktopExports = [
   'AppIconError',
+  'CollectionRows',
   'MAccordion',
   'MAlert',
   'MAnimatedText',
@@ -2401,6 +2422,7 @@ export const desktopExports = [
   'shadowStyle',
   'sheetCloseReasons',
   'sheetHandleMotion',
+  'sheetStops',
   'skeletonCycle',
   'skeletonPulse',
   'skeletonWave',

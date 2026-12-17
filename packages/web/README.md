@@ -5,7 +5,7 @@ Vue Web components and themes for Mavis UI, version `0.1.0-rc.26`. Experimental 
 Install the Web renderer and its Jolt peer in an existing Vue application.
 
 ```sh
-npm install @getcortexlabs/mavis-web@0.1.0-rc.26 @rafaelaugusto/jolt@0.1.0-rc.29
+npm install @getcortexlabs/mavis-web@0.1.0-rc.26 @rafaelaugusto/jolt@0.1.0-rc.30
 ```
 
 ```ts

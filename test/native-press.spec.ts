@@ -260,6 +260,20 @@ describe('native press scale ownership', () => {
     stop(view, ['scale'], { layer: 'app-hover' })
     expect(view.scaleX).toBeCloseTo(1.2)
   })
+  it('shares the contact with button icons and resets them exactly once on unload', () => {
+    const view = createView()
+    const states: boolean[] = []
+    const remove = attachPressFeedback(view, 0.96, (state) => states.push(state))
+    expect(view.listeners.get('touch')?.size).toBe(1)
+    view.emit('touch', 'down')
+    view.emit('touch', 'move')
+    view.emit('touch', 'cancel')
+    remove.press(true)
+    view.emit('unloaded')
+    remove()
+    expect(states).toEqual([true, false, true, false])
+    expect(view.listeners.get('touch')?.size ?? 0).toBe(0)
+  })
   it('removes settled feedback on unload and detaches all gesture listeners', () => {
     const view = createView(1.2)
     const remove = attach(view)

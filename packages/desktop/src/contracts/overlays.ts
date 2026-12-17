@@ -1,5 +1,6 @@
 import type { DesktopComponent } from '../contract.js'
 
+const mobileStops = 'Desktop sheets use one height and have no snap handle.'
 const returnFocus =
   'Web only in the published contract. On desktop the keyboard returns to the control that opened the panel.'
 const popover = [
@@ -26,6 +27,12 @@ export const overlaysContracts: Readonly<Record<string, DesktopComponent>> = Obj
       'title',
       'dismissible',
       'fullscreen',
+      'onUpdate:snap',
+      'collapseLabel',
+      'expandLabel',
+      'formatSnap',
+      'snap',
+      'snapPoints',
       'closeLabel',
       'padding',
       'gap',
@@ -38,6 +45,12 @@ export const overlaysContracts: Readonly<Record<string, DesktopComponent>> = Obj
     ],
     inert: {
       gesture: 'A desktop sheet has no drag gesture to hand to the slot.',
+      snapPoints: mobileStops,
+      snap: mobileStops,
+      formatSnap: mobileStops,
+      expandLabel: mobileStops,
+      collapseLabel: mobileStops,
+      'onUpdate:snap': mobileStops,
       returnFocus,
     },
     slots: ['default'],

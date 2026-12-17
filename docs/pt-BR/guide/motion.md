@@ -89,7 +89,7 @@ As superfícies declaradas de Button/Card observam a geometria pelo Jolt. Mudan�
 
 ## Valores contínuos e drag
 
-A alpha.4 introduziu `motionValue`, `springValue`, `bind` e `drag` em um eixo à mesma superfície, em **Button e Card**. Use **Jolt 0.1.0-rc.29** na Web e no NativeScript. Reinstale dependências e recompile os apps nativos ao atualizar da alpha.3.
+A alpha.4 introduziu `motionValue`, `springValue`, `bind` e `drag` em um eixo à mesma superfície, em **Button e Card**. Use **Jolt 0.1.0-rc.30** na Web e no NativeScript. Reinstale dependências e recompile os apps nativos ao atualizar da alpha.3.
 
 ```ts
 const surface = markRaw(createMotionSurface())
@@ -223,6 +223,8 @@ Em um M2103K19PG físico (API 36, 90 Hz), o catálogo de teste enviou toques sin
 | MToast        | 7,17 / 5,74 | 3,46 / 2,42 | 15,27 / 14,12 |           0 / 4,8 |
 
 O AndroidX alterou a posição desenhada em 264 de 360 movimentos na linha lenta e em 1.404 de 1.500 no círculo. Nenhum quadro passou dos extremos do zigue-zague. Só 24 de 1.080 movimentos do zigue-zague receberam correção horizontal, e nenhum dos 84 movimentos de deslize rápido recebeu. Os 48 pares preservaram os dados de movimento e soltura, os destinos de encaixe e os eventos dos componentes. Os resultados estimam o acompanhamento dentro do aplicativo. Ficam de fora o sensor de toque e a exibição física dos quadros. Ainda falta medir gestos manuais em um iPhone físico com previsões do UIKit.
+
+No iPhone, conte quantos eventos de movimento do UIKit trazem uma previsão. Cada evento pode carregar várias amostras de toque. Confira separadamente a frequência com que o Jolt lê um deslocamento horizontal diferente de zero e examine a posição exibida em cada curva e parada.
 
 ### Gravações do catálogo
 

@@ -108,6 +108,19 @@ describe('measured virtual rows', () => {
     expect(model.restore(anchor, ids, 200)).toBe(0)
   })
 
+  it('keeps item identities across a keys-only reorder without retaining removed items', () => {
+    const rows = new VirtualRows(40)
+    const a = {},
+      b = {}
+    rows.setKeys(['a', 'b'], [a, b])
+    rows.measure('a', 100)
+    rows.measure('b', 80)
+    rows.setKeys(['b', 'a'])
+    rows.setKeys(['b', 'a'], [b, {}])
+    expect(rows.measured('a')).toBe(false)
+    expect(rows.heightAt(0)).toBe(80)
+    expect(JSON.parse(JSON.stringify(rows))).toEqual({ estimate: 40, shift: 0 })
+  })
   it('forgets removed keys and changed contents, keeping rows that are on screen', () => {
     const items = Array.from({ length: 10 }, (_, index) => ({ id: index }))
     const ids = keys(10)

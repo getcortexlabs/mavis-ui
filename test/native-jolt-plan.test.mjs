@@ -6,6 +6,7 @@ test('a shared change or unavailable diff retains each acceptance exactly once',
   const expected = [
     'dashboard',
     'jolt15',
+    'performance',
     'pointer',
     'preference',
     'screen-components',
@@ -20,7 +21,7 @@ test('a shared change or unavailable diff retains each acceptance exactly once',
     const result = nativeJoltPlan(files)
     assert.deepEqual(names(result).sort(), expected)
     assert.equal(result.browser, true)
-    assert.equal(result.matrix.length, 4)
+    assert.equal(result.matrix.length, 5)
     assert.deepEqual(
       result.matrix
         .filter((group) => group.packed)
@@ -50,5 +51,14 @@ test('native harness and browser test changes select only their applicable consu
   ])
   assert.equal(nativeJoltPlan(['packages/nativescript/src/native/press.ts']).browser, false)
   assert.equal(nativeJoltPlan(['packages/core/README.md']).native, false)
-  assert.equal(names(nativeJoltPlan(['packages/core/README.md'], true)).length, 7)
+  assert.equal(names(nativeJoltPlan(['packages/core/README.md'], true)).length, 8)
+})
+test('performance tooling selects only the two native measurement jobs', () => {
+  for (const path of [
+    'test/performance/report.ts',
+    'scripts/check-native-performance.mjs',
+    'examples/catalog/src/performance-check.ts',
+  ]) {
+    assert.deepEqual(names(nativeJoltPlan([path])), ['performance'])
+  }
 })

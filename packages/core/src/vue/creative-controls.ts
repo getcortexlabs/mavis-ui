@@ -1,3 +1,4 @@
+import { componentHaptic } from '../surface-binding.js'
 import { useReducedMotion, type MotionPreference } from './reduced-motion.js'
 import {
   computed,
@@ -477,7 +478,7 @@ export function createGauge(
         () => zone.value?.tone,
         (next, previous) => {
           if (!props.animated || !entrance.revealed.value || !gaugeEscalates(next, previous)) return
-          if (next === 'danger') dial.play('shake', { haptic: 'light' })
+          if (next === 'danger') dial.play('shake', componentHaptic(dial.surface, 'light'))
           else dial.play('bump')
         },
       )

@@ -1,3 +1,4 @@
+import { componentHaptic } from '../surface-binding.js'
 import { markRaw, onScopeDispose, watch } from '@vue/runtime-core'
 import { createMotionSurface, type MotionPlayback } from '../experimental.js'
 import { buttonIconPose, type ButtonIconState } from '../button-motion.js'
@@ -47,7 +48,7 @@ export function useActionOutcome(options: { haptic?: boolean } = {}) {
     const { keyframes, transition } = momentMotion(theme.value, kind)
     active = surface.animate(keyframes, {
       ...transition,
-      ...(options.haptic === false ? {} : { haptic }),
+      ...(options.haptic === false ? {} : componentHaptic(surface, haptic)),
     })
     return true
   }

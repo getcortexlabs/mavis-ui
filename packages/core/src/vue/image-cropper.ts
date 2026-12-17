@@ -21,6 +21,7 @@ import {
   moveImageCrop,
   zoomImageCrop,
   cropPresentation,
+  rotatedImage,
   type ImageCrop,
   type CropSource,
   type CropExport,
@@ -95,6 +96,27 @@ export function createImageCropper(
           draft.value ?? props.modelValue ?? fitImageCrop(source.value, props.aspectRatio)
         return validateImageCrop(source.value, value, props.aspectRatio)
       })
+      // Web binds the gesture to a layer around the committed preview. Its scale
+      // and translation are relative to that preview, in viewport pixels.
+      const frame = computed(() => {
+        const image = source.value
+        if (!image) return
+        const crop = props.modelValue ?? fitImageCrop(image, props.aspectRatio)
+        const size = rotatedImage(image, crop.rotation)
+        const fit = fitImageCrop(image, props.aspectRatio, crop.rotation)
+        const ratio = width.value / crop.width
+        return {
+          width: width.value,
+          height: ratio * crop.height,
+          left: crop.x * ratio,
+          top: crop.y * ratio,
+          right: Math.max(0, size.width - crop.x - crop.width) * ratio,
+          bottom: Math.max(0, size.height - crop.y - crop.height) * ratio,
+          min: crop.width / fit.width,
+          max: Math.max(1, Math.min((8 * crop.width) / fit.width, crop.width, crop.height)),
+        }
+      })
+      let committed: ImageCrop | undefined
       const zoom = computed(() =>
         source.value && effective.value
           ? fitImageCrop(source.value, props.aspectRatio, effective.value.rotation).width /
@@ -192,9 +214,10 @@ export function createImageCropper(
               if (!crop || !image) return
               const presentation = cropPresentation(image, crop, width.value),
                 values = { x: presentation.x, y: presentation.y, rotate: presentation.rotation }
-              if (initialized && props.animated && !draft.value)
+              if (initialized && props.animated && !draft.value && crop !== committed)
                 owner.animate(values, componentMotion(theme.value, 'selection'))
               else owner.set(values)
+              committed = undefined
               initialized = true
             },
             { immediate: true, flush: 'post' },
@@ -231,6 +254,17 @@ export function createImageCropper(
               ),
             ),
           )
+          if (platform === 'web') {
+            // Zoom may already have clamped the centre. Start from the original
+            // centre so a pinch near an edge keeps the same source pixel there.
+            draft.value = moveImageCrop(
+              image,
+              z,
+              base.x - z.x + (base.width - z.width) / 2 - (event.x * z.width) / gestureWidth,
+              base.y - z.y + (base.height - z.height) / 2 - (event.y * z.width) / gestureWidth,
+            )
+            return
+          }
           draft.value = moveImageCrop(
             image,
             z,
@@ -243,6 +277,7 @@ export function createImageCropper(
           gestureBase = undefined
           draft.value = undefined
           adjusting.value = false
+          if (platform === 'web') committed = value
           if (value) choose(value, false)
         }
         if (event.phase === 'cancel') {
@@ -292,15 +327,6 @@ export function createImageCropper(
             motionSurface: grid,
             class: 'm-image-cropper-guides',
             'aria-hidden': 'true',
-            style: {
-              position: 'absolute',
-              inset: 0,
-              pointerEvents: 'none',
-              backgroundImage: [
-                'linear-gradient(90deg, transparent calc(100% / 3 - 0.5px), #ffffffb3 calc(100% / 3 - 0.5px), #ffffffb3 calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), #ffffffb3 calc(200% / 3 - 0.5px), #ffffffb3 calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px))',
-                'linear-gradient(180deg, transparent calc(100% / 3 - 0.5px), #ffffffb3 calc(100% / 3 - 0.5px), #ffffffb3 calc(100% / 3 + 0.5px), transparent calc(100% / 3 + 0.5px), transparent calc(200% / 3 - 0.5px), #ffffffb3 calc(200% / 3 - 0.5px), #ffffffb3 calc(200% / 3 + 0.5px), transparent calc(200% / 3 + 0.5px))',
-              ].join(','),
-            },
           })
         const line = (vertical: boolean) =>
           h(ui.Box, {
@@ -344,6 +370,7 @@ export function createImageCropper(
                     if (v > 0 && Math.abs(width.value - v) > 0.5) {
                       gestureBase = undefined
                       draft.value = undefined
+                      adjusting.value = false
                       width.value = v
                     }
                   },
@@ -354,6 +381,7 @@ export function createImageCropper(
                     {
                       label: props.moveLabel,
                       disabled: props.disabled || !source.value,
+                      ...(platform === 'web' && { frame: frame.value }),
                       onGesture: gesture,
                       onStep: (v: { x: number; y: number }) => pan(-v.x, -v.y),
                     },

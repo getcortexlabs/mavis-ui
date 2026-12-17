@@ -103,6 +103,70 @@ test('crop zoom, rotation, cancellation and export keep source pixels canonical'
   await expect(page.locator('#crop-value')).toHaveText('original')
   await expect(exportButton).toBeEnabled()
 })
+test('crop reserves Ctrl-wheel for zoom and lets ordinary wheel events scroll', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(preview('image-cropper'))
+  const handle = page.getByRole('group', { name: 'Move image', exact: true })
+  await expect(handle).toHaveAttribute('data-m-gesture', 'ready')
+  await handle.scrollIntoViewIfNeeded()
+  const wheel = (ctrlKey: boolean, deltaY: number) =>
+    handle.evaluate(
+      (target, options) => {
+        const { x, y, width, height } = target.getBoundingClientRect()
+        return target.dispatchEvent(
+          new WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            clientX: x + width / 2,
+            clientY: y + height / 2,
+            ...options,
+          }),
+        )
+      },
+      { ctrlKey, deltaY },
+    )
+  const value = page.locator('#crop-value')
+  await expect(value).toHaveText('original')
+  expect(await wheel(false, -80)).toBe(true)
+  expect(await wheel(true, -80)).toBe(false)
+  await expect(value).not.toHaveText('original')
+  const zoomed = await value.textContent()
+  expect(await wheel(true, 540)).toBe(false)
+  await expect(value).not.toHaveText(zoomed!)
+  expect(errors).toEqual([])
+})
+
+test('a two-finger crop zoom keeps its sheet at the same stop', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Multi-contact input uses Chromium DevTools.')
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+  await page.goto('/playground/#/checks/sheet?lang=en')
+  await page.getByRole('button', { name: 'Open crop' }).click()
+  const handle = page.getByRole('group', { name: 'Move image', exact: true })
+  await expect(handle).toHaveAttribute('data-m-gesture', 'ready')
+  await handle.scrollIntoViewIfNeeded()
+  const panel = page.getByRole('dialog', { name: 'Photo' }).locator('.m-sheet-panel')
+  await expect(page.locator('#crop-value')).toHaveText('original')
+  await handle.click({ trial: true })
+  const top = (await panel.boundingBox())!.y
+  const b = (await handle.boundingBox())!
+  const touches = (d: number) =>
+    [-1, 1].map((k, id) => ({ id, x: b.x + b.width / 2 + d * k, y: b.y + b.height / 2 }))
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touches(22) })
+  for (const d of [28, 38, 50, 65])
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touches(d) })
+  await expect(page.locator('#crop-value')).toHaveText('original')
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(page.locator('#crop-value')).not.toHaveText('original')
+  expect((await panel.boundingBox())!.y).toBeCloseTo(top, 0)
+  expect(errors).toEqual([])
+})
+
 test('scheduler moves/resizes instants, cancels drag and retains short event access', async ({
   page,
 }) => {
