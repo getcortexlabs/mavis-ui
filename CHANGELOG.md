@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A Web table places the plain header of a column with `align: 'end'` at the end of the column, on the edge of its cells. In a right to left layout the header and the default cell follow the reading direction, as editable cells and sortable headers already did (#550).
+
 ## 0.1.0 — 2026-12-17
 
 - Upgrade the nine packages together and use Jolt 0.1.0. See [stability and upgrades](docs/guide/stability.md) for the 0.1.x compatibility policy and experimental hosts. Use `create-mavis --update --dry-run` to review existing projects before installing (#406).

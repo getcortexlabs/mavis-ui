@@ -159,6 +159,14 @@ export function createDataTable(
         )
           throw new RangeError('Sort must identify a sortable column.')
         const total = count.value
+        // The Web class follows the reading direction, as the cell around the text does.
+        const placed = (column: DataColumn) =>
+          column.align === 'end'
+            ? {
+                align: 'right' as const,
+                ...(platform === 'web' ? { class: 'm-data-table-end' } : {}),
+              }
+            : { align: 'left' as const }
         const headers = props.columns.map((column) =>
           column.sortable
             ? h(
@@ -180,7 +188,12 @@ export function createDataTable(
                     }),
                 },
               )
-            : h(ui.Text, { text: column.label, weight: '600', variant: 'caption' }),
+            : h(ui.Text, {
+                text: column.label,
+                weight: '600',
+                variant: 'caption',
+                ...placed(column),
+              }),
         )
         const columns = props.columns.map((column) => ({
           ...column,
@@ -226,7 +239,7 @@ export function createDataTable(
               slots.cell?.(slot) ??
               h(ui.Text, {
                 text: String(value ?? '—'),
-                align: column.align === 'end' ? 'right' : 'left',
+                ...placed(column),
                 ...(editor ? { as: 'span' } : {}),
               })
             return editor
