@@ -1548,6 +1548,9 @@ button.m-chip-label:disabled {
 .m-data-table tr:last-child td {
   border-bottom: 0;
 }
+.m-data-table-end {
+  --m-text-align: end;
+}
 .m-data-table-selection > span:last-child {
   position: absolute;
   clip-path: inset(50%);
